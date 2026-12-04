@@ -7,8 +7,11 @@ import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { once } from 'node:events';
 import { Client } from 'pg';
+import { createDatabase } from '../src/database/client.ts';
+import { migrateDatabase } from '../src/database/migrations.ts';
+import type { Knex } from 'knex';
 
-test('native PostgreSQL preserves all legacy names/defaults/keys and binary limits', {timeout:30000}, async()=>{
+test('Knex migrations, legacy schema, binary data, transactions and row locks on native PostgreSQL', {timeout:30000}, async()=>{
  const prefix=resolve('.local/postgres'),bin=resolve(prefix,'usr/lib/postgresql/18/bin');
  const temp=await mkdtemp('/tmp/mu-pg-'),data=resolve(temp,'data');
  const env={...process.env,LD_LIBRARY_PATH:resolve(prefix,'usr/lib/x86_64-linux-gnu')};
@@ -21,6 +24,7 @@ test('native PostgreSQL preserves all legacy names/defaults/keys and binary limi
  let log='';server.stdout.on('data',d=>{log=(log+d).slice(-16000);});server.stderr.on('data',d=>{log=(log+d).slice(-16000);});
  let spawnError:Error|undefined;server.on('error',e=>{spawnError=e;});
  let client:Client|undefined;
+ let database:Knex|undefined;
  try {
   const deadline=Date.now()+10000;
   while(!client){
@@ -29,7 +33,15 @@ test('native PostgreSQL preserves all legacy names/defaults/keys and binary limi
    try{await candidate.connect();client=candidate;}
    catch{await candidate.end();if(Date.now()>deadline)throw Error(log);await new Promise(yes=>setTimeout(yes,50));}
   }
-  await client.query(await readFile('database/migrations/001-legacy.sql','utf8'));
+  database=createDatabase({host:temp,port:55432,user:'mu_test',database:'postgres'},3);
+  const first=await migrateDatabase(database);
+  assert.deepEqual(first[1],['001-legacy']);
+  const second=await migrateDatabase(database);
+  assert.deepEqual(second[1],[], 'rerunning migrations must not recreate or erase tables');
+  const history=await database.withSchema('mu_runtime').table('knex_migrations').select('name');
+  assert.deepEqual(history.map(row=>row.name),['001-legacy']);
+  assert.equal((await database('migrations').count('* as total'))[0]!.total,'0', 'website migration history stays untouched');
+  assert.equal((await database.raw('SHOW TIME ZONE')).rows[0].TimeZone,'UTC');
   const contract=JSON.parse(await readFile('database/legacy-contract.json','utf8'));
   const actual=await client.query(`SELECT table_name,column_name,is_nullable,is_identity,column_default
     FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position`);
@@ -54,9 +66,45 @@ test('native PostgreSQL preserves all legacy names/defaults/keys and binary limi
   assert.deepEqual(items.rows[0].Items,Buffer.alloc(1200,255));assert.equal(items.rows[0].MultiVault,1);
   await assert.rejects(client.query(`UPDATE "warehouse" SET "Items"=$1`,[Buffer.alloc(1201)]),{code:'23514'});
   await assert.rejects(client.query(`INSERT INTO "MEMB_STAT" ("memb___id","ConnectStat") VALUES ('audio',256)`),{code:'23514'});
-  await client.query('BEGIN');await client.query(`UPDATE "warehouse" SET "Money"=123 WHERE "AccountID"='audio'`);await client.query('ROLLBACK');
-  assert.equal((await client.query(`SELECT "Money" FROM "warehouse" WHERE "AccountID"='audio'`)).rows[0].Money,null);
+  // Query builder must retain original identifiers and Buffer values.
+  const db=database;
+  await db.transaction(async trx=>{
+    await trx('warehouse').where('AccountID','audio').update({Money:100,Items:Buffer.alloc(1200,0xaa)});
+    await trx('MEMB_CREDITS').insert({memb___id:'audio',credits:10});
+  });
+  assert.equal((await db('warehouse').where('AccountID','audio').first('Money'))!.Money,100);
+  assert.deepEqual((await db('warehouse').first('Items'))!.Items,Buffer.alloc(1200,0xaa));
+  await assert.rejects(db.transaction(async trx=>{
+    await trx('warehouse').where('AccountID','audio').update({Money:0});
+    await trx('MEMB_CREDITS').where('memb___id','audio').update({credits:999});
+    throw Error('cancel transfer');
+  }),/cancel transfer/);
+  assert.equal((await db('warehouse').first('Money'))!.Money,100);
+  assert.equal((await db('MEMB_CREDITS').first('credits'))!.credits,10);
+  await assert.rejects(db.transaction(async trx=>{
+    await trx('warehouse').update({Money:0});
+    await trx('warehouse').update({Items:Buffer.alloc(1201)});
+  }),{code:'23514'});
+  assert.equal((await db('warehouse').first('Money'))!.Money,100);
+  await db.transaction(async locked=>{
+    await locked('MEMB_INFO').where('memb___id','audio').forUpdate().first();
+    await assert.rejects(db.transaction(async competing=>{
+      await competing('MEMB_INFO').where('memb___id','audio').forUpdate().noWait().first();
+    }),{code:'55P03'});
+  });
+  // A failed migration must roll back both its DDL and its history entry.
+  await db.schema.createSchema('mu_failed_migration_test');
+  await assert.rejects(db.migrate.latest({schemaName:'mu_failed_migration_test',migrationSource:{
+    async getMigrations(){return ['broken'];},getMigrationName(name:string){return name;},
+    async getMigration(){return {
+      async up(trx:Knex){await trx.schema.createTable('failed_migration_probe',t=>t.integer('value'));throw Error('migration probe failure');},
+      async down(){throw Error('unused');},
+    };},
+  }}),/migration probe failure/);
+  assert.equal(await db.schema.hasTable('failed_migration_probe'),false);
+  assert.equal((await db.withSchema('mu_failed_migration_test').table('knex_migrations').count('* as total'))[0]!.total,'0');
  } finally {
+  await database?.destroy();
   await client?.end();
   if(server.exitCode===null){const exited=once(server,'exit');server.kill('SIGINT');
    const timer=setTimeout(()=>server.kill('SIGKILL'),3000);try{await exited;}finally{clearTimeout(timer);}}

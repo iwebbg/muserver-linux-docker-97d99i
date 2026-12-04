@@ -31,7 +31,8 @@ Plain C1/C2 is supported here; no game login/crypto/world implementation yet.
 
 ## PostgreSQL and Compose
 
-The migration preserves all **23 tables and 199 columns** in the website fixture.
+Knex + `pg` provide pooled PostgreSQL connections and transactions. The tracked
+migration preserves all **23 tables and 199 columns** in the website fixture.
 See [database compatibility](docs/DATABASE.md) for verified scope and remaining
 SQL Server semantic differences. No fixture data or test account is imported.
 
@@ -43,9 +44,11 @@ and is removed on completion. No system PostgreSQL service is installed.
 
 For manual development startup: copy `.env.example` to `.env`, set
 `POSTGRES_PASSWORD`, then `docker compose up --build -d`. This currently starts
-only the implemented ConnectServer and PostgreSQL. There is no playable world.
-The migration runs only when PostgreSQL initializes a new volume; later schema
-upgrades need explicit migrations. `docker compose down` preserves database data.
+ConnectServer, PostgreSQL and the one-shot Knex migration service. There is no playable world.
+The one-shot `database-migrate` service applies tracked Knex migrations after
+PostgreSQL is healthy. It exits successfully when no migrations are pending.
+Existing volumes initialized by the old SQL entrypoint need baseline adoption;
+see DATABASE.md. Later schema upgrades need explicit forward migrations. `docker compose down` preserves database data.
 PostgreSQL is reachable as `postgres:5432` on the Compose network and is not
 published to the host. A site container may join that network when integration
 is ready. The initial `mu_owner` is a development bootstrap role.

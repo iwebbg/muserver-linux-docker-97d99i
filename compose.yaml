@@ -35,7 +35,6 @@ services:
       PGTZ: UTC
     volumes:
       - postgres-data:/var/lib/postgresql
-      - ./database/migrations/001-legacy.sql:/docker-entrypoint-initdb.d/001-legacy.sql:ro
     networks: [mu]
     mem_limit: 512m
     cpus: 1.0
@@ -46,6 +45,28 @@ services:
       timeout: 3s
       retries: 10
     stop_grace_period: 30s
+
+  database-migrate:
+    build: .
+    init: true
+    command: [node, tools/database/migrate.ts]
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: MuOnline
+      PGUSER: mu_owner
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local development database password in .env}
+    networks: [mu]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    restart: "no"
 
 networks:
   mu:

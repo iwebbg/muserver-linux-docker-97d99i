@@ -10,3 +10,7 @@
 !tools/
 !tools/health/
 !tools/health/**
+!tools/database/
+!tools/database/**
+!database/
+!database/**

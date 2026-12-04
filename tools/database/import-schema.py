@@ -21,7 +21,7 @@ if len(matches) != len(re.findall(r'CREATE TABLE ', sql)): raise ValueError('Unp
 contract = {'source': 'muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql',
             'sha256': hashlib.sha256(raw).hexdigest(), 'schema': 'public', 'tables': []}
 output = ['-- Generated from reviewed website DDL; see database/legacy-contract.json.',
-          '-- Exact identifiers preserved. Apply only to a new project database.', 'BEGIN;']
+          '-- Exact identifiers preserved. Apply only to a new project database.', '-- Transaction boundaries are owned by the Knex migrator.']
 for m in matches:
     name, body = m[1], m[2]
     columns, definitions = [], []
@@ -62,7 +62,6 @@ for index in re.finditer(r'CREATE NONCLUSTERED INDEX \[([^]]+)\] ON \[dbo\]\.\[(
     if not fields: raise ValueError('Unparsed index')
     output.append('CREATE INDEX '+quote(index[1])+' ON '+quote(index[2])+' ('+', '.join(quote(n)+' '+d for n,d in fields)+');')
 if 'FOREIGN KEY' in sql or 'CREATE UNIQUE' in sql: raise ValueError('Additional constraints require review')
-output.append('COMMIT;')
 (root/'database/migrations').mkdir(parents=True,exist_ok=True)
 (root/'database/migrations/001-legacy.sql').write_text('\n\n'.join(output)+'\n')
 (root/'database/legacy-contract.json').write_text(json.dumps(contract,indent=2)+'\n')

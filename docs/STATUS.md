@@ -7,9 +7,11 @@
   Realm readiness/load is operator-configured; no heartbeat implementation yet.
 - M2 schema foundation: 23 tables/199 exact column names, defaults, identities,
   primary keys and binary/tinyint limits verified on isolated native PostgreSQL
-  18.6 inside audio cgroup. Binary roundtrip and rollback checked. See DATABASE.md
+  18.6 inside audio cgroup. Knex + pg pool, tracked migration replay, binary roundtrips, multi-table
+  commit/rollback, constraint rollback, row locks and failed-migration rollback
+  checked. Knex history lives in mu_runtime; public.migrations is untouched. See DATABASE.md
   for collation, datetime, raw SQL and stored-procedure gaps; website not migrated.
-- Compose defines ConnectServer + PostgreSQL only. Configuration check passed;
+- Compose defines ConnectServer, PostgreSQL and a one-shot Knex migrator. Configuration check passed;
   image build/container runtime not yet verified. No auth/game placeholders.
 
 Not playable yet. Next: session/auth ownership and case/collation contract,

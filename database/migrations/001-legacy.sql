@@ -2,7 +2,7 @@
 
 -- Exact identifiers preserved. Apply only to a new project database.
 
-BEGIN;
+-- Transaction boundaries are owned by the Knex migrator.
 
 CREATE TABLE "Character" (
   "AccountID" varchar(10) NOT NULL,
@@ -287,5 +287,3 @@ CREATE TABLE "warehouse" (
 );
 
 CREATE INDEX "muweb_settings_setting_key_index" ON "muweb_settings" ("setting_key" ASC);
-
-COMMIT;
