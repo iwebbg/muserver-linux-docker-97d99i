@@ -12,6 +12,7 @@ const database = createDatabase({
   options: "-c statement_timeout=5000 -c lock_timeout=2000",
 });
 await database.raw("SELECT inventory_revision FROM mu_runtime.session_leases LIMIT 0");
+await database.raw("SELECT serial FROM mu_runtime.item_serials LIMIT 0");
 const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu");
 log("info", "item_catalog_loaded", { count: catalog.definitions.size });
 const app = createDataServer(new Characters(database, catalog), secret, () => database.raw("SELECT 1"));

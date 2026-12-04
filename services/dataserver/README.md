@@ -28,3 +28,7 @@ Item catalog loads read-only MU_SERVER_DATA (default/data/mu), including
 lang/kor/item(Kor).txt and shop0..12.txt. Compose mounts the same reference Data
 directory as GameServer. Inventory operations use migration027 and persist the
 full legacy760-byte blob transactionally. Scope/limitations: docs/ITEMS.md.
+
+Migration028 provides permanent serial reservations and the shared PostgreSQL
+WZ_GetItemSerial function. Armor minting allocates in the item transaction;
+normal startup requires the ledger. Import/website adapter limits: docs/DATABASE.md.

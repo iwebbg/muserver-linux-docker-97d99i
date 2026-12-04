@@ -135,7 +135,7 @@ milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
 `database`, `auth`, `login`, `world`, `browser-world`, `items`, `inventory`,
-`browser-inventory`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
+`browser-inventory`, `equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist
 build, real gateway, Chromium and UI clicks; screenshots/report go to
@@ -178,7 +178,8 @@ Dozzle image startup/UI acceptance remains pending alongside Docker runtime test
 
 M5 currently includes DarksTeam item/shop metadata and durable empty-destination
 inventory moves plus ordinary equipment0..6, and Potion Girl plain-potion
-buy/sell with whole-batch shop merges. Other shop stock, bag stack merging, swaps, vault,
+buy/sell with whole-batch shop merges and Blacksmith Leather+9/Luck armor
+buy/sell with reserved serials. Other shop stock, bag stack merging, swaps, vault,
 trade and bonus gear effects remain pending. The browser-inventory task seeds
 items only into an isolated fixture DB and exercises real UI clicks plus C3/24.
 It saves a report/screenshot under .local/inventory-browser/; no fixture items or

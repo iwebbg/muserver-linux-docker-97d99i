@@ -1,4 +1,4 @@
-import { commerce as mutateCommerce, potionStock } from "./items/commerce.ts";
+import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { moveInventory } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
@@ -331,12 +331,12 @@ export class Characters {
     });
   }
   async stock(input: Lease & { name: string; epoch: string; shop: number }) {
-    if (!this.catalog || input.shop !== 5) throw new DataFailure(400);
+    if (!this.catalog || ![0, 5].includes(input.shop)) throw new DataFailure(400);
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
       if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
       return {
-        items: potionStock(this.catalog!, input.shop).map((item) => ({
+        items: shopStock(this.catalog!, input.shop).map((item) => ({
           slot: item.slot,
           item: [item.bytes[0], item.bytes[1], item.bytes[2], item.bytes[7]]
             .map((v) => v!.toString(16).padStart(2, "0"))
@@ -367,7 +367,7 @@ export class Characters {
       !Number.isInteger(input.slot) ||
       input.slot < (input.kind === "buy" ? 0 : 12) ||
       input.slot >= (input.kind === "buy" ? 120 : 76) ||
-      input.shop !== 5
+      ![0, 5].includes(input.shop)
     )
       throw new DataFailure(400);
     const digest = createHash("sha256")
@@ -394,6 +394,17 @@ export class Characters {
       const result = mutateCommerce(bytes, hero.Money, this.catalog!, input.shop, input.kind, input.slot),
         revision = lease.inventory_revision + (result.ok ? 1 : 0),
         reply = { ...result, revision };
+      if (result.ok && input.kind === "buy" && result.slot !== 255) {
+        const inventory = Buffer.from(result.Inventory, "hex"),
+          at = result.slot * 10,
+          definition = inventory[at]! | ((inventory[at + 7]! & 128) << 1);
+        if (this.catalog!.definitions.get(definition)!.serial) {
+          const reserved = await trx.raw("SELECT mu_runtime.reserve_item_serial(?::uuid) AS serial", [input.request]);
+          inventory.writeUInt32BE(Number(reserved.rows[0].serial), at + 3);
+          result.Inventory = inventory.toString("hex");
+          reply.Inventory = result.Inventory;
+        }
+      }
       if (result.ok)
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })

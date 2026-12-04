@@ -87,6 +87,7 @@ test(
         "025-auth-sessions.ts",
         "026-character-ownership.ts",
         "027-inventory-operations.ts",
+        "028-item-serials.ts",
       ]);
       const second = await migrateDatabase(database);
       assert.deepEqual(second[1], [], "rerunning migrations must not recreate or erase tables");
@@ -98,6 +99,7 @@ test(
           "025-auth-sessions.ts",
           "026-character-ownership.ts",
           "027-inventory-operations.ts",
+          "028-item-serials.ts",
         ],
       );
       assert.equal(
@@ -217,11 +219,18 @@ test(
           "025-auth-sessions.ts",
           "026-character-ownership.ts",
           "027-inventory-operations.ts",
+          "028-item-serials.ts",
         ]);
         assert.equal((await previous("MEMB_CREDITS").first("credits"))!.credits, 42);
         assert.deepEqual(
           (await previous.withSchema("mu_runtime").table("knex_migrations").select("name")).map((r) => r.name),
-          ["001-legacy", "025-auth-sessions.ts", "026-character-ownership.ts", "027-inventory-operations.ts"],
+          [
+            "001-legacy",
+            "025-auth-sessions.ts",
+            "026-character-ownership.ts",
+            "027-inventory-operations.ts",
+            "028-item-serials.ts",
+          ],
         );
         const catalog = `SELECT table_name,column_name,udt_name,character_maximum_length,datetime_precision,
       is_nullable,is_identity,column_default FROM information_schema.columns

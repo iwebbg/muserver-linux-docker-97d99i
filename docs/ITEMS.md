@@ -43,8 +43,8 @@ all their server effects exist. Bonus gear can still move within the bag. Bag-to
 swaps, repair/use/drop and vault/trade remain future work.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
-are refused. This conserves items within a move; it is not yet a global serial
-registry for future item creation, trade or drops.
+are refused. Migration028 now reserves minted/imported serials; it does not yet
+track global item locations or repair preexisting duplicated inventory records.
 
 The inventory task checks row-lock races, same-ID replay, stale epoch/revision,
 post-write SQL-trigger failure rollback, raw-byte conservation and a lost reply
@@ -65,7 +65,7 @@ MonsterSetBase.txt section0; user.cpp gObjSetMonster maps her to shop5. GameServ
 sends native C2/13 NPC viewport records, checks same map, distance<=5 on each axis,
 PkLevel<=4, a live conversation and60-second expiry before accepting C3/32 or33.
 Close31, disconnect and a new character selection cannot retain an open interface.
-Only this merchant is spawned; other shops/NPCs await their implemented behavior.
+Potion Girl and Blacksmith are spawned; other shops/NPCs await their implemented behavior.
 
 DataServer offers the14 verified plain potion entries from DarksTeam shop5. It
 packs the full source list with CShop::InsertItem's8x15 row-major algorithm before
@@ -86,11 +86,9 @@ inserted in a free bag cell; the configured20-unit DarksTeam batches remain20,
 not normalized/split to3. Matching flagged/option-bearing potions remains refused
 by this plain-potion scope. A full grid can still accept a fitting whole merge;
 otherwise no space/insufficient balance/unsupported stock refuses without a debit. Sales remove the entire plain potion entry and credit final Zen,
-capped at2,000,000,000 per supplied user.h gObjMoneyAddCapped. No serialized item
-is minted. Character.Inventory and Money, the shared inventory revision and the
+capped at2,000,000,000 per supplied user.h gObjMoneyAddCapped. Serialized ordinary/luck armor is minted only through the migration028 allocator. Character.Inventory and Money, the shared inventory revision and the
 bounded idempotency receipt commit in one Knex transaction. The digest includes
-operation kind; retries also check current inventory and money. No public schema
-change or new migration is needed beyond027. The authenticated internal stock
+operation kind; retries also check current inventory and money. No legacy table/column identifiers change; migration028 adds private serial state and the compatibility function. The authenticated internal stock
 and commerce APIs trust GameServer for NPC proximity/conversation admission;
 DataServer independently fences the account/selection/revision and computes all
 prices/placement from its own catalog. Client prices or destinations are ignored.
@@ -108,3 +106,29 @@ concurrent replay and lost post-commit HTTP response tests include this path;
 NativeSession reconnect verifies the merged quantity and balance. Bag moves do
 not yet merge/split stacks. This uses supplied server-source behavior, not a
 claim that the customized Windows GameServer binary was executed.
+
+Armor slice: Lorencia Blacksmith (definition251, shop0) at(116,141) offers the
+five source Leather+9/Luck armor entries. Source slots are preserved while
+unreviewed weapons/skills/orbs are omitted. Plain/luck armor groups7..11, levels
+0..11, can be sold; skill/additional/excellent variants remain refused. Prices and
+max durability follow common/zzzitem.cpp CItem::Value and ItemGetDurability.
+For the five offered entries, native-source buy/sell values match the original
+Windows metadata-backed display at full/half/zero durability. Rectangular bag
+placement checks the whole footprint. This does not claim general weapon pricing.
+
+DataServer allocates the serial only after successful placement/funds checks,
+inside the existing Knex item/money/receipt transaction. Legacy bytes3..6 are
+UInt32BE, matching the website's ItemCodec97d99i pack('CCCNC*'); bytes8/9 start0.
+A lost HTTP reply replays the committed blob/serial without allocating again.
+Sales leave reservations in the ledger. Runtime item locations are not indexed
+by this ledger: direct SQL item cloning/imports which bypass the allocator are
+not prevented. All creators must share the allocator; do not run an old counter
+or import new item blobs without reconciling reservations/high-water state.
+
+The equipment task covers original price/durability parity, allocator concurrency,
+permanent reservations after sale, transaction rollback, initial import of all
+vault columns and inventory, retained public schema, unknown encoding refusal,
+old counter high-water and exhaustion without wrap. Actual NativeSession buys
+Leather+9/Luck through Blacksmith after a dropped post-commit response, moves
+its complete10 bytes, reconnects and sells it. No browser armor UI acceptance
+is claimed; potion browser acceptance remains in the commerce test artifacts.

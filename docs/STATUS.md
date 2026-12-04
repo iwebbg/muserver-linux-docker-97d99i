@@ -72,6 +72,22 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M5 armor slice: real Lorencia Blacksmith251 at(116,141), shop0's five
+  Leather+9/Luck armor entries. Plain/luck armor7..11 pricing/max durability
+  follows CItem::Value/ItemGetDurability, with original Windows display parity
+  checked for offered stock at full/half/zero wear. Other weapon/skill/additional/
+  excellent stock remains refused. Purchases find a full rectangular bag fit.
+  Migration028 adds a private serial reservation ledger/noncycling sequence;
+  imports existing Character.Inventory and all12 warehouse item columns without
+  changing their bytes or the199 public columns. Honors old ItemCount and the
+  website's1..2147483647 bound. SQL public."WZ_GetItemSerial"() shares allocation
+  with DataServer; the website adapter must port its EXEC call. No website edits.
+  The ledger prevents managed serial reissue, including after sale; it does not
+  detect/repair preexisting cloned locations or arbitrary SQL imports afterward.
+  Bounded equipment/database tests verify backfill/encoding rollback, concurrency,
+  replay, SQL rollback, exhausted range and exact public schema. NativeSession
+  buys after a lost commit reply, moves all10 bytes, reconnects and sells armor.
+  No browser armor acceptance or persistent deployment of028 is claimed.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Local persistent PostgreSQL18 container initialized and healthy (512MiB/1CPU),
@@ -100,8 +116,8 @@ remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and potion commerce remain.
 
-Next: expand M5 with verified equipment prices, a serial-creation registry and
-bag stack merging, then vault/trade and their NPC admission. Expand bonus equipment effects and creation templates
+Next: expand M5 with weapon/skill/additional/excellent prices and effects,
+bag stack merging, then vault/trade and serial location tracking. Expand bonus equipment effects and creation templates
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

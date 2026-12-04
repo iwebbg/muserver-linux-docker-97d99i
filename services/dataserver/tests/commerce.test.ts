@@ -7,7 +7,7 @@ import { worldFixture, source } from "../../gameserver/tests/world-fixture.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
 import { Characters } from "../src/characters.ts";
 import { readItemCatalog } from "../src/items/catalog.ts";
-import { commerce, potionPrice, potionStock, MAX_ZEN } from "../src/items/commerce.ts";
+import { commerce, potionPrice, shopStock, MAX_ZEN } from "../src/items/commerce.ts";
 import { testInventory, testItem } from "./item-fixtures.ts";
 const root = "/home/zdev/Downloads/muserver 97d+99i/Data";
 test("source-derived potion prices match Windows resource-backed display, stock anchors and inventory conservation", async () => {
@@ -30,7 +30,7 @@ test("source-derived potion prices match Windows resource-backed display, stock 
     }
   assert.deepEqual(potionPrice(catalog.definitions.get(449)!, 0, 128, 1), { buy: 83, sell: 27 });
   assert.deepEqual(potionPrice(catalog.definitions.get(449)!, 0, 128, 3), { buy: 240, sell: 83 });
-  const stock = potionStock(catalog, 5);
+  const stock = shopStock(catalog, 5);
   assert.equal(stock.length, 14);
   assert.deepEqual(
     stock.map((i) => i.slot),

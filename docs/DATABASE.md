@@ -83,3 +83,29 @@ MEMB_STAT ConnectStat is1 only while an owned session is live; disconnect/expiry
 sets0 conditionally, preserving external online flags with no known lease.
 AuthServer owns this persistence with its own Knex pool; DataServer remains owner
 of schema migrations and future character/item persistence.
+
+## Item serial migration028
+
+Migration028 adds mu_runtime.item_serials, a noncycling sequence and private
+blob_serials/reserve_item_serial functions. Public legacy tables/columns/types
+remain unchanged. With all item writers stopped during migration, it reserves
+valid existing serials from Character.Inventory and warehouse.Items/Items00..10,
+then seeds above the greatest eligible serial or GameServerInfo.ItemCount.
+Null/empty blobs are accepted; unsupported lengths/encoding or negative old
+counters fail transactionally instead of rewriting data. Repeated vault snapshots
+reserve the same serial once; this is not a duplicate-location audit or repair.
+
+New numbers use1..2147483647, matching the website's ItemCodec97d99i bound.
+Unsigned legacy serials above that range can be reserved but are never newly
+issued. Exhaustion stops without wrapping. nextval is nontransactional: failed
+item writes may burn numbers, but never reuse them; ledger/item/money/receipt
+writes roll back together. The server never removes reservations on item sale.
+
+The PostgreSQL website adapter must replace EXEC dbo.WZ_GetItemSerial with
+`SELECT public."WZ_GetItemSerial"() AS serial`; the function uses the same private
+allocator as DataServer. Normal database permissions still apply. The adapter
+and website are read-only references here and were not changed or accepted.
+The allocator prevents repeat minting by participating creators; it does not
+intercept arbitrary SQL blob writes, police active item ownership, or backfill
+items imported after migration. Later import/escrow/trade work must reconcile
+these paths explicitly. No production/site database was touched.
