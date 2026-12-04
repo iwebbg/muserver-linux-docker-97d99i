@@ -1,0 +1,152 @@
+import { requireBudget } from "../../../tools/testing/budget.mjs";
+await requireBudget();
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
+import { Sessions } from "../../authserver/src/sessions.ts";
+import { Characters } from "../../dataserver/src/characters.ts";
+import { parseMerchants, merchantPacket } from "../src/merchants.ts";
+import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult } from "../src/shop-packets.ts";
+import { World } from "../src/world.ts";
+import type { Actor } from "../src/world.ts";
+test("merchant packets, admission and exact shop byte order follow native sender and receiver", async () => {
+  const npcs = parseMerchants("0\n253 0 0 127 86 2\n240 0 0 147 145 1\nend\n1\n3 0 30 180 90 226 244 -1 21\nend"),
+    { decodeViewportCreatures } = await source("/packages/protocol/src/viewport.ts");
+  assert.equal(npcs.length, 1);
+  assert.deepEqual(decodeViewportCreatures(merchantPacket(npcs)), [
+    { id: 1, definition: 253, spawnFlag: true, rawEffects: 0, x: 127, y: 86, targetX: 127, targetY: 86, direction: 2 },
+  ]);
+  assert.throws(() => parseMerchants("0\n253 0 0 127 86\nend"));
+  assert.equal(shopTalk().toString("hex"), "c108300000000000");
+  assert.equal(shopItems([{ slot: 0, item: "c1000180" }]).toString("hex"), "c2000b31000100c1000180");
+  assert.equal(purchaseResult({} as any, 255, false).toString("hex"), "c10832ff00000000");
+  assert.equal(saleResult(0x12345678, true).toString("hex"), "c108330178563412");
+  assert.equal(moneyResult(0x12345678).toString("hex"), "c10822fe12345678");
+  const world = new World(new Map([[0, Buffer.alloc(65536)]]));
+  world.merchants.set(1, npcs[0]!);
+  const actor = { hero: { MapNumber: 0, MapPosX: 132, MapPosY: 91, PkLevel: 4 } } as Actor;
+  assert.ok(world.merchant(actor, 1));
+  actor.hero.MapPosX++;
+  assert.equal(world.merchant(actor, 1), null);
+  actor.hero.MapPosX--;
+  actor.hero.PkLevel = 5;
+  assert.equal(world.merchant(actor, 1), null);
+  actor.hero.PkLevel = 3;
+  actor.hero.MapNumber = 1;
+  assert.equal(world.merchant(actor, 1), null);
+  assert.equal(world.merchant(actor, 999), null);
+});
+test(
+  "actual encrypted NativeSession buys and sells through Potion Girl, retries lost commit response and reconnects durably",
+  { timeout: 25000 },
+  async () => {
+    const f = await worldFixture({ dropFirstCommerceReply: true }),
+      clients: any[] = [];
+    try {
+      const sessions = new Sessions(f.db, f.secret),
+        owner = randomUUID(),
+        connection = randomUUID(),
+        login = await sessions.login({
+          account: "Audio",
+          password: "TestPass",
+          owner,
+          connection,
+          ip: "127.0.0.1",
+          server: "ShopSetup",
+        });
+      if (login.result !== 1) throw Error("login failed");
+      const lease = { account: login.account, owner, connection, token: login.token },
+        store = new Characters(f.db);
+      await store.create({ ...lease, name: "ShopHero", classCode: 0 });
+      const npc = [...f.world.merchants.values()][0]!;
+      assert.deepEqual([npc.definition, npc.map, npc.x, npc.y], [253, 0, 127, 86]);
+      const cells = Array.from({ length: 121 }, (_, i) => ({
+        x: npc.x - 5 + (i % 11),
+        y: npc.y - 5 + Math.floor(i / 11),
+      }))
+        .filter((p) => f.world.valid(0, p.x, p.y) && (p.x !== npc.x || p.y !== npc.y))
+        .sort((a, b) => Math.abs(a.x - npc.x) + Math.abs(a.y - npc.y) - Math.abs(b.x - npc.x) - Math.abs(b.y - npc.y));
+      assert.ok(cells.length, "Original terrain must permit approaching Potion Girl");
+      const { x, y } = cells[0]!;
+      await f.db("Character").where("Name", "ShopHero").update({ Money: 1000, MapPosX: x, MapPosY: y });
+      await sessions.release(lease);
+      const { NativeSession } = await source("/apps/desktop/session.ts"),
+        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+        { shopPurchaseRequest } = await source("/packages/protocol/src/shop-purchase.ts"),
+        profile = await readBundledLoginProfile(clientRoot);
+      async function connect() {
+        const client = new NativeSession(
+          { host: "127.0.0.1", port: f.csPort },
+          profile,
+          () => {},
+          (name: string) => Buffer.from(name, "ascii"),
+        );
+        clients.push(client);
+        await client.refresh();
+        await client.chooseServer(0);
+        await until(() => client.snapshot().phase === "login", "Login not ready");
+        client.login("Audio", "TestPass");
+        await until(() => client.snapshot().phase === "characters", "Roster not ready");
+        client.chooseCharacter(0);
+        await until(
+          () => client.snapshot().phase === "selected" && client.snapshot().creatures?.length === 1,
+          "Merchant viewport not received",
+        );
+        return client;
+      }
+      const client = await connect();
+      client.talkToShop(npc.id);
+      await until(() => client.snapshot().npcConversation?.items?.length === 14, "Stock not received");
+      client.purchaseShopItem(0);
+      await until(
+        () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 917,
+        "Buy receipt/balance not received",
+      );
+      assert.equal(client.snapshot().inventory[0].definition, 449);
+      assert.equal(client.snapshot().inventory[0].slot, 12);
+      assert.equal(f.commerceAttempts.length, 2);
+      assert.equal(f.commerceAttempts[0]!.request, f.commerceAttempts[1]!.request);
+      assert.equal(
+        (await f.db.withSchema("mu_runtime").table("session_leases").where("account_id", "Audio").first())
+          .inventory_revision,
+        1,
+      );
+      client.sellInventoryPotion(12);
+      await until(() => client.snapshot().shopSale?.pending === false, "Sale receipt missing");
+      assert.equal(client.snapshot().shopSale.result, "sold");
+      assert.equal(client.snapshot().entry.money, 944);
+      assert.equal(client.snapshot().inventory.length, 0);
+      client.purchaseShopItem(7); //20 small healing potions cost1600: refusal, no debit.
+      await until(() => client.snapshot().shopPurchase?.pending === false, "Refusal missing");
+      assert.equal(client.snapshot().shopPurchase.result, "no-new-item");
+      assert.equal(client.snapshot().entry.money, 944);
+      client.closeNpcConversation();
+      const before = f.commerceAttempts.length;
+      client.send(shopPurchaseRequest(0, client.outgoingSequence, profile));
+      client.outgoingSequence = (client.outgoingSequence + 1) & 255;
+      await new Promise((resolve) => setTimeout(resolve, 100));
+      assert.equal(f.commerceAttempts.length, before, "Closed interface must reject before DataServer");
+      assert.equal((await f.db("Character").where("Name", "ShopHero").first()).Money, 944);
+      client.talkToShop(npc.id);
+      await until(() => client.snapshot().npcConversation?.items?.length === 14, "Reopen failed");
+      client.purchaseShopItem(0);
+      await until(
+        () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 861,
+        "Second buy missing",
+      );
+      client.disconnect();
+      await until(
+        async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
+        "Lease not released",
+      );
+      const again = await connect();
+      assert.equal(again.snapshot().entry.money, 861);
+      assert.equal(again.snapshot().inventory.length, 1);
+      assert.equal(again.snapshot().inventory[0].definition, 449);
+    } finally {
+      for (const client of clients) client.disconnect();
+      await f.close();
+    }
+  },
+);

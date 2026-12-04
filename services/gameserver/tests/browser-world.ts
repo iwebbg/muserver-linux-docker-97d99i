@@ -7,10 +7,13 @@ import { connect } from "node:net";
 import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import assert from "node:assert/strict";
+const commerceMode = process.argv.includes("--commerce");
 const inventoryMode = process.argv.includes("--inventory");
 const fixture = await worldFixture();
 let browser: any, gateway: any, front: ReturnType<typeof createServer> | undefined;
-const output = resolve(inventoryMode ? ".local/inventory-browser" : ".local/world-browser");
+const output = resolve(
+  commerceMode ? ".local/commerce-browser" : inventoryMode ? ".local/inventory-browser" : ".local/world-browser",
+);
 await mkdir(output, { recursive: true });
 try {
   const settingsPath = resolve(output, "settings.json");
@@ -126,6 +129,14 @@ try {
       .db("Character")
       .where("Name", "BrowserDW")
       .update({ Inventory: testInventory(), Strength: 1000, Dexterity: 1000 });
+  if (commerceMode) {
+    const npc = [...fixture.world.merchants.values()][0]!;
+    await fixture
+      .db("Character")
+      .where("Name", "BrowserDW")
+      .update({ Money: 1000, MapPosX: npc.x, MapPosY: npc.y - 1 });
+    assert.ok(fixture.world.valid(0, npc.x, npc.y - 1));
+  }
   await page.click("#character-list .character");
   await page.click("#enter-world");
   await page.waitForSelector('#stage[data-phase="selected"]');
@@ -146,7 +157,57 @@ try {
   assert.equal(actor.hero.Name, "BrowserDW");
   await page.waitForTimeout(3000);
   const movementPackets: number[] = [];
-  if (inventoryMode) {
+  if (commerceMode) {
+    await page.waitForSelector("#loading-screen", { state: "hidden" });
+    const npc = [...fixture.world.merchants.values()][0]!,
+      bounds = await page.locator("#world-scene").boundingBox();
+    assert.ok(bounds);
+    let picked: { x: number; y: number } | null = null;
+    // Hover the actual rendered NPC surface; no injected conversation/session.
+    for (let dy = -120; dy <= 120 && !picked; dy += 15) {
+      for (let dx = -150; dx <= 150; dx += 15) {
+        const point = { x: bounds.x + bounds.width / 2 + dx, y: bounds.y + bounds.height / 2 + dy };
+        await page.mouse.move(point.x, point.y);
+        if ((await page.locator("#world-scene").getAttribute("data-npc-id")) === String(npc.id)) {
+          picked = point;
+          break;
+        }
+      }
+    }
+    assert.ok(picked, "Potion Girl must be pickable from its actual rendered model");
+    await page.mouse.click(picked.x, picked.y);
+    await page.waitForSelector('#online-shop[data-stock-ready="true"]', { state: "visible" });
+    const ui = await page.locator("#online-ui").boundingBox();
+    assert.ok(ui);
+    const click = async (x: number, y: number) =>
+      page.mouse.click(ui.x + (x * ui.width) / 640, ui.y + (y * ui.height) / 480);
+    await click(285, 60);
+    await page.waitForFunction(async () => {
+      const s = await (window as any).muClient.snapshot();
+      return (
+        s.shopPurchase?.pending === false &&
+        s.entry?.money === 917 &&
+        s.inventory?.some((i: any) => i.slot === 12 && i.definition === 449)
+      );
+    });
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
+        (c) => Number(c.dataset.iconsReady) >= 15 && c.dataset.iconsPending === "0",
+      ),
+    );
+    await page.mouse.move(400, 200);
+    await click(475, 210);
+    await page.waitForSelector('#online-ui[data-inventory-held="12"]', { timeout: 10000 });
+    await click(285, 100);
+    await page.waitForFunction(async () => {
+      const s = await (window as any).muClient.snapshot();
+      return s.shopSale?.result === "sold" && s.entry?.money === 944 && s.inventory?.length === 0;
+    });
+    const persisted = await fixture.db("Character").where("Name", "BrowserDW").first();
+    assert.equal(persisted.Money, 944);
+    assert.deepEqual(persisted.Inventory, Buffer.alloc(760, 255));
+    console.log("Physical NPC click, UI purchase and UI sale committed on PostgreSQL");
+  } else if (inventoryMode) {
     await page.waitForSelector("#loading-screen", { state: "hidden" });
     await page.keyboard.press("i");
     await page.waitForSelector('#online-ui[data-window="inventory"]');
@@ -265,9 +326,20 @@ try {
   assert.deepEqual(errors, []);
   const report = {
     clientBuild: buildId,
-    flow: inventoryMode
-      ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
-      : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
+    flow: commerceMode
+      ? [
+          "discover",
+          "login",
+          "create",
+          "select",
+          "physical NPC click",
+          "UI potion purchase",
+          "UI potion sale",
+          "PostgreSQL commit verified",
+        ]
+      : inventoryMode
+        ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
+        : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
     movementPackets,
     hero: actor.hero.Name,
     map: actor.hero.MapNumber,

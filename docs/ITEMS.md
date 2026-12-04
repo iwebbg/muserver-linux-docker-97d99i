@@ -39,8 +39,8 @@ old footprint; ordinary worn0..6 equip/unequip with slot/class/evolution/stat an
 two-hand checks from zzzitem.cpp/UserInventory.cpp. The client sends encrypted
 C3/24; replies use9-byte24 and nearby players receive9-byte25 gear updates.
 The first slice refuses skill-bearing or excellent worn gear and worn7..11 until
-all their server effects exist. Bonus gear can still move within the bag. Stacks,
-swaps, repair/use/drop, vault/trade and shop buy/sell remain future work.
+all their server effects exist. Bonus gear can still move within the bag. Stack merging,
+swaps, repair/use/drop and vault/trade remain future work.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
 are refused. This conserves items within a move; it is not yet a global serial
@@ -59,3 +59,38 @@ uses +5 per unit; e.g. Skull Staff+0 displays27 Strength while the C++ rule is26
 This is a confirmed server-source/client-display difference, not proven parity
 with the upgraded DarksTeam binary. A joint compatibility decision remains open;
 client tooltip numbers are not used to authorize a server transaction.
+
+Commerce first slice: real Lorencia Potion Girl (definition253) at(127,86),
+MonsterSetBase.txt section0; user.cpp gObjSetMonster maps her to shop5. GameServer
+sends native C2/13 NPC viewport records, checks same map, distance<=5 on each axis,
+PkLevel<=4, a live conversation and60-second expiry before accepting C3/32 or33.
+Close31, disconnect and a new character selection cannot retain an open interface.
+Only this merchant is spawned; other shops/NPCs await their implemented behavior.
+
+DataServer offers the14 verified plain potion entries from DarksTeam shop5. It
+packs the full source list with CShop::InsertItem's8x15 row-major algorithm before
+filtering unsupported stock, preserving source stock origins. Purchase/sale of
+plain14/0..8 items uses CItem::Value from common/zzzitem.cpp: truncate(Value²*10/12),
+multiply by quantity (durability byte), divide by3 for a sale, then independently
+round each amount down to100 for>=1000 or10 for>=100. Price parity is checked
+against the client display function using original Windows Local/item.bmd for
+all8 available potion definitions and quantities1/3/20/255. This proves only that
+slice, not general equipment/excellent pricing or upgraded binary execution.
+
+Buys choose a free bag cell and create a nonserialized plain potion; they do not
+merge existing stacks. A full grid/insufficient balance/unsupported stock refuses
+without a debit. Sales remove the entire plain potion entry and credit final Zen,
+capped at2,000,000,000 per supplied user.h gObjMoneyAddCapped. No serialized item
+is minted. Character.Inventory and Money, the shared inventory revision and the
+bounded idempotency receipt commit in one Knex transaction. The digest includes
+operation kind; retries also check current inventory and money. No public schema
+change or new migration is needed beyond027. The authenticated internal stock
+and commerce APIs trust GameServer for NPC proximity/conversation admission;
+DataServer independently fences the account/selection/revision and computes all
+prices/placement from its own catalog. Client prices or destinations are ignored.
+
+The commerce task checks exact packet bytes, original terrain/spawn admission,
+price parity, full bags, unsupported gear, Zen cap, SQL-trigger rollback,
+concurrent requests, stale selections, cross-operation receipt reuse and the
+actual encrypted NativeSession flow. A lost HTTP reply after purchase commit is
+retried with the same UUID; reconnect retains the resulting items and balance.

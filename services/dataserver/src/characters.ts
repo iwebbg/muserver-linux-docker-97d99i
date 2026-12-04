@@ -1,3 +1,4 @@
+import { commerce as mutateCommerce, potionStock } from "./items/commerce.ts";
 import { moveInventory } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
@@ -281,7 +282,9 @@ export class Characters {
     )
       throw new DataFailure(400);
     const digest = createHash("sha256")
-      .update(JSON.stringify([input.name, input.epoch, input.revision, input.source, input.destination, input.item]))
+      .update(
+        JSON.stringify(["move", input.name, input.epoch, input.revision, input.source, input.destination, input.item]),
+      )
       .digest();
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
@@ -314,6 +317,87 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({ Inventory: Buffer.from(result.Inventory, "hex") });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async stock(input: Lease & { name: string; epoch: string; shop: number }) {
+    if (!this.catalog || input.shop !== 5) throw new DataFailure(400);
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      return {
+        items: potionStock(this.catalog!, input.shop).map((item) => ({
+          slot: item.slot,
+          item: [item.bytes[0], item.bytes[1], item.bytes[2], item.bytes[7]]
+            .map((v) => v!.toString(16).padStart(2, "0"))
+            .join(""),
+        })),
+      };
+    });
+  }
+  /** Admission/proximity belongs to the authenticated GameServer world owner.
+   * Never expose this lease-bound internal API directly to a client. */
+  async commerce(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      shop: number;
+      kind: "buy" | "sell";
+      slot: number;
+    },
+  ) {
+    if (
+      !this.catalog ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !["buy", "sell"].includes(input.kind) ||
+      !Number.isInteger(input.slot) ||
+      input.slot < (input.kind === "buy" ? 0 : 12) ||
+      input.slot >= (input.kind === "buy" ? 120 : 76) ||
+      input.shop !== 5
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["commerce", input.name, input.epoch, input.revision, input.shop, input.kind, input.slot]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (lease.item_operation_id === input.request) {
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          lease.item_operation_result?.Inventory !== bytes.toString("hex") ||
+          lease.item_operation_result?.Money !== hero.Money
+        )
+          throw new DataFailure(409);
+        return lease.item_operation_result;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const result = mutateCommerce(bytes, hero.Money, this.catalog!, input.shop, input.kind, input.slot),
+        revision = lease.inventory_revision + (result.ok ? 1 : 0),
+        reply = { ...result, revision };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Inventory: Buffer.from(result.Inventory, "hex"), Money: result.Money });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

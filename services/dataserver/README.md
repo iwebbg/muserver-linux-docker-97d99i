@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row

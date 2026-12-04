@@ -1,3 +1,4 @@
+import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult } from "./shop-packets.ts";
 import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
 import { log } from "./logger.ts";
 import { createServer, type Socket } from "node:net";
@@ -81,6 +82,7 @@ export function createGameServer(
       renewing = false;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     let inventoryRevision = 0;
+    let conversation: { merchant: number; expires: number } | null = null;
     let actor: Actor | null = null,
       listed = new Set<string>(),
       scheduledRevision = 0,
@@ -143,6 +145,7 @@ export function createGameServer(
           });
         }
         actor = null;
+        conversation = null;
         const old = lease;
         lease = null;
         if (old)
@@ -281,6 +284,89 @@ export function createGameServer(
             return;
           }
           if (actor && characters) {
+            if (plain[2] === 0x30 && plain.length === 5) {
+              if (wire[0] !== 0xc3) throw Error("NPC talk requires encryption");
+              if (conversation) return;
+              const merchant = characters.world.merchant(actor, plain.readUInt16BE(3));
+              if (!merchant) return;
+              const current = actor;
+              const stock = await data("stock", {
+                ...lease,
+                name: current.hero.Name,
+                epoch: current.epoch,
+                shop: merchant.shop,
+              });
+              if (closed || closing || actor !== current) return;
+              const packet = shopItems(stock.items);
+              if (!stock.items.length) return;
+              conversation = { merchant: merchant.id, expires: performance.now() + 60000 };
+              send(shopTalk());
+              send(packet);
+              log("debug", "shop_opened", { connection, character: current.hero.Name });
+              return;
+            }
+            if ((plain[2] === 0x32 || plain[2] === 0x33) && plain.length === 4) {
+              if (wire[0] !== 0xc3) throw Error("Commerce requires encryption");
+              const kind = plain[2] === 0x32 ? "buy" : "sell",
+                current = actor,
+                merchant =
+                  conversation && conversation.expires > performance.now()
+                    ? characters.world.merchant(current, conversation.merchant)
+                    : null;
+              if (!merchant) {
+                conversation = null;
+                send(kind === "buy" ? purchaseResult(current.hero, 255, false) : saleResult(0, false));
+                return;
+              }
+              const previousInventory = current.hero.Inventory,
+                previousMoney = current.hero.Money;
+              const request = {
+                ...lease,
+                name: current.hero.Name,
+                epoch: current.epoch,
+                request: randomUUID(),
+                revision: inventoryRevision,
+                shop: merchant.shop,
+                kind,
+                slot: plain[3]!,
+              };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("commerce", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              if (
+                !result ||
+                typeof result.ok !== "boolean" ||
+                result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+                !Number.isInteger(result.Money) ||
+                result.Money < 0 ||
+                result.Money > 2000000000 ||
+                (result.ok && (!Number.isInteger(result.slot) || result.slot < 12 || result.slot >= 76))
+              )
+                throw Error("Invalid commerce reply");
+              const next = validateHero({ ...current.hero, Inventory: result.Inventory, Money: result.Money });
+              current.hero.Inventory = next.Inventory;
+              current.hero.Money = next.Money;
+              inventoryRevision = result.revision;
+              send(kind === "buy" ? purchaseResult(next, result.slot, result.ok) : saleResult(next.Money, result.ok));
+              if ((kind === "buy" && result.ok) || (!result.ok && previousMoney !== next.Money))
+                send(moneyResult(next.Money));
+              if (!result.ok && previousInventory !== next.Inventory) send(inventory(next));
+              log(result.ok ? "info" : "debug", result.ok ? "shop_transaction_committed" : "shop_transaction_refused", {
+                connection,
+                character: next.Name,
+                operation: kind,
+                revision: inventoryRevision,
+                reason: result.reason,
+              });
+              return;
+            }
             if (plain[2] === 0x24 && plain.length === 11) {
               if (wire[0] !== 0xc3) throw Error("Inventory move requires encryption");
               if (plain[3] !== 0 || plain[9] !== 0) {
@@ -361,7 +447,10 @@ export function createGameServer(
               characters.world.turn(actor, plain);
               return;
             }
-            if (plain[2] === 0x31 && plain.length === 3) return;
+            if (plain[2] === 0x31 && plain.length === 3) {
+              conversation = null;
+              return;
+            }
             if (plain[2] === 0xf3 && plain[3] === 0x30 && plain.length === 28) {
               await data("options", {
                 ...lease,

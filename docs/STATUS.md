@@ -41,7 +41,7 @@
 - M5 partial:326 DarksTeam definitions and13 eight-column shops parsed.
   All server definitions exist in the client's377-item catalog; definition389
   has a footprint mismatch. Inventory mutations involving that inventory fail
-  closed until aligned. Runtime buy/sell is not implemented.
+  closed until aligned. Buy/sell now supports the verified Potion Girl slice below.
   Native C3/24 bag moves and ordinary equipment0..6 persist all10 bytes per item;
   per-selection revisions and a one-receipt idempotency cache live in private
   migration027. Lease/character row locks, same-ID lost-response retries, stale
@@ -52,6 +52,21 @@
   against temporary PostgreSQL, no page errors. Report/screenshot:
   .local/inventory-browser/. Persistent account/items were not modified.
   Server-source/client-display requirement differences remain in ITEMS.md.
+- M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
+  visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
+  Only14 plain potion entries from shop5 are offered; other stock/NPCs, stack
+  merging and serialized item creation remain pending. Distance/map/PK/active
+  interface/expiry are checked by GameServer. DataServer computes prices and
+  placement, row-locks Inventory+Money and commits with the shared027 revision
+  and same-request receipt. No new public identifiers or migrations.
+  Bounded commerce checks cover price parity against original Windows data,
+  concurrent replay, stale generations, cross-operation IDs, full bags/balance
+  refusals, SQL-trigger rollback, post-commit lost reply and durable reconnect.
+  Chromium build4d85d57152eab9aa performed physical NPC/shop UI clicks, purchased
+  and sold a potion (1000->917->944 Zen), with matching PostgreSQL state and no
+  page errors. Hero position/money were seeded only in the temporary fixture DB.
+  Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
+  shop change remain pending; normal docker:up builds current sources.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Local persistent PostgreSQL18 container initialized and healthy (512MiB/1CPU),
@@ -75,13 +90,13 @@
 
 The requested hero-entry target is achieved. This is not yet a complete playable
 DarksTeam replacement: full simulation/worker_threads, NPCs/monsters, combat,
-shops/items/vault/trade/events/commands and other character creation templates
+full shops/items/vault/trade/events/commands and other character creation templates
 remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
-under healthy I/O); critical item/currency persistence is future work.
+under healthy I/O); critical transfers beyond implemented inventory moves and potion commerce remain.
 
-Next: continue M5 with verified shop prices and atomic buy/sell, then vault/trade
-and their NPC admission. Expand bonus equipment effects and creation templates
+Next: expand M5 with verified equipment prices, a serial-creation registry and
+stack merging, then vault/trade and their NPC admission. Expand bonus equipment effects and creation templates
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

@@ -56,3 +56,23 @@ client's raw-level interpretation; body-slot levels use the compressed table.
 References: ProtocolItem.cpp GCItemMoveResultSend/GCEquipmentChange and actual
 client inventory-move.ts/equipment-change.ts. ACK success follows a DB commit;
 network bytes never replace the opaque serial/reserved bytes in persisted items.
+
+Shop slice references: Source/ProtocolNpc.cpp CGNpcTalkRequest, CGItemBuyRequest,
+CGItemSellRequest; Source/Shop.cpp CShop::InsertItem; Source/UserViewport.cpp
+monster/NPC create records. Receivers: viewport.ts, npc-talk.ts,
+shop-purchase.ts and shop-sale.ts in the read-only client's protocol package.
+Lorencia Potion Girl only; authoritative GameServer proximity/conversation gate.
+Logical C1/5/30 actorBE, C1/4/32 stock origin and C1/4/33 bag origin arrive through
+rolling XOR + shared-sequence C3. Close is direct C1/3/31. Responses after commit:
+
+- Talk: `c1 08 30 00 00 00 00 00`.
+- Stock slot0 small heal quantity1: `c2 00 0b 31 00 01 00 c1 00 01 80`.
+- Buy into bag12: `c1 08 32 0c c1 00 01 80`.
+- Refused/no-new-item: `c1 08 32 ff 00 00 00 00`.
+- Sale final balance0x12345678: `c1 08 33 01 78 56 34 12` (LE32).
+- Purchase balance0x12345678: `c1 08 22 fe 12 34 56 78` (BE32).
+
+NPC13 uses C2 header5 and12-byte records: actorBE/spawn flag, definition byte,
+reserved byte, effectsLE16, XY, targetXY, direction high nibble, reserved byte.
+IDs1..100 are separate from player IDs4800+. NPCs share viewport removal14.
+Stack merging/quantity2a is not emitted by this initial purchase implementation.

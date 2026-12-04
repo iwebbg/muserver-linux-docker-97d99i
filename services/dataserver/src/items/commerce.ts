@@ -1,0 +1,114 @@
+import type { ItemCatalog, ItemDefinition } from "./catalog.ts";
+import { storedInventory } from "./inventory.ts";
+export const MAX_ZEN = 2000000000;
+const round = (gold: number) =>
+  gold >= 1000 ? Math.trunc(gold / 100) * 100 : gold >= 100 ? Math.trunc(gold / 10) * 10 : gold;
+/** zzzitem.cpp CItem::Value: quantity-bearing14/0..8, plain items only. */
+export function potionPrice(metadata: Readonly<ItemDefinition>, flags: number, options: number, quantity: number) {
+  if (
+    metadata.group !== 14 ||
+    metadata.index > 8 ||
+    metadata.width !== 1 ||
+    metadata.height !== 1 ||
+    metadata.serial ||
+    metadata.value < 1 ||
+    !Number.isInteger(metadata.value) ||
+    metadata.value > 255 ||
+    flags !== 0 ||
+    (options & 127) !== 0 ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 255
+  )
+    return null;
+  const gold = Math.trunc((metadata.value * metadata.value * 10) / 12) * quantity;
+  return { buy: round(gold), sell: round(Math.trunc(gold / 3)) };
+}
+export interface Stock {
+  slot: number;
+  bytes: Buffer;
+  buy: number;
+}
+/** Shop.cpp CShop::InsertItem:8x15 row-major anchors, including unsupported rows.
+ * Only verified plain potions are offered in this first commerce slice. */
+export function potionStock(catalog: ItemCatalog, shop: number): Stock[] {
+  const occupied = new Set<number>(),
+    result: Stock[] = [];
+  for (const item of catalog.shops.get(shop) ?? []) {
+    const metadata = catalog.definitions.get(item.definition)!;
+    if (item.definition === 389) throw Error("unresolved_client_footprint");
+    let slot = -1;
+    for (let at = 0; at < 120; at++) {
+      const x = at % 8,
+        y = Math.floor(at / 8);
+      if (x + metadata.width > 8 || y + metadata.height > 15) continue;
+      const cells = Array.from(
+        { length: metadata.width * metadata.height },
+        (_, i) => at + Math.floor(i / metadata.width) * 8 + (i % metadata.width),
+      );
+      if (cells.some((cell) => occupied.has(cell))) continue;
+      cells.forEach((cell) => occupied.add(cell));
+      slot = at;
+      break;
+    }
+    if (slot < 0) throw Error("shop_grid_full");
+    const flags = item.skill * 128 + item.level * 8 + item.luck * 4 + (item.option & 3),
+      options = (item.definition >= 256 ? 128 : 0) | (item.option & 4 ? 64 : 0) | item.excellent,
+      quantity = item.durability || metadata.durability,
+      price = potionPrice(metadata, flags, options, quantity);
+    if (!price) continue;
+    const bytes = Buffer.alloc(10);
+    bytes[0] = item.definition & 255;
+    bytes[1] = flags;
+    bytes[2] = quantity;
+    bytes[7] = options;
+    result.push({ slot, bytes, buy: price.buy });
+  }
+  return result;
+}
+export function commerce(
+  bytes: Buffer,
+  money: number,
+  catalog: ItemCatalog,
+  shop: number,
+  kind: "buy" | "sell",
+  slot: number,
+) {
+  const refuse = (reason: string) => ({ ok: false, reason, Inventory: bytes.toString("hex"), Money: money, slot: 255 });
+  if (!Number.isSafeInteger(money) || money < 0 || money > MAX_ZEN) throw Error("invalid_money");
+  if (shop !== 5) return refuse("unsupported_shop");
+  let items;
+  try {
+    items = storedInventory(bytes, catalog);
+  } catch {
+    return refuse("invalid_inventory");
+  }
+  if (items.some((item) => item.definition === 389)) return refuse("unresolved_client_footprint");
+  const next = Buffer.from(bytes);
+  if (kind === "sell") {
+    const item = items.find((item) => item.slot === slot && slot >= 12);
+    if (!item) return refuse("missing_item");
+    const price = potionPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!);
+    if (!price) return refuse("unsupported_price");
+    next.fill(255, slot * 10, slot * 10 + 10);
+    return {
+      ok: true,
+      reason: "sold",
+      Inventory: next.toString("hex"),
+      Money: Math.min(MAX_ZEN, money + price.sell),
+      slot,
+    };
+  }
+  const stock = potionStock(catalog, shop).find((item) => item.slot === slot);
+  if (!stock) return refuse("unsupported_stock");
+  if (money < stock.buy) return refuse("insufficient_money");
+  const occupied = new Set<number>();
+  for (const item of items.filter((item) => item.slot >= 12))
+    for (let y = 0; y < item.metadata.height; y++)
+      for (let x = 0; x < item.metadata.width; x++) occupied.add(item.slot + y * 8 + x);
+  let destination = 12;
+  while (destination < 76 && occupied.has(destination)) destination++;
+  if (destination === 76) return refuse("inventory_full");
+  stock.bytes.copy(next, destination * 10);
+  return { ok: true, reason: "bought", Inventory: next.toString("hex"), Money: money - stock.buy, slot: destination };
+}

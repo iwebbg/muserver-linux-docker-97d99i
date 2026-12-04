@@ -1,3 +1,4 @@
+import { readMerchants, merchantPacket, type Merchant } from "./merchants.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { appearance, type Hero } from "./character-packets.ts";
@@ -26,6 +27,8 @@ const directions = [
 export class World {
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
+  readonly merchants = new Map<number, Merchant>();
+  private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
   constructor(terrain: Map<number, Buffer>, clock = () => performance.now()) {
@@ -43,7 +46,9 @@ export class World {
         if (map === 0) throw error;
       }
     }
-    return new World(maps);
+    const world = new World(maps);
+    for (const merchant of await readMerchants(directory)) world.merchants.set(merchant.id, merchant);
+    return world;
   }
   valid(map: number, x: number, y: number) {
     const terrain = this.terrain.get(map);
@@ -79,6 +84,7 @@ export class World {
     if (this.actors.get(actor.id) === actor) {
       this.sync(actor);
       this.routes.delete(actor);
+      this.merchantViews.delete(actor);
       this.actors.delete(actor.id);
       this.refresh();
     }
@@ -91,8 +97,32 @@ export class World {
       Math.abs(a.hero.MapPosY - b.hero.MapPosY) <= 15
     );
   }
+  merchant(actor: Actor, id: number) {
+    this.sync(actor);
+    const m = this.merchants.get(id),
+      h = actor.hero;
+    return m &&
+      h.MapNumber === m.map &&
+      h.PkLevel <= 4 &&
+      Math.abs(h.MapPosX - m.x) <= 5 &&
+      Math.abs(h.MapPosY - m.y) <= 5
+      ? m
+      : null;
+  }
   private refresh() {
     for (const actor of this.actors.values()) {
+      const nearby = [...this.merchants.values()].filter(
+        (m) =>
+          m.map === actor.hero.MapNumber &&
+          Math.abs(m.x - actor.hero.MapPosX) <= 15 &&
+          Math.abs(m.y - actor.hero.MapPosY) <= 15,
+      );
+      const before = this.merchantViews.get(actor) ?? new Set<number>(),
+        after = new Set(nearby.map((m) => m.id));
+      for (const id of before) if (!after.has(id)) actor.send(Buffer.from([0xc1, 6, 0x14, 1, id >>> 8, id & 255]));
+      const spawned = nearby.filter((m) => !before.has(m.id));
+      if (spawned.length) actor.send(merchantPacket(spawned));
+      this.merchantViews.set(actor, after);
       const visible = new Set(
         [...this.actors.values()].filter((other) => this.visible(actor, other)).map((other) => other.id),
       );

@@ -7,7 +7,7 @@ or cross-service runtime imports.
 
 `npm start`: AUTH_URL, DATA_URL, AUTH_SHARED_SECRET (>=32 characters),
 MU_SERVER_DATA, GAME_BIND(default0.0.0.0), GAME_PORT(default55901).
-Read-only Data must contain Dec1.dat, lang/kor/commonloc.cfg and Terrain1.att;
+Read-only Data must contain Dec1.dat, lang/kor/commonloc.cfg, MonsterSetBase.txt and Terrain1.att;
 Terrain2..12 are loaded when available. Keys and original binaries stay out of Git.
 
 One world owner validates terrain, path origin/directions and elapsed movement time;
@@ -18,8 +18,8 @@ Generation/revision checks prevent stale saves. Movement ACKs name a destination
 current server coordinates advance at400ms/cardinal or520ms/diagonal, with a50ms
 scheduler. Replacement origins are checked against the prior validated route
 through walkable tiles, carrying200ms/cell time debt, two-cell slack and a
-three-cell idle bank (ProtocolMove.cpp). Full simulation, combat, NPCs, shops,
-items and worker_threads are pending. Nonimplemented gameplay packets close the session explicitly.
+three-cell idle bank (ProtocolMove.cpp). Full simulation/combat, other NPCs/shops, broader item operations and
+worker_threads are pending. Nonimplemented gameplay packets close the session explicitly.
 
 Bounded tasks: login covers original crypto/discovery/auth; world uses the real
 NativeSession for creation, entry, two-player visibility, movement, switch and
@@ -38,3 +38,8 @@ persist through DataServer before success. Revision/generation/operation-ID
 checks protect retries; only Inventory is refreshed in the world cache, preserving
 timed position state. Peers receive25 after supported worn-slot changes.
 The inventory and browser-inventory tasks exercise this path; see docs/ITEMS.md.
+
+Initial shop support spawns the real Lorencia Potion Girl at(127,86), offers
+verified shop5 plain potions and commits buy/sell through DataServer before ACKs.
+Prices, partial scope and native references: docs/ITEMS.md. Root commerce task
+covers actual encrypted client exchange and atomic/replayed transactions.
