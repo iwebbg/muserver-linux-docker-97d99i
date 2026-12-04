@@ -22,5 +22,5 @@ export const initialTableMigrations = [
   "021-create-T_MU2003_EVENT.ts",
   "022-create-USE_TIME.ts",
   "023-create-VI_CURR_INFO.ts",
-  "024-create-warehouse.ts"
+  "024-create-warehouse.ts",
 ] as const;

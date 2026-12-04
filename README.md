@@ -8,12 +8,12 @@ No Wine or Windows server executable is used. **Not playable yet.**
 
 ## Service layout
 
-| Directory | Ownership |
-|---|---|
-| `services/connectserver/` | TCP runtime, MU discovery protocol, config, tests, package/lock, Dockerfile |
-| `services/dataserver/` | Knex/pg pool, per-table migrations, database contract, tests, migration runtime, package/lock, Dockerfile |
-| `services/gameserver/` | Planned single-process world/worker_threads boundary; no runtime yet |
-| `tools/testing/` | Shared bounded development runner; not a runtime dependency |
+| Directory                 | Ownership                                                                                                 |
+| ------------------------- | --------------------------------------------------------------------------------------------------------- |
+| `services/connectserver/` | TCP runtime, MU discovery protocol, config, tests, package/lock, Dockerfile                               |
+| `services/dataserver/`    | Knex/pg pool, per-table migrations, database contract, tests, migration runtime, package/lock, Dockerfile |
+| `services/gameserver/`    | Planned single-process world/worker_threads boundary; no runtime yet                                      |
+| `tools/testing/`          | Shared bounded development runner; not a runtime dependency                                               |
 
 Each implemented service builds from its own directory. ConnectServer has no
 Knex/pg dependency and neither service imports another service's source files.
@@ -25,6 +25,13 @@ behind a load balancer is not part of the current plan. See its service notes.
 Node >=24.12. `node tools/testing/limited-check.mjs install` installs the root
 compiler and each service's independent dependencies/locks. `npm test` checks
 ConnectServer; `npm run check` checks TypeScript across services.
+
+Husky runs lint-staged before each commit and Prettier formats staged supported
+files automatically, using the same rules as the web client. Root `npm install`
+sets up hooks through `prepare`; the bounded `install` task also installs them
+explicitly because it disables dependency lifecycle scripts. Formatting and hooks
+use the shared audio budget. Run `npm run format` or `npm run format:check` for
+all supported files; dependency locks and generated reference data are ignored.
 The audio runner verifies a live shared lease and cgroup (<=15GB RAM, swap0,
 25% host CPU); no unrestricted fallback. Receipts stay in `.local/checks/`.
 

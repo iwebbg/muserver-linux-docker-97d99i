@@ -1,8 +1,8 @@
-import type { Knex } from 'knex';
+import type { Knex } from "knex";
 
 /** Legacy table T_MU2003_EVENT; identifiers and semantics come from legacy-contract.json. */
 export async function up(database: Knex): Promise<void> {
-  await database.schema.createTable("T_MU2003_EVENT", table => {
+  await database.schema.createTable("T_MU2003_EVENT", (table) => {
     table.string("AccountID", 50).notNullable();
     table.specificType("EventChips", "smallint").notNullable().defaultTo(database.raw("0"));
     table.integer("MuttoIndex").notNullable().defaultTo(database.raw("-1"));

@@ -2,6 +2,7 @@
 name: mu-bounded-checks
 description: Run focused tests, compilers or service checks for this repository under the shared audio cgroup profile.
 ---
+
 Use `node tools/testing/limited-check.mjs <task>`. The runner must acquire the
 shared audio lease used by the web client and verify kernel limits before work:
 RAM <=15 decimal GB, swap0, CPU <=25% logical host capacity, bounded process count

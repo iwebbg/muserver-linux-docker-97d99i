@@ -8,11 +8,7 @@
     "erasableSyntaxOnly": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": [
-      "node"
-    ]
+    "types": ["node"]
   },
-  "include": [
-    "services/**/*.ts"
-  ]
+  "include": ["services/**/*.ts"]
 }

@@ -3,17 +3,17 @@
 Each stage ends in a reviewable local commit with focused checks under audio.
 The target is a playable server; the repository is not yet a working full game.
 
-| Stage | Deliverable and acceptance |
-|---|---|
-| M0 | Project skills, architecture and verified bounded test runner |
-| M1 | TCP framing and ConnectServer: hello, list, selection; malformed/fragmented input tests |
-| M2 | PostgreSQL legacy schema preserving all fixture names, constraints and defaults; catalog verification and website query compatibility audit |
-| M3 | Session/authentication, account locks and disconnect cleanup; real client login, no fabricated success |
-| M4 | Character list/create/select, Lorencia admission, two-player visibility, movement and durable reconnect |
-| M5 | Item definitions, shop formats including excellent field, inventory/equipment/vault; atomic buy/sell/trade and duplicate prevention |
-| M6 | Terrain/gates, NPC/monster spawning, AI, combat, skills, death/respawn, EXP/drop |
-| M7 | Party/guild, Blood Castle/Devil Square and DarksTeam commands/reset/VIP/quests/events |
-| M8 | Compose integration, bounded representative load/restart tests, client and website acceptance |
+| Stage | Deliverable and acceptance                                                                                                                  |
+| ----- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| M0    | Project skills, architecture and verified bounded test runner                                                                               |
+| M1    | TCP framing and ConnectServer: hello, list, selection; malformed/fragmented input tests                                                     |
+| M2    | PostgreSQL legacy schema preserving all fixture names, constraints and defaults; catalog verification and website query compatibility audit |
+| M3    | Session/authentication, account locks and disconnect cleanup; real client login, no fabricated success                                      |
+| M4    | Character list/create/select, Lorencia admission, two-player visibility, movement and durable reconnect                                     |
+| M5    | Item definitions, shop formats including excellent field, inventory/equipment/vault; atomic buy/sell/trade and duplicate prevention         |
+| M6    | Terrain/gates, NPC/monster spawning, AI, combat, skills, death/respawn, EXP/drop                                                            |
+| M7    | Party/guild, Blood Castle/Devil Square and DarksTeam commands/reset/VIP/quests/events                                                       |
+| M8    | Compose integration, bounded representative load/restart tests, client and website acceptance                                               |
 
 Architecture: connect-server, auth-server, game-server, data-server and PostgreSQL
 share a Compose network. Add implemented services incrementally; do not ship
@@ -31,6 +31,7 @@ idempotent operations are required for currency/item transfers; no database
 query per movement tick. Durable critical transfers precede success replies.
 
 Compatibility inputs (read-only):
+
 - `/home/zdev/Documents/GitHub/MU-0.97d-Full/Source/MuServer`
 - `/home/zdev/Downloads/muserver 97d+99i` (including modified Stadium terrain)
 - `/home/zdev/Documents/GitHub/iwebbg/muonline-client-97d-99i`

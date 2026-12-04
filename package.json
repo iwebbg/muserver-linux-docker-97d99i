@@ -10,10 +10,19 @@
     "test": "node tools/testing/limited-check.mjs unit",
     "check": "node tools/testing/limited-check.mjs types",
     "start:connect": "npm --prefix services/connectserver start",
-    "db:migrate": "npm --prefix services/dataserver run migrate"
+    "db:migrate": "npm --prefix services/dataserver run migrate",
+    "prepare": "husky",
+    "format": "node tools/testing/limited-check.mjs format",
+    "format:check": "node tools/testing/limited-check.mjs format-check"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
-    "@types/node": "^24.0.0"
+    "@types/node": "^24.0.0",
+    "husky": "9.1.7",
+    "lint-staged": "16.4.0",
+    "prettier": "3.9.10"
+  },
+  "lint-staged": {
+    "*.{js,mjs,cjs,jsx,ts,tsx,json,jsonc,css,html,md,yml,yaml}": "prettier --write --ignore-unknown"
   }
 }

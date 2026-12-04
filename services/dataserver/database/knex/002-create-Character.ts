@@ -1,8 +1,8 @@
-import type { Knex } from 'knex';
+import type { Knex } from "knex";
 
 /** Legacy table Character; identifiers and semantics come from legacy-contract.json. */
 export async function up(database: Knex): Promise<void> {
-  await database.schema.createTable("Character", table => {
+  await database.schema.createTable("Character", (table) => {
     table.string("AccountID", 10).notNullable();
     table.string("Name", 50).notNullable();
     table.specificType("cLevel", "smallint").nullable();
@@ -44,13 +44,13 @@ export async function up(database: Knex): Promise<void> {
     table.integer("IsVip").notNullable().defaultTo(database.raw("0"));
     table.integer("VipExpirationTime").notNullable().defaultTo(database.raw("0"));
     table.primary(["Name"], { constraintName: "PK_Character" });
-    table.check('?? BETWEEN 0 AND 255', ["Class"], "\"Character_Class_check\"");
-    table.check('octet_length(??) <= 760', ["Inventory"], "\"Character_Inventory_check\"");
-    table.check('octet_length(??) <= 60', ["MagicList"], "\"Character_MagicList_check\"");
-    table.check('?? BETWEEN 0 AND 255', ["MapDir"], "\"Character_MapDir_check\"");
-    table.check('?? BETWEEN 0 AND 255', ["CtlCode"], "\"Character_CtlCode_check\"");
-    table.check('?? BETWEEN 0 AND 255', ["DbVersion"], "\"Character_DbVersion_check\"");
-    table.check('octet_length(??) <= 50', ["Quest"], "\"Character_Quest_check\"");
+    table.check("?? BETWEEN 0 AND 255", ["Class"], '"Character_Class_check"');
+    table.check("octet_length(??) <= 760", ["Inventory"], '"Character_Inventory_check"');
+    table.check("octet_length(??) <= 60", ["MagicList"], '"Character_MagicList_check"');
+    table.check("?? BETWEEN 0 AND 255", ["MapDir"], '"Character_MapDir_check"');
+    table.check("?? BETWEEN 0 AND 255", ["CtlCode"], '"Character_CtlCode_check"');
+    table.check("?? BETWEEN 0 AND 255", ["DbVersion"], '"Character_DbVersion_check"');
+    table.check("octet_length(??) <= 50", ["Quest"], '"Character_Quest_check"');
   });
 }
 

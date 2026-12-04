@@ -2,6 +2,7 @@
 name: mu-postgres
 description: Implement PostgreSQL schema and persistence compatible with the existing DarksTeam 97d+99i Laravel website without renaming tables or columns.
 ---
+
 Use the website UTF-16 schema fixture cited in ROADMAP.md as the identifier and
 legacy type contract. Quote identifiers exactly, including MEMB_INFO, Character,
 AccountID and warehouse.Items00..Items10. Do not derive from the base-server DDL.

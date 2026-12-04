@@ -18,6 +18,7 @@ Defaults and primary keys are carried over; missing legacy keys are not invented
 No accounts/passwords or backup contents are copied.
 
 Remaining compatibility decisions:
+
 - SQL Server collation/case-insensitive comparison differs from PostgreSQL default.
   Resolve account/name uniqueness and lookup before admitting logins.
 - SQL Server smalldatetime rounds to minutes; the current timestamp(0) mapping

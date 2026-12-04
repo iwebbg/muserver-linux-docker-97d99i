@@ -1,8 +1,8 @@
-import type { Knex } from 'knex';
+import type { Knex } from "knex";
 
 /** Legacy table JoinLog; identifiers and semantics come from legacy-contract.json. */
 export async function up(database: Knex): Promise<void> {
-  await database.schema.createTable("JoinLog", table => {
+  await database.schema.createTable("JoinLog", (table) => {
     table.specificType("servername", "char(10)").nullable();
     table.specificType("id", "char(10)").nullable();
     table.specificType("state", "char(10)").nullable();

@@ -1,0 +1,10 @@
+# Dependencies and generated/local output, including nested service packages.
+node_modules/
+.local/
+dist/
+coverage/
+*.map
+*.min.js
+package-lock.json
+# Generated schema reference; maintained by the schema importer.
+/services/dataserver/database/legacy-contract.json

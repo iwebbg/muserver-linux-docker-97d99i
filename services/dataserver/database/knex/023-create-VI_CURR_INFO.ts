@@ -1,8 +1,8 @@
-import type { Knex } from 'knex';
+import type { Knex } from "knex";
 
 /** Legacy table VI_CURR_INFO; identifiers and semantics come from legacy-contract.json. */
 export async function up(database: Knex): Promise<void> {
-  await database.schema.createTable("VI_CURR_INFO", table => {
+  await database.schema.createTable("VI_CURR_INFO", (table) => {
     table.string("ends_days", 8).nullable();
     table.string("chek_code", 1).notNullable();
     table.integer("used_time").nullable();
