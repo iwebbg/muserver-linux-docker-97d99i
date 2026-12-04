@@ -106,7 +106,14 @@ DarksTeam Data folder, and CONNECT_REALMS_FILE to
 an address reachable from the gateway and the public bindings. Defaults bind only
 localhost. Existing web-client files/settings are not modified.
 
-Create a development account explicitly after startup (choose your own values;
+For a Linux host with local Docker, `MU_DEV_ACCOUNT=<id> MU_DEV_PASSWORD=<password>
+npm run dev:account` provisions the running Compose PostgreSQL directly over its
+private bridge address, applies pending Knex migrations and creates the roster.
+It reads root .env without printing secrets. Repeating the same credentials is
+safe; different credentials for an existing account are rejected. This operator
+command targets the persistent development database, not temporary test fixtures.
+
+Alternatively, create a development account explicitly after startup (choose your own values;
 password is supplied through environment, not committed):
 
 ```bash

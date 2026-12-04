@@ -17,7 +17,8 @@
     "docker": "bash docker/menu.sh",
     "docker:up": "bash docker/up.sh",
     "docker:down": "bash docker/down.sh",
-    "docker:build": "bash docker/build.sh"
+    "docker:build": "bash docker/build.sh",
+    "dev:account": "node tools/development/create-account.mjs"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

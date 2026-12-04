@@ -26,7 +26,10 @@
   The client/reference repositories were not edited.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
-  Config validation is separate from pending Docker image/runtime acceptance.
+  Local persistent PostgreSQL18 container initialized and healthy (512MiB/1CPU),
+  all25 migrations applied. Private ignored .env prepared. Account provisioning
+  is available via npm run dev:account; no credentials are committed. Only the DB
+  is running after provisioning; other service/container acceptance is pending.
 - Interactive Docker launchers: docker/up.sh, down.sh, build.sh and menu.sh,
   plus npm docker commands. All use the game profile; target selection, literal
   argument passing, env preservation and normal volume retention are checked with
@@ -48,4 +51,5 @@ under healthy I/O); critical item/currency persistence is future work.
 Next: M5 item definitions and inventory/equipment persistence/operations; expand
 creation templates using verified original data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
-no test stack is left running and no production/site database is touched.
+no temporary test stack is left running; the persistent development PostgreSQL
+container is running. No production/site database is touched.
