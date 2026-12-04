@@ -21,6 +21,7 @@ const tasks = {
   ],
   "browser-world": [[process.execPath, "services/gameserver/tests/browser-world.ts"]],
   world: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/world.test.ts"]],
+  launchers: [[process.execPath, "--test", "tools/testing/launchers.test.mjs"]],
   logs: [[process.execPath, "--test", "services/gameserver/tests/logging.test.ts"]],
   login: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/login.test.ts"]],
   auth: [[process.execPath, "--test", "--test-concurrency=1", "services/authserver/tests/sessions.test.ts"]],

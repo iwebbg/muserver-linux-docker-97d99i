@@ -27,6 +27,10 @@
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Config validation is separate from pending Docker image/runtime acceptance.
+- Interactive Docker launchers: docker/up.sh, down.sh, build.sh and menu.sh,
+  plus npm docker commands. All use the game profile; target selection, literal
+  argument passing, env preservation and normal volume retention are checked with
+  a fake Docker executable under audio. No real build/start/stop is claimed.
 - Observability: per-service JSON stdout events with LOG_LEVEL=info/debug/warn/error;
   safe context allowlist, no passwords/tokens/bodies/raw SQL errors. Dozzle v8
   adapted from uptime-app, localhost8089/dozzle with current-project filter.

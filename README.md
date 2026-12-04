@@ -21,6 +21,35 @@ Knex/pg dependency and runtime services do not import one another's source files
 GameServer uses one process/container; simulation worker_threads remain pending. Replication
 behind a load balancer is not part of the current plan. See its service notes.
 
+## Interactive Docker commands
+
+Like the web client, launch from any working directory using `docker/up.sh`,
+`docker/down.sh` and `docker/build.sh`. With no arguments each asks for a target
+(Enter selects all,0 cancels). The game profile is always enabled, so starting all
+includes both ConnectServer44405 and GameServer55901, AuthServer, DataServer,
+PostgreSQL, migrator and Dozzle. Build offers only services with build contexts.
+Down stops the entire Compose project and retains volumes by default.
+
+```bash
+npm run docker                 # Combined up/down/build menu
+npm run docker:up              # Interactive; up -d --build
+npm run docker:build           # Interactive; build without starting
+npm run docker:down            # Interactive; normal down preserves database
+npm run docker:up -- all --no-build
+npm run docker:build -- game-server --no-cache
+```
+
+First copy root `.env.example` to `.env` and set POSTGRES_PASSWORD,
+AUTH_SHARED_SECRET (>=32 characters), MU_SERVER_DATA_DIR and
+CONNECT_REALMS_FILE=./services/connectserver/config/realms.local.json for a local
+realm. Scripts preserve .env and pass it to Compose, never source it as shell code.
+Missing .env stops before Docker is invoked. Extra arguments are passed literally.
+
+Ports44405/55901 are TCP and are published only while their services run. Default
+bind is127.0.0.1. A gateway on another host/container needs reachable public binds
+and a GameServer address in its advertised realm; localhost refers to the gateway
+itself. The launchers do not change firewall rules or the reference client.
+
 ## Development
 
 Node >=24.12. `node tools/testing/limited-check.mjs install` installs the root

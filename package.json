@@ -13,7 +13,11 @@
     "db:migrate": "npm --prefix services/dataserver run migrate",
     "prepare": "husky",
     "format": "node tools/testing/limited-check.mjs format",
-    "format:check": "node tools/testing/limited-check.mjs format-check"
+    "format:check": "node tools/testing/limited-check.mjs format-check",
+    "docker": "bash docker/menu.sh",
+    "docker:up": "bash docker/up.sh",
+    "docker:down": "bash docker/down.sh",
+    "docker:build": "bash docker/build.sh"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
