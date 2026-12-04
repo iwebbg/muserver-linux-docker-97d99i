@@ -28,3 +28,30 @@ shows the shape of an explicitly registered realm. Advertised hosts must be
 client-reachable IPv4 addresses. Do not mark an unimplemented game service online.
 Realm readiness/load are currently operator-configured, not heartbeat-derived.
 Plain C1/C2 is supported here; no game login/crypto/world implementation yet.
+
+## PostgreSQL and Compose
+
+The migration preserves all **23 tables and 199 columns** in the website fixture.
+See [database compatibility](docs/DATABASE.md) for verified scope and remaining
+SQL Server semantic differences. No fixture data or test account is imported.
+
+For bounded native database validation on this Ubuntu host:
+`node tools/testing/limited-check.mjs setup-db`, then
+`node tools/testing/limited-check.mjs database`. Tools are downloaded/extracted
+only under ignored `.local/`; the test database is temporary, has no TCP listener
+and is removed on completion. No system PostgreSQL service is installed.
+
+For manual development startup: copy `.env.example` to `.env`, set
+`POSTGRES_PASSWORD`, then `docker compose up --build -d`. This currently starts
+only the implemented ConnectServer and PostgreSQL. There is no playable world.
+The migration runs only when PostgreSQL initializes a new volume; later schema
+upgrades need explicit migrations. `docker compose down` preserves database data.
+PostgreSQL is reachable as `postgres:5432` on the Compose network and is not
+published to the host. A site container may join that network when integration
+is ready. The initial `mu_owner` is a development bootstrap role.
+
+Agent test runs must keep every service process within the audio cgroup. Docker
+daemon containers do not inherit that scope, so Compose runtime tests are not
+silently launched outside the budget. The focused `compose` task validates the
+configuration without launching containers. Image build/runtime validation is
+tracked separately from native process/schema tests.

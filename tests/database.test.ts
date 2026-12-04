@@ -1,0 +1,65 @@
+import { requireBudget } from '../tools/testing/budget.mjs';
+await requireBudget();
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { spawn, spawnSync } from 'node:child_process';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { once } from 'node:events';
+import { Client } from 'pg';
+
+test('native PostgreSQL preserves all legacy names/defaults/keys and binary limits', {timeout:30000}, async()=>{
+ const prefix=resolve('.local/postgres'),bin=resolve(prefix,'usr/lib/postgresql/18/bin');
+ const temp=await mkdtemp('/tmp/mu-pg-'),data=resolve(temp,'data');
+ const env={...process.env,LD_LIBRARY_PATH:resolve(prefix,'usr/lib/x86_64-linux-gnu')};
+ const init=spawnSync(resolve(bin,'initdb'),['-D',data,'-L',resolve(prefix,'usr/share/postgresql/18'),
+   '--auth-local=trust','--auth-host=reject','--encoding=UTF8','--locale=C','-U','mu_test'],
+   {env,encoding:'utf8',timeout:10000});
+ if(init.status!==0){await rm(temp,{recursive:true,force:true});throw Error(init.stderr||init.error?.message||'initdb failed; run bounded setup-db');}
+ const server=spawn(resolve(bin,'postgres'),['-D',data,'-k',temp,'-h','','-p','55432','-c','timezone=UTC'],
+   {env,stdio:['ignore','pipe','pipe']});
+ let log='';server.stdout.on('data',d=>{log=(log+d).slice(-16000);});server.stderr.on('data',d=>{log=(log+d).slice(-16000);});
+ let spawnError:Error|undefined;server.on('error',e=>{spawnError=e;});
+ let client:Client|undefined;
+ try {
+  const deadline=Date.now()+10000;
+  while(!client){
+   if(spawnError||server.exitCode!==null)throw Error(spawnError?.message??log);
+   const candidate=new Client({host:temp,port:55432,user:'mu_test',database:'postgres',connectionTimeoutMillis:500});
+   try{await candidate.connect();client=candidate;}
+   catch{await candidate.end();if(Date.now()>deadline)throw Error(log);await new Promise(yes=>setTimeout(yes,50));}
+  }
+  await client.query(await readFile('database/migrations/001-legacy.sql','utf8'));
+  const contract=JSON.parse(await readFile('database/legacy-contract.json','utf8'));
+  const actual=await client.query(`SELECT table_name,column_name,is_nullable,is_identity,column_default
+    FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position`);
+  assert.equal(actual.rowCount,199);
+  for(const table of contract.tables){
+   const rows=actual.rows.filter(row=>row.table_name===table.name);
+   assert.deepEqual(rows.map(row=>row.column_name),table.columns.map((col:{name:string})=>col.name));
+   for(const col of table.columns){const row=rows.find(row=>row.column_name===col.name)!;
+    assert.equal(row.is_nullable,col.nullable?'YES':'NO');assert.equal(row.is_identity,col.identity?'YES':'NO');
+    if(col.default!==null)assert.ok(row.column_default);}
+   const keys: {rows: {attname:string}[]}=await client.query(`SELECT a.attname FROM pg_index i JOIN pg_attribute a
+    ON a.attrelid=i.indrelid AND a.attnum=ANY(i.indkey)
+    WHERE i.indrelid=$1::regclass AND i.indisprimary ORDER BY array_position(i.indkey,a.attnum)`,['"'+table.name+'"']);
+   assert.deepEqual(keys.rows.map(row=>row.attname),table.primaryKey);
+  }
+  await client.query(`INSERT INTO "MEMB_INFO" ("memb___id","memb__pwd","memb_name","sno__numb","bloc_code","ctl1_code")
+    VALUES ('audio','test','audio','0000000000000','0','0')`);
+  const account=await client.query(`SELECT "memb_guid","IsVip","VipExpirationTime" FROM "MEMB_INFO" WHERE "memb___id"=$1`,['audio']);
+  assert.equal(account.rows[0].IsVip,0);assert.equal(account.rows[0].VipExpirationTime,0);assert.equal(account.rows[0].memb_guid,1);
+  await client.query(`INSERT INTO "warehouse" ("AccountID","Items") VALUES ($1,$2)`,['audio',Buffer.alloc(1200,255)]);
+  const items=await client.query(`SELECT "Items","MultiVault" FROM "warehouse" WHERE "AccountID"=$1`,['audio']);
+  assert.deepEqual(items.rows[0].Items,Buffer.alloc(1200,255));assert.equal(items.rows[0].MultiVault,1);
+  await assert.rejects(client.query(`UPDATE "warehouse" SET "Items"=$1`,[Buffer.alloc(1201)]),{code:'23514'});
+  await assert.rejects(client.query(`INSERT INTO "MEMB_STAT" ("memb___id","ConnectStat") VALUES ('audio',256)`),{code:'23514'});
+  await client.query('BEGIN');await client.query(`UPDATE "warehouse" SET "Money"=123 WHERE "AccountID"='audio'`);await client.query('ROLLBACK');
+  assert.equal((await client.query(`SELECT "Money" FROM "warehouse" WHERE "AccountID"='audio'`)).rows[0].Money,null);
+ } finally {
+  await client?.end();
+  if(server.exitCode===null){const exited=once(server,'exit');server.kill('SIGINT');
+   const timer=setTimeout(()=>server.kill('SIGKILL'),3000);try{await exited;}finally{clearTimeout(timer);}}
+  await rm(temp,{recursive:true,force:true});
+ }
+});

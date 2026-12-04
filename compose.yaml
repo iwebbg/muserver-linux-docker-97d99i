@@ -1,0 +1,54 @@
+name: mu97d-dev
+services:
+  connect-server:
+    build: .
+    init: true
+    environment:
+      CONNECT_BIND: 0.0.0.0
+      CONNECT_PORT: "44405"
+      REALMS_FILE: /app/config/realms.json
+    ports:
+      - "${CONNECT_PUBLIC_BIND:-127.0.0.1}:${CONNECT_PUBLIC_PORT:-44405}:44405"
+    volumes:
+      - ./config/realms.json:/app/config/realms.json:ro
+    networks: [mu]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, node, tools/health/connect.mjs]
+      interval: 15s
+      timeout: 3s
+      retries: 3
+    stop_grace_period: 5s
+
+  postgres:
+    image: postgres:18
+    environment:
+      POSTGRES_DB: MuOnline
+      POSTGRES_USER: mu_owner
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set a local development database password in .env}
+      TZ: UTC
+      PGTZ: UTC
+    volumes:
+      - postgres-data:/var/lib/postgresql
+      - ./database/migrations/001-legacy.sql:/docker-entrypoint-initdb.d/001-legacy.sql:ro
+    networks: [mu]
+    mem_limit: 512m
+    cpus: 1.0
+    pids_limit: 128
+    healthcheck:
+      test: [CMD-SHELL, 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    stop_grace_period: 30s
+
+networks:
+  mu:
+    driver: bridge
+volumes:
+  postgres-data:

@@ -1,0 +1,12 @@
+*
+!package.json
+!package-lock.json
+!src/
+!src/**
+!services/
+!services/**
+!config/
+!config/**
+!tools/
+!tools/health/
+!tools/health/**

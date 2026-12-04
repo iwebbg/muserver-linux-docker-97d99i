@@ -1,12 +1,17 @@
 # Current status
 
-M0 complete: project workflows/roadmap and shared audio cgroup runner. Real kernel
-probe and child-process inheritance passed; all three skills validated.
-Node 24 runs erasable TypeScript directly; local compiler dependencies are locked.
+- M0 complete: project skills/roadmap, Node/TypeScript setup, shared audio runner.
+  Kernel cap + live lease + child inheritance probe passed; skills validated.
+- M1 initial ConnectServer complete: bounded C1/C2 framing, hello/list/selection;
+  five unit/TCP tests and strict types pass. Real-client session untested.
+  Realm readiness/load is operator-configured; no heartbeat implementation yet.
+- M2 schema foundation: 23 tables/199 exact column names, defaults, identities,
+  primary keys and binary/tinyint limits verified on isolated native PostgreSQL
+  18.6 inside audio cgroup. Binary roundtrip and rollback checked. See DATABASE.md
+  for collation, datetime, raw SQL and stored-procedure gaps; website not migrated.
+- Compose defines ConnectServer + PostgreSQL only. Configuration check passed;
+  image build/container runtime not yet verified. No auth/game placeholders.
 
-M1 initial implementation complete: bounded C1/C2 decoder and TCP
-ConnectServer hello/list/selection. Five focused tests and strict typecheck pass under verified audio limits.
-No live web-client session, login, world or dynamic realm readiness yet.
-
-Next: PostgreSQL schema contract from the website DarksTeam fixture; preserve
-all identifiers and verify SQL dialect/binary/collation compatibility separately.
+Not playable yet. Next: session/auth ownership and case/collation contract,
+then protocol login + character selection + Lorencia movement/persistence.
+Reference client, Laravel site and original server are unchanged.

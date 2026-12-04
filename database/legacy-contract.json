@@ -1,0 +1,1971 @@
+{
+  "source": "muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql",
+  "sha256": "4871f2bd282309790b6ffa0c4320a8c8a5ff0d6c228604919e2ed4919869dba8",
+  "schema": "public",
+  "tables": [
+    {
+      "name": "Character",
+      "columns": [
+        {
+          "name": "AccountID",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Name",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "cLevel",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "LevelUpPoint",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Class",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Experience",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Strength",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Dexterity",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Vitality",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Energy",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Inventory",
+          "legacyType": "varbinary",
+          "length": 760,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MagicList",
+          "legacyType": "varbinary",
+          "length": 60,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Money",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Life",
+          "legacyType": "real",
+          "length": null,
+          "postgresType": "real",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MaxLife",
+          "legacyType": "real",
+          "length": null,
+          "postgresType": "real",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Mana",
+          "legacyType": "real",
+          "length": null,
+          "postgresType": "real",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MaxMana",
+          "legacyType": "real",
+          "length": null,
+          "postgresType": "real",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MapNumber",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MapPosX",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MapPosY",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MapDir",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "PkCount",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "PkLevel",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": "3"
+        },
+        {
+          "name": "PkTime",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MDate",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "LDate",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "CtlCode",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "DbVersion",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Quest",
+          "legacyType": "varbinary",
+          "length": 50,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Resets",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "IsMarried",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "MarryName",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "QuestNumber",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "QuestMonsters",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "QuestInCurse",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "BanPost",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "GrandResets",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "SkyEventWins",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "IsVip",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "VipExpirationTime",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "Name"
+      ]
+    },
+    {
+      "name": "AccountCharacter",
+      "columns": [
+        {
+          "name": "Number",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        },
+        {
+          "name": "Id",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameID1",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameID2",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameID3",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameID4",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameID5",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameIDC",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "Id"
+      ]
+    },
+    {
+      "name": "EVENT_INFO",
+      "columns": [
+        {
+          "name": "Server",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Square",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "AccountID",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "CharacterName",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Class",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Point",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "Server",
+        "Square",
+        "AccountID",
+        "CharacterName"
+      ]
+    },
+    {
+      "name": "EVENT_INFO_BC",
+      "columns": [
+        {
+          "name": "Server",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Bridge",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "AccountID",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "CharacterName",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Class",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Point",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "PlayCount",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "1"
+        }
+      ],
+      "primaryKey": [
+        "Server",
+        "Bridge",
+        "AccountID",
+        "CharacterName"
+      ]
+    },
+    {
+      "name": "GameServerInfo",
+      "columns": [
+        {
+          "name": "Number",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ItemCount",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ZenCount",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "Guild",
+      "columns": [
+        {
+          "name": "G_Name",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "G_Mark",
+          "legacyType": "varbinary",
+          "length": 32,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "G_Score",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "G_Master",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "G_Count",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "G_Notice",
+          "legacyType": "varchar",
+          "length": 60,
+          "postgresType": "varchar(60)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Number",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "GuildMember",
+      "columns": [
+        {
+          "name": "Name",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "G_Name",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "G_Level",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "IP_INFO",
+      "columns": [
+        {
+          "name": "ip_address",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "jongyang_guid",
+          "legacyType": "char",
+          "length": 15,
+          "postgresType": "char(15)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "JoinLog",
+      "columns": [
+        {
+          "name": "servername",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "id",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "state",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ip",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "sdatetime",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "edatetime",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "MEMB_CREDITS",
+      "columns": [
+        {
+          "name": "memb___id",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "credits",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "memb___id"
+      ]
+    },
+    {
+      "name": "MEMB_INFO",
+      "columns": [
+        {
+          "name": "memb_guid",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        },
+        {
+          "name": "memb___id",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "memb__pwd",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "memb_name",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "sno__numb",
+          "legacyType": "nvarchar",
+          "length": 13,
+          "postgresType": "varchar(13)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "post_code",
+          "legacyType": "nvarchar",
+          "length": 6,
+          "postgresType": "varchar(6)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "addr_info",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "addr_deta",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "tel__numb",
+          "legacyType": "nvarchar",
+          "length": 20,
+          "postgresType": "varchar(20)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "phon_numb",
+          "legacyType": "nvarchar",
+          "length": 15,
+          "postgresType": "varchar(15)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "mail_addr",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "fpas_ques",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "fpas_answ",
+          "legacyType": "nvarchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "job__code",
+          "legacyType": "nvarchar",
+          "length": 2,
+          "postgresType": "varchar(2)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "appl_days",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "modi_days",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "out__days",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "true_days",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "mail_chek",
+          "legacyType": "nvarchar",
+          "length": 1,
+          "postgresType": "varchar(1)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "bloc_code",
+          "legacyType": "nvarchar",
+          "length": 1,
+          "postgresType": "varchar(1)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ctl1_code",
+          "legacyType": "nvarchar",
+          "length": 1,
+          "postgresType": "varchar(1)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "IsVip",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "VipExpirationTime",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "memb___id"
+      ]
+    },
+    {
+      "name": "MEMB_STAT",
+      "columns": [
+        {
+          "name": "memb___id",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ConnectStat",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ServerName",
+          "legacyType": "nvarchar",
+          "length": 20,
+          "postgresType": "varchar(20)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "IP",
+          "legacyType": "nvarchar",
+          "length": 15,
+          "postgresType": "varchar(15)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ConnectTM",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": "LOCALTIMESTAMP"
+        },
+        {
+          "name": "DisConnectTM",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": "LOCALTIMESTAMP"
+        }
+      ],
+      "primaryKey": [
+        "memb___id"
+      ]
+    },
+    {
+      "name": "migrations",
+      "columns": [
+        {
+          "name": "id",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        },
+        {
+          "name": "migration",
+          "legacyType": "nvarchar",
+          "length": 255,
+          "postgresType": "varchar(255)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "batch",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": "muweb_items_97d_99i",
+      "columns": [
+        {
+          "name": "uid",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        },
+        {
+          "name": "id",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "type",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ex_type",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "name",
+          "legacyType": "nvarchar",
+          "length": 51,
+          "postgresType": "varchar(51)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "credits",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "X",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Y",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "luck",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "skill",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "hasLevel",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "default_durability",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "hasOption",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "optionType",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "category",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "'14'"
+        },
+        {
+          "name": "stickLevel",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "'0'"
+        },
+        {
+          "name": "maxitop",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "'0'"
+        },
+        {
+          "name": "maxitlv",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "'0'"
+        },
+        {
+          "name": "maxitxl",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "'0'"
+        }
+      ],
+      "primaryKey": [
+        "uid"
+      ]
+    },
+    {
+      "name": "muweb_settings",
+      "columns": [
+        {
+          "name": "id",
+          "legacyType": "bigint",
+          "length": null,
+          "postgresType": "bigint",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        },
+        {
+          "name": "setting_key",
+          "legacyType": "nvarchar",
+          "length": 255,
+          "postgresType": "varchar(255)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "setting_value",
+          "legacyType": "nvarchar",
+          "length": "max",
+          "postgresType": "text",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "created_at",
+          "legacyType": "datetime",
+          "length": null,
+          "postgresType": "timestamp(3) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "updated_at",
+          "legacyType": "datetime",
+          "length": null,
+          "postgresType": "timestamp(3) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "id"
+      ]
+    },
+    {
+      "name": "OptionData",
+      "columns": [
+        {
+          "name": "Name",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "SkillKey",
+          "legacyType": "binary",
+          "length": 10,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "GameOption",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Qkey",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Wkey",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Ekey",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "ChatWindow",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "T_Bill_Section",
+      "columns": [
+        {
+          "name": "Bill_Start_Date",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Bill_End_Date",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "T_BLOOD_CASTLE",
+      "columns": [
+        {
+          "name": "AccountID",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "StoneCount",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "Check_Code",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "AccountID"
+      ]
+    },
+    {
+      "name": "T_Event_Barunson",
+      "columns": [
+        {
+          "name": "Event_Guid",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": true,
+          "default": null
+        },
+        {
+          "name": "Memb_Id",
+          "legacyType": "varchar",
+          "length": 30,
+          "postgresType": "varchar(30)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Event_No",
+          "legacyType": "char",
+          "length": 1,
+          "postgresType": "char(1)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Random_No",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Result",
+          "legacyType": "char",
+          "length": 1,
+          "postgresType": "char(1)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Ip_Address",
+          "legacyType": "varchar",
+          "length": 15,
+          "postgresType": "varchar(15)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "appl_days",
+          "legacyType": "datetime",
+          "length": null,
+          "postgresType": "timestamp(3) without time zone",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "Event_Guid",
+        "Memb_Id"
+      ]
+    },
+    {
+      "name": "T_MU2003_EVENT",
+      "columns": [
+        {
+          "name": "AccountID",
+          "legacyType": "varchar",
+          "length": 50,
+          "postgresType": "varchar(50)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "EventChips",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "MuttoIndex",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "-1"
+        },
+        {
+          "name": "MuttoNumber",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        },
+        {
+          "name": "Check_Code",
+          "legacyType": "char",
+          "length": 1,
+          "postgresType": "char(1)",
+          "nullable": false,
+          "identity": false,
+          "default": "0"
+        }
+      ],
+      "primaryKey": [
+        "AccountID"
+      ]
+    },
+    {
+      "name": "USE_TIME",
+      "columns": [
+        {
+          "name": "use_minute",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "use_month",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "use_year",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "jongyang_guid",
+          "legacyType": "char",
+          "length": 10,
+          "postgresType": "char(10)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    },
+    {
+      "name": "VI_CURR_INFO",
+      "columns": [
+        {
+          "name": "ends_days",
+          "legacyType": "nvarchar",
+          "length": 8,
+          "postgresType": "varchar(8)",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "chek_code",
+          "legacyType": "nvarchar",
+          "length": 1,
+          "postgresType": "varchar(1)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "used_time",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "memb___id",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "memb_name",
+          "legacyType": "nvarchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "memb_guid",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "sno__numb",
+          "legacyType": "nvarchar",
+          "length": 13,
+          "postgresType": "varchar(13)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Bill_Section",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Bill_Value",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Bill_Hour",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Surplus_Point",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Surplus_Minute",
+          "legacyType": "datetime",
+          "length": null,
+          "postgresType": "timestamp(3) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Increase_Days",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": [
+        "memb___id"
+      ]
+    },
+    {
+      "name": "warehouse",
+      "columns": [
+        {
+          "name": "AccountID",
+          "legacyType": "varchar",
+          "length": 10,
+          "postgresType": "varchar(10)",
+          "nullable": false,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Money",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "EndUseDate",
+          "legacyType": "smalldatetime",
+          "length": null,
+          "postgresType": "timestamp(0) without time zone",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "DbVersion",
+          "legacyType": "tinyint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "pw",
+          "legacyType": "smallint",
+          "length": null,
+          "postgresType": "smallint",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "MultiVault",
+          "legacyType": "int",
+          "length": null,
+          "postgresType": "integer",
+          "nullable": false,
+          "identity": false,
+          "default": "1"
+        },
+        {
+          "name": "Items00",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items01",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items02",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items03",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items04",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items05",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items06",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items07",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items08",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items09",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        },
+        {
+          "name": "Items10",
+          "legacyType": "varbinary",
+          "length": 1200,
+          "postgresType": "bytea",
+          "nullable": true,
+          "identity": false,
+          "default": null
+        }
+      ],
+      "primaryKey": []
+    }
+  ]
+}
