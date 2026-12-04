@@ -1,13 +1,30 @@
 import { createServer, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
 import { GameFramer, decodePacket, loginFields, greeting, loginResult, type GameProfile } from "./protocol.ts";
+import {
+  characterList,
+  createResult,
+  mapEntry,
+  inventory,
+  skills,
+  options,
+  validateHero,
+  type Hero,
+} from "./character-packets.ts";
+import { World, type Actor } from "./world.ts";
 export interface AuthReply {
   result: number;
   account?: string;
   token?: string;
   ttlMs?: number;
 }
-export function createGameServer(profile: GameProfile, authUrl: string, secret: string, serverName = "MU97d") {
+export function createGameServer(
+  profile: GameProfile,
+  authUrl: string,
+  secret: string,
+  serverName = "MU97d",
+  characters?: { url: string; world: World },
+) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
@@ -21,6 +38,17 @@ export function createGameServer(profile: GameProfile, authUrl: string, secret: 
       signal: AbortSignal.timeout(2500),
     });
     if (!response.ok) throw Error("Authentication unavailable");
+    return response.json();
+  };
+  const data = async (path: string, input: unknown) => {
+    if (!characters) throw Error("Character service unavailable");
+    const response = await fetch(new URL("/characters/" + path, characters.url), {
+      method: "POST",
+      headers: { authorization: `Bearer ${secret}`, "content-type": "application/json" },
+      body: JSON.stringify(input),
+      signal: AbortSignal.timeout(2500),
+    });
+    if (!response.ok) throw Error("Character request rejected");
     return response.json();
   };
   const server = createServer((socket) => {
@@ -41,15 +69,64 @@ export function createGameServer(profile: GameProfile, authUrl: string, secret: 
       lease: { account: string; owner: string; connection: string; token: string } | null = null,
       renewing = false;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
-    const release = async () => {
-      const old = lease;
-      lease = null;
-      if (old)
-        try {
-          await api("/release", old);
-        } catch {
-          /* AuthServer TTL owns crash/unavailable cleanup. */
+    let actor: Actor | null = null,
+      listed = new Set<string>(),
+      scheduledRevision = 0,
+      saving = Promise.resolve(),
+      releasing: Promise<void> | null = null;
+    let saveTimer: ReturnType<typeof setInterval> | undefined;
+    const send = (packet: Buffer) => {
+      if (!socket.destroyed) {
+        if (socket.writableLength + packet.length > 131072) {
+          socket.destroy();
+          return;
         }
+        socket.write(packet);
+      }
+    };
+    const flush = () => {
+      if (!actor || !lease || actor.revision <= scheduledRevision) return saving;
+      const snapshot = {
+        ...lease,
+        name: actor.hero.Name,
+        epoch: actor.epoch,
+        revision: actor.revision,
+        map: actor.hero.MapNumber,
+        x: actor.hero.MapPosX,
+        y: actor.hero.MapPosY,
+        direction: actor.hero.MapDir,
+      };
+      scheduledRevision = actor.revision;
+      saving = saving.then(async () => {
+        const result = await data("save", snapshot);
+        if (result.ok !== true) throw Error("Character save rejected");
+      });
+      return saving;
+    };
+    const release = async () => {
+      if (releasing) return releasing;
+      if (!lease && !actor) return;
+      releasing = (async () => {
+        clearInterval(saveTimer);
+        const current = actor;
+        if (current) characters?.world.remove(current);
+        try {
+          await flush();
+          if (current && lease) await data("leave", { ...lease, name: current.hero.Name, epoch: current.epoch });
+        } catch {
+          /* The database retains its last acknowledged checkpoint; never overwrite through an expired owner. */
+        }
+        actor = null;
+        const old = lease;
+        lease = null;
+        if (old)
+          try {
+            await api("/release", old);
+          } catch {
+            /* TTL owns crash/unavailable cleanup. */
+          }
+      })();
+      await releasing;
     };
     const state = { tail: Promise.resolve(), release };
     clients.set(socket, state);
@@ -65,8 +142,11 @@ export function createGameServer(profile: GameProfile, authUrl: string, secret: 
       clearInterval(heartbeat);
       slots.delete(id);
       void release();
-      // Keep in-flight login reachable by shutdown until its compensation completes.
-      void state.tail.finally(() => clients.delete(socket));
+      // Shutdown must await both late login compensation and durable disconnect saves.
+      void state.tail.then(async () => {
+        await release();
+        clients.delete(socket);
+      });
     });
     socket.write(greeting(id, profile));
     const receive = async (wire: Buffer) => {
@@ -76,8 +156,114 @@ export function createGameServer(profile: GameProfile, authUrl: string, secret: 
         const decoded = decodePacket(wire, profile, sequence);
         plain = decoded.plain;
         if (decoded.sequence !== null) sequence = (sequence + 1) & 255;
-        // Character-list/selection belongs to M4: never invent an empty roster.
-        if (lease) throw Error("Post-login protocol not implemented");
+        if (lease) {
+          if (plain[2] === 0x0e && plain[3] === 0 && [12, 16].includes(plain.length)) return;
+          if (plain[2] === 0xf1 && plain[3] === 2 && plain.length === 5 && plain[4]! <= 2) {
+            clearInterval(saveTimer);
+            await flush();
+            const old = actor;
+            if (old) {
+              characters?.world.remove(old);
+              await data("leave", { ...lease, name: old.hero.Name, epoch: old.epoch });
+              actor = null;
+            }
+            listed.clear();
+            send(Buffer.from([0xc1, 5, 0xf1, 2, plain[4]!]));
+            if (plain[4] !== 1) {
+              accepting = false;
+              socket.end();
+            }
+            return;
+          }
+          if (plain[2] === 0xf3 && plain[3] === 0 && plain.length === 4 && !actor) {
+            const result = await data("list", lease);
+            const packet = characterList(result.characters);
+            listed = new Set(result.characters.map((hero: Hero) => hero.Name));
+            send(packet);
+            return;
+          }
+          const nameAt = (at: number) => {
+            const bytes = plain!.subarray(at, at + 10),
+              end = bytes.indexOf(0),
+              part = bytes.subarray(0, end < 0 ? 10 : end);
+            if (
+              part.length < 4 ||
+              part.some((b) => b < 0x21 || b > 0x7e) ||
+              (end >= 0 && bytes.subarray(end).some((b) => b !== 0))
+            )
+              throw Error("Unsupported character name");
+            return part.toString("ascii");
+          };
+          if (plain[2] === 0xf3 && plain[3] === 1 && plain.length === 15 && !actor) {
+            const result = await data("create", { ...lease, name: nameAt(4), classCode: plain[14] });
+            send(createResult(result));
+            return;
+          }
+          if (plain[2] === 0xf3 && plain[3] === 3 && plain.length === 14 && !actor) {
+            const name = nameAt(4);
+            if (!listed.has(name)) throw Error("Character not in owned roster");
+            const result = await data("select", { ...lease, name });
+            const hero = validateHero(result.hero);
+            const packets = [mapEntry(hero), inventory(hero), skills(hero), options(result.options)];
+            if (closed || closing) return;
+            if (
+              !characters ||
+              !characters.world.valid(hero.MapNumber, hero.MapPosX, hero.MapPosY) ||
+              typeof result.epoch !== "string"
+            )
+              throw Error("Invalid character admission");
+            actor = {
+              id,
+              hero,
+              account: lease.account,
+              epoch: result.epoch,
+              revision: 0,
+              visible: new Set(),
+              send,
+              disconnect: () => socket.destroy(),
+              budget: 14,
+              budgetAt: performance.now(),
+            };
+            scheduledRevision = 0;
+            saving = Promise.resolve();
+            for (const packet of packets) send(packet);
+            characters.world.add(actor);
+            saveTimer = setInterval(() => {
+              void flush().catch(() => {
+                accepting = false;
+                socket.destroy();
+              });
+            }, 1000);
+            saveTimer.unref();
+            return;
+          }
+          if (actor && characters) {
+            if (plain[2] === 0x10) {
+              characters.world.move(actor, plain);
+              return;
+            }
+            if (plain[2] === 0x11 && plain.length === 5) {
+              characters.world.position(actor);
+              return;
+            }
+            if (plain[2] === 0x18) {
+              characters.world.turn(actor, plain);
+              return;
+            }
+            if (plain[2] === 0x31 && plain.length === 3) return;
+            if (plain[2] === 0xf3 && plain[3] === 0x30 && plain.length === 28) {
+              await data("options", {
+                ...lease,
+                name: actor.hero.Name,
+                epoch: actor.epoch,
+                shortcuts: plain.subarray(4, 14).toString("hex"),
+                values: [...plain.subarray(14, 19)],
+              });
+              return;
+            }
+          }
+          throw Error("Unsupported character/world request");
+        }
         if (wire[0] !== 0xc3 || ++attempts > 3) throw Error("Login state/encryption mismatch");
         const fields = loginFields(plain);
         if (!fields.version.equals(profile.version) || !fields.serial.equals(profile.serial)) {

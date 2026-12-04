@@ -1,0 +1,37 @@
+# Character entry protocol
+
+Read-only C++ references are under Source/MuServer in MU-0.97d-Full; client
+references are in muonline-client-97d-99i/packages/protocol/src and
+apps/desktop/session.ts. Internal HTTP APIs are new; external layouts retain MU.
+
+| Packet            | Source and implementation                                                                                                                    |
+| ----------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| F3/00 roster      | DSProtocol.cpp JGCharacterListRequest; client character-list decoder; C1 5+26*n, native padding, eleven-byte SpiderMu CharSet for DbVersion1 |
+| F3/01 creation    | NativeSession characterCreateRequest/decode result; C1 result44 bytes, real DB transaction precedes success                                  |
+| F3/03 admission   | JGGetCharacterInfo; client world-body decoder, 52-byte layout, little-endian stats/EXP/zen                                                   |
+| F3/10 inventory   | DB items10 bytes -> network4 bytes plus slot; C2 header6                                                                                     |
+| F3/11 skills      | DB triples -> network slot/skill/level triples; C1 header5                                                                                   |
+| F3/30 options     | NativeSession characterOptionsRequest; options persisted before close acknowledgement                                                        |
+| 12/14 visibility  | Client viewport-body decoder; C2 player rows32 bytes and C1 removal                                                                          |
+| 10/11 movement    | NativeSession movementRequest and world-body; packed path, authoritative ACK/correction                                                      |
+| F1/02 switch/exit | Client character-switch decoder; flush/leave before acknowledgement                                                                          |
+
+Base stats follow DefaultClassType, UserCalc.cpp gObjSetBP, StatMng and the
+server EXP table. Equipment stat effects and combat are not implemented.
+
+Compact vectors for the tested naked DW:
+
+- Empty roster: `c1 05 f3 00 00`.
+- Character-list request: logical `c1 04 f3 00` before rolling XOR.
+- Select AudioHero: logical `c1 0e f3 03 41 75 64 69 6f 48 65 72 6f 00`.
+- Entry prefix at Lorencia(182,128): `c1 34 f3 03 b6 80 00 00`.
+  Level1 EXP0, nextEXP100, stats18/18/15/30, life/mana60, zen0.
+- Empty inventory: `c2 00 06 f3 10 00`.
+- Energy Ball skill17: `c1 08 f3 11 01 00 11 01`.
+- Actor4800 movement to(183,128), direction3: `c1 08 10 12 c0 b7 80 30`.
+- Switch acknowledgement: `c1 05 f1 02 01`.
+
+TCP framing, encryption and rolling XOR are applied by the existing protocol
+layer. Outbound packets here are plain C1/C2, accepted by the actual client.
+Periodic client-check packets keep the session live; full anti-cheat validation
+and faithful timed world simulation remain future work.

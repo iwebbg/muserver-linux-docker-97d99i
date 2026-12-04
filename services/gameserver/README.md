@@ -1,24 +1,25 @@
-# GameServer: login stage
+# GameServer: character entry
 
-One Node process/container, TCP55901. Implements the original12-byte F1/00
-greeting and encrypted C3 F1/01 login, including SimpleModulus, rolling XOR,
-account XOR, version/serial and sequence checks. Internal HTTP connects to
-AuthServer; there is no database dependency or cross-service runtime import.
+One Node process/container on TCP55901. Owns authenticated sessions, character
+admission, nearby player visibility and basic movement over original MU packets.
+AuthServer and DataServer are private HTTP peers; GameServer has no DB dependency
+or cross-service runtime imports.
 
-`npm start`: AUTH_URL, AUTH_SHARED_SECRET (>=32 characters), MU_SERVER_DATA,
-GAME_BIND(default0.0.0.0), GAME_PORT(default55901). The read-only Data directory
-must contain Dec1.dat and lang/kor/commonloc.cfg. These inputs are validated and
-not copied to Git or exposed over HTTP. Unsupported input fails startup.
+`npm start`: AUTH_URL, DATA_URL, AUTH_SHARED_SECRET (>=32 characters),
+MU_SERVER_DATA, GAME_BIND(default0.0.0.0), GAME_PORT(default55901).
+Read-only Data must contain Dec1.dat, lang/kor/commonloc.cfg and Terrain1.att;
+Terrain2..12 are loaded when available. Keys and original binaries stay out of Git.
 
-The login task uses the actual web client's bundled profile and protocol modules
-against temporary native PostgreSQL, HTTP AuthServer and TCP services. It checks
-discovery, actual encrypted login, duplicate accounts, wrong passwords, sequence,
-corrupt input and disconnect cleanup. This is protocol interoperability, not a
-completed browser UI session or playable game. Character-list requests are still
-unsupported and close the connection; no fake roster/successful world is sent.
+One world owner validates terrain, path origin/directions and a movement budget;
+clients receive authoritative destination/correction and visibility packets.
+Position checkpoints occur at most once per second, with final save on character
+switch/normal disconnect. A process crash can lose the last unacknowledged second.
+Generation/revision checks prevent stale saves. This is basic destination-based
+movement; timed simulation, combat, NPCs, shops, items and worker_threads are
+pending. Nonimplemented gameplay packets close the session explicitly.
 
-Bounded queues/connections and serialized per-socket work protect login state.
-Heartbeats keep owner-bound leases alive; shutdown/disconnect conditionally
-releases leases, including a login that completes after its socket closed.
-The future simulation remains single-owner with worker_threads for measured CPU
-tasks. No world simulation, worker pool or load-balanced replicas exists yet.
+Bounded tasks: login covers original crypto/discovery/auth; world uses the real
+NativeSession for creation, entry, two-player visibility, movement, switch and
+reconnect; browser-world exercises the original compiled web client through its
+real gateway and saves a screenshot under .local/world-browser/. References are
+read-only. See docs/PROTOCOL.md for packet sources and vectors.
