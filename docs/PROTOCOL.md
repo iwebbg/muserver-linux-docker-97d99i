@@ -132,8 +132,16 @@ map-entry.ts use LE16 life/maxLife/mana/maxMana at26/28/30/32.
 Knight's initial resource bytes are `6e 00 6e 00 14 00 14 00`; Elf's are
 `50 00 50 00 1e 00 1e 00`. Only Wizard's initial skills list contains17;
 Knight/Elf send empty `c1 05 f3 11 00`. Creation ACK remains44 bytes and follows
-the atomic Character/AccountCharacter commit. Starter equipment remains pending.
+the atomic Character/AccountCharacter commit, including starter serial reservations.
 
 MG MagicGlad logical create: `c1 0f f3 01 4d 61 67 69 63 47 6c 61 64 00 30`.
 DefaultClassType class48:26/26/26/26,110HP/60MP, no initial skills. Entry resource
 bytes are `6e 00 6e 00 3c 00 3c 00`. Its creation point uses Lorencia like Knight.
+
+DefaultClassType starter inventory uses item10 DbVersion1 data; serials are
+allocated through028 in the create transaction. F3/10 item4 receipts:
+Knight `c2 00 0b f3 10 01 00 20 00 12 00`;
+Elf `c2 00 10 f3 10 02 00 8f 00 ff 00 01 80 00 14 00`;
+MG `c2 00 10 f3 10 02 00 01 00 16 00 01 c0 00 16 00`.
+Opaque serial/reserved bytes remain server-side; source reserved bytes8/9 areFFFF.
+Arrows retain serial0/quantity255, with no new ammo stacking/consumption behavior.

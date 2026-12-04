@@ -129,11 +129,13 @@ realm, log in, create a **Dark Wizard**, **Dark Knight**, **Fairy Elf** or an
 unlocked **Magic Gladiator**, click
 its roster entry, then Connect. Wizard/Knight/MG start in Lorencia(182,128);
 Elf starts in Noria(180,117), using the original terrain. All start at level1
-with an empty inventory and0 Zen; only Wizard has Energy Ball. Ordinary
+with0 Zen; only Wizard has Energy Ball. Knight starts with Small Axe, Elf with
+Short Bow/255 Arrows, and MG with Short Sword/Round Shield. Wizard starts without
+equipment. These starter entries follow the supplied DefaultClassType SQL. Ordinary
 inventory moves/equipment and Potion Girl plain-potion buy/sell are implemented.
 MG requires an owned roster character at level220 or higher.
 Knight/Elf/MG acceptance uses NativeSession; their browser rendering remains unverified.
-Other NPCs/monsters, combat and starter equipment remain pending.
+Other NPCs/monsters and combat remain pending.
 Unsupported gameplay requests disconnect explicitly; this is a working entry
 milestone, not a complete DarksTeam replacement.
 

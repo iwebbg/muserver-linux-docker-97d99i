@@ -207,3 +207,22 @@ requests verify both packet sequences and durable reconnect, then a normal move.
 The current web client's placement preflight refuses occupied destinations, so
 these TCP tests use its real encoder/socket directly. Browser drag/drop merging
 is not accepted yet; reference client files remain unchanged.
+
+## Starter equipment
+
+New characters use the supplied WZ_CreateCharacter.sql DefaultClassType entries:
+Wizard none; Knight Small Axe(slot0,dur18); Elf Arrows(slot0,qty255) and Short
+Bow(slot1,dur20); MG Short Sword(slot0,dur22) and Round Shield(slot1,dur22).
+These are base-source SQL defaults, checked against current DarksTeam catalog
+serial metadata; customized Windows DB backup defaults are not inferred.
+Equipment serial0 placeholders are replaced using028; each item gets its own
+reservation in the same transaction as Character insertion and roster assignment.
+All other bytes, including theFFFF reserved tail, are preserved. Arrows are
+nonserialized and retain their original255 quantity. No items are retroactively
+granted to existing heroes, and0 Zen creation is unchanged.
+
+The characters task compares all four template inventories byte-for-byte to the
+read-only SQL reference. It checks rollback leaves no item/serial reservation,
+concurrent/duplicate creation cannot mint extra gear, NativeSession receives all
+starter items, and Knight axe unequip/re-equip preserves all10 bytes and serial.
+Combat, arrow consumption, ammo stacking and browser rendering remain unverified.

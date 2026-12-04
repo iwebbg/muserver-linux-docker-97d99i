@@ -16,8 +16,8 @@
   actual Lorencia terrain admission, nearby two-player visibility, basic validated
   movement, periodic position checkpoints, switch/disconnect/reconnect. Old
   generations/revisions cannot overwrite a new selection. Creation supports Wizard/Knight/MG in Lorencia and Elf in Noria
-  (level1, empty inventory,0 Zen; Energy Ball only on Wizard).
-  Base stats follow DefaultClassType; starter equipment remains pending.
+  (level1,0 Zen; Energy Ball only on Wizard).
+  Base stats and starter equipment follow the supplied DefaultClassType SQL.
 - Basic-class creation: native base selectors0/1/2/3 persist Class0/16/32/48.
   Knight starts with28/20/25/10 and110HP/20MP; Elf22/25/20/15 and80HP/30MP.
   Noria(180,117) is unblocked in supplied Terrain4.att, inside the source
@@ -32,12 +32,22 @@
   maps0/3. This is TCP acceptance; browser rendering for these classes remains unverified.
   MG unlocks at an owned listed character's current level>=220, rechecked in
   the create transaction with row locks. Its base stats are26/26/26/26,110HP/60MP.
-  Three characters tests cover219 refusal, exact220 acceptance, foreign/corrupt
+  Four characters tests cover source item-byte/serial metadata parity,219 refusal, exact220 acceptance, foreign/corrupt
   roster/orphan-level exclusion, concurrent creation and revocation after a
   qualifying level drops. NativeSession sees a fixture level220 roster, unlocks
-  MG, creates it and enters Lorencia with matching stats and empty skills/items.
+  MG, creates it and enters Lorencia with matching stats, starter gear and empty skills.
   Gameplay leveling remains pending; qualifying levels are seeded only in temporary tests.
   No migration, persistent account changes or reference client edits.
+- Starter equipment: Knight Small Axe(slot0,dur18); Elf Arrows(slot0,qty255)
+  and Short Bow(slot1,dur20); MG Short Sword(slot0,dur22) and Round Shield
+  (slot1,dur22). Wizard has no starter gear. All item10 bytes match the source
+  SQL except allocated serials on equipment; arrows retain source serial0.
+  Creation, roster assignment and serial reservations commit/roll back together
+  using028, with no new migration. Concurrent/duplicate/failed creates leave
+  no extra serial reservations. Actual NativeSession receives the equipment;
+  Knight can unequip/re-equip its axe while preserving all10 bytes. Existing
+  heroes are unchanged. This verifies the supplied source template and current
+  DarksTeam item metadata, not defaults inside the customized Windows DB backup.
 - Real-client acceptance: NativeSession tests exercise creation, entry, two-player
   movement, switch and durable reconnect, including a periodic client check.
   Chromium UI test used the existing web client's compiled build f46194af5cdcfc98,
@@ -161,14 +171,12 @@
 
 The requested hero-entry target is achieved. This is not yet a complete playable
 DarksTeam replacement: full simulation/worker_threads, NPCs/monsters, combat,
-full shops/items/vault/trade/events/commands, starter equipment
-remain. Unknown gameplay requests disconnect explicitly. Process crashes may
+full shops/items/vault/trade/events/commands remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and shop commerce remain.
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault/trade and serial location tracking. Expand bonus equipment effects and starter equipment
-using verified data. M6 adds the active world.
+vault/trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

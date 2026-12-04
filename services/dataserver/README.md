@@ -12,9 +12,11 @@ position saves. Account/roster/character writes use callback transactions and ro
 locks. Existing table/column names and website migration history are unchanged.
 
 Creation supports level1 Wizard/Knight/MG at Lorencia(182,128) and Elf at
-Noria(180,117), with source base stats. Empty inventory/0 Zen remain rebuild
-policy; only Wizard has Energy Ball. Starter equipment, randomized low-level
-login repositioning remain future work. MG requires a currently owned roster
+Noria(180,117), with source base stats and DefaultClassType starter items.
+Only Wizard has Energy Ball; all start with0 Zen. Serial-bearing starter gear
+uses the028 allocator in the same Character/AccountCharacter transaction.
+Existing heroes are not retroactively granted items. Randomized low-level
+login repositioning remains future work. MG requires a currently owned roster
 character at level220 or higher, rechecked under row locks in the create transaction. Existing supported classes require DbVersion1 and valid data.
 No automatic import of original accounts or items takes place.
 

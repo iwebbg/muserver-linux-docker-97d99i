@@ -1,4 +1,4 @@
-import { characterTemplate } from "./character-template.ts";
+import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { moveInventory } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
@@ -133,6 +133,11 @@ export class Characters {
             .forUpdate()
             .first("Name");
           if (!eligible) return { result: 0 };
+        }
+        for (const item of starterItems(input.classCode)) {
+          if (!item.serial) continue;
+          const reserved = await trx.raw("SELECT mu_runtime.reserve_item_serial() AS serial");
+          template.Inventory.writeUInt32BE(Number(reserved.rows[0].serial), item.slot * 10 + 3);
         }
         await trx("Character").insert({
           AccountID: input.account,
