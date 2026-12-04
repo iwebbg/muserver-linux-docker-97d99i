@@ -24,6 +24,15 @@ const tasks = {
   "browser-commerce": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--commerce"]],
   "browser-inventory": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--inventory"]],
   "browser-world": [[process.execPath, "services/gameserver/tests/browser-world.ts"]],
+  "inventory-stacks": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/inventory-stacks.test.ts",
+      "services/gameserver/tests/inventory-stacks.test.ts",
+    ],
+  ],
   inventory: [
     [
       process.execPath,

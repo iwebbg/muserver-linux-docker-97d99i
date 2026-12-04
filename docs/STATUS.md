@@ -52,10 +52,18 @@
   against temporary PostgreSQL, no page errors. Report/screenshot:
   .local/inventory-browser/. Persistent account/items were not modified.
   Server-source/client-display requirement differences remain in ITEMS.md.
+- M5 bag potion merges: plain definitions448..456 merge up to3, partially or
+  fully, with both quantities protected by the existing transaction/revision/receipt.
+  Five focused inventory-stacks tests cover byte/quantity conservation, full
+  targets and mismatches, SQL rollback, concurrent replay, a lost commit reply,
+  exact native24/28/2a ordering and actual encrypted TCP reconnect. Money and
+  serial state remain unchanged. Partial merges commit despite24/FF. Current
+  web placement preflight blocks occupied destinations: real encoder/socket
+  tests pass; browser drag/drop merging remains pending. No client edits.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
-  Shop5 offers14 plain potion entries plus its four additional+4 armor pieces; other stock/NPCs, bag
-  stack merging and serialized item creation remain pending. Distance/map/PK/active
+  Shop5 offers14 plain potion entries plus its four additional+4 armor pieces;
+  other stock/NPCs remain pending. Serialized Blacksmith stock is covered below. Distance/map/PK/active
   interface/expiry are checked by GameServer. DataServer computes prices and
   placement, row-locks Inventory+Money and commits with the shared027 revision
   and same-request receipt. Whole-batch shop merges follow gObjSearchItem:
@@ -139,7 +147,7 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-bag stack merging, then vault/trade and serial location tracking. Expand bonus equipment effects and creation templates
+vault/trade and serial location tracking. Expand bonus equipment effects and creation templates
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

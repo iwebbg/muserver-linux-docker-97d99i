@@ -104,3 +104,14 @@ bits are excellent, and bit128 carries the definition high bit. Golden example:
 Scimitar+9/Skill/Luck/additional4/excellent63/durability53 is `04 cc 35 7f`;
 buy into bag12 is `c1 08 32 0c 04 cc 35 7f`. Inventory persistence retains all10
 bytes including serial. This is a trade receipt, not a learned/combat skill grant.
+
+Bag potion merges follow UserInventory.cpp gObjInventoryMoveItem and
+ProtocolItem.cpp CGInventoryItemMove. Example Small Healing Potion449, source12
+and target13:2+2 becomes1+3 and commits with these ordered packets:
+`c1 09 24 ff 00 00 00 00 00`, `c1 06 2a 0c 01 00`,
+`c1 06 2a 0d 03 00`. The partial24/FF is not a transaction failure.
+For1+2 becoming0+3: `c1 05 28 0c 00`,
+`c1 09 24 00 0d c1 00 01 80`, `c1 06 2a 0d 03 00`.
+The full merge deletes source before24, whose item4 is the ORIGINAL source
+quantity1, not final target quantity3. Quantity2a uses flag0. GameServer validates
+the complete committed byte delta before sending this sequence.

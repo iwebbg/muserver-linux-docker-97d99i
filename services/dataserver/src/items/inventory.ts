@@ -109,7 +109,38 @@ export function moveInventory(
   if (rows.some((row) => row.definition === 389)) return refused("unresolved_client_footprint");
   if (source < 12 && (source > 6 || moving.metadata.group > 11 || moving.bytes[1]! & 128 || moving.bytes[7]! & 63))
     return refused("unsupported_equipment_effects");
-  if (rows.some((row) => row.slot === destination)) return refused("occupied_destination");
+  const destinationItem = rows.find((row) => row.slot === destination);
+  if (destinationItem) {
+    // UserInventory.cpp gObjInventoryMoveItem: bag potions partially transfer
+    // up to3. Keep this slice to plain positive-quantity nonserialized potions.
+    if (
+      source >= 12 &&
+      destination >= 12 &&
+      moving.definition >= 448 &&
+      moving.definition <= 456 &&
+      moving.definition === destinationItem.definition &&
+      !moving.metadata.serial &&
+      moving.metadata.width === 1 &&
+      moving.metadata.height === 1 &&
+      moving.bytes[1] === 0 &&
+      destinationItem.bytes[1] === 0 &&
+      (moving.bytes[7]! & 127) === 0 &&
+      (destinationItem.bytes[7]! & 127) === 0 &&
+      moving.bytes[2]! > 0 &&
+      destinationItem.bytes[2]! > 0 &&
+      destinationItem.bytes[2]! < 3
+    ) {
+      const amount = Math.min(moving.bytes[2]!, 3 - destinationItem.bytes[2]!),
+        remaining = moving.bytes[2]! - amount,
+        quantity = destinationItem.bytes[2]! + amount,
+        next = Buffer.from(bytes);
+      next[destination * 10 + 2] = quantity;
+      if (remaining === 0) next.fill(255, source * 10, source * 10 + 10);
+      else next[source * 10 + 2] = remaining;
+      return { ok: true, reason: "stacked", Inventory: next.toString("hex"), merge: { remaining, quantity } };
+    }
+    return refused("occupied_destination");
+  }
   if (destination < 12) {
     if (!equipmentFits(rows, moving, destination, wearer)) return refused("equipment_requirements");
   } else {

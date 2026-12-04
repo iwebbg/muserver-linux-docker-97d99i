@@ -28,7 +28,7 @@ bytes. Private migration027 adds a per-selection revision and one bounded cached
 operation receipt to mu_runtime.session_leases. No public identifiers change.
 The lease/account/status/character are locked in the existing order; an operation
 checks the selected generation, source wire bytes, revision and complete grid,
-then commits before the GameServer sends24 success. Same-ID retries return the
+then commits before the GameServer sends item mutation receipts. Same-ID retries return the
 committed outcome; stale revisions/epochs or changed payloads cannot replay it.
 A lost HTTP response is retried once with the same operation ID. Position saves
 write only position columns and cannot overwrite inventory. Every moved byte,
@@ -39,8 +39,8 @@ old footprint; ordinary worn0..6 equip/unequip with slot/class/evolution/stat an
 two-hand checks from zzzitem.cpp/UserInventory.cpp. The client sends encrypted
 C3/24; replies use9-byte24 and nearby players receive9-byte25 gear updates.
 The first slice refuses skill-bearing or excellent worn gear and worn7..11 until
-all their server effects exist. Bonus gear can still move within the bag. Bag-to-bag stack merging,
-swaps, repair/use/drop and vault/trade remain future work.
+all their server effects exist. Bonus gear can still move within the bag. Plain bag-to-bag potion merges are implemented below.
+Swaps, stack splitting, repair/use/drop and vault/trade remain future work.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
 are refused. Migration028 now reserves minted/imported serials; it does not yet
@@ -103,8 +103,7 @@ Merged purchases share the same transaction/revision/replay receipt as ordinary
 buys. GameServer emits quantity2a(flag0), final balance22FE, then purchase32/FF:
 FF denotes no NEW item and does not mean the transaction failed. SQL rollback,
 concurrent replay and lost post-commit HTTP response tests include this path;
-NativeSession reconnect verifies the merged quantity and balance. Bag moves do
-not yet merge/split stacks. This uses supplied server-source behavior, not a
+NativeSession reconnect verifies the merged quantity and balance. This uses supplied server-source behavior, not a
 claim that the customized Windows GameServer binary was executed.
 
 Equipment slice: Lorencia Blacksmith (definition251, shop0) at(116,141) offers
@@ -186,3 +185,25 @@ entry and checked PostgreSQL money/items/retained serial, with no page errors.
 Artifacts: .local/options-browser/report.json, purchased.png and lorencia.png.
 The browser acceptance is additional armor; excellent acceptance is NativeSession
 plus isolated PostgreSQL, not a claim about a browser excellent tooltip.
+
+## Bag potion merges
+
+C3/24 bag-to-bag moves merge matching plain level0 potion definitions448..456
+(14/0..8), up to target quantity3. Both items must have positive quantities, no
+options, a1x1 catalog footprint and no serial requirement. Transfer the maximum
+that fits; preserve a partial source or clear all10 source bytes when consumed.
+Surviving items retain every other byte. Full targets, other item types, modified
+potions, ammo, swaps and stack splitting are not supported by this path. Money
+and the serial ledger are unchanged. Shop purchases keep their separate
+whole-batch placement rule.
+
+The same row locks, revision and retry receipt protect both stack updates.
+Partial merges commit despite a24/FF receipt, followed by source and target2a;
+full merges send source28,24 echoing original source item4, then target2a.
+See PROTOCOL.md for source-derived vectors. The inventory-stacks task checks
+quantity conservation, opaque bytes, mismatches/full targets, SQL rollback,
+concurrent requests and lost post-commit replies. Actual encrypted NativeSession
+requests verify both packet sequences and durable reconnect, then a normal move.
+The current web client's placement preflight refuses occupied destinations, so
+these TCP tests use its real encoder/socket directly. Browser drag/drop merging
+is not accepted yet; reference client files remain unchanged.

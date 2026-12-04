@@ -1,3 +1,4 @@
+import { inventoryStackPackets } from "./inventory-stack-packets.ts";
 import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult, quantityResult } from "./shop-packets.ts";
 import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
 import { log } from "./logger.ts";
@@ -423,11 +424,24 @@ export function createGameServer(
               )
                 throw Error("Invalid inventory move result");
               const next = validateHero({ ...current.hero, Inventory: result.Inventory });
+              const stackPackets =
+                result.merge != null
+                  ? inventoryStackPackets(
+                      Buffer.from(previous, "hex"),
+                      Buffer.from(next.Inventory, "hex"),
+                      source,
+                      destination,
+                      Buffer.from(request.item, "hex"),
+                      result.merge,
+                    )
+                  : null;
+              if (stackPackets && !result.ok) throw Error("Stack mutation without committed result");
               current.hero.Inventory = next.Inventory;
               inventoryRevision = result.revision;
-              send(inventoryMoveResult(current.hero, destination, result.ok));
+              if (stackPackets) for (const packet of stackPackets) send(packet);
+              else send(inventoryMoveResult(current.hero, destination, result.ok));
               if (result.ok) {
-                log("info", "inventory_moved", {
+                log("info", result.merge ? "inventory_stacked" : "inventory_moved", {
                   connection,
                   account: lease.account,
                   character: current.hero.Name,
