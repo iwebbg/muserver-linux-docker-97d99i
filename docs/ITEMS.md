@@ -41,7 +41,7 @@ C3/24; replies use9-byte24 and nearby players receive9-byte25 gear updates.
 The first slice refuses skill-bearing or excellent worn gear and worn7..11 until
 all their server effects exist. Bonus gear can still move within the bag. Plain bag-to-bag potion merges are implemented below.
 Swaps, stack splitting, repair/use/drop and trade remain future work.
-Vault persistence is implemented below; native vault interaction remains pending.
+Base vault item transfers are implemented below.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
 are refused. Migration028 now reserves minted/imported serials; it does not yet
@@ -231,9 +231,17 @@ Combat, arrow consumption, ammo stacking and browser rendering remain unverified
 ## Base warehouse persistence
 
 DataServer exposes authenticated internal vault and vault-move operations for
-selected-character leases. These are not MU client endpoints; live Vault Keeper
-proximity/conversation checks and native packet integration remain pending in
-GameServer. No client/browser vault acceptance is claimed.
+selected-character leases. GameServer connects them to source Vault Keepers240
+on maps0/2/3/4 and checks map/PK/distance<=5 axes plus a60-second conversation
+before transfers. Native packets open, move and close the base vault. DataServer
+reads validate the complete active grid and synchronize carried money.
+
+The vault task includes actual NativeSession held-item deposit, internal
+rearrangement and withdrawal, close/reopen and durable reconnect. It loses the
+first HTTP reply AFTER withdrawal commit and verifies same-UUID retry, one fee,
+one final ACK and unchanged item10 bytes/serial. Both carried and vault-funded
+fees are covered. Before open and after close, transfers refuse before any
+persistence call. GameServer verifies exact blobs and balance deltas before ACK.
 
 Supported: unlocked pw0/null, DbVersion1, MultiVault1, active warehouse.Items
 (120x10 bytes,8x15 grid) and Character.Inventory bag12..75. Missing vault rows
@@ -263,3 +271,19 @@ never chooses/deletes a duplicate. Global serial location tracking, imports and
 other banks remain separate work. The bounded vault task covers row-locked replay,
 competing HTTP requests, rollback after the second container write, stale
 snapshots, source bytes, geometry, fee boundaries and inactive-bank preservation.
+
+Source-marked talk30 and item move24 responses are now C3-encrypted with Enc2
+and a separate wrapping server sequence. This lets the client release its
+tracked held item after each accepted24; logical plain vectors alone do not
+exercise that provenance. Close82 returns immediately for already committed
+transfers, with no deferred inventory/vault rewrite. Unsupported Zen transfer81
+gets result0 and keeps confirmed balances. Password/bank operations remain pending.
+
+Browser-vault acceptance used compiled build0747c4b155810c0c and the real gateway:
+physical keeper hover/click, native inventory hold/drop into vault and back,
+PostgreSQL item10 equality, a1-Zen level1 fee (1000→999), then Escape/82 close.
+No page errors. Temporary fixture seeds position, items and money only in the
+isolated DB. Artifacts: .local/vault-browser/report.json, deposited.png and
+lorencia.png. Browser static assets are copied into ignored artifacts with a
+stable manifest/index check, so a concurrent reference-client rebuild cannot
+replace its loaded modules mid-test. References remain read-only.

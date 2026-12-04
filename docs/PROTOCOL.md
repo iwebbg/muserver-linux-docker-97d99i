@@ -146,7 +146,7 @@ MG `c2 00 10 f3 10 02 00 01 00 16 00 01 c0 00 16 00`.
 Opaque serial/reserved bytes remain server-side; source reserved bytes8/9 areFFFF.
 Arrows retain serial0/quantity255, with no new ammo stacking/consumption behavior.
 
-Warehouse references for the next native integration: ProtocolNpc.cpp
+Warehouse native integration references: ProtocolNpc.cpp
 GCUserWarehouseSend uses kind0 C2/31 records like shops; talk30 result2 identifies
 the vault. Inventory move24 uses source/destination locations0 and2. A move
 into warehouse returns result2, into bag result0, preserving the original item4.
@@ -155,6 +155,26 @@ Logical Skull Staff bag12→vault0 request:
 `c1 09 24 02 00 a0 00 14 00`. Vault0→bag12 request:
 `c1 0b 24 02 00 a0 00 14 00 00 0c`; receipt:
 `c1 09 24 00 0c a0 00 14 00`, followed by the appropriate final money packet
-when a withdrawal fee is charged. Warehouse close uses C1/3/82. These vectors
-record source/receiver layouts; this step implements only the authenticated
-DataServer persistence API, not GameServer native packet dispatch or NPC admission.
+when a withdrawal fee is charged. Warehouse close uses C1/3/82. GameServer now
+dispatches these frames to the authenticated persistence API after live NPC gates.
+All C1/24 and C1/30 examples here are LOGICAL decrypted vectors; on the wire the
+server wraps them as C3 using Enc2.dat, matching PMHCE_BYTE.
+
+Source crypto: Gamemain.cpp loads Dec1 for incoming and Enc2 for outgoing;
+giocp.cpp DataSend replaces the short packet size with the independent server
+serial and encrypts opcode/body with SimpleModulus8→11 blocks. No outgoing
+rolling XOR. Each connection starts serial0 and wraps after255; plaintext frames
+do not consume it. protocol.ts encodeServerC3 implements bounded short packets.
+Tests roundtrip serials0/1/254/255 with the real client's Dec2 decoder and verify
+sequential C3 provenance across actual held-item moves; incoming C3 serials remain separate.
+
+Warehouse open order, logical decoded vectors:
+`c1 08 30 02 00 00 00 00`, empty `c2 00 06 31 00 00`,
+`c1 0c 81 01 00 00 00 00 e8 03 00 00` for vault0/carried1000,
+`c1 04 83 00` for unlocked. With level100 fee400, withdrawing to bag12 sends
+`c1 09 24 00 0c a0 00 14 00`, then carried600 `c1 08 22 fe 00 00 02 58`.
+If carried400/vault1000 instead pays the fee from vault:
+`c1 0c 81 01 58 02 00 00 90 01 00 00`. PMSG_MONEY field order is vault then
+carried LE32; carried22FE is BE32. Close response is plain `c1 03 82`. Unsupported
+money transfer requests receive plain `c1 0c 81 00 00 00 00 00 00 00 00 00`;
+result0 leaves both previously confirmed client balances unchanged.

@@ -9,7 +9,7 @@ export interface Merchant {
   direction: number;
   shop: number;
 }
-/** MonsterSetBase.txt section0 static NPCs. Supported merchants: Lorencia Potion Girl and Blacksmith.
+/** MonsterSetBase.txt section0 static NPCs. Supported merchants: Lorencia Potion Girl/Blacksmith and source Vault Keepers.
  * user.cpp gObjSetMonster maps253 to shop5 and251 to shop0. No monster AI/event NPC placeholders. */
 export function parseMerchants(text: string): Merchant[] {
   const result: Merchant[] = [];
@@ -30,7 +30,7 @@ export function parseMerchants(text: string): Merchant[] {
     const fields = line.split(/\s+/);
     if (fields.length !== 6 || !fields.every((v) => /^-?\d+$/.test(v))) throw Error("Invalid static spawn");
     const [definition, map, radius, x, y, direction] = fields.map(Number);
-    if (![253, 251].includes(definition!) || map !== 0) continue;
+    if (definition === 240 ? ![0, 2, 3, 4].includes(map!) : ![253, 251].includes(definition!) || map !== 0) continue;
     if (
       radius !== 0 ||
       ![x, y].every((n) => n! >= 0 && n! <= 255) ||
@@ -42,11 +42,11 @@ export function parseMerchants(text: string): Merchant[] {
     result.push({
       id: 1 + result.length,
       definition: definition!,
-      map,
+      map: map!,
       x: x!,
       y: y!,
       direction: direction!,
-      shop: definition === 253 ? 5 : 0,
+      shop: definition === 240 ? 11 : definition === 253 ? 5 : 0,
     });
   }
   if (section !== null) throw Error("Incomplete spawn script");

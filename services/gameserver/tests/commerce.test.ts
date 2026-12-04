@@ -13,9 +13,20 @@ import type { Actor } from "../src/world.ts";
 test("merchant packets, admission and exact shop byte order follow native sender and receiver", async () => {
   const npcs = parseMerchants("0\n253 0 0 127 86 2\n240 0 0 147 145 1\nend\n1\n3 0 30 180 90 226 244 -1 21\nend"),
     { decodeViewportCreatures } = await source("/packages/protocol/src/viewport.ts");
-  assert.equal(npcs.length, 1);
+  assert.equal(npcs.length, 2);
   assert.deepEqual(decodeViewportCreatures(merchantPacket(npcs)), [
     { id: 1, definition: 253, spawnFlag: true, rawEffects: 0, x: 127, y: 86, targetX: 127, targetY: 86, direction: 2 },
+    {
+      id: 2,
+      definition: 240,
+      spawnFlag: true,
+      rawEffects: 0,
+      x: 147,
+      y: 145,
+      targetX: 147,
+      targetY: 145,
+      direction: 1,
+    },
   ]);
   assert.throws(() => parseMerchants("0\n253 0 0 127 86\nend"));
   assert.equal(shopTalk().toString("hex"), "c108300000000000");

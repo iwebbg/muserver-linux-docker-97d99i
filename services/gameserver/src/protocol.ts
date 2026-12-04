@@ -9,6 +9,7 @@ export interface GameProfile {
   version: Buffer;
   serial: Buffer;
   decrypt: ModulusKey;
+  encrypt: ModulusKey;
 }
 /** Spe.h XorData; account XOR from common/winutil.cpp. */
 const rolling = Buffer.from([
@@ -39,8 +40,72 @@ export async function readGameProfile(directory: string): Promise<GameProfile> {
     version: Buffer.from(version.slice(1).join(""), "ascii"),
     serial: Buffer.from(serial[1]!, "ascii"),
     decrypt,
+    encrypt: await readEncryptionKey(resolve(directory, "Enc2.dat")),
   };
 }
+async function readEncryptionKey(path: string): Promise<ModulusKey> {
+  if ((await stat(path)).size !== 54) throw Error("Unsupported Enc2 key size");
+  const data = await readFile(path),
+    mask = [0x3f08a79b, 0xe25cc287, 0x93d27ab9, 0x20dea7bf];
+  if (data.length !== 54 || data.readUInt16LE(0) !== 0x1112 || data.readUInt32LE(2) !== 54)
+    throw Error("Unsupported Enc2 key header");
+  const groups = Array.from({ length: 3 }, (_, g) =>
+    Array.from({ length: 4 }, (_, i) => (data.readUInt32LE(6 + g * 16 + i * 4) ^ mask[i]!) >>> 0),
+  );
+  const key = { modulus: groups[0]!, factor: groups[1]!, xor: groups[2]! };
+  if (key.modulus.some((v) => v < 65536 || v > 262144) || key.factor.some((v) => !v))
+    throw Error("Unsupported Enc2 key range");
+  return key;
+}
+/** SimpleModulus.cpp EncryptBlock and giocp.cpp DataSend: outgoing C3 has
+ * a server-owned serial before the plain opcode/body, without rolling XOR. */
+export function encodeServerC3(plain: Buffer, sequence: number, profile: GameProfile): Buffer {
+  if (
+    plain[0] !== 0xc1 ||
+    plain.length < 3 ||
+    plain.length > 185 ||
+    plain[1] !== plain.length ||
+    !Number.isInteger(sequence) ||
+    sequence < 0 ||
+    sequence > 255
+  )
+    throw Error("Invalid outgoing C3 packet");
+  const input = Buffer.concat([Buffer.from([sequence]), plain.subarray(2)]),
+    output = Buffer.alloc(2 + Math.ceil(input.length / 8) * 11);
+  output[0] = 0xc3;
+  output[1] = output.length;
+  for (let offset = 0, out = 2; offset < input.length; offset += 8, out += 11) {
+    const size = Math.min(8, input.length - offset),
+      block = Buffer.alloc(8);
+    input.copy(block, 0, offset, offset + size);
+    const words = new Uint32Array(4);
+    let previous = 0;
+    for (let i = 0; i < 4; i++) {
+      const value = block.readUInt16LE(i * 2) ^ profile.encrypt.xor[i]! ^ previous;
+      words[i] = (Math.imul(value, profile.encrypt.factor[i]!) >>> 0) % profile.encrypt.modulus[i]!;
+      previous = words[i]! & 65535;
+    }
+    previous = words[3]! & 65535;
+    for (let i = 2; i >= 0; i--) {
+      const original = words[i]! & 65535;
+      words[i] = words[i]! ^ profile.encrypt.xor[i]! ^ previous;
+      previous = original;
+    }
+    const packed = output.subarray(out, out + 11);
+    for (let i = 0; i < 4; i++) {
+      if (words[i]! > 0x3ffff) throw Error("Outgoing modulus word overflow");
+      const bytes = Buffer.alloc(4);
+      bytes.writeUInt32LE(words[i]!);
+      copyBits(packed, i * 18, bytes, 0, 16);
+      copyBits(packed, i * 18 + 16, bytes, 22, 2);
+    }
+    const checksum = block.reduce((value, byte) => value ^ byte, 0xf8);
+    packed[9] = size ^ 0x3d ^ checksum;
+    packed[10] = checksum;
+  }
+  return output;
+}
+
 function copyBits(target: Uint8Array, to: number, source: Uint8Array, from: number, length: number) {
   for (let i = 0; i < length; i++)
     if ((source[(from + i) >>> 3]! >>> (7 - ((from + i) & 7))) & 1)

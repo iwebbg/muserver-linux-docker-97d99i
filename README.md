@@ -141,7 +141,7 @@ milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
 `database`, `auth`, `login`, `characters`, `world`, `browser-world`, `items`, `inventory`,
-`browser-inventory`, `inventory-stacks`, `vault`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
+`browser-inventory`, `inventory-stacks`, `vault`, `browser-vault`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist
 build, real gateway, Chromium and UI clicks; screenshots/report go to
@@ -190,9 +190,12 @@ trade prices. Potion Girl also offers its four original additional armor pieces.
 Plain potion bag stacks can merge partially or fully up to3; the inventory-stacks
 task verifies real TCP receipts and reconnect. The current web client preflight
 still blocks occupied destinations, so browser drag/drop merging is pending.
-DataServer has an atomic base-vault persistence API (bag transfers and withdrawal
-fees), checked with the bounded vault task. Vault Keeper admission, native vault
-packets and browser use are pending. Other shop stock, swaps, trade and bonus
+Base vault item transfers and withdrawal fees work through source Vault Keepers
+and native open/move/close packets. The bounded vault task covers actual client
+held-item flows, lost withdrawal replies and durable reconnect. NPC talk30 and
+item move24 replies now use source-required server C3/Enc2 encryption.
+The browser-vault task verifies physical NPC/item clicks, PostgreSQL state,
+withdrawal fee and Escape close; artifacts are under .local/vault-browser/. Other shop stock, swaps, trade and bonus
 gear effects remain pending. The browser-inventory task seeds
 items only into an isolated fixture DB and exercises real UI clicks plus C3/24.
 It saves a report/screenshot under .local/inventory-browser/; no fixture items or

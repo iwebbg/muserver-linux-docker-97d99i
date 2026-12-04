@@ -32,7 +32,12 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
   }
 }
 export async function worldFixture(
-  options: { dropFirstMoveReply?: boolean; dropFirstCommerceReply?: boolean; catalog?: ItemCatalog } = {},
+  options: {
+    dropFirstMoveReply?: boolean;
+    dropFirstCommerceReply?: boolean;
+    dropFirstVaultWithdrawalReply?: boolean;
+    catalog?: ItemCatalog;
+  } = {},
 ) {
   const pg = await nativePostgres(),
     db = createDatabase(pg.connection, 4),
@@ -40,6 +45,7 @@ export async function worldFixture(
   let proxy: ReturnType<typeof createProxy> | undefined;
   const moveAttempts: { request: string; revision: number }[] = [];
   const commerceAttempts: { request: string; revision: number }[] = [];
+  const vaultAttempts: { request: string; revision: number }[] = [];
   let dropped = false;
   let auth: ReturnType<typeof createAuthServer> | undefined,
     data: ReturnType<typeof createDataServer> | undefined,
@@ -79,13 +85,17 @@ export async function worldFixture(
       dataPort = await listen(data.server),
       world = await World.load("/home/zdev/Downloads/muserver 97d+99i/Data");
     let dataUrl = `http://127.0.0.1:${dataPort}`;
-    if (options.dropFirstMoveReply || options.dropFirstCommerceReply) {
+    if (options.dropFirstMoveReply || options.dropFirstCommerceReply || options.dropFirstVaultWithdrawalReply) {
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
         if (req.url === "/characters/move") {
           const input = JSON.parse(body);
           moveAttempts.push({ request: input.request, revision: input.revision });
+        }
+        if (req.url === "/characters/vault-move") {
+          const input = JSON.parse(body);
+          vaultAttempts.push({ request: input.request, revision: input.revision });
         }
         if (req.url === "/characters/commerce") {
           const input = JSON.parse(body);
@@ -100,7 +110,11 @@ export async function worldFixture(
           const result = await upstream.text();
           if (
             ((req.url === "/characters/move" && options.dropFirstMoveReply) ||
-              (req.url === "/characters/commerce" && options.dropFirstCommerceReply)) &&
+              (req.url === "/characters/commerce" && options.dropFirstCommerceReply) ||
+              (req.url === "/characters/vault-move" &&
+                options.dropFirstVaultWithdrawalReply &&
+                JSON.parse(body).sourceLocation === 2 &&
+                JSON.parse(body).destinationLocation === 0)) &&
             !dropped
           ) {
             dropped = true;
@@ -123,7 +137,17 @@ export async function worldFixture(
     );
     const gamePort = await listen(game.server);
     cs = createConnectServer([{ code: 0, host: "127.0.0.1", port: gamePort, load: 0, online: true }]);
-    return { db, world, secret, dataUrl, moveAttempts, commerceAttempts, csPort: await listen(cs.server), close };
+    return {
+      db,
+      world,
+      secret,
+      dataUrl,
+      moveAttempts,
+      commerceAttempts,
+      vaultAttempts,
+      csPort: await listen(cs.server),
+      close,
+    };
   } catch (error) {
     await close();
     throw error;

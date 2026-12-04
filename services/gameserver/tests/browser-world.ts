@@ -7,9 +7,10 @@ await requireBudget();
 import { worldFixture, source, clientRoot, listen, until } from "./world-fixture.ts";
 import { createServer, request as proxyRequest } from "node:http";
 import { connect } from "node:net";
-import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
+import { readFile, writeFile, mkdir, stat, cp, rm } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import assert from "node:assert/strict";
+const vaultMode = process.argv.includes("--vault");
 const optionsMode = process.argv.includes("--options");
 const equipmentMode = process.argv.includes("--equipment") || optionsMode;
 const commerceMode = process.argv.includes("--commerce");
@@ -17,15 +18,17 @@ const inventoryMode = process.argv.includes("--inventory");
 const fixture = await worldFixture();
 let browser: any, gateway: any, front: ReturnType<typeof createServer> | undefined;
 const output = resolve(
-  optionsMode
-    ? ".local/options-browser"
-    : equipmentMode
-      ? ".local/equipment-browser"
-      : commerceMode
-        ? ".local/commerce-browser"
-        : inventoryMode
-          ? ".local/inventory-browser"
-          : ".local/world-browser",
+  vaultMode
+    ? ".local/vault-browser"
+    : optionsMode
+      ? ".local/options-browser"
+      : equipmentMode
+        ? ".local/equipment-browser"
+        : commerceMode
+          ? ".local/commerce-browser"
+          : inventoryMode
+            ? ".local/inventory-browser"
+            : ".local/world-browser",
 );
 await mkdir(output, { recursive: true });
 try {
@@ -45,9 +48,30 @@ try {
   console.log("Loading original client resources");
   const resources = await loadClientResources({ root: clientRoot, settingsPath });
   const { createWebGateway } = await source("/apps/web/gateway.ts");
-  const { buildId, resourceId } = JSON.parse(await readFile(resolve(clientRoot, "web-dist/build.json"), "utf8"));
-  const origins = [""],
-    publicRoot = resolve(clientRoot, "web-dist/public");
+  // Keep the accepted compiled build stable while the reference client is developed.
+  const publicRoot = resolve(output, "compiled-client");
+  let manifest = "";
+  for (let attempt = 0; attempt < 3; attempt++) {
+    manifest = await readFile(resolve(clientRoot, "web-dist/build.json"), "utf8");
+    const id = JSON.parse(manifest).buildId;
+    await rm(publicRoot, { recursive: true, force: true });
+    try {
+      await cp(resolve(clientRoot, "web-dist/public"), publicRoot, { recursive: true });
+      const after = await readFile(resolve(clientRoot, "web-dist/build.json"), "utf8");
+      if (
+        after === manifest &&
+        (await readFile(resolve(publicRoot, "index.html"), "utf8")).includes(`/client/${id}/browser.js`) &&
+        (await stat(resolve(publicRoot, `client/${id}/world-ui.js`))).isFile() &&
+        (await stat(resolve(publicRoot, `client/${id}/world-scene.js`))).isFile()
+      )
+        break;
+      if (attempt === 2) throw Error("Client build changed or is incomplete during snapshot");
+    } catch (error) {
+      if (attempt === 2) throw error;
+    }
+  }
+  const { buildId, resourceId } = JSON.parse(manifest);
+  const origins = [""];
   let backendPort = 0;
   front = createServer(async (req, res) => {
     try {
@@ -137,14 +161,14 @@ try {
       !!document.querySelector("#character-list")?.textContent?.includes("BrowserDW"),
   );
   console.log("Browser created persistent hero");
-  if (inventoryMode)
+  if (inventoryMode || vaultMode)
     await fixture
       .db("Character")
       .where("Name", "BrowserDW")
       .update({ Inventory: testInventory(), Strength: 1000, Dexterity: 1000 });
-  if (commerceMode || equipmentMode) {
+  if (commerceMode || equipmentMode || vaultMode) {
     const npc = [...fixture.world.merchants.values()].find(
-      (m) => m.definition === (equipmentMode && !optionsMode ? 251 : 253),
+      (m) => m.definition === (vaultMode ? 240 : equipmentMode && !optionsMode ? 251 : 253) && m.map === 0,
     )!;
     await fixture
       .db("Character")
@@ -172,10 +196,10 @@ try {
   assert.equal(actor.hero.Name, "BrowserDW");
   await page.waitForTimeout(3000);
   const movementPackets: number[] = [];
-  if (commerceMode || equipmentMode) {
+  if (commerceMode || equipmentMode || vaultMode) {
     await page.waitForSelector("#loading-screen", { state: "hidden" });
     const npc = [...fixture.world.merchants.values()].find(
-        (m) => m.definition === (equipmentMode && !optionsMode ? 251 : 253),
+        (m) => m.definition === (vaultMode ? 240 : equipmentMode && !optionsMode ? 251 : 253) && m.map === 0,
       )!,
       bounds = await page.locator("#world-scene").boundingBox();
     assert.ok(bounds);
@@ -193,12 +217,73 @@ try {
     }
     assert.ok(picked, "Merchant must be pickable from its actual rendered model");
     await page.mouse.click(picked.x, picked.y);
-    await page.waitForSelector('#online-shop[data-stock-ready="true"]', { state: "visible" });
+    await page.waitForSelector((vaultMode ? "#online-warehouse" : "#online-shop") + '[data-stock-ready="true"]', {
+      state: "visible",
+    });
     const ui = await page.locator("#online-ui").boundingBox();
     assert.ok(ui);
     const click = async (x: number, y: number) =>
       page.mouse.click(ui.x + (x * ui.width) / 640, ui.y + (y * ui.height) / 480);
-    if (equipmentMode) {
+    if (vaultMode) {
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
+          (c) => Number(c.dataset.iconsReady) >= 3 && c.dataset.iconsPending === "0",
+        ),
+      );
+      const original = testInventory();
+      await click(475, 210);
+      await page.waitForSelector('#online-ui[data-warehouse-held="0:12"]');
+      await click(285, 60);
+      await until(
+        async () => {
+          const state = await page.evaluate(() => (window as any).muClient.snapshot());
+          return (
+            state.warehouseItemMove?.pending === false &&
+            state.npcConversation?.items?.some((i: any) => i.slot === 0 && i.definition === 160) &&
+            !state.inventory.some((i: any) => i.slot === 12)
+          );
+        },
+        "Physical warehouse deposit not acknowledged",
+        15000,
+      );
+      const deposited = await fixture.db("warehouse").where("AccountID", "Audio").first();
+      assert.deepEqual(deposited.Items.subarray(0, 10), original.subarray(120, 130));
+      await page.screenshot({ path: resolve(output, "deposited.png") });
+      await page.mouse.move(400, 200);
+      await click(285, 60);
+      await page.waitForSelector('#online-ui[data-warehouse-held="2:0"]');
+      await click(480, 215);
+      await until(
+        async () => {
+          const state = await page.evaluate(() => (window as any).muClient.snapshot());
+          return (
+            state.warehouseItemMove?.pending === false &&
+            state.inventory?.some((i: any) => i.slot === 12 && i.definition === 160) &&
+            state.npcConversation?.items?.length === 0 &&
+            state.entry?.money === 999
+          );
+        },
+        "Physical warehouse withdrawal/fee not acknowledged",
+        15000,
+      );
+      const saved = await fixture.db("Character").where("Name", "BrowserDW").first();
+      assert.deepEqual(saved.Inventory, original);
+      assert.equal(saved.Money, 999);
+      assert.deepEqual(
+        (await fixture.db("warehouse").where("AccountID", "Audio").first()).Items,
+        Buffer.alloc(1200, 255),
+      );
+      await page.keyboard.press("Escape");
+      await until(
+        async () => (await page.evaluate(() => (window as any).muClient.snapshot())).npcConversation === null,
+        "Physical Escape did not receive warehouse82",
+        15000,
+      );
+      await page.waitForSelector("#online-warehouse", { state: "hidden" });
+      console.log(
+        "Physical Vault Keeper click, UI deposit/withdrawal, exact PostgreSQL bytes/fee and Escape close passed",
+      );
+    } else if (equipmentMode) {
       const catalog = await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data"),
         stock = shopStock(catalog, optionsMode ? 5 : 0),
         wanted = optionsMode ? 271 : 4,
@@ -477,45 +562,57 @@ try {
   assert.deepEqual(errors, []);
   const report = {
     clientBuild: buildId,
-    flow: optionsMode
+    flow: vaultMode
       ? [
           "discover",
           "login",
           "create",
           "select",
-          "physical Potion Girl click",
-          "actual native price tooltip",
-          "UI additional armor purchase",
-          "UI additional armor sale",
-          "PostgreSQL commit/serial verified",
+          "physical Vault Keeper click",
+          "UI item deposit",
+          "UI item withdrawal/fee",
+          "PostgreSQL bytes/balances verified",
+          "Escape close82",
         ]
-      : equipmentMode
+      : optionsMode
         ? [
             "discover",
             "login",
             "create",
             "select",
-            "physical Blacksmith click",
+            "physical Potion Girl click",
             "actual native price tooltip",
-            "UI skill sword purchase",
-            "valuable sale confirmation",
+            "UI additional armor purchase",
+            "UI additional armor sale",
             "PostgreSQL commit/serial verified",
           ]
-        : commerceMode
+        : equipmentMode
           ? [
               "discover",
               "login",
               "create",
               "select",
-              "physical NPC click",
-              "UI potion purchase",
-              "UI whole-batch merges to2 then3",
-              "UI full-stack potion sale",
-              "PostgreSQL commit verified",
+              "physical Blacksmith click",
+              "actual native price tooltip",
+              "UI skill sword purchase",
+              "valuable sale confirmation",
+              "PostgreSQL commit/serial verified",
             ]
-          : inventoryMode
-            ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
-            : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
+          : commerceMode
+            ? [
+                "discover",
+                "login",
+                "create",
+                "select",
+                "physical NPC click",
+                "UI potion purchase",
+                "UI whole-batch merges to2 then3",
+                "UI full-stack potion sale",
+                "PostgreSQL commit verified",
+              ]
+            : inventoryMode
+              ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
+              : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
     movementPackets,
     hero: actor.hero.Name,
     map: actor.hero.MapNumber,
@@ -526,9 +623,28 @@ try {
   await writeFile(resolve(output, "report.json"), JSON.stringify(report, null, 2) + "\n");
   console.log(JSON.stringify(report));
 } catch (error) {
+  console.log("Browser check failed:", error instanceof Error ? error.message : String(error));
   if (browser) {
     const pages = browser.contexts().flatMap((c: any) => c.pages());
     if (pages[0]) {
+      if (vaultMode)
+        console.log(
+          "Vault failure state:",
+          await pages[0]
+            .evaluate(async () => {
+              const s = await (window as any).muClient.snapshot();
+              return {
+                message: s.message,
+                move: s.warehouseItemMove,
+                money: s.entry?.money,
+                warehouseMoney: s.warehouseMoney,
+                inventory: s.inventory,
+                items: s.npcConversation?.items,
+                held: document.querySelector("#online-ui")?.getAttribute("data-warehouse-held"),
+              };
+            })
+            .catch(() => null),
+        );
       console.log(
         "Failure page:",
         await pages[0]
@@ -536,7 +652,7 @@ try {
           .textContent()
           .catch(() => ""),
       );
-      await pages[0].screenshot({ path: resolve(output, "failure.png") }).catch(() => {});
+      await pages[0].screenshot({ path: resolve(output, "failure.png"), timeout: 10000 }).catch(() => {});
     }
   }
   throw error;

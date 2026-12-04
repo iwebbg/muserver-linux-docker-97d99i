@@ -7,7 +7,7 @@ or cross-service runtime imports.
 
 `npm start`: AUTH_URL, DATA_URL, AUTH_SHARED_SECRET (>=32 characters),
 MU_SERVER_DATA, GAME_BIND(default0.0.0.0), GAME_PORT(default55901).
-Read-only Data must contain Dec1.dat, lang/kor/commonloc.cfg, MonsterSetBase.txt and Terrain1.att;
+Read-only Data must contain Dec1.dat, Enc2.dat, lang/kor/commonloc.cfg, MonsterSetBase.txt and Terrain1.att;
 Terrain2..12 are loaded when available. Keys and original binaries stay out of Git.
 
 One world owner validates terrain, path origin/directions and elapsed movement time;
@@ -44,3 +44,18 @@ at(116,141), offers verified shop5 plain potions and shop0 ordinary armor/swords
 Whole-batch potion merges send2a, balance22FE and32/FF after commit.
 Prices, partial scope and native references: docs/ITEMS.md. Root commerce task
 covers actual encrypted client exchange and atomic/replayed transactions.
+
+Vault Keepers240 use source spawn positions on maps0/2/3/4. GameServer checks
+map, PK, distance and a60-second conversation before each location0↔2 or2↔2
+move; DataServer commits both item blobs/balances before ACK. Only bag slots,
+unlocked base vault and empty destinations are supported; see docs/ITEMS.md.
+Close82 acknowledges already durable state. Unsupported Zen transfer requests
+receive81/result0 without changing balances. Password/bank selection remains pending.
+Vault open/move/close events are logged without raw item blobs or credentials.
+
+NPC talk30 and item move24 replies follow PMHCE_BYTE through outgoing C3, using
+Enc2.dat and an independent per-connection wrapping server sequence. Logical
+packet builders stay separate from the transport; no server-to-client rolling
+XOR is applied. The vault task checks actual client decryption and held-item
+release; browser-vault uses a stable local copy of the existing compiled client
+for physical UI acceptance. No reference client files are edited.

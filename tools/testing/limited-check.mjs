@@ -19,6 +19,7 @@ const tasks = {
       "/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql",
     ],
   ],
+  "browser-vault": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--vault"]],
   "browser-options": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--options"]],
   "browser-equipment": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--equipment"]],
   "browser-commerce": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--commerce"]],
@@ -45,7 +46,15 @@ const tasks = {
   "item-options": [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/item-options.test.ts"],
   ],
-  vault: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/vault.test.ts"]],
+  vault: [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/vault.test.ts",
+      "services/gameserver/tests/vault.test.ts",
+    ],
+  ],
   equipment: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/equipment.test.ts"]],
   commerce: [
     [

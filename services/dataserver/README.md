@@ -37,10 +37,11 @@ Migration028 provides permanent serial reservations and the shared PostgreSQL
 WZ_GetItemSerial function. Armor minting allocates in the item transaction;
 normal startup requires the ledger. Import/website adapter limits: docs/DATABASE.md.
 
-Warehouse persistence is an internal API only; GameServer Vault Keeper/native
-packet integration remains pending. It supports the unlocked base Items bank
+Warehouse persistence is an internal API; GameServer owns Vault Keeper admission
+and the native open/move/close protocol. It supports the unlocked base Items bank
 (MultiVault1/DbVersion1), bag12..75↔vault0..119 and internal vault moves into empty
 destinations. Revision/snapshot checks and one cached operation receipt protect
 paired blob/balance updates. Migration029 enforces one warehouse row per account
 and stops on existing duplicates without changing their data. Passworded banks,
-other banks, merging and standalone money transfers are unsupported.
+other banks, merging and standalone money transfers are unsupported. Vault reads
+validate the complete active grid and return current carried money with the snapshot.

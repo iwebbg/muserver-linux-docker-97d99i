@@ -1,10 +1,19 @@
+import { validateVault, vaultOpenPackets, vaultMovePackets, vaultClosed, type VaultSnapshot } from "./vault-packets.ts";
 import { inventoryStackPackets } from "./inventory-stack-packets.ts";
 import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult, quantityResult } from "./shop-packets.ts";
 import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
 import { log } from "./logger.ts";
 import { createServer, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
-import { GameFramer, decodePacket, loginFields, greeting, loginResult, type GameProfile } from "./protocol.ts";
+import {
+  GameFramer,
+  encodeServerC3,
+  decodePacket,
+  loginFields,
+  greeting,
+  loginResult,
+  type GameProfile,
+} from "./protocol.ts";
 import {
   characterList,
   createResult,
@@ -83,7 +92,9 @@ export function createGameServer(
       renewing = false;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
     let inventoryRevision = 0;
+    let outgoingSequence = 0;
     let conversation: { merchant: number; expires: number } | null = null;
+    let vault: VaultSnapshot | null = null;
     let actor: Actor | null = null,
       listed = new Set<string>(),
       scheduledRevision = 0,
@@ -92,6 +103,10 @@ export function createGameServer(
     let saveTimer: ReturnType<typeof setInterval> | undefined;
     const send = (packet: Buffer) => {
       if (!socket.destroyed) {
+        if (packet[0] === 0xc1 && (packet[2] === 0x24 || packet[2] === 0x30)) {
+          packet = encodeServerC3(packet, outgoingSequence, profile);
+          outgoingSequence = (outgoingSequence + 1) & 255;
+        }
         if (socket.writableLength + packet.length > 131072) {
           socket.destroy();
           return;
@@ -147,6 +162,7 @@ export function createGameServer(
         }
         actor = null;
         conversation = null;
+        vault = null;
         const old = lease;
         lease = null;
         if (old)
@@ -291,6 +307,31 @@ export function createGameServer(
               const merchant = characters.world.merchant(actor, plain.readUInt16BE(3));
               if (!merchant) return;
               const current = actor;
+              if (merchant.shop === 11) {
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("vault", { ...lease, name: current.hero.Name, epoch: current.epoch });
+                    break;
+                  } catch {
+                    if (attempt === 1) {
+                      log("warn", "vault_open_refused", { connection, character: current.hero.Name });
+                      return;
+                    }
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (!result || result.revision !== inventoryRevision) throw Error("Invalid vault revision");
+                const next = validateHero({ ...current.hero, Money: result.Money }),
+                  snapshot = validateVault(result),
+                  packets = vaultOpenPackets(snapshot, next.Money);
+                current.hero.Money = next.Money;
+                vault = snapshot;
+                conversation = { merchant: merchant.id, expires: performance.now() + 60000 };
+                for (const packet of packets) send(packet);
+                log("info", "vault_opened", { connection, character: current.hero.Name });
+                return;
+              }
               const stock = await data("stock", {
                 ...lease,
                 name: current.hero.Name,
@@ -314,8 +355,13 @@ export function createGameServer(
                   conversation && conversation.expires > performance.now()
                     ? characters.world.merchant(current, conversation.merchant)
                     : null;
+              if (merchant?.shop === 11) {
+                send(kind === "buy" ? purchaseResult(current.hero, 255, false) : saleResult(0, false));
+                return;
+              }
               if (!merchant) {
                 conversation = null;
+                vault = null;
                 send(kind === "buy" ? purchaseResult(current.hero, 255, false) : saleResult(0, false));
                 return;
               }
@@ -389,6 +435,79 @@ export function createGameServer(
             }
             if (plain[2] === 0x24 && plain.length === 11) {
               if (wire[0] !== 0xc3) throw Error("Inventory move requires encryption");
+              if (plain[3] === 2 || plain[9] === 2) {
+                const current = actor,
+                  merchant =
+                    conversation && conversation.expires > performance.now()
+                      ? characters.world.merchant(current, conversation.merchant)
+                      : null;
+                if (!vault || merchant?.shop !== 11) {
+                  conversation = null;
+                  vault = null;
+                  send(inventoryMoveResult(current.hero, 0, false));
+                  return;
+                }
+                const request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  vaultHash: vault.vaultHash,
+                  sourceLocation: plain[3]!,
+                  destinationLocation: plain[9]!,
+                  source: plain[4]!,
+                  destination: plain[10]!,
+                  item: plain.subarray(5, 9).toString("hex"),
+                };
+                // Unsupported container/equipment locations refuse without entering persistence.
+                if (
+                  ![
+                    [0, 2],
+                    [2, 0],
+                    [2, 2],
+                  ].some(([a, b]) => a === request.sourceLocation && b === request.destinationLocation) ||
+                  request.source < (request.sourceLocation === 0 ? 12 : 0) ||
+                  request.source >= (request.sourceLocation === 0 ? 76 : 120) ||
+                  request.destination < (request.destinationLocation === 0 ? 12 : 0) ||
+                  request.destination >= (request.destinationLocation === 0 ? 76 : 120) ||
+                  (request.sourceLocation === request.destinationLocation && request.source === request.destination)
+                ) {
+                  send(inventoryMoveResult(current.hero, 0, false));
+                  return;
+                }
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("vault-move", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (
+                  !result ||
+                  typeof result.ok !== "boolean" ||
+                  result.revision !== inventoryRevision + (result.ok ? 1 : 0)
+                )
+                  throw Error("Invalid vault move revision");
+                const next = validateHero({ ...current.hero, Inventory: result.Inventory, Money: result.Money }),
+                  snapshot = validateVault(result),
+                  packets = vaultMovePackets(current.hero, vault, request, result);
+                current.hero.Inventory = next.Inventory;
+                current.hero.Money = next.Money;
+                inventoryRevision = result.revision;
+                vault = snapshot;
+                for (const packet of packets) send(packet);
+                log(result.ok ? "info" : "debug", result.ok ? "vault_item_moved" : "vault_move_refused", {
+                  connection,
+                  character: current.hero.Name,
+                  revision: inventoryRevision,
+                  reason: result.reason,
+                });
+                return;
+              }
               if (plain[3] !== 0 || plain[9] !== 0) {
                 send(inventoryMoveResult(actor.hero, 0, false));
                 return;
@@ -480,8 +599,26 @@ export function createGameServer(
               characters.world.turn(actor, plain);
               return;
             }
+            if (plain[2] === 0x81 && plain.length === 8) {
+              if (wire[0] !== 0xc1) throw Error("Vault money request requires C1");
+              // ProtocolWarehouse.cpp explicit failure; Zen transfers are not implemented.
+              send(Buffer.from([0xc1, 12, 0x81, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
+              log("debug", "vault_money_refused", { connection, character: actor.hero.Name });
+              return;
+            }
+            if (plain[2] === 0x82 && plain.length === 3) {
+              if (wire[0] !== 0xc1) throw Error("Vault close requires C1");
+              if (vault) {
+                conversation = null;
+                vault = null;
+              }
+              send(vaultClosed());
+              log("debug", "vault_closed", { connection, character: actor.hero.Name });
+              return;
+            }
             if (plain[2] === 0x31 && plain.length === 3) {
               conversation = null;
+              vault = null;
               return;
             }
             if (plain[2] === 0xf3 && plain[3] === 0x30 && plain.length === 28) {

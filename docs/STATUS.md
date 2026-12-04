@@ -91,7 +91,7 @@
   serial state remain unchanged. Partial merges commit despite24/FF. Current
   web placement preflight blocks occupied destinations: real encoder/socket
   tests pass; browser drag/drop merging remains pending. No client edits.
-- M5 vault persistence partial: authenticated DataServer vault/vault-move APIs
+- M5 base vault item transfers: authenticated DataServer vault/vault-move APIs
   provide paired Inventory/Items transfers and source withdrawal fees under
   lease/epoch, shared inventory revision and SHA256 vault snapshot checks.
   Supports bag12..75↔base vault0..119 and internal vault rearrangement, empty
@@ -102,8 +102,20 @@
   Four vault tests verify geometry/bytes/fees, stale/reused requests, HTTP races,
   account ownership, SQL rollback of both containers/balances/receipt, inactive
   bank preservation and non-destructive rejection of duplicate legacy rows.
-  GameServer Vault Keeper admission, native packets and browser acceptance remain
-  pending. Locked/other banks, swaps/merges and standalone Zen transfers refuse.
+  GameServer admits source Vault Keepers240 on maps0/2/3/4, with map/PK/distance
+  and60-second conversation checks. Native30/02,list31,balance81,lock83 open the
+  base vault;24 confirms persisted item moves,82 closes. Three more vault tests
+  verify golden packets, admission gates, exact private-peer deltas, actual client
+  held-item deposit/rearrange/withdrawal and reconnect. Both paying wallets and a
+  lost post-commit withdrawal response are covered; retries use one UUID and charge once.
+  Talk30/item move24 use source-required C3/Enc2 and an independent server serial,
+  fixing plain-ACK held-state retention. No new migration or reference edits.
+  Locked/other banks and swaps/merges remain unsupported; Zen transfer81 gets a
+  native refused result without changing balances. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
+  UI deposit/withdrawal with matching PostgreSQL item10 bytes and Zen1000→999,
+  then Escape/82 close with no page errors. Artifacts: .local/vault-browser/.
+  Browser tests snapshot compiled assets locally to survive concurrent client
+  rebuilds. No persistent account changes or deployment is claimed.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
   Shop5 offers14 plain potion entries plus its four additional+4 armor pieces;
@@ -190,6 +202,6 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-connect the vault persistence API to Vault Keeper/native packets, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
+vault Zen/password/bank support, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

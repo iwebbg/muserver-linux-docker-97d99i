@@ -1,7 +1,7 @@
 import { moveVault, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
-import { moveInventory } from "./items/inventory.ts";
+import { moveInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
 import { createHash, randomUUID } from "node:crypto";
@@ -366,10 +366,16 @@ export class Characters {
       const hero = await trx("Character")
         .where({ AccountID: input.account, Name: input.name })
         .forUpdate()
-        .first("DbVersion");
+        .first("DbVersion", "Money");
       if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
       const { state } = await this.warehouse(trx, input.account);
-      return { ...state, revision: lease.inventory_revision };
+      try {
+        if (storedWarehouse(Buffer.from(state.Items, "hex"), this.catalog!).some((item) => item.definition === 389))
+          throw Error("unresolved_client_footprint");
+      } catch {
+        throw new DataFailure(409);
+      }
+      return { ...state, Money: hero.Money, revision: lease.inventory_revision };
     });
   }
   async vaultMove(
