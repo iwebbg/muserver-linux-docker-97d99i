@@ -1,3 +1,6 @@
+import { readItemCatalog } from "../../dataserver/src/items/catalog.ts";
+import { shopStock } from "../../dataserver/src/items/commerce.ts";
+import { equipmentPrice } from "../../dataserver/src/items/equipment-price.ts";
 import { testInventory } from "../../dataserver/tests/item-fixtures.ts";
 import { requireBudget } from "../../../tools/testing/budget.mjs";
 await requireBudget();
@@ -7,12 +10,19 @@ import { connect } from "node:net";
 import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import assert from "node:assert/strict";
+const equipmentMode = process.argv.includes("--equipment");
 const commerceMode = process.argv.includes("--commerce");
 const inventoryMode = process.argv.includes("--inventory");
 const fixture = await worldFixture();
 let browser: any, gateway: any, front: ReturnType<typeof createServer> | undefined;
 const output = resolve(
-  commerceMode ? ".local/commerce-browser" : inventoryMode ? ".local/inventory-browser" : ".local/world-browser",
+  equipmentMode
+    ? ".local/equipment-browser"
+    : commerceMode
+      ? ".local/commerce-browser"
+      : inventoryMode
+        ? ".local/inventory-browser"
+        : ".local/world-browser",
 );
 await mkdir(output, { recursive: true });
 try {
@@ -129,12 +139,12 @@ try {
       .db("Character")
       .where("Name", "BrowserDW")
       .update({ Inventory: testInventory(), Strength: 1000, Dexterity: 1000 });
-  if (commerceMode) {
-    const npc = [...fixture.world.merchants.values()][0]!;
+  if (commerceMode || equipmentMode) {
+    const npc = [...fixture.world.merchants.values()].find((m) => m.definition === (equipmentMode ? 251 : 253))!;
     await fixture
       .db("Character")
       .where("Name", "BrowserDW")
-      .update({ Money: 1000, MapPosX: npc.x, MapPosY: npc.y - 1 });
+      .update({ Money: equipmentMode ? 2000000 : 1000, MapPosX: npc.x, MapPosY: npc.y - 1 });
     assert.ok(fixture.world.valid(0, npc.x, npc.y - 1));
   }
   await page.click("#character-list .character");
@@ -157,9 +167,9 @@ try {
   assert.equal(actor.hero.Name, "BrowserDW");
   await page.waitForTimeout(3000);
   const movementPackets: number[] = [];
-  if (commerceMode) {
+  if (commerceMode || equipmentMode) {
     await page.waitForSelector("#loading-screen", { state: "hidden" });
-    const npc = [...fixture.world.merchants.values()][0]!,
+    const npc = [...fixture.world.merchants.values()].find((m) => m.definition === (equipmentMode ? 251 : 253))!,
       bounds = await page.locator("#world-scene").boundingBox();
     assert.ok(bounds);
     let picked: { x: number; y: number } | null = null;
@@ -174,80 +184,145 @@ try {
         }
       }
     }
-    assert.ok(picked, "Potion Girl must be pickable from its actual rendered model");
+    assert.ok(picked, "Merchant must be pickable from its actual rendered model");
     await page.mouse.click(picked.x, picked.y);
     await page.waitForSelector('#online-shop[data-stock-ready="true"]', { state: "visible" });
     const ui = await page.locator("#online-ui").boundingBox();
     assert.ok(ui);
     const click = async (x: number, y: number) =>
       page.mouse.click(ui.x + (x * ui.width) / 640, ui.y + (y * ui.height) / 480);
-    await click(285, 60);
-    await until(
-      async () => {
-        const s = await page.evaluate(() => (window as any).muClient.snapshot());
-        return (
-          s.shopPurchase?.pending === false &&
-          s.entry?.money === 917 &&
-          s.inventory?.some((i: any) => i.slot === 12 && i.definition === 449)
-        );
-      },
-      "Browser purchase receipt missing",
-      15000,
-    );
-    await page.waitForFunction(() =>
-      [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
-        (c) => Number(c.dataset.iconsReady) >= 15 && c.dataset.iconsPending === "0",
-      ),
-    );
-    for (const [quantity, money] of [
-      [2, 834],
-      [3, 751],
-    ]) {
-      // A receipt can arrive before renderer input state updates on a slow frame.
-      await page.waitForTimeout(500);
-      await click(285, 60);
-      await until(
-        async () => {
-          const row = await fixture.db("Character").where("Name", "BrowserDW").first();
-          return row.Money === money && row.Inventory[122] === quantity;
-        },
-        "Physical shop click did not commit the expected merged quantity/balance",
-        15000,
+    if (equipmentMode) {
+      const catalog = await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data"),
+        stock = shopStock(catalog, 0),
+        selected = stock.find((row) => row.bytes[0] === 4)!;
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
+          (c) => Number(c.dataset.iconsReady) >= 16 && c.dataset.iconsPending === "0",
+        ),
       );
+      const x = 285 + (selected.slot % 8) * 20,
+        y = 60 + Math.floor(selected.slot / 8) * 20;
+      await page.mouse.move(ui.x + (x * ui.width) / 640, ui.y + (y * ui.height) / 480);
+      await page.waitForSelector('[data-line="price"]', { state: "visible" });
+      assert.equal(
+        (await page.locator('[data-line="price"]').textContent()).replace(/[^0-9]/g, ""),
+        String(selected.buy),
+        "Actual shop tooltip must match the charged price",
+      );
+      await click(x, y);
       await until(
         async () => {
           const s = await page.evaluate(() => (window as any).muClient.snapshot());
           return (
             s.shopPurchase?.pending === false &&
-            s.entry?.money === money &&
-            s.inventory?.length === 1 &&
-            s.inventory[0].slot === 12 &&
-            s.inventory[0].durability === quantity
+            s.entry?.money === 2000000 - selected.buy &&
+            s.inventory?.some((i: any) => i.definition === 4 && i.slot === 12 && i.flags === 204)
           );
         },
-        "Browser did not receive committed merge quantity/balance",
+        "Browser skill weapon purchase not confirmed",
         15000,
       );
+      const bought = await fixture.db("Character").where("Name", "BrowserDW").first(),
+        serial = bought.Inventory.readUInt32BE(123);
+      assert.ok(serial > 0);
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
+          (c) => Number(c.dataset.iconsReady) >= 17 && c.dataset.iconsPending === "0",
+        ),
+      );
+      await click(475, 210);
+      await page.waitForSelector('#online-ui[data-inventory-held="12"]');
+      await click(285, 100);
+      await page.waitForSelector("#shop-sale-dialog:not([hidden])");
+      await page.screenshot({ path: resolve(output, "sale-confirmation.png") });
+      await page.click('#shop-sale-dialog [data-sale-answer="accept"]');
+      const sale = equipmentPrice(catalog.definitions.get(4)!, 204, 0, selected.bytes[2]!)!;
+      await until(
+        async () => {
+          const s = await page.evaluate(() => (window as any).muClient.snapshot());
+          return (
+            s.shopSale?.result === "sold" &&
+            s.entry?.money === 2000000 - selected.buy + sale.sell &&
+            s.inventory?.length === 0
+          );
+        },
+        "Browser confirmed weapon sale not received",
+        15000,
+      );
+      const persisted = await fixture.db("Character").where("Name", "BrowserDW").first();
+      assert.equal(persisted.Money, 2000000 - selected.buy + sale.sell);
+      assert.deepEqual(persisted.Inventory, Buffer.alloc(760, 255));
+      assert.equal((await fixture.db.withSchema("mu_runtime").table("item_serials").where("serial", serial)).length, 1);
+      console.log("Physical Blacksmith click, native price tooltip, skill sword purchase and confirmed sale committed");
+    } else {
+      await click(285, 60);
+      await until(
+        async () => {
+          const s = await page.evaluate(() => (window as any).muClient.snapshot());
+          return (
+            s.shopPurchase?.pending === false &&
+            s.entry?.money === 917 &&
+            s.inventory?.some((i: any) => i.slot === 12 && i.definition === 449)
+          );
+        },
+        "Browser purchase receipt missing",
+        15000,
+      );
+      await page.waitForFunction(() =>
+        [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
+          (c) => Number(c.dataset.iconsReady) >= 15 && c.dataset.iconsPending === "0",
+        ),
+      );
+      for (const [quantity, money] of [
+        [2, 834],
+        [3, 751],
+      ]) {
+        // A receipt can arrive before renderer input state updates on a slow frame.
+        await page.waitForTimeout(500);
+        await click(285, 60);
+        await until(
+          async () => {
+            const row = await fixture.db("Character").where("Name", "BrowserDW").first();
+            return row.Money === money && row.Inventory[122] === quantity;
+          },
+          "Physical shop click did not commit the expected merged quantity/balance",
+          15000,
+        );
+        await until(
+          async () => {
+            const s = await page.evaluate(() => (window as any).muClient.snapshot());
+            return (
+              s.shopPurchase?.pending === false &&
+              s.entry?.money === money &&
+              s.inventory?.length === 1 &&
+              s.inventory[0].slot === 12 &&
+              s.inventory[0].durability === quantity
+            );
+          },
+          "Browser did not receive committed merge quantity/balance",
+          15000,
+        );
+      }
+      const merged = await fixture.db("Character").where("Name", "BrowserDW").first();
+      assert.equal(merged.Money, 751);
+      assert.equal(merged.Inventory[122], 3);
+      await page.mouse.move(400, 200);
+      await click(475, 210);
+      await page.waitForSelector('#online-ui[data-inventory-held="12"]', { timeout: 10000 });
+      await click(285, 100);
+      await until(
+        async () => {
+          const s = await page.evaluate(() => (window as any).muClient.snapshot());
+          return s.shopSale?.result === "sold" && s.entry?.money === 834 && s.inventory?.length === 0;
+        },
+        "Browser full-stack sale receipt missing",
+        15000,
+      );
+      const persisted = await fixture.db("Character").where("Name", "BrowserDW").first();
+      assert.equal(persisted.Money, 834);
+      assert.deepEqual(persisted.Inventory, Buffer.alloc(760, 255));
+      console.log("Physical NPC click, UI purchase, quantity merges and full-stack sale committed on PostgreSQL");
     }
-    const merged = await fixture.db("Character").where("Name", "BrowserDW").first();
-    assert.equal(merged.Money, 751);
-    assert.equal(merged.Inventory[122], 3);
-    await page.mouse.move(400, 200);
-    await click(475, 210);
-    await page.waitForSelector('#online-ui[data-inventory-held="12"]', { timeout: 10000 });
-    await click(285, 100);
-    await until(
-      async () => {
-        const s = await page.evaluate(() => (window as any).muClient.snapshot());
-        return s.shopSale?.result === "sold" && s.entry?.money === 834 && s.inventory?.length === 0;
-      },
-      "Browser full-stack sale receipt missing",
-      15000,
-    );
-    const persisted = await fixture.db("Character").where("Name", "BrowserDW").first();
-    assert.equal(persisted.Money, 834);
-    assert.deepEqual(persisted.Inventory, Buffer.alloc(760, 255));
-    console.log("Physical NPC click, UI purchase, quantity merges and full-stack sale committed on PostgreSQL");
   } else if (inventoryMode) {
     await page.waitForSelector("#loading-screen", { state: "hidden" });
     await page.keyboard.press("i");
@@ -367,21 +442,33 @@ try {
   assert.deepEqual(errors, []);
   const report = {
     clientBuild: buildId,
-    flow: commerceMode
+    flow: equipmentMode
       ? [
           "discover",
           "login",
           "create",
           "select",
-          "physical NPC click",
-          "UI potion purchase",
-          "UI whole-batch merges to2 then3",
-          "UI full-stack potion sale",
-          "PostgreSQL commit verified",
+          "physical Blacksmith click",
+          "actual native price tooltip",
+          "UI skill sword purchase",
+          "valuable sale confirmation",
+          "PostgreSQL commit/serial verified",
         ]
-      : inventoryMode
-        ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
-        : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
+      : commerceMode
+        ? [
+            "discover",
+            "login",
+            "create",
+            "select",
+            "physical NPC click",
+            "UI potion purchase",
+            "UI whole-batch merges to2 then3",
+            "UI full-stack potion sale",
+            "PostgreSQL commit verified",
+          ]
+        : inventoryMode
+          ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
+          : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
     movementPackets,
     hero: actor.hero.Name,
     map: actor.hero.MapNumber,

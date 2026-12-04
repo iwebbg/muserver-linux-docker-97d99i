@@ -86,7 +86,7 @@ inserted in a free bag cell; the configured20-unit DarksTeam batches remain20,
 not normalized/split to3. Matching flagged/option-bearing potions remains refused
 by this plain-potion scope. A full grid can still accept a fitting whole merge;
 otherwise no space/insufficient balance/unsupported stock refuses without a debit. Sales remove the entire plain potion entry and credit final Zen,
-capped at2,000,000,000 per supplied user.h gObjMoneyAddCapped. Serialized ordinary/luck armor is minted only through the migration028 allocator. Character.Inventory and Money, the shared inventory revision and the
+capped at2,000,000,000 per supplied user.h gObjMoneyAddCapped. Serialized ordinary equipment is minted only through the migration028 allocator. Character.Inventory and Money, the shared inventory revision and the
 bounded idempotency receipt commit in one Knex transaction. The digest includes
 operation kind; retries also check current inventory and money. No legacy table/column identifiers change; migration028 adds private serial state and the compatibility function. The authenticated internal stock
 and commerce APIs trust GameServer for NPC proximity/conversation admission;
@@ -107,14 +107,25 @@ NativeSession reconnect verifies the merged quantity and balance. Bag moves do
 not yet merge/split stacks. This uses supplied server-source behavior, not a
 claim that the customized Windows GameServer binary was executed.
 
-Armor slice: Lorencia Blacksmith (definition251, shop0) at(116,141) offers the
-five source Leather+9/Luck armor entries. Source slots are preserved while
-unreviewed weapons/skills/orbs are omitted. Plain/luck armor groups7..11, levels
-0..11, can be sold; skill/additional/excellent variants remain refused. Prices and
-max durability follow common/zzzitem.cpp CItem::Value and ItemGetDurability.
-For the five offered entries, native-source buy/sell values match the original
-Windows metadata-backed display at full/half/zero durability. Rectangular bag
-placement checks the whole footprint. This does not claim general weapon pricing.
+Equipment slice: Lorencia Blacksmith (definition251, shop0) at(116,141) offers
+16 source entries: five Leather+9/Luck armor pieces, seven swords and four
+shields. Source slots are preserved; skill orbs remain omitted. Plain/skill/luck
+equipment groups0..11 at levels0..11 uses CItem::Value and ItemGetDurability.
+Ammo has a separate pricing rule and remains refused, as do additional/excellent
+options. For all16 offered entries, buy/sell values match the original Windows
+metadata-backed display at full/half/zero durability. Rectangular bag placement
+checks the whole footprint. This does not claim parity for unoffered custom gear.
+
+CItem::Convert normalizes a shop's skill request by item/class membership. Short
+Sword1, Rapier2, Round Shield192 and Horn Shield193 lose the requested skill bit;
+Scimitar4/Falchion7 use21, Blade5 uses22, Gladius6/Legendary Sword11 use20, and
+Buckler196/Skull Shield198 use18 (Include/public.h). The same constructor maps
+other reviewed weapons to19/23 and bows to24. Only new shop stock is normalized:
+selling an already stored item with an impossible skill flag refuses rather than
+rewriting its bytes. Prices apply the one-hand80% factor for groups0..6, then
+add150% for a valid skill (250% total), then luck25%, then sale wear/rounding.
+Skill/excellent worn gear remains refused until server effects/cast eligibility
+exist. Purchase or possession is not a grant of a learned or usable skill.
 
 DataServer allocates the serial only after successful placement/funds checks,
 inside the existing Knex item/money/receipt transaction. Legacy bytes3..6 are
@@ -129,6 +140,11 @@ The equipment task covers original price/durability parity, allocator concurrenc
 permanent reservations after sale, transaction rollback, initial import of all
 vault columns and inventory, retained public schema, unknown encoding refusal,
 old counter high-water and exhaustion without wrap. Actual NativeSession buys
-Leather+9/Luck through Blacksmith after a dropped post-commit response, moves
-its complete10 bytes, reconnects and sells it. No browser armor UI acceptance
-is claimed; potion browser acceptance remains in the commerce test artifacts.
+Leather+9/Luck, Scimitar+9/Skill/Luck and normalized Short Sword through Blacksmith
+after a dropped post-commit response, moves complete10-byte records, reconnects
+and sells them. The browser-equipment task uses physical Blacksmith/stock clicks,
+checks the actual price tooltip, buys Scimitar+9/Skill/Luck, accepts the native
+valuable-sale dialog and checks committed Inventory/Money plus the retained
+serial reservation. Buildb78f496da900d162 completed without page errors;
+.local/equipment-browser/ contains report.json, lorencia.png and sale-confirmation.png.
+The web/Windows reference files were not edited; main.exe was not executed.

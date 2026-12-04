@@ -19,6 +19,7 @@ const tasks = {
       "/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql",
     ],
   ],
+  "browser-equipment": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--equipment"]],
   "browser-commerce": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--commerce"]],
   "browser-inventory": [[process.execPath, "services/gameserver/tests/browser-world.ts", "--inventory"]],
   "browser-world": [[process.execPath, "services/gameserver/tests/browser-world.ts"]],

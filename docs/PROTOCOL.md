@@ -82,3 +82,18 @@ protocol.cpp GCItemDurSend and client item-status.ts decodeItemDurability agree:
 sends2a, then22FE, then32/FF. The FF32 is successful no-new-item in this case;
 quantity2a and final balance carry the effects. Custom20-unit shop stock stays
 an unsplit new item when no whole merge fits.
+
+Blacksmith skill/luck stock uses the existing31/32/33 packets. Reference:
+common/zzzitem.cpp CItem::Convert Option1 and Source/Shop.cpp InsertItem; skill
+IDs18..24 from Include/public.h. The skill column is normalized by native item
+membership before stock/prices are sent. Four-byte examples at+9/Luck:
+
+- Short Sword1: `01 4c 24 00` (requested skill cleared).
+- Scimitar4: `04 cc 26 00` (valid skill21 retained).
+- Round Shield192: `c0 4c 24 00` (requested blocking cleared).
+- Scimitar purchase into bag12: `c1 08 32 0c 04 cc 26 00`.
+
+The client consumes these through decodeShopItems/decodeShopPurchase. Serial
+bytes remain server/DB-only and survive moves/reconnects. No weapon-cast reply
+or learned skill is fabricated by purchase; worn skill items remain refused
+until their authoritative server effects exist.

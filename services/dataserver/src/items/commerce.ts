@@ -1,4 +1,4 @@
-import { armorDurability, armorPrice } from "./equipment-price.ts";
+import { equipmentDurability, equipmentPrice, nativeWeaponSkill } from "./equipment-price.ts";
 import type { ItemCatalog, ItemDefinition } from "./catalog.ts";
 import { storedInventory } from "./inventory.ts";
 export const MAX_ZEN = 2000000000;
@@ -31,7 +31,7 @@ export interface Stock {
   buy: number;
 }
 /** Shop.cpp CShop::InsertItem:8x15 row-major anchors, including unsupported rows.
- * Only verified plain potions and plain/luck armor are offered. */
+ * Only verified plain potions and ordinary plain/skill/luck equipment are offered. */
 export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
   const occupied = new Set<number>(),
     result: Stock[] = [];
@@ -53,10 +53,14 @@ export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
       break;
     }
     if (slot < 0) throw Error("shop_grid_full");
-    const flags = item.skill * 128 + item.level * 8 + item.luck * 4 + (item.option & 3),
+    const flags =
+        (item.skill && nativeWeaponSkill(metadata) !== null ? 128 : 0) +
+        item.level * 8 +
+        item.luck * 4 +
+        (item.option & 3),
       options = (item.definition >= 256 ? 128 : 0) | (item.option & 4 ? 64 : 0) | item.excellent,
-      quantity = item.durability || armorDurability(metadata, item.level) || metadata.durability,
-      price = potionPrice(metadata, flags, options, quantity) ?? armorPrice(metadata, flags, options, quantity);
+      quantity = item.durability || equipmentDurability(metadata, item.level) || metadata.durability,
+      price = potionPrice(metadata, flags, options, quantity) ?? equipmentPrice(metadata, flags, options, quantity);
     if (!price) continue;
     const bytes = Buffer.alloc(10);
     bytes[0] = item.definition & 255;
@@ -98,7 +102,7 @@ export function commerce(
     if (!item) return refuse("missing_item");
     const price =
       potionPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) ??
-      armorPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!);
+      equipmentPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!);
     if (item.metadata.serial && [0, 0xffffffff].includes(item.bytes.readUInt32BE(3))) return refuse("invalid_serial");
     if (!price) return refuse("unsupported_price");
     next.fill(255, slot * 10, slot * 10 + 10);

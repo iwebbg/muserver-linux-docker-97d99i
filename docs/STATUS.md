@@ -72,11 +72,13 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
-- M5 armor slice: real Lorencia Blacksmith251 at(116,141), shop0's five
-  Leather+9/Luck armor entries. Plain/luck armor7..11 pricing/max durability
-  follows CItem::Value/ItemGetDurability, with original Windows display parity
-  checked for offered stock at full/half/zero wear. Other weapon/skill/additional/
-  excellent stock remains refused. Purchases find a full rectangular bag fit.
+- M5 equipment slice: Lorencia Blacksmith251 at(116,141), shop0's16 entries:
+  five Leather+9/Luck armor pieces, seven swords and four shields. Plain/skill/luck
+  pricing/max durability follows CItem::Value/ItemGetDurability, with original
+  Windows display parity checked for all offered stock at full/half/zero wear.
+  CItem::Convert membership clears invalid shop skill requests on Short Sword,
+  Rapier, Round Shield and Horn Shield. Stored impossible flags refuse sale,
+  preserving bytes. Skill orbs/ammo/additional/excellent stock remain refused. Purchases find a full rectangular bag fit.
   Migration028 adds a private serial reservation ledger/noncycling sequence;
   imports existing Character.Inventory and all12 warehouse item columns without
   changing their bytes or the199 public columns. Honors old ItemCount and the
@@ -86,8 +88,12 @@
   detect/repair preexisting cloned locations or arbitrary SQL imports afterward.
   Bounded equipment/database tests verify backfill/encoding rollback, concurrency,
   replay, SQL rollback, exhausted range and exact public schema. NativeSession
-  buys after a lost commit reply, moves all10 bytes, reconnects and sells armor.
-  No browser armor acceptance or persistent deployment of028 is claimed.
+  buys armor, Scimitar/skill and normalized Short Sword after a lost commit reply,
+  moves all10 bytes, reconnects and sells them. Chromium buildb78f496da900d162
+  performed physical Blacksmith/stock clicks, matched the displayed price, bought
+  Scimitar+9/Skill/Luck and confirmed its valuable sale; DB money/items/serial
+  matched, no page errors. Artifacts: .local/equipment-browser/. Combat/skill
+  casts and persistent deployment of028 remain pending.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Local persistent PostgreSQL18 container initialized and healthy (512MiB/1CPU),
@@ -114,9 +120,9 @@ DarksTeam replacement: full simulation/worker_threads, NPCs/monsters, combat,
 full shops/items/vault/trade/events/commands and other character creation templates
 remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
-under healthy I/O); critical transfers beyond implemented inventory moves and potion commerce remain.
+under healthy I/O); critical transfers beyond implemented inventory moves and shop commerce remain.
 
-Next: expand M5 with weapon/skill/additional/excellent prices and effects,
+Next: expand M5 with additional/excellent prices and equipment/skill effects,
 bag stack merging, then vault/trade and serial location tracking. Expand bonus equipment effects and creation templates
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;

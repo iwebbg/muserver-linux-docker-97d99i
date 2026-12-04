@@ -5,14 +5,20 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { worldFixture, source, clientRoot, until } from "../../gameserver/tests/world-fixture.ts";
 import { readItemCatalog } from "../src/items/catalog.ts";
-import { armorDurability, armorPrice } from "../src/items/equipment-price.ts";
+import {
+  armorDurability,
+  armorPrice,
+  equipmentDurability,
+  equipmentPrice,
+  nativeWeaponSkill,
+} from "../src/items/equipment-price.ts";
 import { shopStock, commerce } from "../src/items/commerce.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
 import { Characters } from "../src/characters.ts";
 const root = "/home/zdev/Downloads/muserver 97d+99i/Data";
 test("Blacksmith plain/luck armor prices and durability follow native source and Windows display", async () => {
   const catalog = await readItemCatalog(root),
-    stock = shopStock(catalog, 0),
+    stock = shopStock(catalog, 0).filter((row) => (row.bytes[0]! | ((row.bytes[7]! & 128) << 1)) >= 224),
     { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
     { itemPrice } = await source("/packages/game/src/item-price.ts"),
     metadata = await readInventoryMetadata("/home/zdev/Downloads/DarksTeam 97d99i Client");
@@ -154,115 +160,120 @@ test(
   },
 );
 
-test(
-  "original encrypted client buys serialized Leather armor, preserves it on bag move/reconnect and sells it",
-  { timeout: 20000 },
-  async () => {
-    const f = await worldFixture({ dropFirstCommerceReply: true }),
-      clients: any[] = [];
-    try {
-      const catalog = await readItemCatalog(root),
-        price = shopStock(catalog, 0)[0]!.buy,
-        store = new Characters(f.db, catalog),
-        sessions = new Sessions(f.db, f.secret),
-        owner = randomUUID(),
-        connection = randomUUID(),
-        login = await sessions.login({
-          account: "Audio",
-          password: "TestPass",
-          owner,
-          connection,
-          ip: "127.0.0.1",
-          server: "ArmorSetup",
-        });
-      if (login.result !== 1) throw Error("login failed");
-      const lease = { account: login.account, owner, connection, token: login.token };
-      await store.create({ ...lease, name: "ArmorHero", classCode: 0 });
-      const npc = [...f.world.merchants.values()].find((m) => m.definition === 251)!;
-      assert.deepEqual([npc.x, npc.y, npc.shop], [116, 141, 0]);
-      const cell = Array.from({ length: 121 }, (_, i) => ({
-        x: npc.x - 5 + (i % 11),
-        y: npc.y - 5 + Math.floor(i / 11),
-      }))
-        .filter((p) => f.world.valid(0, p.x, p.y) && (p.x !== npc.x || p.y !== npc.y))
-        .sort(
-          (a, b) => Math.abs(a.x - npc.x) + Math.abs(a.y - npc.y) - Math.abs(b.x - npc.x) - Math.abs(b.y - npc.y),
-        )[0]!;
-      assert.ok(cell);
-      await f.db("Character").where("Name", "ArmorHero").update({ Money: 2000000, MapPosX: cell.x, MapPosY: cell.y });
-      await sessions.release(lease);
-      const { NativeSession } = await source("/apps/desktop/session.ts"),
-        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
-        { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
-        profile = await readBundledLoginProfile(clientRoot),
-        metadata = await readInventoryMetadata(clientRoot + "/assets/client"),
-        dimensions = new Map(metadata.map((m: any) => [m.definition, { width: m.width, height: m.height }]));
-      async function connect() {
-        const client = new NativeSession(
-          { host: "127.0.0.1", port: f.csPort },
-          profile,
-          () => {},
-          (name: string) => Buffer.from(name, "ascii"),
-        );
-        clients.push(client);
-        await client.refresh();
-        await client.chooseServer(0);
-        await until(() => client.snapshot().phase === "login", "Login not ready");
-        client.login("Audio", "TestPass");
-        await until(() => client.snapshot().phase === "characters", "Roster not ready");
-        client.chooseCharacter(0);
+for (const selectedDefinition of [229, 4, 1])
+  test(
+    `encrypted client buys serialized equipment${selectedDefinition}, moves it, reconnects and sells it`,
+    { timeout: 20000 },
+    async () => {
+      const f = await worldFixture({ dropFirstCommerceReply: true }),
+        clients: any[] = [];
+      try {
+        const catalog = await readItemCatalog(root),
+          selectedStock = shopStock(catalog, 0).find(
+            (row) => (row.bytes[0]! | ((row.bytes[7]! & 128) << 1)) === selectedDefinition,
+          )!,
+          price = selectedStock.buy,
+          store = new Characters(f.db, catalog),
+          sessions = new Sessions(f.db, f.secret),
+          owner = randomUUID(),
+          connection = randomUUID(),
+          login = await sessions.login({
+            account: "Audio",
+            password: "TestPass",
+            owner,
+            connection,
+            ip: "127.0.0.1",
+            server: "ArmorSetup",
+          });
+        if (login.result !== 1) throw Error("login failed");
+        const lease = { account: login.account, owner, connection, token: login.token };
+        await store.create({ ...lease, name: "ArmorHero", classCode: 0 });
+        const npc = [...f.world.merchants.values()].find((m) => m.definition === 251)!;
+        assert.deepEqual([npc.x, npc.y, npc.shop], [116, 141, 0]);
+        const cell = Array.from({ length: 121 }, (_, i) => ({
+          x: npc.x - 5 + (i % 11),
+          y: npc.y - 5 + Math.floor(i / 11),
+        }))
+          .filter((p) => f.world.valid(0, p.x, p.y) && (p.x !== npc.x || p.y !== npc.y))
+          .sort(
+            (a, b) => Math.abs(a.x - npc.x) + Math.abs(a.y - npc.y) - Math.abs(b.x - npc.x) - Math.abs(b.y - npc.y),
+          )[0]!;
+        assert.ok(cell);
+        await f.db("Character").where("Name", "ArmorHero").update({ Money: 2000000, MapPosX: cell.x, MapPosY: cell.y });
+        await sessions.release(lease);
+        const { NativeSession } = await source("/apps/desktop/session.ts"),
+          { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+          { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
+          profile = await readBundledLoginProfile(clientRoot),
+          metadata = await readInventoryMetadata(clientRoot + "/assets/client"),
+          dimensions = new Map(metadata.map((m: any) => [m.definition, { width: m.width, height: m.height }]));
+        async function connect() {
+          const client = new NativeSession(
+            { host: "127.0.0.1", port: f.csPort },
+            profile,
+            () => {},
+            (name: string) => Buffer.from(name, "ascii"),
+          );
+          clients.push(client);
+          await client.refresh();
+          await client.chooseServer(0);
+          await until(() => client.snapshot().phase === "login", "Login not ready");
+          client.login("Audio", "TestPass");
+          await until(() => client.snapshot().phase === "characters", "Roster not ready");
+          client.chooseCharacter(0);
+          await until(
+            () =>
+              client.snapshot().phase === "selected" &&
+              client.snapshot().creatures?.some((m: any) => m.definition === 251),
+            "Blacksmith not visible",
+          );
+          return client;
+        }
+        let client = await connect();
+        client.talkToShop(npc.id);
+        await until(() => client.snapshot().npcConversation?.items?.length === 16, "Armor stock not received");
+        client.purchaseShopItem(selectedStock.slot);
         await until(
-          () =>
-            client.snapshot().phase === "selected" &&
-            client.snapshot().creatures?.some((m: any) => m.definition === 251),
-          "Blacksmith not visible",
+          () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 2000000 - price,
+          "Armor purchase missing",
         );
-        return client;
+        assert.equal(client.snapshot().inventory[0].definition, selectedDefinition);
+        assert.equal(client.snapshot().inventory[0].flags, selectedStock.bytes[1]);
+        assert.equal(client.snapshot().inventory[0].level, 9);
+        assert.equal(f.commerceAttempts.length, 2);
+        assert.equal(f.commerceAttempts[0]!.request, f.commerceAttempts[1]!.request);
+        const bought = (await f.db("Character").where("Name", "ArmorHero").first()).Inventory.subarray(120, 130),
+          serial = bought.readUInt32BE(3);
+        assert.ok(serial > 0);
+        assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "1");
+        client.closeNpcConversation();
+        client.moveInventoryItem(12, 14, dimensions);
+        await until(() => client.snapshot().inventoryMove?.pending === false, "Armor bag move missing");
+        assert.equal(client.snapshot().inventoryMove.result, "accepted");
+        assert.deepEqual(
+          (await f.db("Character").where("Name", "ArmorHero").first()).Inventory.subarray(140, 150),
+          bought,
+        );
+        client.disconnect();
+        await until(
+          async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
+          "Armor disconnect cleanup",
+        );
+        client = await connect();
+        assert.equal(client.snapshot().inventory[0].slot, 14);
+        client.talkToShop(npc.id);
+        await until(() => client.snapshot().npcConversation?.items?.length === 16, "Armor shop reopen");
+        client.sellInventoryPotion(14);
+        await until(() => client.snapshot().shopSale?.pending === false, "Armor sale missing");
+        assert.equal(client.snapshot().shopSale.result, "sold");
+        assert.equal(client.snapshot().inventory.length, 0);
+        assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").where("serial", serial)).length, 1);
+      } finally {
+        for (const client of clients) client.disconnect();
+        await f.close();
       }
-      let client = await connect();
-      client.talkToShop(npc.id);
-      await until(() => client.snapshot().npcConversation?.items?.length === 5, "Armor stock not received");
-      client.purchaseShopItem(0);
-      await until(
-        () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 2000000 - price,
-        "Armor purchase missing",
-      );
-      assert.equal(client.snapshot().inventory[0].definition, 229);
-      assert.equal(client.snapshot().inventory[0].level, 9);
-      assert.equal(f.commerceAttempts.length, 2);
-      assert.equal(f.commerceAttempts[0]!.request, f.commerceAttempts[1]!.request);
-      const bought = (await f.db("Character").where("Name", "ArmorHero").first()).Inventory.subarray(120, 130),
-        serial = bought.readUInt32BE(3);
-      assert.ok(serial > 0);
-      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "1");
-      client.closeNpcConversation();
-      client.moveInventoryItem(12, 14, dimensions);
-      await until(() => client.snapshot().inventoryMove?.pending === false, "Armor bag move missing");
-      assert.equal(client.snapshot().inventoryMove.result, "accepted");
-      assert.deepEqual(
-        (await f.db("Character").where("Name", "ArmorHero").first()).Inventory.subarray(140, 150),
-        bought,
-      );
-      client.disconnect();
-      await until(
-        async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
-        "Armor disconnect cleanup",
-      );
-      client = await connect();
-      assert.equal(client.snapshot().inventory[0].slot, 14);
-      client.talkToShop(npc.id);
-      await until(() => client.snapshot().npcConversation?.items?.length === 5, "Armor shop reopen");
-      client.sellInventoryPotion(14);
-      await until(() => client.snapshot().shopSale?.pending === false, "Armor sale missing");
-      assert.equal(client.snapshot().shopSale.result, "sold");
-      assert.equal(client.snapshot().inventory.length, 0);
-      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").where("serial", serial)).length, 1);
-    } finally {
-      for (const client of clients) client.disconnect();
-      await f.close();
-    }
-  },
-);
+    },
+  );
 
 test(
   "serial migration backfills inventory/all vault columns, honors old counter, rejects unknown encoding and never wraps",
@@ -334,3 +345,69 @@ test(
     }
   },
 );
+
+test("Blacksmith's sixteen offered items preserve native skill conversion, prices and durability", async () => {
+  const catalog = await readItemCatalog(root),
+    stock = shopStock(catalog, 0),
+    { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
+    { itemPrice } = await source("/packages/game/src/item-price.ts"),
+    original = await readInventoryMetadata("/home/zdev/Downloads/DarksTeam 97d99i Client");
+  const ids = stock.map((s) => s.bytes[0]! | ((s.bytes[7]! & 128) << 1));
+  assert.deepEqual(ids, [229, 261, 293, 325, 357, 1, 2, 4, 5, 6, 7, 11, 192, 193, 196, 198]);
+  const wire = (id: number) => {
+    const bytes = stock.find((s) => (s.bytes[0]! | ((s.bytes[7]! & 128) << 1)) === id)!.bytes;
+    return Buffer.from([bytes[0]!, bytes[1]!, bytes[2]!, bytes[7]!]).toString("hex");
+  };
+  assert.equal(wire(1), "014c2400", "Short Sword shop skill request is cleared");
+  assert.equal(wire(4), "04cc2600", "Scimitar keeps its valid skill21");
+  assert.equal(wire(192), "c04c2400", "Round Shield has no native blocking skill");
+  const skilled = [4, 5, 6, 7, 11, 196, 198];
+  for (const row of stock) {
+    const id = row.bytes[0]! | ((row.bytes[7]! & 128) << 1),
+      metadata = catalog.definitions.get(id)!,
+      peer = original.find((m: any) => m.definition === id);
+    assert.equal(row.bytes[1], skilled.includes(id) ? 204 : 76, `native skill conversion for${id}`);
+    assert.equal(row.bytes[2], equipmentDurability(metadata, 9));
+    for (const durability of [row.bytes[2]!, Math.floor(row.bytes[2]! / 2), 0]) {
+      const price: { buy: number; sell: number } = equipmentPrice(metadata, row.bytes[1]!, row.bytes[7]!, durability)!;
+      for (const mode of ["buy", "sell"] as const)
+        assert.equal(
+          price[mode],
+          itemPrice({ definition: id, level: 9, flags: row.bytes[1]!, options: row.bytes[7]!, durability }, peer, mode),
+          `item${id} ${mode} wear${durability}`,
+        );
+    }
+  }
+  // The shop may request an invalid skill; existing stored bytes must not be rewritten.
+  for (const id of [1, 2, 192, 193]) {
+    const metadata = catalog.definitions.get(id)!;
+    assert.equal(nativeWeaponSkill(metadata), null);
+    assert.equal(equipmentPrice(metadata, 204, id >= 256 ? 128 : 0, 1), null);
+  }
+  const mappings = [
+    [4, 21],
+    [6, 20],
+    [5, 22],
+    [12, 19],
+    [15, 23],
+    [196, 18],
+    [128, 24],
+  ];
+  for (const [id, skill] of mappings) assert.equal(nativeWeaponSkill(catalog.definitions.get(id!)!), skill);
+  const scimitar = catalog.definitions.get(4)!;
+  assert.equal(nativeWeaponSkill({ ...scimitar, classes: [1, 0, 0, 0] }), null);
+  for (const id of [135, 143])
+    assert.equal(equipmentPrice(catalog.definitions.get(id)!, 0, 0, 1), null, "Ammo uses a different value rule");
+  assert.equal(equipmentPrice(scimitar, 205, 0, 1), null, "Additional options remain unpriced");
+  assert.equal(equipmentPrice(scimitar, 204, 1, 1), null, "Excellent options remain unpriced");
+  // Sell uses stored, legitimate flags; no skill stripping or serial mutation.
+  const bytes = Buffer.alloc(760, 255),
+    row = stock.find((s) => s.bytes[0] === 4)!;
+  row.bytes.copy(bytes, 120);
+  bytes.writeUInt32BE(42, 123);
+  const before = Buffer.from(bytes),
+    sale = commerce(bytes, 0, catalog, 0, "sell", 12);
+  assert.equal(sale.ok, true);
+  assert.deepEqual(bytes, before, "Pricing/sale plan never mutates the input buffer");
+  assert.equal(sale.Inventory, Buffer.alloc(760, 255).toString("hex"));
+});

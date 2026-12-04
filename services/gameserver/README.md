@@ -40,7 +40,7 @@ timed position state. Peers receive25 after supported worn-slot changes.
 The inventory and browser-inventory tasks exercise this path; see docs/ITEMS.md.
 
 Shop support spawns the real Lorencia Potion Girl at(127,86) and Blacksmith
-at(116,141), offers verified shop5 plain potions and shop0 Leather+9/Luck armor and commits buy/sell through DataServer before ACKs.
+at(116,141), offers verified shop5 plain potions and shop0 ordinary armor/swords/shields with native skill conversion and commits buy/sell through DataServer before ACKs.
 Whole-batch potion merges send2a, balance22FE and32/FF after commit.
 Prices, partial scope and native references: docs/ITEMS.md. Root commerce task
 covers actual encrypted client exchange and atomic/replayed transactions.
