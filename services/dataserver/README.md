@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `vault`, `vault-move`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -36,3 +36,11 @@ full legacy760-byte blob transactionally. Scope/limitations: docs/ITEMS.md.
 Migration028 provides permanent serial reservations and the shared PostgreSQL
 WZ_GetItemSerial function. Armor minting allocates in the item transaction;
 normal startup requires the ledger. Import/website adapter limits: docs/DATABASE.md.
+
+Warehouse persistence is an internal API only; GameServer Vault Keeper/native
+packet integration remains pending. It supports the unlocked base Items bank
+(MultiVault1/DbVersion1), bag12..75↔vault0..119 and internal vault moves into empty
+destinations. Revision/snapshot checks and one cached operation receipt protect
+paired blob/balance updates. Migration029 enforces one warehouse row per account
+and stops on existing duplicates without changing their data. Passworded banks,
+other banks, merging and standalone money transfers are unsupported.

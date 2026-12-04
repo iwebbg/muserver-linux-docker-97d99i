@@ -123,7 +123,7 @@ export async function worldFixture(
     );
     const gamePort = await listen(game.server);
     cs = createConnectServer([{ code: 0, host: "127.0.0.1", port: gamePort, load: 0, online: true }]);
-    return { db, world, secret, moveAttempts, commerceAttempts, csPort: await listen(cs.server), close };
+    return { db, world, secret, dataUrl, moveAttempts, commerceAttempts, csPort: await listen(cs.server), close };
   } catch (error) {
     await close();
     throw error;

@@ -91,6 +91,19 @@
   serial state remain unchanged. Partial merges commit despite24/FF. Current
   web placement preflight blocks occupied destinations: real encoder/socket
   tests pass; browser drag/drop merging remains pending. No client edits.
+- M5 vault persistence partial: authenticated DataServer vault/vault-move APIs
+  provide paired Inventory/Items transfers and source withdrawal fees under
+  lease/epoch, shared inventory revision and SHA256 vault snapshot checks.
+  Supports bag12..75↔base vault0..119 and internal vault rearrangement, empty
+  destinations, gear0..11 and plain potions14/0..8. Withdrawals leave a positive
+  remainder in the paying wallet; retries cannot charge twice. No serial minting.
+  Migration029 adds ASCII case-insensitive warehouse AccountID uniqueness without changing public
+  column names/types; existing duplicate rows stop migration, with data retained.
+  Four vault tests verify geometry/bytes/fees, stale/reused requests, HTTP races,
+  account ownership, SQL rollback of both containers/balances/receipt, inactive
+  bank preservation and non-destructive rejection of duplicate legacy rows.
+  GameServer Vault Keeper admission, native packets and browser acceptance remain
+  pending. Locked/other banks, swaps/merges and standalone Zen transfers refuse.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
   Shop5 offers14 plain potion entries plus its four additional+4 armor pieces;
@@ -177,6 +190,6 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault/trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
+connect the vault persistence API to Vault Keeper/native packets, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

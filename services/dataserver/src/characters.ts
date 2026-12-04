@@ -1,3 +1,4 @@
+import { moveVault, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { moveInventory } from "./items/inventory.ts";
@@ -322,6 +323,128 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({ Inventory: Buffer.from(result.Inventory, "hex") });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  private async warehouse(trx: Knex.Transaction, account: string) {
+    const query = () =>
+      trx("warehouse").whereRaw('lower("AccountID" COLLATE "C") = ?', [account.toLowerCase()]).forUpdate();
+    let row = await query().first();
+    if (!row) {
+      await trx("warehouse").insert({
+        AccountID: account,
+        Items: Buffer.alloc(1200, 255),
+        Money: 0,
+        DbVersion: 1,
+        pw: 0,
+        MultiVault: 1,
+      });
+      row = await query().first();
+    }
+    try {
+      return { row, state: vaultState(row) };
+    } catch {
+      throw new DataFailure(409);
+    }
+  }
+  /** Internal persistence only; GameServer must enforce live Vault Keeper admission. */
+  async vault(input: Lease & { name: string; epoch: string }) {
+    if (!this.catalog) throw new DataFailure(400);
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character")
+        .where({ AccountID: input.account, Name: input.name })
+        .forUpdate()
+        .first("DbVersion");
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const { state } = await this.warehouse(trx, input.account);
+      return { ...state, revision: lease.inventory_revision };
+    });
+  }
+  async vaultMove(
+    input: Lease & VaultMove & { name: string; epoch: string; request: string; revision: number; vaultHash: string },
+  ) {
+    if (
+      !this.catalog ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !/^[a-f0-9]{64}$/.test(input.vaultHash) ||
+      !/^[a-f0-9]{8}$/.test(input.item)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "vault-move",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.vaultHash,
+          input.sourceLocation,
+          input.destinationLocation,
+          input.source,
+          input.destination,
+          input.item,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255),
+        { row, state } = await this.warehouse(trx, input.account);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          cached.Money !== hero.Money ||
+          cached.vaultHash !== state.vaultHash
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        state.vaultHash !== input.vaultHash
+      )
+        throw new DataFailure(409);
+      const result = moveVault(
+        bytes,
+        Buffer.from(state.Items, "hex"),
+        hero.Money,
+        state.WarehouseMoney,
+        hero.cLevel,
+        this.catalog!,
+        input,
+      );
+      const revision = lease.inventory_revision + (result.ok ? 1 : 0);
+      const nextState = vaultState({ ...row, Items: Buffer.from(result.Items, "hex"), Money: result.WarehouseMoney });
+      const reply = { ...result, vaultHash: nextState.vaultHash, revision };
+      if (result.ok) {
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Inventory: Buffer.from(result.Inventory, "hex"), Money: result.Money });
+        await trx("warehouse")
+          .where("AccountID", row.AccountID)
+          .update({ Items: Buffer.from(result.Items, "hex"), Money: result.WarehouseMoney });
+      }
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

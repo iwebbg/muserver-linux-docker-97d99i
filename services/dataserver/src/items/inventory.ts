@@ -14,11 +14,23 @@ export function wireItem(bytes: Buffer) {
   return Buffer.from([bytes[0]!, bytes[1]!, bytes[2]!, bytes[7]!]);
 }
 export function storedInventory(bytes: Buffer, catalog: ItemCatalog): StoredItem[] {
-  if (bytes.length !== 760) throw Error("inventory_size");
+  return storedContainer(bytes, catalog, 12, 76, 8);
+}
+export function storedWarehouse(bytes: Buffer, catalog: ItemCatalog): StoredItem[] {
+  return storedContainer(bytes, catalog, 0, 120, 15);
+}
+function storedContainer(
+  bytes: Buffer,
+  catalog: ItemCatalog,
+  first: number,
+  slots: number,
+  height: number,
+): StoredItem[] {
+  if (bytes.length !== slots * 10) throw Error("inventory_size");
   const rows: StoredItem[] = [],
     occupied = new Set<number>(),
     serials = new Set<number>();
-  for (let slot = 0; slot < 76; slot++) {
+  for (let slot = 0; slot < slots; slot++) {
     const item = Buffer.from(bytes.subarray(slot * 10, slot * 10 + 10)),
       definition = item[0]! | ((item[7]! & 128) << 1);
     if (definition === 511) continue;
@@ -32,8 +44,8 @@ export function storedInventory(bytes: Buffer, catalog: ItemCatalog): StoredItem
       }
     }
     const row = { slot, definition, bytes: item, metadata };
-    if (slot >= 12)
-      for (const cell of footprint(slot, metadata)) {
+    if (slot >= first)
+      for (const cell of footprint(slot, metadata, first, height)) {
         if (occupied.has(cell)) throw Error("overlapping_inventory");
         occupied.add(cell);
       }
@@ -41,10 +53,10 @@ export function storedInventory(bytes: Buffer, catalog: ItemCatalog): StoredItem
   }
   return rows;
 }
-function footprint(slot: number, item: Readonly<ItemDefinition>) {
-  const x = (slot - 12) % 8,
-    y = Math.floor((slot - 12) / 8);
-  if (x < 0 || y < 0 || x + item.width > 8 || y + item.height > 8) throw Error("grid_bounds");
+function footprint(slot: number, item: Readonly<ItemDefinition>, first = 12, height = 8) {
+  const x = (slot - first) % 8,
+    y = Math.floor((slot - first) / 8);
+  if (x < 0 || y < 0 || x + item.width > 8 || y + item.height > height) throw Error("grid_bounds");
   return Array.from(
     { length: item.width * item.height },
     (_, i) => (y + Math.floor(i / item.width)) * 8 + x + (i % item.width),

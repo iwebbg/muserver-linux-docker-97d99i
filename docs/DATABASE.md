@@ -109,3 +109,19 @@ The allocator prevents repeat minting by participating creators; it does not
 intercept arbitrary SQL blob writes, police active item ownership, or backfill
 items imported after migration. Later import/escrow/trade work must reconcile
 these paths explicitly. No production/site database was touched.
+
+## Warehouse uniqueness migration029
+
+Adds mu_warehouse_account_unique on lower(warehouse.AccountID COLLATE C) to guarantee one active
+warehouse row per ASCII case-insensitive canonical account. The23 tables/199 public column names
+and types remain unchanged. Existing duplicate rows cause transactional failure;
+no duplicate is merged or deleted automatically. Both historical and per-table
+Knex histories receive this forward migration. DataServer initializes absent
+base vaults with Items=1200xFF, Money0, DbVersion1,pw0,MultiVault1; it never
+rewrites existing locked/unsupported banks to those defaults. Vault item/balance
+updates share the selected character's027 revision/receipt; no new runtime
+columns or website migration entries are introduced.
+
+Warehouse lookup follows the same ASCII account identity as AuthServer. An
+existing differently cased AccountID is reused and kept unchanged, avoiding a
+second empty vault. Ambiguous case variants stop029 without deleting data.

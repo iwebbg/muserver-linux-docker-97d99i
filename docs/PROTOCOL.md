@@ -145,3 +145,16 @@ Elf `c2 00 10 f3 10 02 00 8f 00 ff 00 01 80 00 14 00`;
 MG `c2 00 10 f3 10 02 00 01 00 16 00 01 c0 00 16 00`.
 Opaque serial/reserved bytes remain server-side; source reserved bytes8/9 areFFFF.
 Arrows retain serial0/quantity255, with no new ammo stacking/consumption behavior.
+
+Warehouse references for the next native integration: ProtocolNpc.cpp
+GCUserWarehouseSend uses kind0 C2/31 records like shops; talk30 result2 identifies
+the vault. Inventory move24 uses source/destination locations0 and2. A move
+into warehouse returns result2, into bag result0, preserving the original item4.
+Logical Skull Staff bag12→vault0 request:
+`c1 0b 24 00 0c a0 00 14 00 02 00`; expected receipt:
+`c1 09 24 02 00 a0 00 14 00`. Vault0→bag12 request:
+`c1 0b 24 02 00 a0 00 14 00 00 0c`; receipt:
+`c1 09 24 00 0c a0 00 14 00`, followed by the appropriate final money packet
+when a withdrawal fee is charged. Warehouse close uses C1/3/82. These vectors
+record source/receiver layouts; this step implements only the authenticated
+DataServer persistence API, not GameServer native packet dispatch or NPC admission.

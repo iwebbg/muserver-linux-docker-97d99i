@@ -40,7 +40,8 @@ two-hand checks from zzzitem.cpp/UserInventory.cpp. The client sends encrypted
 C3/24; replies use9-byte24 and nearby players receive9-byte25 gear updates.
 The first slice refuses skill-bearing or excellent worn gear and worn7..11 until
 all their server effects exist. Bonus gear can still move within the bag. Plain bag-to-bag potion merges are implemented below.
-Swaps, stack splitting, repair/use/drop and vault/trade remain future work.
+Swaps, stack splitting, repair/use/drop and trade remain future work.
+Vault persistence is implemented below; native vault interaction remains pending.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
 are refused. Migration028 now reserves minted/imported serials; it does not yet
@@ -226,3 +227,39 @@ read-only SQL reference. It checks rollback leaves no item/serial reservation,
 concurrent/duplicate creation cannot mint extra gear, NativeSession receives all
 starter items, and Knight axe unequip/re-equip preserves all10 bytes and serial.
 Combat, arrow consumption, ammo stacking and browser rendering remain unverified.
+
+## Base warehouse persistence
+
+DataServer exposes authenticated internal vault and vault-move operations for
+selected-character leases. These are not MU client endpoints; live Vault Keeper
+proximity/conversation checks and native packet integration remain pending in
+GameServer. No client/browser vault acceptance is claimed.
+
+Supported: unlocked pw0/null, DbVersion1, MultiVault1, active warehouse.Items
+(120x10 bytes,8x15 grid) and Character.Inventory bag12..75. Missing vault rows
+initialize empty under the account lease; existing null/zero-length Items mean
+empty, other wrong lengths refuse. Items00..Items10 remain untouched. Only
+gear groups0..11 and plain potions14/0..8 can transfer; no worn slots, quest or
+accessory slice, swaps, stack merging or standalone money deposit/withdrawal.
+Invalid grids/definitions, duplicate valid serials across both containers and
+the unresolved389 footprint refuse without item changes. Item10 bytes and
+serials move unchanged; no serial allocation occurs.
+
+Withdrawals follow Gamemain.cpp GetWarehouseUsedHowMuch and ProtocolItem.cpp:
+truncate level*level*0.1*0.4, minimum1, round down to10 from100 and100 from1000.
+Pay from carried Zen if a strictly positive remainder remains; otherwise from
+vault Zen if its remainder is positive; otherwise refuse. E.g. level100 fee400:
+400 carried/400 vault refuses,401/0 becomes1/0,400/401 becomes400/1. Deposit
+and internal vault rearrangement have no fee. Passworded vaults are unsupported
+by this slice, so the locked-vault fee surcharge is not applied.
+
+The transaction locks account/status/lease, selected Character, then warehouse.
+The shared027 revision/receipt uses a distinct vault-move payload hash; a separate
+vaultHash binds normalized Items/Money plus DbVersion/pw/MultiVault. Retries verify
+current blobs/balances/snapshot before replay. Both blobs, both balances and the
+receipt commit together, with no deferred disconnect inventory save. Migration029
+enforces one ASCII case-insensitive canonical AccountID row; it stops on legacy duplicates and
+never chooses/deletes a duplicate. Global serial location tracking, imports and
+other banks remain separate work. The bounded vault task covers row-locked replay,
+competing HTTP requests, rollback after the second container write, stale
+snapshots, source bytes, geometry, fee boundaries and inactive-bank preservation.

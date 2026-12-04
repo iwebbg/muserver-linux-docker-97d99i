@@ -45,6 +45,7 @@ const tasks = {
   "item-options": [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/item-options.test.ts"],
   ],
+  vault: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/vault.test.ts"]],
   equipment: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/equipment.test.ts"]],
   commerce: [
     [
