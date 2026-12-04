@@ -15,8 +15,22 @@
 - M4 entry milestone works: DataServer character list/create/select/options,
   actual Lorencia terrain admission, nearby two-player visibility, basic validated
   movement, periodic position checkpoints, switch/disconnect/reconnect. Old
-  generations/revisions cannot overwrite a new selection. Creation supports DW
-  only (level1, empty inventory, Energy Ball); other templates remain pending.
+  generations/revisions cannot overwrite a new selection. Creation supports Wizard/Knight in Lorencia and Elf in Noria
+  (level1, empty inventory,0 Zen; Energy Ball only on Wizard).
+  Base stats follow DefaultClassType; starter equipment and MG remain pending.
+- Basic-class creation: native base selectors0/1/2 persist Class0/16/32.
+  Knight starts with28/20/25/10 and110HP/20MP; Elf22/25/20/15 and80HP/30MP.
+  Noria(180,117) is unblocked in supplied Terrain4.att, inside the source
+  gRegenRect[3]. This is a fixed creation point, not the source's random
+  low-level login repositioning. Existing saved positions remain authoritative.
+  Entry packet life/maxLife/mana/maxMana offsets26/28/30/32 are corrected; the
+  old swapped middle words were hidden by Wizard's equal initial HP and MP.
+  The characters task covers transaction rollback, case-insensitive name races,
+  concurrent five-slot admission, unsupported/evolved/MG rejection, actual client
+  creation/roster/stats/skills/switching, Elf Noria movement and durable reconnect.
+  The headless session uses its existing movementMapAvailable callback for loaded
+  maps0/3. This is TCP acceptance; browser rendering for these classes remains unverified.
+  No migration, persistent account changes or reference client edits.
 - Real-client acceptance: NativeSession tests exercise creation, entry, two-player
   movement, switch and durable reconnect, including a periodic client check.
   Chromium UI test used the existing web client's compiled build f46194af5cdcfc98,
@@ -140,14 +154,14 @@
 
 The requested hero-entry target is achieved. This is not yet a complete playable
 DarksTeam replacement: full simulation/worker_threads, NPCs/monsters, combat,
-full shops/items/vault/trade/events/commands and other character creation templates
+full shops/items/vault/trade/events/commands, starter equipment and MG creation
 remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and shop commerce remain.
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault/trade and serial location tracking. Expand bonus equipment effects and creation templates
+vault/trade and serial location tracking. Expand bonus equipment effects, starter equipment and MG eligibility
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

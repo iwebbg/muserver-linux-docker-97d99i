@@ -125,16 +125,18 @@ unset MU_DEV_PASSWORD
 ```
 
 Point the existing client's gateway endpoint at localhost:44405. Choose the
-realm, log in, create a **Dark Wizard** (the client defaults to Knight, so change
-class), click the received character, then Connect. The server loads Lorencia
-from the original terrain, with an empty inventory and Energy Ball. Ordinary
+realm, log in, create a **Dark Wizard**, **Dark Knight** or **Fairy Elf**, click
+its roster entry, then Connect. Wizard/Knight start in Lorencia(182,128);
+Elf starts in Noria(180,117), using the original terrain. All start at level1
+with an empty inventory and0 Zen; only Wizard has Energy Ball. Ordinary
 inventory moves/equipment and Potion Girl plain-potion buy/sell are implemented.
-Other NPCs/monsters, combat and creation templates remain pending.
+Knight/Elf acceptance uses NativeSession; their browser rendering remains unverified.
+Other NPCs/monsters, combat, starter equipment and Magic Gladiator creation remain pending.
 Unsupported gameplay requests disconnect explicitly; this is a working entry
 milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
-`database`, `auth`, `login`, `world`, `browser-world`, `items`, `inventory`,
+`database`, `auth`, `login`, `characters`, `world`, `browser-world`, `items`, `inventory`,
 `browser-inventory`, `inventory-stacks`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist

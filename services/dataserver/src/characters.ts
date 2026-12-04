@@ -1,3 +1,4 @@
+import { characterTemplate } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { moveInventory } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
@@ -110,7 +111,8 @@ export class Characters {
     });
   }
   async create(input: Lease & { name: string; classCode: number }) {
-    if (!wireName(input?.name) || input.classCode !== 0) return { result: 0 }; // First supported creation template is DW.
+    const template = characterTemplate(input?.classCode);
+    if (!wireName(input?.name) || !template) return { result: 0 };
     try {
       return await this.db.transaction(async (trx) => {
         const lease = await this.lease(trx, input);
@@ -119,29 +121,14 @@ export class Characters {
         let slot = 0;
         while (slot < 5 && slots["GameID" + (slot + 1)]) slot++;
         if (slot === 5) return { result: 0 };
-        const magic = Buffer.from(Array.from({ length: 20 }, () => [255, 0, 0]).flat());
-        magic[0] = 17; // DefaultClassType/WZ_CreateCharacter: Energy Ball.
         await trx("Character").insert({
           AccountID: input.account,
           Name: input.name,
-          Class: 0,
+          ...template,
           cLevel: 1,
           LevelUpPoint: 0,
           Experience: 0,
-          Strength: 18,
-          Dexterity: 18,
-          Vitality: 15,
-          Energy: 30,
-          Inventory: Buffer.alloc(760, 255),
-          MagicList: magic,
           Money: 0,
-          Life: 60,
-          MaxLife: 60,
-          Mana: 60,
-          MaxMana: 60,
-          MapNumber: 0,
-          MapPosX: 182,
-          MapPosY: 128,
           MapDir: 0,
           PkCount: 0,
           PkLevel: 3,

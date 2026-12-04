@@ -115,3 +115,18 @@ For1+2 becoming0+3: `c1 05 28 0c 00`,
 The full merge deletes source before24, whose item4 is the ORIGINAL source
 quantity1, not final target quantity3. Quantity2a uses flag0. GameServer validates
 the complete committed byte delta before sending this sequence.
+
+Basic creation accepts exact wire selectors00/10/20 (Wizard/Knight/Elf);
+evolved selectors and MG30 remain refused. References: ProtocolAccount.cpp
+CGPCharacterCreate class check; DataServer Source/WZ_CreateCharacter.sql
+DefaultClassType base stats; user.cpp gObjSetCharacter chooses Noria for Elf,
+MapClass.cpp gRegenRect[3] defines its spawn rectangle. The rebuild currently
+uses a fixed Noria creation point and preserves saved positions on reconnect.
+Logical ElfThree create: `c1 0f f3 01 45 6c 66 54 68 72 65 65 00 00 20`
+before rolling encoding. Noria entry prefix: `c1 34 f3 03 b4 75 03 00`.
+Source/protocol.h PMSG_CHARMAPJOINRESULT and the original-client-derived
+map-entry.ts use LE16 life/maxLife/mana/maxMana at26/28/30/32.
+Knight's initial resource bytes are `6e 00 6e 00 14 00 14 00`; Elf's are
+`50 00 50 00 1e 00 1e 00`. Only Wizard's initial skills list contains17;
+Knight/Elf send empty `c1 05 f3 11 00`. Creation ACK remains44 bytes and follows
+the atomic Character/AccountCharacter commit. Starter equipment remains pending.

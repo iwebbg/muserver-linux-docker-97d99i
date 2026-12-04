@@ -11,9 +11,10 @@ saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
 locks. Existing table/column names and website migration history are unchanged.
 
-Creation currently supports a level1 Dark Wizard with empty inventory and Energy
-Ball, at Lorencia(182,128). Other creation templates and DarksTeam starter items
-remain future work. Existing supported classes require DbVersion1 and valid data.
+Creation supports level1 Wizard/Knight at Lorencia(182,128) and Elf at
+Noria(180,117), with source base stats. Empty inventory/0 Zen remain rebuild
+policy; only Wizard has Energy Ball. Starter equipment, randomized low-level
+login repositioning and Magic Gladiator eligibility remain future work. Existing supported classes require DbVersion1 and valid data.
 No automatic import of original accounts or items takes place.
 
 `node src/dev-account.ts` requires explicit MU_ALLOW_DEV_ACCOUNT=1,
