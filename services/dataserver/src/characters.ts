@@ -121,6 +121,19 @@ export class Characters {
         let slot = 0;
         while (slot < 5 && slots["GameID" + (slot + 1)]) slot++;
         if (slot === 5) return { result: 0 };
+        if (input.classCode === 48) {
+          // DSProtocol.cpp roster Magumsa: any owned listed character >=220.
+          // Recheck stored rows inside the creation transaction, never trust UI eligibility.
+          const names = [1, 2, 3, 4, 5].map((i) => slots["GameID" + i]).filter(Boolean);
+          const eligible = await trx("Character")
+            .where("AccountID", input.account)
+            .whereIn("Name", names)
+            .where("cLevel", ">=", 220)
+            .orderBy("Name")
+            .forUpdate()
+            .first("Name");
+          if (!eligible) return { result: 0 };
+        }
         await trx("Character").insert({
           AccountID: input.account,
           Name: input.name,

@@ -8,7 +8,7 @@ import { Characters } from "../../dataserver/src/characters.ts";
 import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
 
 test(
-  "creation rejects unsupported classes, rolls back roster failure and serializes names/slots",
+  "creation rejects unsupported or locked classes, rolls back roster failure and serializes names/slots",
   { timeout: 20000 },
   async () => {
     const f = await worldFixture();
@@ -174,8 +174,92 @@ test(
       await until(() => client.snapshot().phase === "selected", "Noria movement reconnect failed");
       assert.equal(client.snapshot().entry.map, 3);
       assert.deepEqual([client.snapshot().position.x, client.snapshot().position.y], [target.x, target.y]);
+      client.disconnect();
+      await until(
+        async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
+        "MG setup disconnect",
+      );
+      // Level is seeded only in this isolated DB; gameplay leveling is not implemented yet.
+      await f.db("Character").where("Name", "WizardOne").update({ cLevel: 220 });
+      client = await connect();
+      assert.equal(client.snapshot().characters.find((row: any) => row.name === "WizardOne").level, 220);
+      client.createCharacter("MagicGlad", 3);
+      await until(
+        () => client.snapshot().phase === "characters" && client.snapshot().characters.length === 4,
+        "Unlocked MG creation failed",
+      );
+      assert.equal(client.snapshot().characters[3].classCode, 3);
+      client.chooseCharacter(3);
+      await until(
+        () => client.snapshot().phase === "selected" && Array.isArray(client.snapshot().skills),
+        "MG entry failed",
+      );
+      const mg = client.snapshot().entry;
+      assert.deepEqual(
+        [mg.map, mg.strength, mg.agility, mg.vitality, mg.energy, mg.life, mg.maxLife, mg.mana, mg.maxMana],
+        [0, 26, 26, 26, 26, 110, 110, 60, 60],
+      );
+      assert.deepEqual(client.snapshot().skills, []);
+      assert.deepEqual(client.snapshot().inventory, []);
+      assert.equal(mg.money, 0);
     } finally {
       for (const client of clients) client.disconnect();
+      await f.close();
+    }
+  },
+);
+
+test(
+  "MG requires an owned roster character at220, rejects219 and foreign/orphan levels, and serializes creation",
+  { timeout: 20000 },
+  async () => {
+    const f = await worldFixture();
+    try {
+      const store = new Characters(f.db),
+        sessions = new Sessions(f.db, f.secret);
+      async function login(account: string) {
+        const owner = randomUUID(),
+          connection = randomUUID();
+        const result = await sessions.login({
+          account,
+          password: "TestPass",
+          owner,
+          connection,
+          ip: "127.0.0.1",
+          server: "MG",
+        });
+        if (result.result !== 1) throw Error("login failed");
+        return { account: result.account, owner, connection, token: result.token };
+      }
+      const own = await login("Audio"),
+        foreign = await login("Other");
+      await store.create({ ...own, name: "Qualifier", classCode: 16 });
+      await store.create({ ...foreign, name: "Foreign", classCode: 0 });
+      await f.db("Character").where("Name", "Foreign").update({ cLevel: 400 });
+      await f.db("Character").where("Name", "Qualifier").update({ cLevel: 219 });
+      const request = { ...own, name: "LockedMG", classCode: 48 };
+      assert.deepEqual(await store.create(request), { result: 0 });
+      // Even a corrupted roster entry cannot borrow another account's eligibility.
+      await f.db("AccountCharacter").where("Id", "Audio").update({ GameID2: "Foreign" });
+      assert.deepEqual(await store.create(request), { result: 0 });
+      await f.db("AccountCharacter").where("Id", "Audio").update({ GameID2: null });
+      const copy = await f.db("Character").where("Name", "Foreign").first();
+      await f.db("Character").insert({ ...copy, Name: "OrphanHigh", AccountID: "Audio" });
+      assert.deepEqual(await store.create(request), { result: 0 });
+      assert.equal((await f.db("Character").where("Name", "LockedMG")).length, 0);
+      await f.db("Character").where("Name", "Qualifier").update({ cLevel: 220 });
+      const results = await Promise.all(Array.from({ length: 4 }, () => store.create(request)));
+      assert.equal(results.filter((r) => r.result === 1).length, 1);
+      const row = await f.db("Character").where("Name", "LockedMG").first();
+      assert.deepEqual(
+        [row.Class, row.cLevel, row.Strength, row.Dexterity, row.Vitality, row.Energy, row.Life, row.Mana],
+        [48, 1, 26, 26, 26, 26, 110, 60],
+      );
+      assert.equal((await store.list(own)).characters.length, 2);
+      // Eligibility is re-evaluated, rather than cached from an earlier roster.
+      await f.db("Character").where("Name", "Qualifier").update({ cLevel: 219 });
+      assert.deepEqual(await store.create({ ...request, name: "AnotherMG" }), { result: 0 });
+    } finally {
       await f.close();
     }
   },

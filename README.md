@@ -125,13 +125,15 @@ unset MU_DEV_PASSWORD
 ```
 
 Point the existing client's gateway endpoint at localhost:44405. Choose the
-realm, log in, create a **Dark Wizard**, **Dark Knight** or **Fairy Elf**, click
-its roster entry, then Connect. Wizard/Knight start in Lorencia(182,128);
+realm, log in, create a **Dark Wizard**, **Dark Knight**, **Fairy Elf** or an
+unlocked **Magic Gladiator**, click
+its roster entry, then Connect. Wizard/Knight/MG start in Lorencia(182,128);
 Elf starts in Noria(180,117), using the original terrain. All start at level1
 with an empty inventory and0 Zen; only Wizard has Energy Ball. Ordinary
 inventory moves/equipment and Potion Girl plain-potion buy/sell are implemented.
-Knight/Elf acceptance uses NativeSession; their browser rendering remains unverified.
-Other NPCs/monsters, combat, starter equipment and Magic Gladiator creation remain pending.
+MG requires an owned roster character at level220 or higher.
+Knight/Elf/MG acceptance uses NativeSession; their browser rendering remains unverified.
+Other NPCs/monsters, combat and starter equipment remain pending.
 Unsupported gameplay requests disconnect explicitly; this is a working entry
 milestone, not a complete DarksTeam replacement.
 

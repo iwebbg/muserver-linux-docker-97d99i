@@ -11,10 +11,11 @@ saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
 locks. Existing table/column names and website migration history are unchanged.
 
-Creation supports level1 Wizard/Knight at Lorencia(182,128) and Elf at
+Creation supports level1 Wizard/Knight/MG at Lorencia(182,128) and Elf at
 Noria(180,117), with source base stats. Empty inventory/0 Zen remain rebuild
 policy; only Wizard has Energy Ball. Starter equipment, randomized low-level
-login repositioning and Magic Gladiator eligibility remain future work. Existing supported classes require DbVersion1 and valid data.
+login repositioning remain future work. MG requires a currently owned roster
+character at level220 or higher, rechecked under row locks in the create transaction. Existing supported classes require DbVersion1 and valid data.
 No automatic import of original accounts or items takes place.
 
 `node src/dev-account.ts` requires explicit MU_ALLOW_DEV_ACCOUNT=1,

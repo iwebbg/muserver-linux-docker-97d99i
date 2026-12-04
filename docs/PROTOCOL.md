@@ -116,8 +116,11 @@ The full merge deletes source before24, whose item4 is the ORIGINAL source
 quantity1, not final target quantity3. Quantity2a uses flag0. GameServer validates
 the complete committed byte delta before sending this sequence.
 
-Basic creation accepts exact wire selectors00/10/20 (Wizard/Knight/Elf);
-evolved selectors and MG30 remain refused. References: ProtocolAccount.cpp
+Basic creation accepts exact wire selectors00/10/20/30 (Wizard/Knight/Elf/MG);
+evolved selectors remain refused. MG30 requires an owned roster character at
+level>=220. DataServer rechecks this from locked stored rows at creation, rather
+than trusting the client roster. Reference DataServer Sources/DSProtocol.cpp
+sets Magumsa at220; ProtocolAccount.cpp refuses locked MG creation. References: ProtocolAccount.cpp
 CGPCharacterCreate class check; DataServer Source/WZ_CreateCharacter.sql
 DefaultClassType base stats; user.cpp gObjSetCharacter chooses Noria for Elf,
 MapClass.cpp gRegenRect[3] defines its spawn rectangle. The rebuild currently
@@ -130,3 +133,7 @@ Knight's initial resource bytes are `6e 00 6e 00 14 00 14 00`; Elf's are
 `50 00 50 00 1e 00 1e 00`. Only Wizard's initial skills list contains17;
 Knight/Elf send empty `c1 05 f3 11 00`. Creation ACK remains44 bytes and follows
 the atomic Character/AccountCharacter commit. Starter equipment remains pending.
+
+MG MagicGlad logical create: `c1 0f f3 01 4d 61 67 69 63 47 6c 61 64 00 30`.
+DefaultClassType class48:26/26/26/26,110HP/60MP, no initial skills. Entry resource
+bytes are `6e 00 6e 00 3c 00 3c 00`. Its creation point uses Lorencia like Knight.
