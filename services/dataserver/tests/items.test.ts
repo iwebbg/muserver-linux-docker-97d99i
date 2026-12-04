@@ -4,6 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readItemCatalog, parseItems, parseShop } from "../src/items/catalog.ts";
 import { pathToFileURL } from "node:url";
+import { readFile } from "node:fs/promises";
+import { createHash } from "node:crypto";
 test("DarksTeam item definitions and all thirteen eight-column shops preserve dimensions and excellent options", async () => {
   const catalog = await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data");
   assert.ok(catalog.definitions.size > 250);
@@ -46,6 +48,45 @@ test("DarksTeam item definitions and all thirteen eight-column shops preserve di
       clientItems: clientItems.size,
       missingInClient: missing,
       dimensionDifferences: dimensions,
+    }),
+  );
+});
+
+test("original Windows item resources are audited independently of web-client feature completeness", async () => {
+  const server = await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data");
+  const webRoot = "/home/zdev/Documents/GitHub/iwebbg/muonline-client-97d-99i";
+  const windowsRoot = "/home/zdev/Downloads/DarksTeam 97d99i Client";
+  const { readInventoryMetadata } = await import(pathToFileURL(webRoot + "/apps/desktop/inventory-assets.ts").href);
+  // Reuse only the read-only binary decoder, not web UI support or gameplay policy.
+  const original: any[] = await readInventoryMetadata(windowsRoot);
+  const byId = new Map<number, any>(original.map((item) => [item.definition, item]));
+  const missing: number[] = [],
+    dimensions: number[] = [];
+  for (const [id, definition] of server.definitions) {
+    const item = byId.get(id);
+    if (!item) missing.push(id);
+    else if (item.width !== definition.width || item.height !== definition.height) dimensions.push(id);
+  }
+  assert.deepEqual(missing, [], "every server item must exist in the supplied Windows client's table");
+  assert.deepEqual(dimensions, [389], "track the known footprint conflict instead of silently accepting new ones");
+  const files = [
+    ["windowsLocal", windowsRoot + "/Data/Local/item.bmd"],
+    ["windowsItem", windowsRoot + "/Data/Item/item.bmd"],
+    ["webLocal", webRoot + "/assets/client/Data/Local/item.bmd"],
+  ] as const;
+  const resources = await Promise.all(
+    files.map(async ([name, path]) => {
+      const bytes = await readFile(path);
+      return { name, bytes: bytes.length, sha256: createHash("sha256").update(bytes).digest("hex") };
+    }),
+  );
+  assert.equal(resources[0]!.sha256, resources[2]!.sha256, "web metadata must match the audited Windows table");
+  console.log(
+    JSON.stringify({
+      originalWindowsItems: original.length,
+      missingInWindows: missing,
+      windowsDimensionDifferences: dimensions,
+      resources,
     }),
   );
 });

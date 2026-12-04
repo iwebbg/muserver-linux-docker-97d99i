@@ -22,6 +22,11 @@ cgroup limits and live shared lease before launching work. Fail closed; do not
 use Docker daemon-launched containers as a way around the test-process budget.
 Do not change another project's runner or remove another owner's lock.
 
+The web client is unfinished; missing features there are not server limitations.
+Use the supplied C++ source and original Windows client at
+`/home/zdev/Downloads/DarksTeam 97d99i Client` as additional read-only references.
+Do not infer executable behavior solely from resource tables.
+
 Protocol: binary TCP framing, fixed-width arithmetic and byte order come from
 reference code/client. Fragmented/coalesced TCP input is normal. Bound buffers,
 connections and output queues. Reject malformed/unsupported packets explicitly.

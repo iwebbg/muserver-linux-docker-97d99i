@@ -11,6 +11,18 @@ The bounded items task checks real files, validates the eighth shop field and
 compares dimensions with the actual client resource reader. Catalogs remain
 external read-only inputs; no original binary or account is imported into Git.
 
+The original Windows reference is /home/zdev/Downloads/DarksTeam 97d99i Client.
+Its Data/Local/item.bmd contains377 entries and is byte-identical to the web
+client's corresponding resource (32772 bytes, SHA256
+9f8f00eb20a04c176a263f4cc6587ec70b47e1747329c1fba0e35a99557d975e).
+The items task independently compares the server catalog against that Windows
+table: all326 definitions exist and389 is the only footprint conflict. Thus the
+conflict is also present against original Windows data; it is not evidence of a
+web-client parser divergence. Data/Item/item.bmd is a different28160-byte resource
+and must not be fed to the Local item-table decoder. This audit validates data,
+not execution of main.exe or DarksTeam server formulas. The web client is under
+development; missing features there do not restrict the server roadmap.
+
 Inventory persistence uses the existing Character.Inventory bytea,76 slots of10
 bytes. Private migration027 adds a per-selection revision and one bounded cached
 operation receipt to mu_runtime.session_leases. No public identifiers change.

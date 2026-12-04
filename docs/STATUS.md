@@ -33,6 +33,11 @@
   walking animation, arrival at(181,130), one10 ACK and no11 corrections/page errors.
   The fixed GameServer image was built and only that container recreated; startup
   and source hashes were checked against this checkout. Other services/data kept.
+- Compatibility references include the original Windows client at
+  /home/zdev/Downloads/DarksTeam 97d99i Client. Its Local/item.bmd is byte-identical
+  to the web resource; the bounded items audit confirms all326 server definitions
+  and the same389 footprint conflict. This verifies resource data, not main.exe
+  runtime behavior. Missing web features do not limit server scope.
 - M5 partial:326 DarksTeam definitions and13 eight-column shops parsed.
   All server definitions exist in the client's377-item catalog; definition389
   has a footprint mismatch. Inventory mutations involving that inventory fail

@@ -34,11 +34,16 @@ Compatibility inputs (read-only):
 
 - `/home/zdev/Documents/GitHub/MU-0.97d-Full/Source/MuServer`
 - `/home/zdev/Downloads/muserver 97d+99i` (including modified Stadium terrain)
-- `/home/zdev/Documents/GitHub/iwebbg/muonline-client-97d-99i`
+- `/home/zdev/Downloads/DarksTeam 97d99i Client` (original Windows client/resources)
+- `/home/zdev/Documents/GitHub/iwebbg/muonline-client-97d-99i` (unfinished web client)
 - `/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql`
 
 Keep DarksTeam behavior distinct from base 0.96.40 behavior. Unconfirmed details
 are open work, not permission to guess a packet, stat formula or event reward.
+The web client is incomplete: missing UI/protocol support does not define the
+server feature scope. Consult the supplied C++ source and original Windows client
+resources; distinguish base-source behavior, DarksTeam data and verified Windows
+behavior. Resource inspection alone does not prove executable/runtime behavior.
 
 Service layout follows the separate backend packages in the owner's uptime-app:
 services/connectserver owns its protocol/socket/config/runtime; services/dataserver
