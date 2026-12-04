@@ -10,16 +10,25 @@ MU_SERVER_DATA, GAME_BIND(default0.0.0.0), GAME_PORT(default55901).
 Read-only Data must contain Dec1.dat, lang/kor/commonloc.cfg and Terrain1.att;
 Terrain2..12 are loaded when available. Keys and original binaries stay out of Git.
 
-One world owner validates terrain, path origin/directions and a movement budget;
+One world owner validates terrain, path origin/directions and elapsed movement time;
 clients receive authoritative destination/correction and visibility packets.
 Position checkpoints occur at most once per second, with final save on character
 switch/normal disconnect. A process crash can lose the last unacknowledged second.
-Generation/revision checks prevent stale saves. This is basic destination-based
-movement; timed simulation, combat, NPCs, shops, items and worker_threads are
-pending. Nonimplemented gameplay packets close the session explicitly.
+Generation/revision checks prevent stale saves. Movement ACKs name a destination;
+current server coordinates advance at400ms/cardinal or520ms/diagonal, with a50ms
+scheduler. Replacement origins are checked against the prior validated route
+through walkable tiles, carrying200ms/cell time debt, two-cell slack and a
+three-cell idle bank (ProtocolMove.cpp). Full simulation, combat, NPCs, shops,
+items and worker_threads are pending. Nonimplemented gameplay packets close the session explicitly.
 
 Bounded tasks: login covers original crypto/discovery/auth; world uses the real
 NativeSession for creation, entry, two-player visibility, movement, switch and
 reconnect; browser-world exercises the original compiled web client through its
 real gateway and saves a screenshot under .local/world-browser/. References are
 read-only. See docs/PROTOCOL.md for packet sources and vectors.
+
+Preview wings use the actual client's standard97d+99i CharSet layout: empty
+slot sets bits2..3 of byte5 to3 and low bits of byte9 to0. The optional SpiderMu
+encoding in the C++ reference is incompatible with this client profile.
+The movement task checks preview bytes through the real decoder and regression
+cases for redirects, long paths, speed/wall checks and gradual server progress.

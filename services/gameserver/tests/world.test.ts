@@ -49,6 +49,8 @@ test(
       );
       one.chooseCharacter(0);
       await until(() => one.snapshot().phase === "selected", "Admission failed: " + JSON.stringify(one.snapshot()));
+      const { decodeCharacterAppearance } = await source("/packages/game/src/character-appearance.ts");
+      assert.equal(decodeCharacterAppearance(one.snapshot().characters[0].appearance).wings, null);
       assert.equal(one.snapshot().entry.map, 0);
       assert.equal(one.snapshot().entry.strength, 18);
       assert.equal(one.snapshot().entry.money, 0);
@@ -82,6 +84,10 @@ test(
       ]);
       await until(() => one.snapshot().position?.x === 183, "Move ACK failed");
       await until(() => two.snapshot().playerMovements?.some((p: any) => p.x === 183), "Peer movement failed");
+      await until(
+        () => [...fixture.world.actors.values()].some((a) => a.hero.Name === "AudioHero" && a.hero.MapPosX === 183),
+        "Authoritative movement did not advance",
+      );
       one.switchCharacter();
       await until(() => one.snapshot().phase === "characters", "Switch failed");
       assert.equal((await fixture.db("Character").where("Name", "AudioHero").first()).MapPosX, 183);

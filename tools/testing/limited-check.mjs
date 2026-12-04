@@ -20,6 +20,7 @@ const tasks = {
     ],
   ],
   "browser-world": [[process.execPath, "services/gameserver/tests/browser-world.ts"]],
+  movement: [[process.execPath, "--test", "services/gameserver/tests/movement.test.ts"]],
   world: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/world.test.ts"]],
   launchers: [[process.execPath, "--test", "tools/testing/launchers.test.mjs"]],
   logs: [[process.execPath, "--test", "services/gameserver/tests/logging.test.ts"]],

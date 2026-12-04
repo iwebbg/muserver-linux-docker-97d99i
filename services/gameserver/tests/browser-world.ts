@@ -85,7 +85,7 @@ try {
   origins[0] = `http://127.0.0.1:${await listen(front)}`;
   const { chromium } = await source("/node_modules/playwright/index.mjs");
   browser = await chromium.launch({ args: ["--no-sandbox", "--use-angle=swiftshader", "--enable-unsafe-swiftshader"] });
-  const page = await browser.newPage({ viewport: { width: 1024, height: 800 } }),
+  const page = await browser.newPage({ viewport: { width: 800, height: 620 } }),
     errors: string[] = [];
   page.setDefaultTimeout(45000);
   page.on("console", (message: any) => {
@@ -138,11 +138,80 @@ try {
   const actor = [...fixture.world.actors.values()][0]!;
   assert.equal(actor.hero.Name, "BrowserDW");
   await page.waitForTimeout(3000);
+  const movementPackets: number[] = [];
+  const originalSend = actor.send;
+  actor.send = (packet) => {
+    if (packet[2] === 0x10 || packet[2] === 0x11) movementPackets.push(packet[2]!);
+    originalSend(packet);
+  };
+  const origin = { x: actor.hero.MapPosX, y: actor.hero.MapPosY };
+  await page.waitForSelector("#loading-screen", { state: "hidden" });
+  const bounds = await page.locator("#world-scene").boundingBox();
+  assert.ok(bounds);
+  let screen: { x: number; y: number } | null = null,
+    target: { x: number; y: number } | null = null;
+  // Use the live renderer's ray picker; do not invent a camera or route.
+  for (const [fx, fy] of [
+    [0.6, 0.45],
+    [0.4, 0.45],
+    [0.55, 0.3],
+    [0.45, 0.55],
+    [0.65, 0.35],
+    [0.35, 0.35],
+  ]) {
+    const point = { x: bounds.x + bounds.width * fx!, y: bounds.y + bounds.height * fy! };
+    await page.mouse.move(point.x, point.y);
+    await page.waitForTimeout(100);
+    const picked = await page
+      .locator("#world-scene")
+      .evaluate((c: any) => ({ x: Number(c.dataset.targetX), y: Number(c.dataset.targetY) }));
+    const distance = Math.max(Math.abs(picked.x - origin.x), Math.abs(picked.y - origin.y));
+    if (
+      Number.isInteger(picked.x) &&
+      Number.isInteger(picked.y) &&
+      distance >= 2 &&
+      distance <= 8 &&
+      fixture.world.valid(0, picked.x, picked.y)
+    ) {
+      screen = point;
+      target = picked;
+      break;
+    }
+  }
+  assert.ok(screen && target, "No walkable target from the live renderer ray picker");
+  console.log("Real mouse target", JSON.stringify(target));
+  await page.mouse.click(screen.x, screen.y);
+  await page.waitForFunction(
+    () => {
+      const c = document.getElementById("world-scene")!;
+      return c.dataset.walking === "true" && c.dataset.heroAction === "13";
+    },
+    undefined,
+    { timeout: 10000 },
+  );
+  console.log("Real UI walking animation observed");
+  await page.waitForFunction(
+    ({ x, y }: any) => {
+      const c = document.getElementById("world-scene")!;
+      return (
+        c.dataset.walking === "false" &&
+        Math.abs(Number(c.dataset.heroX) - (x * 100 + 50)) < 1 &&
+        Math.abs(Number(c.dataset.heroY) - (y * 100 + 50)) < 1
+      );
+    },
+    target,
+    { timeout: 15000 },
+  );
+  assert.ok(movementPackets.includes(0x10), "No real mouse-generated movement ACK");
+  assert.ok(!movementPackets.includes(0x11), "Walking unexpectedly received a position correction");
+  await until(() => actor.hero.MapPosX === target.x && actor.hero.MapPosY === target.y, "Server path did not finish");
+
   await page.screenshot({ path: resolve(output, "lorencia.png") });
   assert.deepEqual(errors, []);
   const report = {
     clientBuild: buildId,
-    flow: ["discover", "login", "create", "select", "Lorencia rendered"],
+    flow: ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
+    movementPackets,
     hero: actor.hero.Name,
     map: actor.hero.MapNumber,
     x: actor.hero.MapPosX,

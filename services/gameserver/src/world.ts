@@ -10,13 +10,26 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
-  budget: number;
-  budgetAt: number;
 }
+type Cell = { x: number; y: number; direction: number };
+type Route = { nodes: Cell[]; virtualAt: number; stepAt: number; index: number };
+const directions = [
+  [-1, -1],
+  [0, -1],
+  [1, -1],
+  [1, 0],
+  [1, 1],
+  [0, 1],
+  [-1, 1],
+  [-1, 0],
+] as const;
 export class World {
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
-  constructor(terrain: Map<number, Buffer>) {
+  private readonly routes = new Map<Actor, Route>();
+  private readonly clock: () => number;
+  constructor(terrain: Map<number, Buffer>, clock = () => performance.now()) {
+    this.clock = clock;
     this.terrain = terrain;
   }
   static async load(directory: string) {
@@ -54,10 +67,18 @@ export class World {
         this.remove(other);
       }
     this.actors.set(actor.id, actor);
+    this.routes.set(actor, {
+      nodes: [{ x: actor.hero.MapPosX, y: actor.hero.MapPosY, direction: actor.hero.MapDir }],
+      virtualAt: this.clock(),
+      stepAt: this.clock(),
+      index: 0,
+    });
     this.refresh();
   }
   remove(actor: Actor) {
     if (this.actors.get(actor.id) === actor) {
+      this.sync(actor);
+      this.routes.delete(actor);
       this.actors.delete(actor.id);
       this.refresh();
     }
@@ -92,8 +113,9 @@ export class World {
           out[at + 3] = h.MapPosY;
           appearance(h).copy(out, at + 4);
           out.write(h.Name, at + 18, 10, "ascii");
-          out[at + 28] = h.MapPosX;
-          out[at + 29] = h.MapPosY;
+          const target = this.routes.get(other)?.nodes.at(-1);
+          out[at + 28] = target?.x ?? h.MapPosX;
+          out[at + 29] = target?.y ?? h.MapPosY;
           out[at + 30] = (h.MapDir << 4) | (h.PkLevel & 15);
         });
         actor.send(out);
@@ -104,51 +126,117 @@ export class World {
   private broadcast(actor: Actor, packet: Buffer) {
     for (const other of this.actors.values()) if (other === actor || this.visible(other, actor)) other.send(packet);
   }
+  /** user.cpp:400ms/cardinal,520ms/diagonal. ACK destination is not current XY. */
+  sync(actor: Actor) {
+    const route = this.routes.get(actor);
+    if (!route) return;
+    const now = this.clock();
+    let changed = false;
+    while (route.index + 1 < route.nodes.length) {
+      const next = route.nodes[route.index + 1]!,
+        duration = next.direction % 2 === 0 ? 520 : 400;
+      if (now - route.stepAt < duration) break;
+      route.stepAt += duration;
+      route.index++;
+      actor.hero.MapPosX = next.x;
+      actor.hero.MapPosY = next.y;
+      actor.hero.MapDir = next.direction;
+      actor.revision++;
+      changed = true;
+    }
+    if (changed) this.refresh();
+  }
+  tick() {
+    for (const actor of this.actors.values()) this.sync(actor);
+  }
+  /** ProtocolMove.cpp MoveCheckClientPos: bounded reachability and carried time debt.
+   * Charge observed progress, not the entire newly requested future path. */
+  private claim(actor: Actor, x: number, y: number): number | null {
+    if (!this.valid(actor.hero.MapNumber, x, y)) return null;
+    const route = this.routes.get(actor);
+    if (!route) return null;
+    const now = this.clock(),
+      queue = [{ x, y, d: 0 }],
+      seen = new Set([x + "," + y]);
+    let best = Infinity;
+    for (let i = 0; i < queue.length; i++) {
+      const cell = queue[i]!;
+      route.nodes.forEach((node, index) => {
+        if (node.x === cell.x && node.y === cell.y) best = Math.min(best, index + cell.d);
+      });
+      if (cell.d === 3) continue;
+      for (const [dx, dy] of directions) {
+        const nx = cell.x + dx,
+          ny = cell.y + dy,
+          key = nx + "," + ny;
+        if (!seen.has(key) && this.valid(actor.hero.MapNumber, nx, ny)) {
+          seen.add(key);
+          queue.push({ x: nx, y: ny, d: cell.d + 1 });
+        }
+      }
+    }
+    let need = route.virtualAt + best * 200;
+    if (x === actor.hero.MapPosX && y === actor.hero.MapPosY) need = Math.min(need, now + 400);
+    if (!Number.isFinite(need) || need > now + 400) return null;
+    return Math.max(now - 600, need);
+  }
   position(actor: Actor) {
+    this.sync(actor);
     actor.send(Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, actor.hero.MapPosX, actor.hero.MapPosY]));
+  }
+  setPosition(actor: Actor, packet: Buffer) {
+    this.sync(actor);
+    const x = packet[3]!,
+      y = packet[4]!,
+      virtualAt = this.claim(actor, x, y);
+    if (virtualAt === null) {
+      this.position(actor);
+      return;
+    }
+    actor.hero.MapPosX = x;
+    actor.hero.MapPosY = y;
+    actor.revision++;
+    this.routes.set(actor, {
+      nodes: [{ x, y, direction: actor.hero.MapDir }],
+      virtualAt,
+      stepAt: this.clock(),
+      index: 0,
+    });
+    this.refresh();
+    this.broadcast(actor, Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, x, y]));
   }
   move(actor: Actor, packet: Buffer) {
     if (packet.length < 6) throw Error("Invalid movement packet");
     const count = packet[5]! & 15,
       dir = packet[5]! >> 4;
     if (count > 13 || dir > 7 || packet.length !== 6 + Math.ceil(count / 2)) throw Error("Invalid movement path");
-    const now = performance.now();
-    actor.budget = Math.min(14, actor.budget + (now - actor.budgetAt) / 200);
-    actor.budgetAt = now;
+    this.sync(actor);
     let x = packet[3]!,
       y = packet[4]!;
-    const start = actor.hero;
-    if (x !== start.MapPosX || y !== start.MapPosY || actor.budget < count) {
+    const virtualAt = this.claim(actor, x, y);
+    if (virtualAt === null) {
       this.position(actor);
       return;
     }
-    const deltas = [
-      [-1, -1],
-      [0, -1],
-      [1, -1],
-      [1, 0],
-      [1, 1],
-      [0, 1],
-      [-1, 1],
-      [-1, 0],
-    ];
+    const nodes: Cell[] = [{ x, y, direction: dir }];
     for (let i = 0; i < count; i++) {
       const value = packet[6 + (i >> 1)]!,
         step = i & 1 ? value & 15 : value >> 4;
       if (step > 7) throw Error("Invalid movement direction");
-      const [dx, dy] = deltas[step]!;
-      x += dx!;
-      y += dy!;
-      if (!this.valid(start.MapNumber, x, y)) {
+      const [dx, dy] = directions[step]!;
+      x += dx;
+      y += dy;
+      if (!this.valid(actor.hero.MapNumber, x, y)) {
         this.position(actor);
         return;
       }
+      nodes.push({ x, y, direction: step });
     }
-    actor.budget -= count;
-    start.MapPosX = x;
-    start.MapPosY = y;
-    start.MapDir = dir;
+    actor.hero.MapPosX = nodes[0]!.x;
+    actor.hero.MapPosY = nodes[0]!.y;
+    actor.hero.MapDir = dir;
     actor.revision++;
+    this.routes.set(actor, { nodes, virtualAt, stepAt: this.clock(), index: 0 });
     this.refresh();
     this.broadcast(actor, Buffer.from([0xc1, 8, 0x10, actor.id >>> 8, actor.id & 255, x, y, dir << 4]));
   }

@@ -77,7 +77,7 @@ function equipment(hero: Hero) {
   });
 }
 const small = (level: number) => (level >= 11 ? 7 : level >= 7 ? level - 4 : level >= 5 ? 2 : level >= 3 ? 1 : 0);
-/** DSProtocol.cpp JGCharacterListRequest, DbVersion1 and CHARSET_ASA_SPIDERMU. */
+/** DSProtocol.cpp JGCharacterListRequest, DbVersion1; native client 45b3a0 preview layout (standard 97d+99i wings). */
 export function appearance(hero: Hero) {
   const slots = equipment(hero),
     out = Buffer.alloc(11),
@@ -90,10 +90,10 @@ export function appearance(hero: Hero) {
     p = pants!.empty ? 31 : pants!.index,
     g = gloves!.empty ? 31 : gloves!.index,
     b = boots!.empty ? 31 : boots!.index,
-    w = wing!.empty ? 8 : wing!.index;
+    w = wing!.empty ? 3 : wing!.index <= 2 ? wing!.index : 3;
   out[3] = ((h & 15) << 4) | (a & 15);
   out[4] = ((p & 15) << 4) | (g & 15);
-  out[5] = ((b & 15) << 4) | (((w >> 3) & 3) << 2) | (helper!.empty ? 3 : helper!.index & 3);
+  out[5] = ((b & 15) << 4) | (w << 2) | (helper!.empty ? 3 : helper!.index & 3);
   let levels = 0;
   slots.slice(0, 7).forEach((item, i) => {
     if (!item.empty) levels |= small(item.level) << (i * 3);
@@ -101,7 +101,13 @@ export function appearance(hero: Hero) {
   out[6] = (levels >>> 16) & 255;
   out[7] = (levels >>> 8) & 255;
   out[8] = levels & 255;
-  out[9] = (h > 15 ? 128 : 0) | (a > 15 ? 64 : 0) | (p > 15 ? 32 : 0) | (g > 15 ? 16 : 0) | (b > 15 ? 8 : 0) | (w & 7);
+  out[9] =
+    (h > 15 ? 128 : 0) |
+    (a > 15 ? 64 : 0) |
+    (p > 15 ? 32 : 0) |
+    (g > 15 ? 16 : 0) |
+    (b > 15 ? 8 : 0) |
+    (!wing!.empty && wing!.index >= 3 && wing!.index <= 6 ? wing!.index - 2 : 0);
   out[10] = !helper!.empty && (helper!.index & 3) !== 0 ? 1 : 0;
   [helm, armor, pants, gloves, boots, right, left].forEach((item, i) => {
     if (!item!.empty && item!.excellent) out[10]! |= [128, 64, 32, 16, 8, 4, 2][i]!;

@@ -31,6 +31,8 @@ export function createGameServer(
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
   let closing = false;
+  const worldTimer = characters ? setInterval(() => characters.world.tick(), 50) : undefined;
+  worldTimer?.unref();
   const api = async (path: string, input: unknown) => {
     const response = await fetch(new URL(path, authUrl), {
       method: "POST",
@@ -93,6 +95,7 @@ export function createGameServer(
       }
     };
     const flush = () => {
+      if (actor) characters?.world.sync(actor);
       if (!actor || !lease || actor.revision <= scheduledRevision) return saving;
       const snapshot = {
         ...lease,
@@ -188,10 +191,10 @@ export function createGameServer(
           if (plain[2] === 0xf1 && plain[3] === 2 && plain.length === 5 && plain[4]! <= 2) {
             log("info", "close_requested", { connection, account: lease.account, result: plain[4] });
             clearInterval(saveTimer);
-            await flush();
             const old = actor;
+            if (old) characters?.world.remove(old); // Freeze the timed route before its final checkpoint.
+            await flush();
             if (old) {
-              characters?.world.remove(old);
               await data("leave", { ...lease, name: old.hero.Name, epoch: old.epoch });
               actor = null;
             }
@@ -249,8 +252,6 @@ export function createGameServer(
               visible: new Set(),
               send,
               disconnect: () => socket.destroy(),
-              budget: 14,
-              budgetAt: performance.now(),
             };
             scheduledRevision = 0;
             saving = Promise.resolve();
@@ -288,7 +289,7 @@ export function createGameServer(
               return;
             }
             if (plain[2] === 0x11 && plain.length === 5) {
-              characters.world.position(actor);
+              characters.world.setPosition(actor, plain);
               return;
             }
             if (plain[2] === 0x18) {
@@ -411,6 +412,7 @@ export function createGameServer(
     server,
     async close() {
       closing = true;
+      clearInterval(worldTimer);
       const entries = [...clients.entries()];
       for (const [socket] of entries) socket.destroy();
       await Promise.all(
