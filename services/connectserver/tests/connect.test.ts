@@ -1,10 +1,10 @@
-import { requireBudget } from '../tools/testing/budget.mjs';
+import { requireBudget } from '../../../tools/testing/budget.mjs';
 await requireBudget();
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { connect } from 'node:net';
 import { once } from 'node:events';
-import { createConnectServer } from '../services/connect/server.ts';
+import { createConnectServer } from '../src/server.ts';
 import { PacketFramer } from '../src/protocol/framing.ts';
 test('real TCP hello, fragmented list and selection; malformed client is disconnected', {timeout:5000}, async()=>{
  const app=createConnectServer([{code:0,host:'127.0.0.1',port:55901,load:0,online:true}]);

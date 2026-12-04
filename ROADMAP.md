@@ -21,6 +21,10 @@ healthy placeholders for unimplemented roles. World state stays in game-server;
 internal APIs may be new, external MU packets retain compatibility. Browser
 transport uses the existing client's gateway until a separately verified change.
 
+The GameServer starts as ONE process/container with bounded worker_threads,
+not replicated instances or additional public GameServer ports. Keep one
+authoritative simulation owner; offload measured CPU tasks through bounded
+queues with stale-result checks. Async/await alone does not parallelize work.
 One zone/world owner serializes actions. Async database waits must not permit
 interleaved mutations of the same inventory/session. SQL transactions and
 idempotent operations are required for currency/item transfers; no database
@@ -34,3 +38,9 @@ Compatibility inputs (read-only):
 
 Keep DarksTeam behavior distinct from base 0.96.40 behavior. Unconfirmed details
 are open work, not permission to guess a packet, stat formula or event reward.
+
+Service layout follows the separate backend packages in the owner's uptime-app:
+services/connectserver owns its protocol/socket/config/runtime; services/dataserver
+owns its pool/migrations/persistence. Each builds only its directory with its own
+package-lock. services/gameserver currently records the planned boundary only.
+Auth and other services gain packages when implemented, without mock runtimes.

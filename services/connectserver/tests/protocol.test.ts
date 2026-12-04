@@ -1,4 +1,4 @@
-import { requireBudget } from '../tools/testing/budget.mjs';
+import { requireBudget } from '../../../tools/testing/budget.mjs';
 await requireBudget();
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

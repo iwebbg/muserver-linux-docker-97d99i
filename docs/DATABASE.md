@@ -1,10 +1,10 @@
 # PostgreSQL compatibility
 
-`database/legacy-contract.json` records identifiers/types from the website's
+`services/dataserver/database/legacy-contract.json` records identifiers/types from the website's
 reviewed DarksTeam fixture and its SHA-256. Regenerate with
-`python3 tools/database/import-schema.py <fixture>` under the bounded runner.
+`python3 services/dataserver/tools/import-schema.py <fixture>` under the bounded runner.
 New databases run 23 independent Knex schema-builder migrations, one per table,
-under `database/knex/002-create-Character.ts` through `024-create-warehouse.ts`.
+under `services/dataserver/database/knex/002-create-Character.ts` through `024-create-warehouse.ts`.
 Each has its own tracked migration name and runs within Knex transactions.
 The immutable `001-legacy` module and SQL are retained only for old migration
 histories; fresh databases do not execute the combined SQL payload.
@@ -37,7 +37,7 @@ site has NOT been tested with pgsql. Retain all gameplay/business features.
 
 ## Knex connection, migrations and transactions
 
-Runtime database access uses `createDatabase()` in `src/database/client.ts`:
+Runtime database access uses `createDatabase()` in `services/dataserver/src/database/client.ts`:
 Knex with the `pg` driver, public search_path, UTC sessions, pool min0/max10
 (configurable per instance), and a bounded connection acquisition timeout.
 Use one pool per service and await `destroy()` at shutdown. Identifier quoting

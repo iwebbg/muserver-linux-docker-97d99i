@@ -19,3 +19,9 @@
 Not playable yet. Next: session/auth ownership and case/collation contract,
 then protocol login + character selection + Lorencia movement/persistence.
 Reference client, Laravel site and original server are unchanged.
+
+Service isolation: ConnectServer and DataServer now own their source/config/tests,
+independent dependency locks and Docker contexts. Root is development tooling.
+GameServer remains planned: one process/container with bounded worker_threads,
+no load-balanced replicas. Post-move TCP/protocol, native PostgreSQL, strict types and Compose config checks
+passed under audio; Docker image build/runtime remains unverified.

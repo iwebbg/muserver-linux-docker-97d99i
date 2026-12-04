@@ -1,7 +1,8 @@
 name: mu97d-dev
 services:
   connect-server:
-    build: .
+    build:
+      context: ./services/connectserver
     init: true
     environment:
       CONNECT_BIND: 0.0.0.0
@@ -10,7 +11,7 @@ services:
     ports:
       - "${CONNECT_PUBLIC_BIND:-127.0.0.1}:${CONNECT_PUBLIC_PORT:-44405}:44405"
     volumes:
-      - ./config/realms.json:/app/config/realms.json:ro
+      - ./services/connectserver/config/realms.json:/app/config/realms.json:ro
     networks: [mu]
     read_only: true
     cap_drop: [ALL]
@@ -19,7 +20,7 @@ services:
     cpus: 1.0
     pids_limit: 64
     healthcheck:
-      test: [CMD, node, tools/health/connect.mjs]
+      test: [CMD, node, healthcheck.mjs]
       interval: 15s
       timeout: 3s
       retries: 3
@@ -47,9 +48,10 @@ services:
     stop_grace_period: 30s
 
   database-migrate:
-    build: .
+    build:
+      context: ./services/dataserver
     init: true
-    command: [node, tools/database/migrate.ts]
+    command: [node, src/migrate.ts]
     depends_on:
       postgres:
         condition: service_healthy

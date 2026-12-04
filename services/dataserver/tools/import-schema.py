@@ -1,10 +1,10 @@
 """Convert the reviewed website DDL fixture, not arbitrary T-SQL or database data.
-Usage: python3 tools/database/import-schema.py /path/to/97d99i-schema.sql
+Usage: python3 services/dataserver/tools/import-schema.py /path/to/97d99i-schema.sql
 Unknown types/defaults fail closed. No database connection is made.
 """
 from pathlib import Path
 import hashlib, json, re, sys
-root = Path(__file__).resolve().parents[2]
+root = Path(__file__).resolve().parents[1]
 source = Path(sys.argv[1])
 raw = source.read_bytes()
 sql = raw.decode('utf-16')

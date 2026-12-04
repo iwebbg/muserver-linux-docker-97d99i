@@ -27,3 +27,10 @@ reference code/client. Fragmented/coalesced TCP input is normal. Bound buffers,
 connections and output queues. Reject malformed/unsupported packets explicitly.
 Game state has one authoritative owner; transactions protect durable transfers.
 Keep credentials and private logs out of Git. Do not copy reference EXEs/DLLs.
+
+Service boundaries: runtime code/config/tests/dependencies/Dockerfile live under
+services/connectserver or services/dataserver. Root owns only development tools,
+Compose and documentation. No runtime source imports between service directories.
+Each service has its own package lock and build context; install through the
+bounded root runner. GameServer is planned as one process with worker_threads,
+not load-balanced replicas. Mutable state has one authoritative owner.

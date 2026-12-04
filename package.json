@@ -9,16 +9,11 @@
   "scripts": {
     "test": "node tools/testing/limited-check.mjs unit",
     "check": "node tools/testing/limited-check.mjs types",
-    "start:connect": "node services/connect/main.ts",
-    "db:migrate": "node tools/database/migrate.ts"
+    "start:connect": "npm --prefix services/connectserver start",
+    "db:migrate": "npm --prefix services/dataserver run migrate"
   },
   "devDependencies": {
     "typescript": "~5.9.3",
-    "@types/node": "^24.0.0",
-    "@types/pg": "^8.15.5"
-  },
-  "dependencies": {
-    "pg": "^8.16.3",
-    "knex": "^3.1.0"
+    "@types/node": "^24.0.0"
   }
 }

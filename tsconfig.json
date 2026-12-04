@@ -13,10 +13,6 @@
     ]
   },
   "include": [
-    "src/**/*.ts",
-    "services/**/*.ts",
-    "tests/**/*.ts",
-    "database/knex/**/*.ts",
-    "tools/database/**/*.ts"
+    "services/**/*.ts"
   ]
 }

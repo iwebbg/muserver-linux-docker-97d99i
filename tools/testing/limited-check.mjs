@@ -8,12 +8,16 @@ const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
 const tasks={
   compose: [[process.execPath,'tools/testing/compose-config.mjs']],
   'setup-db': [[process.execPath,'tools/testing/setup-postgres.mjs']],
-  schema: [['python3','tools/database/import-schema.py','/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql']],
-  database: [[process.execPath,'--test','--test-concurrency=1','tests/database.test.ts']],
+  schema: [['python3','services/dataserver/tools/import-schema.py','/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql']],
+  database: [[process.execPath,'--test','--test-concurrency=1','services/dataserver/tests/database.test.ts']],
   probe: [[process.execPath,'tools/testing/probe.mjs']],
-  install: [['npm','install','--ignore-scripts','--no-audit','--no-fund']],
+  install: [
+    ['npm','install','--ignore-scripts','--no-audit','--no-fund'],
+    ['npm','--prefix','services/connectserver','install','--ignore-scripts','--no-audit','--no-fund'],
+    ['npm','--prefix','services/dataserver','install','--ignore-scripts','--no-audit','--no-fund'],
+  ],
   types: [[process.execPath,'node_modules/typescript/bin/tsc','--noEmit']],
-  unit: [[process.execPath,'--test','--test-concurrency=1','tests/protocol.test.ts','tests/connect.test.ts']],
+  unit: [[process.execPath,'--test','--test-concurrency=1','services/connectserver/tests/protocol.test.ts','services/connectserver/tests/connect.test.ts']],
   skills: ['mu-protocol','mu-postgres','mu-bounded-checks'].map(name=>['python3',
     '/home/zdev/.codex/skills/.system/skill-creator/scripts/quick_validate.py',`.agents/skills/${name}`]),
 };

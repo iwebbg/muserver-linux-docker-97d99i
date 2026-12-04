@@ -14,8 +14,9 @@ collation and stored procedures: switching sqlsrv to pgsql is not proof of parit
 Validate catalog names and transaction behavior on an isolated bounded database
 when available. Never mutate the site's database or edit the site implicitly.
 
-Use the shared Knex factory in src/database/client.ts; pg is its driver. Keep
+DataServer persistence uses its Knex factory in services/dataserver/src/database/client.ts;
+pg is its driver. Other service runtimes must not import DataServer source. Keep
 identifier/response casing unchanged. Use callback transactions and await all
 queries on trx; use forUpdate for protected rows. Track migrations through
-src/database/migrations.ts in mu_runtime, never the website's migrations table.
+services/dataserver/src/database/migrations.ts in mu_runtime, never the website's migrations table.
 The generated SQL payload must not contain BEGIN/COMMIT because Knex owns them.

@@ -1,6 +1,6 @@
 import { createServer, type Socket } from 'node:net';
-import { PacketFramer } from '../../src/protocol/framing.ts';
-import { ConnectSession, greeting, parseRealms, type Realm } from '../../src/protocol/connect.ts';
+import { PacketFramer } from './protocol/framing.ts';
+import { ConnectSession, greeting, parseRealms, type Realm } from './protocol/connect.ts';
 export function createConnectServer(realms: readonly Readonly<Realm>[], maxConnections = 256) {
   const configuration=parseRealms(realms), sockets=new Set<Socket>();
   const server=createServer(socket=>{

@@ -1,4 +1,4 @@
-import { requireBudget } from '../tools/testing/budget.mjs';
+import { requireBudget } from '../../../tools/testing/budget.mjs';
 await requireBudget();
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -44,7 +44,7 @@ test('Knex migrations, legacy schema, binary data, transactions and row locks on
   assert.deepEqual(history.map(row=>row.name),[...initialTableMigrations]);
   assert.equal((await database('migrations').count('* as total'))[0]!.total,'0', 'website migration history stays untouched');
   assert.equal((await database.raw('SHOW TIME ZONE')).rows[0].TimeZone,'UTC');
-  const contract=JSON.parse(await readFile('database/legacy-contract.json','utf8'));
+  const contract=JSON.parse(await readFile(new URL('../database/legacy-contract.json',import.meta.url),'utf8'));
   const actual=await client.query(`SELECT table_name,column_name,is_nullable,is_identity,column_default
     FROM information_schema.columns WHERE table_schema='public' ORDER BY table_name,ordinal_position`);
   assert.equal(actual.rowCount,199);
