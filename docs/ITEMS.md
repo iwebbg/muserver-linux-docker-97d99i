@@ -67,7 +67,7 @@ PkLevel<=4, a live conversation and60-second expiry before accepting C3/32 or33.
 Close31, disconnect and a new character selection cannot retain an open interface.
 Potion Girl and Blacksmith are spawned; other shops/NPCs await their implemented behavior.
 
-DataServer offers the14 verified plain potion entries from DarksTeam shop5. It
+DataServer offers shop5's14 plain potions and four additional+4 armor entries. It
 packs the full source list with CShop::InsertItem's8x15 row-major algorithm before
 filtering unsupported stock, preserving source stock origins. Purchase/sale of
 plain14/0..8 items uses CItem::Value from common/zzzitem.cpp: truncate(Value²*10/12),
@@ -111,8 +111,8 @@ Equipment slice: Lorencia Blacksmith (definition251, shop0) at(116,141) offers
 16 source entries: five Leather+9/Luck armor pieces, seven swords and four
 shields. Source slots are preserved; skill orbs remain omitted. Plain/skill/luck
 equipment groups0..11 at levels0..11 uses CItem::Value and ItemGetDurability.
-Ammo has a separate pricing rule and remains refused, as do additional/excellent
-options. For all16 offered entries, buy/sell values match the original Windows
+Ammo has a separate pricing rule and remains refused. Additional1..4 and all six
+excellent bits now have source-derived trade prices; additional5..7 are refused. For all16 offered entries, buy/sell values match the original Windows
 metadata-backed display at full/half/zero durability. Rectangular bag placement
 checks the whole footprint. This does not claim parity for unoffered custom gear.
 
@@ -148,3 +148,41 @@ valuable-sale dialog and checks committed Inventory/Money plus the retained
 serial reservation. Buildb78f496da900d162 completed without page errors;
 .local/equipment-browser/ contains report.json, lorencia.png and sale-confirmation.png.
 The web/Windows reference files were not edited; main.exe was not executed.
+
+Additional/excellent trade slice follows CItem::Value/Convert and
+DSProtocol.cpp vault/inventory decoding: additional=(flags&3)+((byte7&64)>>4),
+excellent=byte7&63; definition-high128 is separate. Excellent adds25 price levels
+and15 max durability. Additional adds60/140/280/560% after skill then luck;
+each excellent bit doubles the resulting gold. Durability uses only the low6
+excellent bits: additional+16 alone does not gain15 durability. uint32 overflow
+refuses instead of wrapping a price. Serial/money/receipt remain one transaction.
+Excellent/skill worn effects are still refused; normal additional equip rules
+are unchanged, and combat remains pending. Neither trade nor possession grants
+implemented combat bonuses.
+
+The original7-column Shop.cpp has no excellent argument. Until the upgraded
+loader's excellent default is verified, an excellent8-column shop record must
+set an explicit nonzero durability within the verified maximum; zero/default
+excellent rows are not offered. No excellent stock is added to reference files.
+Tests use an explicit53-durability Scimitar+9/Skill/Luck/+16/all6 excellent bits
+only in a temporary catalog/database. It survives same-ID retries, byte-exact
+bag moves and reconnect; failed sale SQL rolls back all money/items/receipts.
+
+Price precision is an OPEN compatibility difference, as with stat requirements:
+the supplied C++ fractions14/10,28/10,56/10 differ from the client's original
+float32 constants1.4f,2.8f,5.6f. Server authorization follows the literal C++
+formula. A four-item matrix (Scimitar, Buckler, Pad Helm, Dark Phoenix Armor),
+three levels, additional0..4, all64 excellent masks and three wear states covers
+11520 comparisons. It records57 distinct buy configurations and95 sale states
+with100-Zen display differences. Regression example: Scimitar+9/Skill/Luck,
+additional2/excellent63/full durability costs135029700 on server versus135029600
+in the reference client display; source sale45009900 versus display45009800.
+All real currently offered stock retains matching buy/full-wear sale prices.
+This is not verified execution/parity of the customized Windows GameServer.
+
+Chromium build05d53346a3b4031a completed real Potion Girl/stock clicks, matched
+the actual price tooltip, bought and sold the original Dark Phoenix Armor+4
+entry and checked PostgreSQL money/items/retained serial, with no page errors.
+Artifacts: .local/options-browser/report.json, purchased.png and lorencia.png.
+The browser acceptance is additional armor; excellent acceptance is NativeSession
+plus isolated PostgreSQL, not a claim about a browser excellent tooltip.

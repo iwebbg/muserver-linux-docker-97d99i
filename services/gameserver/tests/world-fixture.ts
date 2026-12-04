@@ -1,7 +1,7 @@
 import { nativePostgres } from "../../../tools/testing/native-postgres.mjs";
 import { createDatabase } from "../../dataserver/src/database/client.ts";
 import { migrateDatabase } from "../../dataserver/src/database/migrations.ts";
-import { readItemCatalog } from "../../dataserver/src/items/catalog.ts";
+import { readItemCatalog, type ItemCatalog } from "../../dataserver/src/items/catalog.ts";
 import { Characters } from "../../dataserver/src/characters.ts";
 import { createDataServer } from "../../dataserver/src/server.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
@@ -31,7 +31,9 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
     await new Promise((yes) => setTimeout(yes, 20));
   }
 }
-export async function worldFixture(options: { dropFirstMoveReply?: boolean; dropFirstCommerceReply?: boolean } = {}) {
+export async function worldFixture(
+  options: { dropFirstMoveReply?: boolean; dropFirstCommerceReply?: boolean; catalog?: ItemCatalog } = {},
+) {
   const pg = await nativePostgres(),
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
@@ -69,7 +71,7 @@ export async function worldFixture(options: { dropFirstMoveReply?: boolean; drop
     );
     auth = createAuthServer(new Sessions(db, secret, 30000), secret, () => db.raw("SELECT 1"));
     data = createDataServer(
-      new Characters(db, await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data")),
+      new Characters(db, options.catalog ?? (await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data"))),
       secret,
       () => db.raw("SELECT 1"),
     );

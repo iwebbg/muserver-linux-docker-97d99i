@@ -97,3 +97,10 @@ The client consumes these through decodeShopItems/decodeShopPurchase. Serial
 bytes remain server/DB-only and survive moves/reconnects. No weapon-cast reply
 or learned skill is fabricated by purchase; worn skill items remain refused
 until their authoritative server effects exist.
+
+Additional/excellent uses the same item4 representation. DSProtocol.cpp decoding
+extracts additional low2 bits from byte1 and +4 from byte7 bit64; only byte7 low6
+bits are excellent, and bit128 carries the definition high bit. Golden example:
+Scimitar+9/Skill/Luck/additional4/excellent63/durability53 is `04 cc 35 7f`;
+buy into bag12 is `c1 08 32 0c 04 cc 35 7f`. Inventory persistence retains all10
+bytes including serial. This is a trade receipt, not a learned/combat skill grant.

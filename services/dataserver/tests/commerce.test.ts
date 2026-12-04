@@ -31,9 +31,9 @@ test("source-derived potion prices match Windows resource-backed display, stock 
   assert.deepEqual(potionPrice(catalog.definitions.get(449)!, 0, 128, 1), { buy: 83, sell: 27 });
   assert.deepEqual(potionPrice(catalog.definitions.get(449)!, 0, 128, 3), { buy: 240, sell: 83 });
   const stock = shopStock(catalog, 5);
-  assert.equal(stock.length, 14);
+  assert.equal(stock.length, 18);
   assert.deepEqual(
-    stock.map((i) => i.slot),
+    stock.slice(0, 14).map((i) => i.slot),
     Array.from({ length: 14 }, (_, i) => i),
   );
   assert.equal(stock[7]!.bytes[2], 20);
@@ -50,7 +50,7 @@ test("source-derived potion prices match Windows resource-backed display, stock 
   assert.equal(sold.Money, 944);
   assert.equal(sold.Inventory, initial.toString("hex"));
   assert.equal(commerce(initial, 82, catalog, 5, "buy", 0).reason, "insufficient_money");
-  assert.equal(commerce(initial, 1000, catalog, 5, "buy", 14).reason, "unsupported_stock");
+  assert.equal(commerce(initial, 1000, catalog, 5, "buy", 119).reason, "unsupported_stock");
   assert.equal(commerce(initial, 1000, catalog, 5, "sell", 12).reason, "unsupported_price");
   assert.equal(commerce(initial, 1000, catalog, 5, "sell", 0).ok, false);
   const full = Buffer.alloc(760, 255);

@@ -112,7 +112,7 @@ test(
         receive(packet, sequence);
       };
       client.talkToShop(npc.id);
-      await until(() => client.snapshot().npcConversation?.items?.length === 14, "Stock not received");
+      await until(() => client.snapshot().npcConversation?.items?.length === 18, "Stock not received");
       client.purchaseShopItem(0);
       await until(
         () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 917,
@@ -145,7 +145,7 @@ test(
       assert.equal(client.snapshot().inventory[0].durability, 2);
       assert.equal(client.snapshot().entry.money, 917);
       client.talkToShop(npc.id);
-      await until(() => client.snapshot().npcConversation?.items?.length === 14, "Merge reconnect shop reopen");
+      await until(() => client.snapshot().npcConversation?.items?.length === 18, "Merge reconnect shop reopen");
       client.sellInventoryPotion(12);
       await until(() => client.snapshot().shopSale?.pending === false, "Sale receipt missing");
       assert.equal(client.snapshot().shopSale.result, "sold");
@@ -163,7 +163,7 @@ test(
       assert.equal(f.commerceAttempts.length, before, "Closed interface must reject before DataServer");
       assert.equal((await f.db("Character").where("Name", "ShopHero").first()).Money, 972);
       client.talkToShop(npc.id);
-      await until(() => client.snapshot().npcConversation?.items?.length === 14, "Reopen failed");
+      await until(() => client.snapshot().npcConversation?.items?.length === 18, "Reopen failed");
       client.purchaseShopItem(0);
       await until(
         () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 889,

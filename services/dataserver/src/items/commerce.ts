@@ -59,9 +59,11 @@ export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
         item.luck * 4 +
         (item.option & 3),
       options = (item.definition >= 256 ? 128 : 0) | (item.option & 4 ? 64 : 0) | item.excellent,
-      quantity = item.durability || equipmentDurability(metadata, item.level) || metadata.durability,
+      quantity = item.durability || equipmentDurability(metadata, item.level, item.excellent) || metadata.durability,
       price = potionPrice(metadata, flags, options, quantity) ?? equipmentPrice(metadata, flags, options, quantity);
-    if (!price) continue;
+    // Base Shop.cpp has no excellent column. Require explicit durability for
+    // customized excellent stock until the upgraded loader's default is verified.
+    if (!price || (item.excellent !== 0 && item.durability === 0)) continue;
     const bytes = Buffer.alloc(10);
     bytes[0] = item.definition & 255;
     bytes[1] = flags;

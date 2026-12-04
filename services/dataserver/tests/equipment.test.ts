@@ -52,8 +52,8 @@ test("Blacksmith plain/luck armor prices and durability follow native source and
   assert.equal(edge.slot, 66, "2x2 helm fits exactly at the lower right edge");
   const helm = catalog.definitions.get(229)!;
   assert.equal(armorPrice(helm, 128, 0, 1), null);
-  assert.equal(armorPrice(helm, 1, 0, 1), null);
-  assert.equal(armorPrice(helm, 0, 1, 1), null);
+  assert.ok(armorPrice(helm, 1, 0, 1));
+  assert.ok(armorPrice(helm, 0, 1, 1));
   assert.equal(armorDurability(helm, 12), null);
   const bytes = Buffer.alloc(760, 255),
     bought = commerce(bytes, 2000000, catalog, 0, "buy", stock[0]!.slot);
@@ -398,8 +398,8 @@ test("Blacksmith's sixteen offered items preserve native skill conversion, price
   assert.equal(nativeWeaponSkill({ ...scimitar, classes: [1, 0, 0, 0] }), null);
   for (const id of [135, 143])
     assert.equal(equipmentPrice(catalog.definitions.get(id)!, 0, 0, 1), null, "Ammo uses a different value rule");
-  assert.equal(equipmentPrice(scimitar, 205, 0, 1), null, "Additional options remain unpriced");
-  assert.equal(equipmentPrice(scimitar, 204, 1, 1), null, "Excellent options remain unpriced");
+  assert.ok(equipmentPrice(scimitar, 205, 0, 1), "Reviewed additional options are priced");
+  assert.ok(equipmentPrice(scimitar, 204, 1, 1), "Reviewed excellent masks are priced");
   // Sell uses stored, legitimate flags; no skill stripping or serial mutation.
   const bytes = Buffer.alloc(760, 255),
     row = stock.find((s) => s.bytes[0] === 4)!;

@@ -135,7 +135,7 @@ milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
 `database`, `auth`, `login`, `world`, `browser-world`, `items`, `inventory`,
-`browser-inventory`, `equipment`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
+`browser-inventory`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist
 build, real gateway, Chromium and UI clicks; screenshots/report go to
@@ -179,7 +179,8 @@ Dozzle image startup/UI acceptance remains pending alongside Docker runtime test
 M5 currently includes DarksTeam item/shop metadata and durable empty-destination
 inventory moves plus ordinary equipment0..6, and Potion Girl plain-potion
 buy/sell with whole-batch shop merges and Blacksmith armor/sword/shield
-buy/sell with reserved serials and native skill conversion. Other shop stock, bag stack merging, swaps, vault,
+buy/sell with reserved serials, native skill conversion and additional/excellent
+trade prices. Potion Girl also offers its four original additional armor pieces. Other shop stock, bag stack merging, swaps, vault,
 trade and bonus gear effects remain pending. The browser-inventory task seeds
 items only into an isolated fixture DB and exercises real UI clicks plus C3/24.
 It saves a report/screenshot under .local/inventory-browser/; no fixture items or
@@ -194,3 +195,9 @@ The browser-equipment task seeds only a temporary hero's position and Zen,
 clicks Blacksmith, compares the live price tooltip, purchases a skill sword and
 confirms its sale through the original dialog. Report/screenshots:
 .local/equipment-browser/. Skill use/combat remains pending.
+
+Additional1..4/excellent trade follows the supplied source; additional5..7 and
+unverified excellent auto-durability remain refused. Known100-Zen differences
+from client float32 display arithmetic are documented in docs/ITEMS.md. The
+browser-options task tests the actual additional armor at Potion Girl; custom
+excellent fixtures stay isolated from the owner's persistent accounts/items.

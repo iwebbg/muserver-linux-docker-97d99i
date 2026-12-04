@@ -54,7 +54,7 @@
   Server-source/client-display requirement differences remain in ITEMS.md.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
-  Only14 plain potion entries from shop5 are offered; other stock/NPCs, bag
+  Shop5 offers14 plain potion entries plus its four additional+4 armor pieces; other stock/NPCs, bag
   stack merging and serialized item creation remain pending. Distance/map/PK/active
   interface/expiry are checked by GameServer. DataServer computes prices and
   placement, row-locks Inventory+Money and commits with the shared027 revision
@@ -78,7 +78,7 @@
   Windows display parity checked for all offered stock at full/half/zero wear.
   CItem::Convert membership clears invalid shop skill requests on Short Sword,
   Rapier, Round Shield and Horn Shield. Stored impossible flags refuse sale,
-  preserving bytes. Skill orbs/ammo/additional/excellent stock remain refused. Purchases find a full rectangular bag fit.
+  preserving bytes. Skill orbs/ammo remain refused. Purchases find a full rectangular bag fit.
   Migration028 adds a private serial reservation ledger/noncycling sequence;
   imports existing Character.Inventory and all12 warehouse item columns without
   changing their bytes or the199 public columns. Honors old ItemCount and the
@@ -94,6 +94,21 @@
   Scimitar+9/Skill/Luck and confirmed its valuable sale; DB money/items/serial
   matched, no page errors. Artifacts: .local/equipment-browser/. Combat/skill
   casts and persistent deployment of028 remain pending.
+- M5 additional/excellent trade: additional1..4 and all six excellent bits use
+  source price/encoding rules; excellent adds25 price levels and15 durability,
+  additional high bit64 is separate. Prices cannot wrap uint32. Additional5..7
+  refuse. Excellent shop rows require explicit nonzero durability because the
+  upgraded default is not verified from the7-column base Shop.cpp. No reference
+  shop or persistent account is edited. Temporary excellent/+16 tests cover
+  concurrent replay, SQL rollback, exact bytes, serial, bag move and reconnect;
+  excellent/skill worn effects remain refused. No new migration.
+  The11520-case comparison records57 buy configurations and95 sale states with
+  100-Zen gaps from literal C++ versus client float32 fractions. Source prices
+  remain authoritative; examples/limitations are in ITEMS.md. Actual offered
+  stock matches displayed buy/full-wear sale prices.
+  Chromium build05d53346a3b4031a performed real Potion Girl additional armor
+  buy/sell with matching tooltip/DB/serial and no page errors. Artifacts:
+  .local/options-browser/. Excellent browser display/casts remain unverified.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Local persistent PostgreSQL18 container initialized and healthy (512MiB/1CPU),
@@ -122,7 +137,8 @@ remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and shop commerce remain.
 
-Next: expand M5 with additional/excellent prices and equipment/skill effects,
+Next: resolve the recorded price-precision/default-durability compatibility gaps,
+expand equipment/skill effects,
 bag stack merging, then vault/trade and serial location tracking. Expand bonus equipment effects and creation templates
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
