@@ -12,12 +12,13 @@ No Wine or Windows server executable is used. **Not playable yet.**
 | ------------------------- | --------------------------------------------------------------------------------------------------------- |
 | `services/connectserver/` | TCP runtime, MU discovery protocol, config, tests, package/lock, Dockerfile                               |
 | `services/dataserver/`    | Knex/pg pool, per-table migrations, database contract, tests, migration runtime, package/lock, Dockerfile |
-| `services/gameserver/`    | Planned single-process world/worker_threads boundary; no runtime yet                                      |
+| `services/authserver/`    | Internal authentication API, account/session ownership and Knex pool                                      |
+| `services/gameserver/`    | TCP login runtime; world/worker_threads pending                                                           |
 | `tools/testing/`          | Shared bounded development runner; not a runtime dependency                                               |
 
 Each implemented service builds from its own directory. ConnectServer has no
-Knex/pg dependency and neither service imports another service's source files.
-GameServer will use one process/container with bounded worker_threads; replication
+Knex/pg dependency and runtime services do not import one another's source files.
+GameServer uses one process/container; simulation worker_threads remain pending. Replication
 behind a load balancer is not part of the current plan. See its service notes.
 
 ## Development
@@ -65,3 +66,16 @@ history need reviewed adoption. `docker compose down` preserves database data.
 Agent service tests run inside audio; daemon-launched containers do not inherit
 that cgroup. The compose task validates configuration without launching Docker.
 Image build/container runtime validation is still pending.
+
+## Login-only development stack
+
+`docker compose --profile game up --build -d` also starts AuthServer and GameServer.
+Set AUTH_SHARED_SECRET to a fresh secret (>=32 characters) and MU_SERVER_DATA_DIR
+to your read-only DarksTeam Data folder. Configure a client-reachable GameServer
+address/port in ConnectServer's realm config only when that service is running.
+No account/password is seeded automatically. The schema and site names stay intact.
+
+Bounded checks: the auth task tests durable session ownership; the login task
+uses the actual web-client protocol/profile from its read-only checkout to test
+TCP discovery -> TCP login -> private HTTP auth -> temporary PostgreSQL. No GUI
+acceptance is claimed; character list/world are M4 and remain unavailable.

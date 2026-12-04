@@ -21,3 +21,8 @@ identifier/response casing unchanged. Use callback transactions and await all
 queries on trx; use forUpdate for protected rows. Track migrations through
 services/dataserver/src/database/migrations.ts in mu_runtime, never the website's migrations table.
 The generated SQL payload must not contain BEGIN/COMMIT because Knex owns them.
+
+AuthServer owns account/session writes through its own Knex pool. Migration025
+provides ASCII case-insensitive account uniqueness and mu_runtime session leases.
+Do not case-fold passwords. Lock MEMB_INFO, then MEMB_STAT, then its lease; stale
+owner/token releases must never clear a newer session or an unknown online flag.

@@ -43,5 +43,6 @@ are open work, not permission to guess a packet, stat formula or event reward.
 Service layout follows the separate backend packages in the owner's uptime-app:
 services/connectserver owns its protocol/socket/config/runtime; services/dataserver
 owns its pool/migrations/persistence. Each builds only its directory with its own
-package-lock. services/gameserver currently records the planned boundary only.
-Auth and other services gain packages when implemented, without mock runtimes.
+package-lock. services/authserver owns credential/session persistence; services/gameserver
+owns TCP login and the future world. Each has an independent package and Docker
+context. Simulation worker_threads remain future work; no mock world is exposed.

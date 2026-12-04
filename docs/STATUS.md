@@ -1,27 +1,24 @@
 # Current status
 
-- M0 complete: project skills/roadmap, Node/TypeScript setup, shared audio runner.
-  Kernel cap + live lease + child inheritance probe passed; skills validated.
-- M1 initial ConnectServer complete: bounded C1/C2 framing, hello/list/selection;
-  five unit/TCP tests and strict types pass. Real-client session untested.
-  Realm readiness/load is operator-configured; no heartbeat implementation yet.
-- M2 schema foundation: 23 per-table Knex schema-builder migrations preserve
-  23 tables/199 exact column names, defaults, identities,
-  primary keys and binary/tinyint limits verified on isolated native PostgreSQL
-  18.6 inside audio cgroup. Knex + pg pool, tracked migration replay, binary roundtrips, multi-table
-  commit/rollback, constraint rollback, row locks and failed-migration rollback
-  checked. Fresh/old baseline catalogs match; old history and data survive replay.
-  Knex history lives in mu_runtime; public.migrations is untouched. See DATABASE.md
-  for collation, datetime, raw SQL and stored-procedure gaps; website not migrated.
-- Compose defines ConnectServer, PostgreSQL and a one-shot Knex migrator. Configuration check passed;
-  image build/container runtime not yet verified. No auth/game placeholders.
+- M0: service packages/containers, bounded audio checks, Husky/lint-staged/Prettier
+  installed; actual pre-commit hook verified. Root owns development tooling only.
+- M1: ConnectServer hello/list/selection, bounded framing/socket lifecycle; tests
+  pass. Realm availability/load remains operator-configured, not heartbeat-driven.
+- M2: 23 per-table baseline migrations preserve23 tables/199 columns. Catalogs
+  match the historical baseline. Knex migrations/transactions and binary bounds
+  verified on native PostgreSQL18.6. Migration025 adds a case-insensitive ASCII
+  account index and owner-bound session leases in mu_runtime; no legacy names
+  changed. Website adapter/collation/procedure gaps remain in DATABASE.md.
+- M3 server login implemented: separate AuthServer + GameServer, C3 crypto and
+  native greeting/result packets; exact password comparison, canonical account
+  lookup, concurrent-login exclusion, renew/release, expiry and restart behavior.
+  Actual web-client protocol/profile integration passes through TCP discovery,
+  TCP GameServer, HTTP AuthServer and temporary PostgreSQL; no reference edits.
+  This is NOT a completed browser UI session: character-list requests still close
+  the connection until M4. Worker_threads/world simulation are not implemented.
+- Compose includes an optional game profile for auth/game and read-only protocol
+  inputs. Config validation passed; Docker image/container runtime unverified.
 
-Not playable yet. Next: session/auth ownership and case/collation contract,
-then protocol login + character selection + Lorencia movement/persistence.
-Reference client, Laravel site and original server are unchanged.
-
-Service isolation: ConnectServer and DataServer now own their source/config/tests,
-independent dependency locks and Docker contexts. Root is development tooling.
-GameServer remains planned: one process/container with bounded worker_threads,
-no load-balanced replicas. Post-move TCP/protocol, native PostgreSQL, strict types and Compose config checks
-passed under audio; Docker image build/runtime remains unverified.
+Next: M4 character list/create/select, Lorencia admission and two-player movement,
+then UI acceptance against that flow. No playable world yet. All focused checks
+use the shared audio cgroup. Real client/site/original server remain unchanged.

@@ -70,3 +70,16 @@ all column types/defaults/identities, primary/check constraints (including names
 and indexes match. The legacy-history path also retains seeded data on replay.
 The schema importer extracts reference snapshots; versioned migrations are
 maintained explicitly and must not be rewritten after application.
+
+## Authentication migration025
+
+Migration025 adds an ASCII-case-insensitive unique account identity index without
+renaming/changing MEMB_INFO columns, and mu_runtime.session_leases. Ambiguous
+preexisting account variants fail migration transactionally. Runtime accepts the
+same1..10 printable ASCII login subset as the web-client codec; non-ASCII and
+SQL Server-wide collation equivalence remain unimplemented. Password comparison
+is exact/case-sensitive, matching normal JoinServer and the website's hash_equals.
+MEMB_STAT ConnectStat is1 only while an owned session is live; disconnect/expiry
+sets0 conditionally, preserving external online flags with no known lease.
+AuthServer owns this persistence with its own Knex pool; DataServer remains owner
+of schema migrations and future character/item persistence.

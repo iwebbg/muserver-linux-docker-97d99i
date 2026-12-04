@@ -29,10 +29,10 @@ Game state has one authoritative owner; transactions protect durable transfers.
 Keep credentials and private logs out of Git. Do not copy reference EXEs/DLLs.
 
 Service boundaries: runtime code/config/tests/dependencies/Dockerfile live under
-services/connectserver or services/dataserver. Root owns only development tools,
+services/connectserver, services/dataserver, services/authserver or services/gameserver. Root owns only development tools,
 Compose and documentation. No runtime source imports between service directories.
 Each service has its own package lock and build context; install through the
-bounded root runner. GameServer is planned as one process with worker_threads,
+bounded root runner. GameServer uses one process; the simulation stage will add worker_threads,
 not load-balanced replicas. Mutable state has one authoritative owner.
 
 Prettier uses the web client's rules. Keep the Husky pre-commit hook enabled;
