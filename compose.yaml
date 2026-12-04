@@ -1,10 +1,18 @@
 name: mu97d-dev
+# Bound retained logs per container (including PostgreSQL and Dozzle).
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
 services:
   connect-server:
+    logging: *default-logging
     build:
       context: ./services/connectserver
     init: true
     environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       CONNECT_BIND: 0.0.0.0
       CONNECT_PORT: "44405"
       REALMS_FILE: /app/config/realms.json
@@ -27,6 +35,7 @@ services:
     stop_grace_period: 5s
 
   postgres:
+    logging: *default-logging
     image: postgres:18
     environment:
       POSTGRES_DB: MuOnline
@@ -48,6 +57,7 @@ services:
     stop_grace_period: 30s
 
   database-migrate:
+    logging: *default-logging
     build:
       context: ./services/dataserver
     init: true
@@ -56,6 +66,7 @@ services:
       postgres:
         condition: service_healthy
     environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       PGHOST: postgres
       PGPORT: "5432"
       PGDATABASE: MuOnline
@@ -71,6 +82,7 @@ services:
     restart: "no"
 
   auth-server:
+    logging: *default-logging
     profiles: [game]
     build:
       context: ./services/authserver
@@ -79,6 +91,7 @@ services:
       database-migrate:
         condition: service_completed_successfully
     environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       PGHOST: postgres
       PGPORT: "5432"
       PGDATABASE: MuOnline
@@ -100,6 +113,7 @@ services:
     stop_grace_period: 10s
 
   data-server:
+    logging: *default-logging
     profiles: [game]
     build:
       context: ./services/dataserver
@@ -109,6 +123,7 @@ services:
       database-migrate:
         condition: service_completed_successfully
     environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       PGHOST: postgres
       PGPORT: "5432"
       PGDATABASE: MuOnline
@@ -130,6 +145,7 @@ services:
     stop_grace_period: 10s
 
   game-server:
+    logging: *default-logging
     profiles: [game]
     build:
       context: ./services/gameserver
@@ -140,6 +156,7 @@ services:
       data-server:
         condition: service_healthy
     environment:
+      LOG_LEVEL: ${LOG_LEVEL:-info}
       GAME_BIND: 0.0.0.0
       GAME_PORT: "55901"
       AUTH_URL: http://auth-server:55970
@@ -158,6 +175,30 @@ services:
     cpus: 1.0
     pids_limit: 64
     stop_grace_period: 10s
+
+  # Adapted from uptime-app/docker/docker-compose.uptime.yaml.
+  dozzle:
+    image: amir20/dozzle:v8
+    restart: unless-stopped
+    logging: *default-logging
+    environment:
+      DOZZLE_BASE: /dozzle
+      DOZZLE_NO_ANALYTICS: "true"
+      DOZZLE_FILTER: label=com.docker.compose.project=${COMPOSE_PROJECT_NAME:-mu97d-dev}
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    ports:
+      - "127.0.0.1:${DOZZLE_PORT:-8089}:8080"
+    healthcheck:
+      test: [CMD, /dozzle, healthcheck]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks: [mu]
+    mem_limit: 128m
+    cpus: 0.5
+    pids_limit: 64
 
 networks:
   mu:

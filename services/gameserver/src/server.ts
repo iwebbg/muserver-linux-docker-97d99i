@@ -1,3 +1,4 @@
+import { log } from "./logger.ts";
 import { createServer, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
 import { GameFramer, decodePacket, loginFields, greeting, loginResult, type GameProfile } from "./protocol.ts";
@@ -37,7 +38,10 @@ export function createGameServer(
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(2500),
     });
-    if (!response.ok) throw Error("Authentication unavailable");
+    if (!response.ok) {
+      log("error", "auth_request_failed", { operation: path.slice(1), status: response.status });
+      throw Error("Authentication unavailable");
+    }
     return response.json();
   };
   const data = async (path: string, input: unknown) => {
@@ -48,7 +52,10 @@ export function createGameServer(
       body: JSON.stringify(input),
       signal: AbortSignal.timeout(2500),
     });
-    if (!response.ok) throw Error("Character request rejected");
+    if (!response.ok) {
+      log("error", "data_request_failed", { operation: path, status: response.status });
+      throw Error("Character request rejected");
+    }
     return response.json();
   };
   const server = createServer((socket) => {
@@ -61,6 +68,7 @@ export function createGameServer(
     slots.add(id);
     const connection = randomUUID(),
       framer = new GameFramer();
+    log("debug", "connection_opened", { connection });
     let sequence = 0,
       attempts = 0,
       pending = 0,
@@ -100,6 +108,15 @@ export function createGameServer(
       saving = saving.then(async () => {
         const result = await data("save", snapshot);
         if (result.ok !== true) throw Error("Character save rejected");
+        log("debug", "position_saved", {
+          connection,
+          account: snapshot.account,
+          character: snapshot.name,
+          revision: snapshot.revision,
+          map: snapshot.map,
+          x: snapshot.x,
+          y: snapshot.y,
+        });
       });
       return saving;
     };
@@ -114,7 +131,11 @@ export function createGameServer(
           await flush();
           if (current && lease) await data("leave", { ...lease, name: current.hero.Name, epoch: current.epoch });
         } catch {
-          /* The database retains its last acknowledged checkpoint; never overwrite through an expired owner. */
+          log("error", "disconnect_save_failed", {
+            connection,
+            account: lease?.account,
+            character: current?.hero.Name,
+          });
         }
         actor = null;
         const old = lease;
@@ -123,7 +144,7 @@ export function createGameServer(
           try {
             await api("/release", old);
           } catch {
-            /* TTL owns crash/unavailable cleanup. */
+            log("warn", "session_release_failed", { connection, account: old.account });
           }
       })();
       await releasing;
@@ -136,6 +157,7 @@ export function createGameServer(
     socket.setTimeout(30000, () => socket.destroy());
     socket.on("error", () => socket.destroy());
     socket.once("close", () => {
+      log("info", "connection_closed", { connection, account: lease?.account, character: actor?.hero.Name });
       closed = true;
       accepting = false;
       clearTimeout(deadline);
@@ -155,10 +177,16 @@ export function createGameServer(
         if (closed || closing || !accepting) return;
         const decoded = decodePacket(wire, profile, sequence);
         plain = decoded.plain;
+        log("debug", "packet_received", {
+          connection,
+          opcode: plain[2],
+          subcode: [0xf1, 0xf3].includes(plain[2]!) ? plain[3] : undefined,
+        });
         if (decoded.sequence !== null) sequence = (sequence + 1) & 255;
         if (lease) {
           if (plain[2] === 0x0e && plain[3] === 0 && [12, 16].includes(plain.length)) return;
           if (plain[2] === 0xf1 && plain[3] === 2 && plain.length === 5 && plain[4]! <= 2) {
+            log("info", "close_requested", { connection, account: lease.account, result: plain[4] });
             clearInterval(saveTimer);
             await flush();
             const old = actor;
@@ -228,8 +256,17 @@ export function createGameServer(
             saving = Promise.resolve();
             for (const packet of packets) send(packet);
             characters.world.add(actor);
+            log("info", "character_entered", {
+              connection,
+              account: lease.account,
+              character: hero.Name,
+              map: hero.MapNumber,
+              x: hero.MapPosX,
+              y: hero.MapPosY,
+            });
             saveTimer = setInterval(() => {
               void flush().catch(() => {
+                log("error", "checkpoint_failed", { connection, character: actor?.hero.Name });
                 accepting = false;
                 socket.destroy();
               });
@@ -240,6 +277,14 @@ export function createGameServer(
           if (actor && characters) {
             if (plain[2] === 0x10) {
               characters.world.move(actor, plain);
+              log("debug", "movement_processed", {
+                connection,
+                character: actor.hero.Name,
+                map: actor.hero.MapNumber,
+                x: actor.hero.MapPosX,
+                y: actor.hero.MapPosY,
+                revision: actor.revision,
+              });
               return;
             }
             if (plain[2] === 0x11 && plain.length === 5) {
@@ -267,6 +312,7 @@ export function createGameServer(
         if (wire[0] !== 0xc3 || ++attempts > 3) throw Error("Login state/encryption mismatch");
         const fields = loginFields(plain);
         if (!fields.version.equals(profile.version) || !fields.serial.equals(profile.serial)) {
+          log("warn", "login_rejected", { connection, reason: "version_or_serial_mismatch" });
           accepting = false;
           socket.end(loginResult(6));
           return;
@@ -282,11 +328,17 @@ export function createGameServer(
             server: serverName,
           });
         } catch {
+          log("error", "authentication_unavailable", { connection });
           accepting = false;
           if (!closed) socket.end(loginResult(14));
           return;
         }
         if (![0, 1, 2, 3, 5, 14].includes(result.result)) throw Error("Invalid AuthServer result");
+        log(result.result === 1 ? "info" : "warn", "login_result", {
+          connection,
+          result: result.result,
+          account: result.account,
+        });
         if (result.result === 1) {
           if (
             typeof result.account !== "string" ||
@@ -308,9 +360,15 @@ export function createGameServer(
               renewing = true;
               void api("/renew", lease)
                 .then((r) => {
-                  if (r.ok !== true) socket.destroy();
+                  if (r.ok !== true) {
+                    log("warn", "session_renewal_rejected", { connection, account: lease?.account });
+                    socket.destroy();
+                  }
                 })
-                .catch(() => socket.destroy())
+                .catch(() => {
+                  log("error", "session_renewal_failed", { connection });
+                  socket.destroy();
+                })
                 .finally(() => {
                   renewing = false;
                 });
@@ -333,11 +391,17 @@ export function createGameServer(
           state.tail = state.tail
             .then(() => receive(wire))
             .catch(() => {
+              log("warn", "request_rejected", {
+                connection,
+                account: lease?.account,
+                reason: "protocol_or_service_failure",
+              });
               accepting = false;
               socket.destroy();
             });
         }
       } catch {
+        log("warn", "input_rejected", { connection, reason: "framing_or_queue_limit" });
         accepting = false;
         socket.destroy();
       }

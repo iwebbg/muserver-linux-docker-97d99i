@@ -27,6 +27,12 @@
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Config validation is separate from pending Docker image/runtime acceptance.
+- Observability: per-service JSON stdout events with LOG_LEVEL=info/debug/warn/error;
+  safe context allowlist, no passwords/tokens/bodies/raw SQL errors. Dozzle v8
+  adapted from uptime-app, localhost8089/dozzle with current-project filter.
+  All container logs rotate at10MB x3. Bounded logger/Compose checks cover
+  redaction, level filtering, localhost binding and alternate project names;
+  actual Dozzle container/UI startup remains unverified.
 
 The requested hero-entry target is achieved. This is not yet a complete playable
 DarksTeam replacement: timed simulation/worker_threads, NPCs/monsters, combat,

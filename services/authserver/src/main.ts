@@ -1,3 +1,4 @@
+import { log } from "./logger.ts";
 import knex from "knex";
 import { Sessions } from "./sessions.ts";
 import { createAuthServer } from "./server.ts";
@@ -33,14 +34,13 @@ const database = knex({
 await database.raw("SELECT 1 FROM mu_runtime.session_leases LIMIT 0");
 const app = createAuthServer(new Sessions(database, secret), secret, () => database.raw("SELECT 1"));
 app.server.on("error", () => {
-  console.error("AuthServer listener failure");
+  log("error", "listener_failed");
   void database.destroy();
   process.exitCode = 1;
 });
-app.server.listen(port, process.env.AUTH_BIND ?? "0.0.0.0", () =>
-  console.log(JSON.stringify({ service: "auth-server", port })),
-);
+app.server.listen(port, process.env.AUTH_BIND ?? "0.0.0.0", () => log("info", "listening", { port }));
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(signal, () => {
+    log("info", "shutdown_requested", { signal });
     void app.close().finally(() => database.destroy());
   });

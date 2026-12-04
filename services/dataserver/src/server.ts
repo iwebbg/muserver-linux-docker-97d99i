@@ -1,3 +1,4 @@
+import { log } from "./logger.ts";
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
 import { Characters, DataFailure, type Lease } from "./characters.ts";
@@ -8,6 +9,29 @@ export function createDataServer(characters: Characters, secret: string, ready: 
     .digest();
   let pending = 0;
   const server = createServer(async (req, res) => {
+    const started = performance.now();
+    const operation =
+      req.url === "/health"
+        ? "health"
+        : [
+              "/characters/list",
+              "/characters/create",
+              "/characters/select",
+              "/characters/save",
+              "/characters/leave",
+              "/characters/options",
+            ].includes(req.url ?? "")
+          ? req.url!.slice(12)
+          : "unknown";
+    res.once("finish", () => {
+      const status = res.statusCode;
+      if (operation === "health" && status < 400) return;
+      log(status >= 500 ? "error" : status >= 400 ? "warn" : "debug", "request_completed", {
+        operation,
+        status,
+        durationMs: Math.round(performance.now() - started),
+      });
+    });
     res.setHeader("content-type", "application/json");
     res.setHeader("cache-control", "no-store");
     const reply = (status: number, value: unknown) => {
@@ -73,7 +97,14 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         return;
       }
       const action = operations[operation as keyof typeof operations] as (input: Lease) => Promise<unknown>;
-      reply(200, await action(input as Lease));
+      const result = await action(input as Lease);
+      log(["create", "select", "leave"].includes(operation) ? "info" : "debug", "character_operation", {
+        operation,
+        account: (input as Lease).account,
+        character: (input as { name?: string }).name,
+        result: (result as { result?: number }).result,
+      });
+      reply(200, result);
     } catch (error) {
       if (!res.headersSent)
         reply(error instanceof DataFailure ? error.status : 503, { error: "character operation rejected" });

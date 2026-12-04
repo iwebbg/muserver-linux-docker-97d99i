@@ -1,3 +1,4 @@
+import { log } from "./logger.ts";
 import { readFile } from "node:fs/promises";
 import { parseRealms } from "./protocol/connect.ts";
 import { createConnectServer } from "./server.ts";
@@ -9,13 +10,12 @@ const realms = parseRealms(
 );
 const app = createConnectServer(realms);
 app.server.on("error", (error) => {
-  console.error(error.message);
+  log("error", "listener_failed");
   process.exitCode = 1;
 });
-app.server.listen(port, host, () =>
-  console.log(JSON.stringify({ service: "connect-server", host, port, configuredRealms: realms.length })),
-);
+app.server.listen(port, host, () => log("info", "listening", { host, port, configuredRealms: realms.length }));
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(signal, () => {
+    log("info", "shutdown_requested", { signal });
     void app.close();
   });

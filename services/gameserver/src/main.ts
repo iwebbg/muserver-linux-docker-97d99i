@@ -1,3 +1,4 @@
+import { log } from "./logger.ts";
 import { readGameProfile } from "./protocol.ts";
 import { World } from "./world.ts";
 import { createGameServer } from "./server.ts";
@@ -15,13 +16,14 @@ const app = createGameServer(
   },
 );
 app.server.on("error", () => {
-  console.error("GameServer listener failure");
+  log("error", "listener_failed");
   process.exitCode = 1;
 });
 app.server.listen(port, process.env.GAME_BIND ?? "0.0.0.0", () =>
-  console.log(JSON.stringify({ service: "game-server", port, stage: "character-entry" })),
+  log("info", "listening", { port, stage: "character-entry" }),
 );
 for (const signal of ["SIGINT", "SIGTERM"] as const)
   process.once(signal, () => {
+    log("info", "shutdown_requested", { signal });
     void app.close();
   });

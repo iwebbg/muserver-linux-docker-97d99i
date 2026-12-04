@@ -1,3 +1,4 @@
+import { log } from "./logger.ts";
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
 import type { Sessions, LoginInput, LeaseInput } from "./sessions.ts";
@@ -6,6 +7,22 @@ export function createAuthServer(sessions: Sessions, secret: string, ready: () =
   const expected = createHash("sha256").update(`Bearer ${secret}`).digest();
   let pending = 0;
   const server = createServer(async (request, response) => {
+    const started = performance.now();
+    const operation =
+      request.url === "/health"
+        ? "health"
+        : ["/login", "/renew", "/release"].includes(request.url ?? "")
+          ? request.url!.slice(1)
+          : "unknown";
+    response.once("finish", () => {
+      const status = response.statusCode;
+      if (operation === "health" && status < 400) return;
+      log(status >= 500 ? "error" : status >= 400 ? "warn" : "debug", "request_completed", {
+        operation,
+        status,
+        durationMs: Math.round(performance.now() - started),
+      });
+    });
     response.setHeader("Content-Type", "application/json");
     response.setHeader("Cache-Control", "no-store");
     const reply = (status: number, value: unknown) => {
@@ -61,8 +78,11 @@ export function createAuthServer(sessions: Sessions, secret: string, ready: () =
         reply(400, { error: "invalid request" });
         return;
       }
-      if (request.url === "/login") reply(200, await sessions.login(input as LoginInput));
-      else
+      if (request.url === "/login") {
+        const result = await sessions.login(input as LoginInput);
+        log(result.result === 1 ? "info" : "warn", "login_result", { result: result.result });
+        reply(200, result);
+      } else
         reply(200, {
           ok: await (request.url === "/renew"
             ? sessions.renew(input as LeaseInput)
@@ -86,7 +106,9 @@ export function createAuthServer(sessions: Sessions, secret: string, ready: () =
       cleaning = true;
       job = sessions
         .expire()
-        .catch(() => {})
+        .catch(() => {
+          log("error", "session_expiry_failed");
+        })
         .finally(() => {
           cleaning = false;
         });

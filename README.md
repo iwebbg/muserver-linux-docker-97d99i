@@ -104,3 +104,36 @@ build, real gateway, Chromium and UI clicks; screenshots/report go to
 `.local/world-browser/`. No synthetic roster, map-entry or client state is injected.
 Temporary test accounts/databases are removed after the checks. Compose config
 validation is separate from Docker image/runtime acceptance, which remains pending.
+
+## Container logs and Dozzle
+
+Dozzle is adapted from `stefanInterWeb/uptime-app/docker/docker-compose.uptime.yaml`:
+`amir20/dozzle:v8`, `/dozzle`, analytics disabled, read-only Docker socket mount,
+same healthcheck. It starts with Compose and listens on
+**http://127.0.0.1:8089/dozzle/** (override DOZZLE_PORT in .env).
+Its [label filter](https://dozzle.dev/guide/filters) selects the current Compose
+project, including when started with `docker compose -p another-name`.
+The socket mount grants Docker API access; `:ro` does not restrict API methods.
+Keep this local viewer private; shell/actions are not enabled.
+
+Each application service writes one JSON record per event to stdout: timestamp,
+level, service, event and selected context (connection ID, account/character,
+operation, status and duration). Default LOG_LEVEL=info shows login outcomes,
+character admission/creation/leave, shutdown and rejected/failed requests.
+LOG_LEVEL=debug adds discovery, packet opcodes (no payload), movement coordinates,
+position saves and internal HTTP timing. Successful healthchecks are suppressed.
+An allowlist excludes passwords, tokens, authorization headers, packet/body dumps
+and raw exception/SQL text. No Knex query debugging is enabled.
+
+After changing LOG_LEVEL in .env, recreate services to apply it:
+
+```bash
+docker compose --profile game up --build -d
+docker compose logs --follow --tail=100 game-server auth-server data-server
+```
+
+Dozzle and CLI show the same container stdout/stderr. Docker rotates logs for all
+services, PostgreSQL, migrator and Dozzle at 10MB/file, retaining3 files/container;
+these are bounded local logs, not a long-term archive. Config checks cover the
+project filter/localhost binding/rotation; `logs` checks sensitive-data exclusion.
+Dozzle image startup/UI acceptance remains pending alongside Docker runtime tests.
