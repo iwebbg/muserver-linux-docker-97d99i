@@ -1,0 +1,29 @@
+# MU server rebuild
+
+Scope: native Linux TypeScript/Node.js server, PostgreSQL, separate Compose services.
+Use this repository only for edits; C++ server, Downloads DarksTeam, web client and
+Laravel site are read-only references. Owner authorizes autonomous implementation
+and small local commits per completed step; no push is requested.
+
+Read ROADMAP.md and docs/STATUS.md before continuing. Use relevant project skills
+under .agents/skills. Keep documentation concise: current status and evidence,
+not per-change narratives. Mark partial stages honestly; socket tests do not
+prove full client/game compatibility.
+
+Preserve exact legacy table AND column names/case, binary sizes and externally
+visible semantics. Primary schema reference is the website's 97d99i fixture,
+not the older base-server schema. PostgreSQL uses quoted mixed-case identifiers.
+No automatic snake_case renames, destructive migrations or website edits.
+
+Tests, compilers, benchmarks and service test processes must run through
+`node tools/testing/limited-check.mjs <task>` using ONLY the shared audio profile:
+15 decimal GB aggregate RAM, swap0, 25% host logical CPU capacity. Verify actual
+cgroup limits and live shared lease before launching work. Fail closed; do not
+use Docker daemon-launched containers as a way around the test-process budget.
+Do not change another project's runner or remove another owner's lock.
+
+Protocol: binary TCP framing, fixed-width arithmetic and byte order come from
+reference code/client. Fragmented/coalesced TCP input is normal. Bound buffers,
+connections and output queues. Reject malformed/unsupported packets explicitly.
+Game state has one authoritative owner; transactions protect durable transfers.
+Keep credentials and private logs out of Git. Do not copy reference EXEs/DLLs.

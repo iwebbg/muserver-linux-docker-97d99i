@@ -1,0 +1,36 @@
+# Roadmap
+
+Each stage ends in a reviewable local commit with focused checks under audio.
+The target is a playable server; the repository is not yet a working full game.
+
+| Stage | Deliverable and acceptance |
+|---|---|
+| M0 | Project skills, architecture and verified bounded test runner |
+| M1 | TCP framing and ConnectServer: hello, list, selection; malformed/fragmented input tests |
+| M2 | PostgreSQL legacy schema preserving all fixture names, constraints and defaults; catalog verification and website query compatibility audit |
+| M3 | Session/authentication, account locks and disconnect cleanup; real client login, no fabricated success |
+| M4 | Character list/create/select, Lorencia admission, two-player visibility, movement and durable reconnect |
+| M5 | Item definitions, shop formats including excellent field, inventory/equipment/vault; atomic buy/sell/trade and duplicate prevention |
+| M6 | Terrain/gates, NPC/monster spawning, AI, combat, skills, death/respawn, EXP/drop |
+| M7 | Party/guild, Blood Castle/Devil Square and DarksTeam commands/reset/VIP/quests/events |
+| M8 | Compose integration, bounded representative load/restart tests, client and website acceptance |
+
+Architecture: connect-server, auth-server, game-server, data-server and PostgreSQL
+share a Compose network. Add implemented services incrementally; do not ship
+healthy placeholders for unimplemented roles. World state stays in game-server;
+internal APIs may be new, external MU packets retain compatibility. Browser
+transport uses the existing client's gateway until a separately verified change.
+
+One zone/world owner serializes actions. Async database waits must not permit
+interleaved mutations of the same inventory/session. SQL transactions and
+idempotent operations are required for currency/item transfers; no database
+query per movement tick. Durable critical transfers precede success replies.
+
+Compatibility inputs (read-only):
+- `/home/zdev/Documents/GitHub/MU-0.97d-Full/Source/MuServer`
+- `/home/zdev/Downloads/muserver 97d+99i` (including modified Stadium terrain)
+- `/home/zdev/Documents/GitHub/iwebbg/muonline-client-97d-99i`
+- `/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql`
+
+Keep DarksTeam behavior distinct from base 0.96.40 behavior. Unconfirmed details
+are open work, not permission to guess a packet, stat formula or event reward.
