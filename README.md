@@ -4,7 +4,7 @@ A new TypeScript/Node.js MU server targeting Linux and PostgreSQL. C++ source
 provides protocol/game rules; DarksTeam data defines the intended behavior.
 No Wine or Windows server executable is used. **Character entry and basic movement implemented; full gameplay remains in progress.**
 
-[Roadmap](ROADMAP.md) · [Current status](docs/STATUS.md) · [Database compatibility](docs/DATABASE.md)
+[Roadmap](ROADMAP.md) · [Current status](docs/STATUS.md) · [Database compatibility](docs/DATABASE.md) · [Items/inventory](docs/ITEMS.md)
 
 ## Service layout
 
@@ -133,7 +133,8 @@ Unsupported gameplay requests disconnect explicitly; this is a working entry
 milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
-`database`, `auth`, `login`, `world`, `browser-world`, `types`, `unit`, `compose`.
+`database`, `auth`, `login`, `world`, `browser-world`, `items`, `inventory`,
+`browser-inventory`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist
 build, real gateway, Chromium and UI clicks; screenshots/report go to
@@ -173,3 +174,10 @@ services, PostgreSQL, migrator and Dozzle at 10MB/file, retaining3 files/contain
 these are bounded local logs, not a long-term archive. Config checks cover the
 project filter/localhost binding/rotation; `logs` checks sensitive-data exclusion.
 Dozzle image startup/UI acceptance remains pending alongside Docker runtime tests.
+
+M5 currently includes DarksTeam item/shop metadata and durable empty-destination
+inventory moves plus ordinary equipment0..6. Shop buy/sell, stacks, swaps, vault,
+trade and bonus gear effects remain pending. The browser-inventory task seeds
+items only into an isolated fixture DB and exercises real UI clicks plus C3/24.
+It saves a report/screenshot under .local/inventory-browser/; no fixture items or
+stat changes are added to the owner's persistent account. Details: docs/ITEMS.md.

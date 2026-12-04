@@ -130,6 +130,9 @@ services:
       PGUSER: mu_owner
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local development database password in .env}
       AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
+      MU_SERVER_DATA: /data/mu
+    volumes:
+      - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro
     networks: [mu]
     read_only: true
     cap_drop: [ALL]

@@ -10,3 +10,40 @@ definitions exist in the client. A dimension mismatch remains at definition389
 The bounded items task checks real files, validates the eighth shop field and
 compares dimensions with the actual client resource reader. Catalogs remain
 external read-only inputs; no original binary or account is imported into Git.
+
+Inventory persistence uses the existing Character.Inventory bytea,76 slots of10
+bytes. Private migration027 adds a per-selection revision and one bounded cached
+operation receipt to mu_runtime.session_leases. No public identifiers change.
+The lease/account/status/character are locked in the existing order; an operation
+checks the selected generation, source wire bytes, revision and complete grid,
+then commits before the GameServer sends24 success. Same-ID retries return the
+committed outcome; stale revisions/epochs or changed payloads cannot replay it.
+A lost HTTP response is retried once with the same operation ID. Position saves
+write only position columns and cannot overwrite inventory. Every moved byte,
+including serial/reserved bytes, is preserved; no item is minted by this API.
+
+Implemented: empty-destination bag moves, including overlap with the moved item's
+old footprint; ordinary worn0..6 equip/unequip with slot/class/evolution/stat and
+two-hand checks from zzzitem.cpp/UserInventory.cpp. The client sends encrypted
+C3/24; replies use9-byte24 and nearby players receive9-byte25 gear updates.
+The first slice refuses skill-bearing or excellent worn gear and worn7..11 until
+all their server effects exist. Bonus gear can still move within the bag. Stacks,
+swaps, repair/use/drop, vault/trade and shop buy/sell remain future work.
+Inventories containing389 are not mutated while its footprint mismatch remains.
+Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
+are refused. This conserves items within a move; it is not yet a global serial
+registry for future item creation, trade or drops.
+
+The inventory task checks row-lock races, same-ID replay, stale epoch/revision,
+post-write SQL-trigger failure rollback, raw-byte conservation and a lost reply
+AFTER commit. The real NativeSession then moves/equips/unequips over TCP+HTTP,
+a peer receives gear changes, a denied stat check preserves the connection, and
+reconnect reads the committed items. Fixtures seed only temporary databases.
+
+Requirement arithmetic deliberately follows the supplied C++ server source,
+including integer division before the x3 base multiplier and +4 Strength per
+additional-option unit. The client's display calculation truncates later and
+uses +5 per unit; e.g. Skull Staff+0 displays27 Strength while the C++ rule is26.
+This is a confirmed server-source/client-display difference, not proven parity
+with the upgraded DarksTeam binary. A joint compatibility decision remains open;
+client tooltip numbers are not used to authorize a server transaction.

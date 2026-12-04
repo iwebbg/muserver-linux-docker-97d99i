@@ -180,6 +180,9 @@ export class World {
     if (!Number.isFinite(need) || need > now + 400) return null;
     return Math.max(now - 600, need);
   }
+  equipmentChanged(actor: Actor, packet: Buffer) {
+    for (const other of this.actors.values()) if (this.visible(other, actor)) other.send(packet);
+  }
   position(actor: Actor) {
     this.sync(actor);
     actor.send(Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, actor.hero.MapPosX, actor.hero.MapPosY]));

@@ -1,6 +1,7 @@
 import { nativePostgres } from "../../../tools/testing/native-postgres.mjs";
 import { createDatabase } from "../../dataserver/src/database/client.ts";
 import { migrateDatabase } from "../../dataserver/src/database/migrations.ts";
+import { readItemCatalog } from "../../dataserver/src/items/catalog.ts";
 import { Characters } from "../../dataserver/src/characters.ts";
 import { createDataServer } from "../../dataserver/src/server.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
@@ -9,6 +10,7 @@ import { createConnectServer } from "../../connectserver/src/server.ts";
 import { createGameServer } from "../src/server.ts";
 import { readGameProfile } from "../src/protocol.ts";
 import { World } from "../src/world.ts";
+import { createServer as createProxy } from "node:http";
 import { once } from "node:events";
 import type { Server } from "node:net";
 import assert from "node:assert/strict";
@@ -29,10 +31,13 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
     await new Promise((yes) => setTimeout(yes, 20));
   }
 }
-export async function worldFixture() {
+export async function worldFixture(options: { dropFirstMoveReply?: boolean } = {}) {
   const pg = await nativePostgres(),
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
+  let proxy: ReturnType<typeof createProxy> | undefined;
+  const moveAttempts: { request: string; revision: number }[] = [];
+  let dropped = false;
   let auth: ReturnType<typeof createAuthServer> | undefined,
     data: ReturnType<typeof createDataServer> | undefined,
     game: ReturnType<typeof createGameServer> | undefined,
@@ -40,6 +45,10 @@ export async function worldFixture() {
   const close = async () => {
     await cs?.close();
     await game?.close();
+    if (proxy) {
+      proxy.closeAllConnections();
+      await new Promise<void>((yes) => proxy!.close(() => yes()));
+    }
     await data?.close();
     await auth?.close();
     await db.destroy();
@@ -58,20 +67,52 @@ export async function worldFixture() {
       })),
     );
     auth = createAuthServer(new Sessions(db, secret, 30000), secret, () => db.raw("SELECT 1"));
-    data = createDataServer(new Characters(db), secret, () => db.raw("SELECT 1"));
+    data = createDataServer(
+      new Characters(db, await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data")),
+      secret,
+      () => db.raw("SELECT 1"),
+    );
     const authPort = await listen(auth.server),
       dataPort = await listen(data.server),
       world = await World.load("/home/zdev/Downloads/muserver 97d+99i/Data");
+    let dataUrl = `http://127.0.0.1:${dataPort}`;
+    if (options.dropFirstMoveReply) {
+      proxy = createProxy(async (req, res) => {
+        let body = "";
+        for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/move") {
+          const input = JSON.parse(body);
+          moveAttempts.push({ request: input.request, revision: input.revision });
+        }
+        try {
+          const upstream = await fetch(`http://127.0.0.1:${dataPort}${req.url}`, {
+            method: "POST",
+            headers: { authorization: req.headers.authorization ?? "", "content-type": "application/json" },
+            body,
+          });
+          const result = await upstream.text();
+          if (req.url === "/characters/move" && !dropped) {
+            dropped = true;
+            res.destroy();
+            return;
+          }
+          res.writeHead(upstream.status, { "content-type": "application/json" }).end(result);
+        } catch {
+          res.writeHead(503).end();
+        }
+      });
+      dataUrl = `http://127.0.0.1:${await listen(proxy)}`;
+    }
     game = createGameServer(
       await readGameProfile("/home/zdev/Downloads/muserver 97d+99i/Data"),
       `http://127.0.0.1:${authPort}`,
       secret,
       "AudioTest",
-      { url: `http://127.0.0.1:${dataPort}`, world },
+      { url: dataUrl, world },
     );
     const gamePort = await listen(game.server);
     cs = createConnectServer([{ code: 0, host: "127.0.0.1", port: gamePort, load: 0, online: true }]);
-    return { db, world, secret, csPort: await listen(cs.server), close };
+    return { db, world, secret, moveAttempts, csPort: await listen(cs.server), close };
   } catch (error) {
     await close();
     throw error;

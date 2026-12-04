@@ -44,3 +44,15 @@ checks; neither blindly writes an arbitrary client coordinate. Sources:
 ProtocolMove.cpp MoveCheckClientPos/CGPositionSetRecv and user.cpp path stepping.
 Wrongly using future XY as current caused legitimate mid-route clicks to receive11
 corrections, which the client renders as a separate position-correction phase.
+
+Inventory24: decrypted request11 bytes: C1/0B/24/source-location/source-slot/
+item4/destination-location/destination-slot. Only location0 is currently admitted.
+Example empty-destination Skull Staff12->13 (flags0,durability20,options0): logical
+`c1 0b 24 00 0c a0 00 14 00 00 0d`, sent through rolling XOR+C3 with a sequence.
+Reply `c1 09 24 00 0d a0 00 14 00`; refusal `c1 09 24 ff 00 00 00 00 00`.
+Peer equipment25 for actor4800, right-hand Skull Staff+0:
+`c1 09 25 12 c0 a0 00 14 00`. Its right-weapon level nibble follows the actual
+client's raw-level interpretation; body-slot levels use the compressed table.
+References: ProtocolItem.cpp GCItemMoveResultSend/GCEquipmentChange and actual
+client inventory-move.ts/equipment-change.ts. ACK success follows a DB commit;
+network bytes never replace the opaque serial/reserved bytes in persisted items.

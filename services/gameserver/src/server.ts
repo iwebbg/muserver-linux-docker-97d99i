@@ -1,3 +1,4 @@
+import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
 import { log } from "./logger.ts";
 import { createServer, type Socket } from "node:net";
 import { randomUUID } from "node:crypto";
@@ -79,6 +80,7 @@ export function createGameServer(
       lease: { account: string; owner: string; connection: string; token: string } | null = null,
       renewing = false;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let inventoryRevision = 0;
     let actor: Actor | null = null,
       listed = new Set<string>(),
       scheduledRevision = 0,
@@ -243,6 +245,9 @@ export function createGameServer(
               typeof result.epoch !== "string"
             )
               throw Error("Invalid character admission");
+            if (!Number.isSafeInteger(result.inventoryRevision) || result.inventoryRevision < 0)
+              throw Error("Invalid inventory revision");
+            inventoryRevision = result.inventoryRevision;
             actor = {
               id,
               hero,
@@ -276,6 +281,66 @@ export function createGameServer(
             return;
           }
           if (actor && characters) {
+            if (plain[2] === 0x24 && plain.length === 11) {
+              if (wire[0] !== 0xc3) throw Error("Inventory move requires encryption");
+              if (plain[3] !== 0 || plain[9] !== 0) {
+                send(inventoryMoveResult(actor.hero, 0, false));
+                return;
+              }
+              const current = actor,
+                source = plain[4]!,
+                destination = plain[10]!,
+                previous = current.hero.Inventory;
+              const request = {
+                ...lease,
+                name: current.hero.Name,
+                epoch: current.epoch,
+                request: randomUUID(),
+                revision: inventoryRevision,
+                source,
+                destination,
+                item: plain.subarray(5, 9).toString("hex"),
+              };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("move", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              if (
+                !result ||
+                typeof result.ok !== "boolean" ||
+                result.revision !== inventoryRevision + (result.ok ? 1 : 0)
+              )
+                throw Error("Invalid inventory move result");
+              const next = validateHero({ ...current.hero, Inventory: result.Inventory });
+              current.hero.Inventory = next.Inventory;
+              inventoryRevision = result.revision;
+              send(inventoryMoveResult(current.hero, destination, result.ok));
+              if (result.ok) {
+                log("info", "inventory_moved", {
+                  connection,
+                  account: lease.account,
+                  character: current.hero.Name,
+                  revision: inventoryRevision,
+                });
+                for (const slot of [source, destination])
+                  if (slot < 7) characters.world.equipmentChanged(current, equipmentChange(current.hero, id, slot));
+              } else {
+                log("debug", "inventory_move_refused", {
+                  connection,
+                  character: current.hero.Name,
+                  reason: result.reason,
+                });
+                if (previous !== next.Inventory) send(inventory(next));
+              }
+              return;
+            }
+
             if (plain[2] === 0x10) {
               characters.world.move(actor, plain);
               log("debug", "movement_processed", {

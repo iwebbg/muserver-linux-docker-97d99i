@@ -20,6 +20,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/save",
               "/characters/leave",
               "/characters/options",
+              "/characters/move",
             ].includes(req.url ?? "")
           ? req.url!.slice(12)
           : "unknown";
@@ -69,6 +70,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         save: characters.save.bind(characters),
         leave: characters.leave.bind(characters),
         options: characters.options.bind(characters),
+        move: characters.move.bind(characters),
       };
       const operation = req.url?.startsWith("/characters/") ? req.url.slice(12) : "";
       if (req.method !== "POST" || !Object.hasOwn(operations, operation)) {

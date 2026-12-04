@@ -244,3 +244,29 @@ export function options(value: { shortcuts: string; values: number[] }) {
     Buffer.from(value.values),
   ]);
 }
+/** ProtocolItem.cpp GCItemMoveResultSend; failure payload is opaque, zero it. */
+export function inventoryMoveResult(hero: Hero, destination: number, ok: boolean) {
+  if (!ok) return Buffer.from([0xc1, 9, 0x24, 255, 0, 0, 0, 0, 0]);
+  const bytes = Buffer.from(hero.Inventory, "hex"),
+    at = destination * 10;
+  return Buffer.from([0xc1, 9, 0x24, 0, destination, bytes[at]!, bytes[at + 1]!, bytes[at + 2]!, bytes[at + 7]!]);
+}
+/** Client primary428840: right weapon carries raw level; other body slots use
+ * the compressed quality code. This is presentation to peers, not an item ACK. */
+export function equipmentChange(hero: Hero, id: number, slot: number) {
+  const bytes = Buffer.from(hero.Inventory, "hex"),
+    at = slot * 10,
+    empty = bytes[at] === 255 && (bytes[at + 7]! & 128) !== 0,
+    level = empty ? 0 : (bytes[at + 1]! >> 3) & 15;
+  return Buffer.from([
+    0xc1,
+    9,
+    0x25,
+    id >>> 8,
+    id & 255,
+    bytes[at]!,
+    (slot << 4) | (slot === 0 ? level : small(level)),
+    bytes[at + 2]!,
+    bytes[at + 7]!,
+  ]);
+}

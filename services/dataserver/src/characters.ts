@@ -1,3 +1,5 @@
+import { moveInventory } from "./items/inventory.ts";
+import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
 import { createHash, randomUUID } from "node:crypto";
 export interface Lease {
@@ -52,7 +54,9 @@ function serialize(row: Record<string, unknown>) {
 }
 export class Characters {
   private readonly db: Knex;
-  constructor(database: Knex) {
+  private readonly catalog: ItemCatalog | undefined;
+  constructor(database: Knex, catalog?: ItemCatalog) {
+    this.catalog = catalog;
     this.db = database;
   }
   private async lease(trx: Knex.Transaction, input: Lease) {
@@ -170,16 +174,21 @@ export class Characters {
       if (!hero || hero.CtlCode & 1 || ![0, 1, 16, 17, 32, 33, 48].includes(hero.Class) || hero.DbVersion !== 1)
         throw new DataFailure(409);
       const epoch = randomUUID();
-      await trx
-        .withSchema("mu_runtime")
-        .table("session_leases")
-        .where("account_id", input.account)
-        .update({ character_name: input.name, character_epoch: epoch, position_revision: 0 });
+      await trx.withSchema("mu_runtime").table("session_leases").where("account_id", input.account).update({
+        character_name: input.name,
+        character_epoch: epoch,
+        position_revision: 0,
+        inventory_revision: 0,
+        item_operation_id: null,
+        item_operation_hash: null,
+        item_operation_result: null,
+      });
       await trx("AccountCharacter").where("Id", input.account).update({ GameIDC: input.name });
       const options = await trx("OptionData").where("Name", input.name).first();
       return {
         hero: serialize(hero),
         epoch,
+        inventoryRevision: 0,
         options: options
           ? {
               shortcuts: ((options.SkillKey ?? Buffer.alloc(10, 255)) as Buffer).toString("hex"),
@@ -248,6 +257,74 @@ export class Characters {
         .where("account_id", input.account)
         .update({ character_name: null, character_epoch: null, position_revision: 0 });
       return { ok: true };
+    });
+  }
+  async move(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      source: number;
+      destination: number;
+      item: string;
+    },
+  ) {
+    const uuid = (v: unknown) =>
+      typeof v === "string" && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(v);
+    if (
+      !this.catalog ||
+      !uuid(input?.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !/^[a-f0-9]{8}$/.test(input.item)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify([input.name, input.epoch, input.revision, input.source, input.destination, input.item]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (lease.item_operation_id === input.request) {
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          lease.item_operation_result?.Inventory !== bytes.toString("hex")
+        )
+          throw new DataFailure(409);
+        return lease.item_operation_result;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const result = moveInventory(
+        bytes,
+        this.catalog!,
+        hero,
+        input.source,
+        input.destination,
+        Buffer.from(input.item, "hex"),
+      );
+      const revision = lease.inventory_revision + (result.ok ? 1 : 0),
+        reply = { ...result, revision };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Inventory: Buffer.from(result.Inventory, "hex") });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
     });
   }
   async options(input: Lease & { name: string; epoch: string; shortcuts: string; values: number[] }) {

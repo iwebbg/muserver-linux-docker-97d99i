@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -23,3 +23,8 @@ transactionally; an existing account/password is never replaced. Development onl
 Root bounded tasks: database (catalog/migrations/transactions), world (actual
 client through GameServer/DataServer), browser-world (real Chromium UI flow).
 Runtime code does not import another service's source.
+
+Item catalog loads read-only MU_SERVER_DATA (default/data/mu), including
+lang/kor/item(Kor).txt and shop0..12.txt. Compose mounts the same reference Data
+directory as GameServer. Inventory operations use migration027 and persist the
+full legacy760-byte blob transactionally. Scope/limitations: docs/ITEMS.md.

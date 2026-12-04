@@ -32,3 +32,9 @@ slot sets bits2..3 of byte5 to3 and low bits of byte9 to0. The optional SpiderMu
 encoding in the C++ reference is incompatible with this client profile.
 The movement task checks preview bytes through the real decoder and regression
 cases for redirects, long paths, speed/wall checks and gradual server progress.
+
+Inventory C3/24 requests are serialized with the socket's existing queue and
+persist through DataServer before success. Revision/generation/operation-ID
+checks protect retries; only Inventory is refreshed in the world cache, preserving
+timed position state. Peers receive25 after supported worn-slot changes.
+The inventory and browser-inventory tasks exercise this path; see docs/ITEMS.md.

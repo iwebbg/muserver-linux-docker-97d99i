@@ -33,13 +33,30 @@
   walking animation, arrival at(181,130), one10 ACK and no11 corrections/page errors.
   The fixed GameServer image was built and only that container recreated; startup
   and source hashes were checked against this checkout. Other services/data kept.
+- M5 partial:326 DarksTeam definitions and13 eight-column shops parsed.
+  All server definitions exist in the client's377-item catalog; definition389
+  has a footprint mismatch. Inventory mutations involving that inventory fail
+  closed until aligned. Runtime buy/sell is not implemented.
+  Native C3/24 bag moves and ordinary equipment0..6 persist all10 bytes per item;
+  per-selection revisions and a one-receipt idempotency cache live in private
+  migration027. Lease/character row locks, same-ID lost-response retries, stale
+  generation/revision rejection, SQL-failure rollback and no-loss byte conservation
+  are verified. Peers receive25; denied equips preserve the connection and item.
+  Skill/excellent worn gear and worn7..11 remain refused pending actual effects.
+  Chromium build144ba0a38501a20b performed real UI bag move+Skull Staff equip
+  against temporary PostgreSQL, no page errors. Report/screenshot:
+  .local/inventory-browser/. Persistent account/items were not modified.
+  Server-source/client-display requirement differences remain in ITEMS.md.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
   explicit dev-account command never replaces an existing account/password.
   Local persistent PostgreSQL18 container initialized and healthy (512MiB/1CPU),
   all25 migrations applied. Private ignored .env prepared. Account provisioning
   is available via npm run dev:account; no credentials are committed. The owner
-  has started all services: ConnectServer/AuthServer/DataServer/Dozzle/PostgreSQL
-  report healthy and GameServer is running. Full Docker acceptance remains pending.
+  previously started all services and verified login manually. At M5 completion,
+  Compose currently has no running project containers. Migration027 and the item
+  services are verified in isolated tests; persistent deployment/acceptance is
+  pending. Updated auth/data/game/migrator images were built successfully without
+  starting the stopped stack. The next normal up runs pending migrations.
 - Interactive Docker launchers: docker/up.sh, down.sh, build.sh and menu.sh,
   plus npm docker commands. All use the game profile; target selection, literal
   argument passing, env preservation and normal volume retention are checked with
@@ -58,8 +75,8 @@ remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical item/currency persistence is future work.
 
-Next: M5 item definitions and inventory/equipment persistence/operations; expand
-creation templates using verified original data. M6 adds the active world.
+Next: continue M5 with verified shop prices and atomic buy/sell, then vault/trade
+and their NPC admission. Expand bonus equipment effects and creation templates
+using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
-no temporary test stack is left running; the owner's persistent development Compose stack
-is running. No production/site database is touched.
+no temporary test stack is left running. No production/site database is touched.

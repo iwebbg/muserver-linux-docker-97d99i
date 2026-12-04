@@ -81,7 +81,17 @@ export class Sessions {
           connection_id: input.connection,
           token_hash: digest(token),
           expires_at: expires,
-          ...(!(same && alive) ? { character_name: null, character_epoch: null, position_revision: 0 } : {}),
+          ...(!(same && alive)
+            ? {
+                character_name: null,
+                character_epoch: null,
+                position_revision: 0,
+                inventory_revision: 0,
+                item_operation_id: null,
+                item_operation_hash: null,
+                item_operation_result: null,
+              }
+            : {}),
         })
         .onConflict("account_id")
         .merge();

@@ -1,3 +1,4 @@
+import { testInventory } from "../../dataserver/tests/item-fixtures.ts";
 import { requireBudget } from "../../../tools/testing/budget.mjs";
 await requireBudget();
 import { worldFixture, source, clientRoot, listen, until } from "./world-fixture.ts";
@@ -6,9 +7,10 @@ import { connect } from "node:net";
 import { readFile, writeFile, mkdir, stat } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import assert from "node:assert/strict";
+const inventoryMode = process.argv.includes("--inventory");
 const fixture = await worldFixture();
 let browser: any, gateway: any, front: ReturnType<typeof createServer> | undefined;
-const output = resolve(".local/world-browser");
+const output = resolve(inventoryMode ? ".local/inventory-browser" : ".local/world-browser");
 await mkdir(output, { recursive: true });
 try {
   const settingsPath = resolve(output, "settings.json");
@@ -119,6 +121,11 @@ try {
       !!document.querySelector("#character-list")?.textContent?.includes("BrowserDW"),
   );
   console.log("Browser created persistent hero");
+  if (inventoryMode)
+    await fixture
+      .db("Character")
+      .where("Name", "BrowserDW")
+      .update({ Inventory: testInventory(), Strength: 1000, Dexterity: 1000 });
   await page.click("#character-list .character");
   await page.click("#enter-world");
   await page.waitForSelector('#stage[data-phase="selected"]');
@@ -139,78 +146,128 @@ try {
   assert.equal(actor.hero.Name, "BrowserDW");
   await page.waitForTimeout(3000);
   const movementPackets: number[] = [];
-  const originalSend = actor.send;
-  actor.send = (packet) => {
-    if (packet[2] === 0x10 || packet[2] === 0x11) movementPackets.push(packet[2]!);
-    originalSend(packet);
-  };
-  const origin = { x: actor.hero.MapPosX, y: actor.hero.MapPosY };
-  await page.waitForSelector("#loading-screen", { state: "hidden" });
-  const bounds = await page.locator("#world-scene").boundingBox();
-  assert.ok(bounds);
-  let screen: { x: number; y: number } | null = null,
-    target: { x: number; y: number } | null = null;
-  // Use the live renderer's ray picker; do not invent a camera or route.
-  for (const [fx, fy] of [
-    [0.6, 0.45],
-    [0.4, 0.45],
-    [0.55, 0.3],
-    [0.45, 0.55],
-    [0.65, 0.35],
-    [0.35, 0.35],
-  ]) {
-    const point = { x: bounds.x + bounds.width * fx!, y: bounds.y + bounds.height * fy! };
-    await page.mouse.move(point.x, point.y);
-    await page.waitForTimeout(100);
-    const picked = await page
-      .locator("#world-scene")
-      .evaluate((c: any) => ({ x: Number(c.dataset.targetX), y: Number(c.dataset.targetY) }));
-    const distance = Math.max(Math.abs(picked.x - origin.x), Math.abs(picked.y - origin.y));
-    if (
-      Number.isInteger(picked.x) &&
-      Number.isInteger(picked.y) &&
-      distance >= 2 &&
-      distance <= 8 &&
-      fixture.world.valid(0, picked.x, picked.y)
-    ) {
-      screen = point;
-      target = picked;
-      break;
+  if (inventoryMode) {
+    await page.waitForSelector("#loading-screen", { state: "hidden" });
+    await page.keyboard.press("i");
+    await page.waitForSelector('#online-ui[data-window="inventory"]');
+    await page.waitForFunction(() =>
+      [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
+        (c) => Number(c.dataset.iconsReady) >= 3 && c.dataset.iconsPending === "0",
+      ),
+    );
+    const ui = await page.locator("#online-ui").boundingBox();
+    assert.ok(ui);
+    const point = (x: number, y: number) => ({ x: ui.x + (x * ui.width) / 640, y: ui.y + (y * ui.height) / 480 });
+    const click = async (x: number, y: number) => {
+      const at = point(x, y);
+      await page.mouse.click(at.x, at.y);
+    };
+    await click(470, 205);
+    await click(490, 205);
+    await until(
+      async () => {
+        const h = await fixture.db("Character").where("Name", "BrowserDW").first();
+        return h.Inventory[130] === 160;
+      },
+      "Real UI bag move was not persisted",
+      10000,
+    );
+    await page.waitForFunction(async () => {
+      const s = await (window as any).muClient.snapshot();
+      return s.inventoryMove?.pending === false && s.inventory?.some((i: any) => i.slot === 13 && i.definition === 160);
+    });
+    await page.mouse.move(400, 200);
+    await click(490, 205);
+    await click(485, 119);
+    await until(
+      async () => {
+        const h = await fixture.db("Character").where("Name", "BrowserDW").first();
+        return h.Inventory[0] === 160;
+      },
+      "Real UI equipment move was not persisted",
+      10000,
+    );
+    await page.waitForFunction(async () => {
+      const s = await (window as any).muClient.snapshot();
+      return s.inventoryMove?.pending === false && s.inventory?.some((i: any) => i.slot === 0 && i.definition === 160);
+    });
+    await page.waitForTimeout(1000);
+    console.log("Real UI bag move and equipment persisted");
+  } else {
+    const originalSend = actor.send;
+    actor.send = (packet) => {
+      if (packet[2] === 0x10 || packet[2] === 0x11) movementPackets.push(packet[2]!);
+      originalSend(packet);
+    };
+    const origin = { x: actor.hero.MapPosX, y: actor.hero.MapPosY };
+    await page.waitForSelector("#loading-screen", { state: "hidden" });
+    const bounds = await page.locator("#world-scene").boundingBox();
+    assert.ok(bounds);
+    let screen: { x: number; y: number } | null = null,
+      target: { x: number; y: number } | null = null;
+    // Use the live renderer's ray picker; do not invent a camera or route.
+    for (const [fx, fy] of [
+      [0.6, 0.45],
+      [0.4, 0.45],
+      [0.55, 0.3],
+      [0.45, 0.55],
+      [0.65, 0.35],
+      [0.35, 0.35],
+    ]) {
+      const point = { x: bounds.x + bounds.width * fx!, y: bounds.y + bounds.height * fy! };
+      await page.mouse.move(point.x, point.y);
+      await page.waitForTimeout(100);
+      const picked = await page
+        .locator("#world-scene")
+        .evaluate((c: any) => ({ x: Number(c.dataset.targetX), y: Number(c.dataset.targetY) }));
+      const distance = Math.max(Math.abs(picked.x - origin.x), Math.abs(picked.y - origin.y));
+      if (
+        Number.isInteger(picked.x) &&
+        Number.isInteger(picked.y) &&
+        distance >= 2 &&
+        distance <= 8 &&
+        fixture.world.valid(0, picked.x, picked.y)
+      ) {
+        screen = point;
+        target = picked;
+        break;
+      }
     }
+    assert.ok(screen && target, "No walkable target from the live renderer ray picker");
+    console.log("Real mouse target", JSON.stringify(target));
+    await page.mouse.click(screen.x, screen.y);
+    await page.waitForFunction(
+      () => {
+        const c = document.getElementById("world-scene")!;
+        return c.dataset.walking === "true" && c.dataset.heroAction === "13";
+      },
+      undefined,
+      { timeout: 10000 },
+    );
+    console.log("Real UI walking animation observed");
+    await page.waitForFunction(
+      ({ x, y }: any) => {
+        const c = document.getElementById("world-scene")!;
+        return (
+          c.dataset.walking === "false" &&
+          Math.abs(Number(c.dataset.heroX) - (x * 100 + 50)) < 1 &&
+          Math.abs(Number(c.dataset.heroY) - (y * 100 + 50)) < 1
+        );
+      },
+      target,
+      { timeout: 15000 },
+    );
+    assert.ok(movementPackets.includes(0x10), "No real mouse-generated movement ACK");
+    assert.ok(!movementPackets.includes(0x11), "Walking unexpectedly received a position correction");
+    await until(() => actor.hero.MapPosX === target.x && actor.hero.MapPosY === target.y, "Server path did not finish");
   }
-  assert.ok(screen && target, "No walkable target from the live renderer ray picker");
-  console.log("Real mouse target", JSON.stringify(target));
-  await page.mouse.click(screen.x, screen.y);
-  await page.waitForFunction(
-    () => {
-      const c = document.getElementById("world-scene")!;
-      return c.dataset.walking === "true" && c.dataset.heroAction === "13";
-    },
-    undefined,
-    { timeout: 10000 },
-  );
-  console.log("Real UI walking animation observed");
-  await page.waitForFunction(
-    ({ x, y }: any) => {
-      const c = document.getElementById("world-scene")!;
-      return (
-        c.dataset.walking === "false" &&
-        Math.abs(Number(c.dataset.heroX) - (x * 100 + 50)) < 1 &&
-        Math.abs(Number(c.dataset.heroY) - (y * 100 + 50)) < 1
-      );
-    },
-    target,
-    { timeout: 15000 },
-  );
-  assert.ok(movementPackets.includes(0x10), "No real mouse-generated movement ACK");
-  assert.ok(!movementPackets.includes(0x11), "Walking unexpectedly received a position correction");
-  await until(() => actor.hero.MapPosX === target.x && actor.hero.MapPosY === target.y, "Server path did not finish");
-
   await page.screenshot({ path: resolve(output, "lorencia.png") });
   assert.deepEqual(errors, []);
   const report = {
     clientBuild: buildId,
-    flow: ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
+    flow: inventoryMode
+      ? ["discover", "login", "create", "select", "UI bag move", "UI equip"]
+      : ["discover", "login", "create", "select", "Lorencia rendered", "physical click walking animation"],
     movementPackets,
     hero: actor.hero.Name,
     map: actor.hero.MapNumber,

@@ -1,3 +1,4 @@
+import { readItemCatalog } from "./items/catalog.ts";
 import { log } from "./logger.ts";
 import { createDatabase, connectionFromEnvironment } from "./database/client.ts";
 import { Characters } from "./characters.ts";
@@ -10,8 +11,10 @@ const database = createDatabase({
   ...connectionFromEnvironment(),
   options: "-c statement_timeout=5000 -c lock_timeout=2000",
 });
-await database.raw("SELECT character_epoch FROM mu_runtime.session_leases LIMIT 0");
-const app = createDataServer(new Characters(database), secret, () => database.raw("SELECT 1"));
+await database.raw("SELECT inventory_revision FROM mu_runtime.session_leases LIMIT 0");
+const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu");
+log("info", "item_catalog_loaded", { count: catalog.definitions.size });
+const app = createDataServer(new Characters(database, catalog), secret, () => database.raw("SELECT 1"));
 app.server.on("error", () => {
   log("error", "listener_failed");
   void database.destroy();
