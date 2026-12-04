@@ -1,10 +1,25 @@
 # DataServer persistence
 
-Owns the Knex/pg pool, schema contract, 23 initial table migrations, historical
-baseline compatibility and database migration entrypoint. `npm run migrate`
-uses PG* environment settings. The Docker context is this directory.
+Owns its Knex/pg pool, per-table migrations and private character HTTP API on 55960. `node src/migrate.ts` applies migrations; `node src/main.ts` runs the API.
+Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is this
+directory; Compose uses separate migrator and live service instances.
 
-This currently implements persistence infrastructure and a one-shot migrator,
-not the legacy live DataServer protocol/API. No healthy placeholder is exposed.
-Tests use the root bounded runner (`database`). No runtime imports from another
-service directory are allowed; public APIs will form the service boundary.
+API routes: authenticated `/health` and POST `/characters/list`, `create`,
+`select`, `save`, `leave`, `options`. Every operation validates an unexpired
+owner/connection/token lease. Selection returns a fresh generation; old generation
+saves/leaves cannot affect a newly selected hero. Revision checks reject stale
+position saves. Account/roster/character writes use callback transactions and row
+locks. Existing table/column names and website migration history are unchanged.
+
+Creation currently supports a level1 Dark Wizard with empty inventory and Energy
+Ball, at Lorencia(182,128). Other creation templates and DarksTeam starter items
+remain future work. Existing supported classes require DbVersion1 and valid data.
+No automatic import of original accounts or items takes place.
+
+`node src/dev-account.ts` requires explicit MU_ALLOW_DEV_ACCOUNT=1,
+MU_DEV_ACCOUNT and MU_DEV_PASSWORD. It creates an account plus empty roster
+transactionally; an existing account/password is never replaced. Development only.
+
+Root bounded tasks: database (catalog/migrations/transactions), world (actual
+client through GameServer/DataServer), browser-world (real Chromium UI flow).
+Runtime code does not import another service's source.

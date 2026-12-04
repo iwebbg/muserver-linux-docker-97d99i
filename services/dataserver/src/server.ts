@@ -1,0 +1,99 @@
+import { createServer } from "node:http";
+import { createHash, timingSafeEqual } from "node:crypto";
+import { Characters, DataFailure, type Lease } from "./characters.ts";
+export function createDataServer(characters: Characters, secret: string, ready: () => Promise<unknown>) {
+  if (secret.length < 32) throw Error("Invalid internal secret");
+  const digest = createHash("sha256")
+    .update("Bearer " + secret)
+    .digest();
+  let pending = 0;
+  const server = createServer(async (req, res) => {
+    res.setHeader("content-type", "application/json");
+    res.setHeader("cache-control", "no-store");
+    const reply = (status: number, value: unknown) => {
+      res.writeHead(status);
+      res.end(JSON.stringify(value));
+    };
+    if (
+      !timingSafeEqual(
+        digest,
+        createHash("sha256")
+          .update(req.headers.authorization ?? "")
+          .digest(),
+      )
+    ) {
+      req.resume();
+      reply(401, { error: "unauthorized" });
+      return;
+    }
+    if (pending >= 64) {
+      req.resume();
+      reply(503, { error: "busy" });
+      return;
+    }
+    pending++;
+    try {
+      if (req.method === "GET" && req.url === "/health") {
+        await ready();
+        reply(200, { status: "ok" });
+        return;
+      }
+      const operations = {
+        list: characters.list.bind(characters),
+        create: characters.create.bind(characters),
+        select: characters.select.bind(characters),
+        save: characters.save.bind(characters),
+        leave: characters.leave.bind(characters),
+        options: characters.options.bind(characters),
+      };
+      const operation = req.url?.startsWith("/characters/") ? req.url.slice(12) : "";
+      if (req.method !== "POST" || !Object.hasOwn(operations, operation)) {
+        req.resume();
+        reply(404, { error: "route" });
+        return;
+      }
+      let body = "";
+      for await (const chunk of req) {
+        body += chunk.toString();
+        if (Buffer.byteLength(body) > 4096) {
+          reply(413, { error: "body limit" });
+          req.destroy();
+          return;
+        }
+      }
+      let input: unknown;
+      try {
+        input = JSON.parse(body);
+      } catch {
+        reply(400, { error: "invalid JSON" });
+        return;
+      }
+      if (!input || typeof input !== "object") {
+        reply(400, { error: "invalid body" });
+        return;
+      }
+      const action = operations[operation as keyof typeof operations] as (input: Lease) => Promise<unknown>;
+      reply(200, await action(input as Lease));
+    } catch (error) {
+      if (!res.headersSent)
+        reply(error instanceof DataFailure ? error.status : 503, { error: "character operation rejected" });
+      else res.destroy();
+    } finally {
+      pending--;
+    }
+  });
+  server.requestTimeout = 5000;
+  server.headersTimeout = 5000;
+  server.keepAliveTimeout = 1000;
+  server.maxConnections = 128;
+  return {
+    server,
+    async close() {
+      const done = server.listening
+        ? new Promise<void>((yes, no) => server.close((e) => (e ? no(e) : yes())))
+        : Promise.resolve();
+      server.closeAllConnections();
+      await done;
+    },
+  };
+}

@@ -82,13 +82,13 @@ test(
       }
       database = createDatabase({ host: temp, port: 55432, user: "mu_test", database: "postgres" }, 3);
       const first = await migrateDatabase(database);
-      assert.deepEqual(first[1], [...initialTableMigrations, "025-auth-sessions.ts"]);
+      assert.deepEqual(first[1], [...initialTableMigrations, "025-auth-sessions.ts", "026-character-ownership.ts"]);
       const second = await migrateDatabase(database);
       assert.deepEqual(second[1], [], "rerunning migrations must not recreate or erase tables");
       const history = await database.withSchema("mu_runtime").table("knex_migrations").select("name");
       assert.deepEqual(
         history.map((row) => row.name),
-        [...initialTableMigrations, "025-auth-sessions.ts"],
+        [...initialTableMigrations, "025-auth-sessions.ts", "026-character-ownership.ts"],
       );
       assert.equal(
         (await database("migrations").count("* as total"))[0]!.total,
@@ -203,11 +203,11 @@ test(
           },
         });
         await previous("MEMB_CREDITS").insert({ memb___id: "keep", credits: 42 });
-        assert.deepEqual((await migrateDatabase(previous))[1], ["025-auth-sessions.ts"]);
+        assert.deepEqual((await migrateDatabase(previous))[1], ["025-auth-sessions.ts", "026-character-ownership.ts"]);
         assert.equal((await previous("MEMB_CREDITS").first("credits"))!.credits, 42);
         assert.deepEqual(
           (await previous.withSchema("mu_runtime").table("knex_migrations").select("name")).map((r) => r.name),
-          ["001-legacy", "025-auth-sessions.ts"],
+          ["001-legacy", "025-auth-sessions.ts", "026-character-ownership.ts"],
         );
         const catalog = `SELECT table_name,column_name,udt_name,character_maximum_length,datetime_precision,
       is_nullable,is_identity,column_default FROM information_schema.columns
