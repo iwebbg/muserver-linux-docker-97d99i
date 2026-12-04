@@ -2,7 +2,7 @@
 
 A new TypeScript/Node.js MU server targeting Linux and PostgreSQL. C++ source
 provides protocol/game rules; DarksTeam data defines the intended behavior.
-No Wine or Windows server executable is used. **Not playable yet.**
+No Wine or Windows server executable is used. **Character entry and basic movement implemented; full gameplay remains in progress.**
 
 [Roadmap](ROADMAP.md) · [Current status](docs/STATUS.md) · [Database compatibility](docs/DATABASE.md)
 
@@ -13,7 +13,7 @@ No Wine or Windows server executable is used. **Not playable yet.**
 | `services/connectserver/` | TCP runtime, MU discovery protocol, config, tests, package/lock, Dockerfile                               |
 | `services/dataserver/`    | Knex/pg pool, per-table migrations, database contract, tests, migration runtime, package/lock, Dockerfile |
 | `services/authserver/`    | Internal authentication API, account/session ownership and Knex pool                                      |
-| `services/gameserver/`    | TCP login runtime; world/worker_threads pending                                                           |
+| `services/gameserver/`    | TCP login, character entry, visibility and basic movement; worker_threads pending                         |
 | `tools/testing/`          | Shared bounded development runner; not a runtime dependency                                               |
 
 Each implemented service builds from its own directory. ConnectServer has no
@@ -67,15 +67,40 @@ Agent service tests run inside audio; daemon-launched containers do not inherit
 that cgroup. The compose task validates configuration without launching Docker.
 Image build/container runtime validation is still pending.
 
-## Login-only development stack
+## Character-entry development stack
 
-`docker compose --profile game up --build -d` also starts AuthServer and GameServer.
-Set AUTH_SHARED_SECRET to a fresh secret (>=32 characters) and MU_SERVER_DATA_DIR
-to your read-only DarksTeam Data folder. Configure a client-reachable GameServer
-address/port in ConnectServer's realm config only when that service is running.
-No account/password is seeded automatically. The schema and site names stay intact.
+`docker compose --profile game up --build -d` adds AuthServer, DataServer and GameServer.
+Set AUTH_SHARED_SECRET (fresh, >=32 characters), MU_SERVER_DATA_DIR to the read-only
+DarksTeam Data folder, and CONNECT_REALMS_FILE to
+`./services/connectserver/config/realms.local.json` in .env. That realm advertises
+127.0.0.1:55901, suitable for a gateway on this host. For a remote gateway, configure
+an address reachable from the gateway and the public bindings. Defaults bind only
+localhost. Existing web-client files/settings are not modified.
 
-Bounded checks: the auth task tests durable session ownership; the login task
-uses the actual web-client protocol/profile from its read-only checkout to test
-TCP discovery -> TCP login -> private HTTP auth -> temporary PostgreSQL. No GUI
-acceptance is claimed; character list/world are M4 and remain unavailable.
+Create a development account explicitly after startup (choose your own values;
+password is supplied through environment, not committed):
+
+```bash
+export MU_DEV_ACCOUNT=audio
+read -rs -p 'Development password (1..10 ASCII chars): ' MU_DEV_PASSWORD
+export MU_DEV_PASSWORD
+docker compose --profile game run --rm -e MU_ALLOW_DEV_ACCOUNT=1 -e MU_DEV_ACCOUNT -e MU_DEV_PASSWORD data-server node src/dev-account.ts
+unset MU_DEV_PASSWORD
+```
+
+Point the existing client's gateway endpoint at localhost:44405. Choose the
+realm, log in, create a **Dark Wizard** (the client defaults to Knight, so change
+class), click the received character, then Connect. The server loads Lorencia
+from the original terrain, with an empty inventory and Energy Ball. Shops,
+NPCs/monsters, combat, item operations and other creation templates are pending.
+Unsupported gameplay requests disconnect explicitly; this is a working entry
+milestone, not a complete DarksTeam replacement.
+
+Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
+`database`, `auth`, `login`, `world`, `browser-world`, `types`, `unit`, `compose`.
+The world task uses the actual NativeSession against isolated PostgreSQL plus all
+four services. The browser task uses the read-only client's existing web-dist
+build, real gateway, Chromium and UI clicks; screenshots/report go to
+`.local/world-browser/`. No synthetic roster, map-entry or client state is injected.
+Temporary test accounts/databases are removed after the checks. Compose config
+validation is separate from Docker image/runtime acceptance, which remains pending.

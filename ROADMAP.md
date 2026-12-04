@@ -45,4 +45,4 @@ services/connectserver owns its protocol/socket/config/runtime; services/dataser
 owns its pool/migrations/persistence. Each builds only its directory with its own
 package-lock. services/authserver owns credential/session persistence; services/gameserver
 owns TCP login and the future world. Each has an independent package and Docker
-context. Simulation worker_threads remain future work; no mock world is exposed.
+context. Simulation worker_threads remain future work; real DB-backed character entry and basic movement are implemented.

@@ -1,24 +1,41 @@
 # Current status
 
-- M0: service packages/containers, bounded audio checks, Husky/lint-staged/Prettier
-  installed; actual pre-commit hook verified. Root owns development tooling only.
-- M1: ConnectServer hello/list/selection, bounded framing/socket lifecycle; tests
-  pass. Realm availability/load remains operator-configured, not heartbeat-driven.
-- M2: 23 per-table baseline migrations preserve23 tables/199 columns. Catalogs
-  match the historical baseline. Knex migrations/transactions and binary bounds
-  verified on native PostgreSQL18.6. Migration025 adds a case-insensitive ASCII
-  account index and owner-bound session leases in mu_runtime; no legacy names
-  changed. Website adapter/collation/procedure gaps remain in DATABASE.md.
-- M3 server login implemented: separate AuthServer + GameServer, C3 crypto and
-  native greeting/result packets; exact password comparison, canonical account
-  lookup, concurrent-login exclusion, renew/release, expiry and restart behavior.
-  Actual web-client protocol/profile integration passes through TCP discovery,
-  TCP GameServer, HTTP AuthServer and temporary PostgreSQL; no reference edits.
-  This is NOT a completed browser UI session: character-list requests still close
-  the connection until M4. Worker_threads/world simulation are not implemented.
-- Compose includes an optional game profile for auth/game and read-only protocol
-  inputs. Config validation passed; Docker image/container runtime unverified.
+- M0: independent service packages/containers, bounded audio checks and
+  Husky/lint-staged/Prettier. Small local commits; references stay read-only.
+- M1: ConnectServer hello/list/selection, bounded framing/socket lifecycle.
+  Realm availability/load remains operator-configured.
+- M2: 23 per-table baseline migrations preserve 23 tables/199 public columns;
+  Knex catalog/transaction/binary tests on PostgreSQL18.6. Migration025 adds
+  owner-bound session leases;026 adds character generations/revisions and an
+  ASCII case-insensitive unique character-name index. Legacy names are unchanged.
+  Website SQL-expression/collation/procedure gaps remain in DATABASE.md.
+- M3: AuthServer + encrypted GameServer login, exact password comparison,
+  canonical accounts, concurrent-login exclusion, renew/release, expiry/restart
+  and disconnect compensation.
+- M4 entry milestone works: DataServer character list/create/select/options,
+  actual Lorencia terrain admission, nearby two-player visibility, basic validated
+  movement, periodic position checkpoints, switch/disconnect/reconnect. Old
+  generations/revisions cannot overwrite a new selection. Creation supports DW
+  only (level1, empty inventory, Energy Ball); other templates remain pending.
+- Real-client acceptance: NativeSession tests exercise creation, entry, two-player
+  movement, switch and durable reconnect, including a periodic client check.
+  Chromium UI test used the existing web client's compiled build f46194af5cdcfc98,
+  real gateway, all four local services and temporary PostgreSQL: discovery ->
+  login -> create BrowserDW -> select -> rendered Lorencia(182,128), no page errors.
+  Screenshot/report: ignored .local/world-browser/lorencia.png and report.json.
+  The client/reference repositories were not edited.
+- Compose game profile includes AuthServer, DataServer and one GameServer;
+  explicit dev-account command never replaces an existing account/password.
+  Config validation is separate from pending Docker image/runtime acceptance.
 
-Next: M4 character list/create/select, Lorencia admission and two-player movement,
-then UI acceptance against that flow. No playable world yet. All focused checks
-use the shared audio cgroup. Real client/site/original server remain unchanged.
+The requested hero-entry target is achieved. This is not yet a complete playable
+DarksTeam replacement: timed simulation/worker_threads, NPCs/monsters, combat,
+shops/items/vault/trade/events/commands and other character creation templates
+remain. Unknown gameplay requests disconnect explicitly. Process crashes may
+lose the most recent unacknowledged position checkpoint (up to about one second
+under healthy I/O); critical item/currency persistence is future work.
+
+Next: M5 item definitions and inventory/equipment persistence/operations; expand
+creation templates using verified original data. M6 adds the active world.
+All tests, Chromium and temporary DB processes use the shared audio cgroup;
+no test stack is left running and no production/site database is touched.

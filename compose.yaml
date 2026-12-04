@@ -11,7 +11,7 @@ services:
     ports:
       - "${CONNECT_PUBLIC_BIND:-127.0.0.1}:${CONNECT_PUBLIC_PORT:-44405}:44405"
     volumes:
-      - ./services/connectserver/config/realms.json:/app/config/realms.json:ro
+      - ${CONNECT_REALMS_FILE:-./services/connectserver/config/realms.json}:/app/config/realms.json:ro
     networks: [mu]
     read_only: true
     cap_drop: [ALL]
@@ -99,6 +99,36 @@ services:
       retries: 5
     stop_grace_period: 10s
 
+  data-server:
+    profiles: [game]
+    build:
+      context: ./services/dataserver
+    init: true
+    command: [node, src/main.ts]
+    depends_on:
+      database-migrate:
+        condition: service_completed_successfully
+    environment:
+      PGHOST: postgres
+      PGPORT: "5432"
+      PGDATABASE: MuOnline
+      PGUSER: mu_owner
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local development database password in .env}
+      AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
+    networks: [mu]
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    mem_limit: 256m
+    cpus: 1.0
+    pids_limit: 64
+    healthcheck:
+      test: [CMD, node, src/health.ts]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    stop_grace_period: 10s
+
   game-server:
     profiles: [game]
     build:
@@ -107,10 +137,13 @@ services:
     depends_on:
       auth-server:
         condition: service_healthy
+      data-server:
+        condition: service_healthy
     environment:
       GAME_BIND: 0.0.0.0
       GAME_PORT: "55901"
       AUTH_URL: http://auth-server:55970
+      DATA_URL: http://data-server:55960
       AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
       MU_SERVER_DATA: /data/mu
     ports:
