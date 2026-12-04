@@ -39,7 +39,7 @@ old footprint; ordinary worn0..6 equip/unequip with slot/class/evolution/stat an
 two-hand checks from zzzitem.cpp/UserInventory.cpp. The client sends encrypted
 C3/24; replies use9-byte24 and nearby players receive9-byte25 gear updates.
 The first slice refuses skill-bearing or excellent worn gear and worn7..11 until
-all their server effects exist. Bonus gear can still move within the bag. Stack merging,
+all their server effects exist. Bonus gear can still move within the bag. Bag-to-bag stack merging,
 swaps, repair/use/drop and vault/trade remain future work.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
@@ -77,9 +77,15 @@ against the client display function using original Windows Local/item.bmd for
 all8 available potion definitions and quantities1/3/20/255. This proves only that
 slice, not general equipment/excellent pricing or upgraded binary execution.
 
-Buys choose a free bag cell and create a nonserialized plain potion; they do not
-merge existing stacks. A full grid/insufficient balance/unsupported stock refuses
-without a debit. Sales remove the entire plain potion entry and credit final Zen,
+Buys first search plain, positive-quantity bag stacks in ascending slot order,
+following UserInventory.cpp gObjSearchItem and ProtocolNpc.cpp CGBuyRequestRecv:
+the WHOLE purchase must fit into one same-definition stack with total<=3. Only
+the destination quantity byte changes; opaque item bytes are preserved. There is
+no partial distribution across stacks. If none fits, the full purchased batch is
+inserted in a free bag cell; the configured20-unit DarksTeam batches remain20,
+not normalized/split to3. Matching flagged/option-bearing potions remains refused
+by this plain-potion scope. A full grid can still accept a fitting whole merge;
+otherwise no space/insufficient balance/unsupported stock refuses without a debit. Sales remove the entire plain potion entry and credit final Zen,
 capped at2,000,000,000 per supplied user.h gObjMoneyAddCapped. No serialized item
 is minted. Character.Inventory and Money, the shared inventory revision and the
 bounded idempotency receipt commit in one Knex transaction. The digest includes
@@ -94,3 +100,11 @@ price parity, full bags, unsupported gear, Zen cap, SQL-trigger rollback,
 concurrent requests, stale selections, cross-operation receipt reuse and the
 actual encrypted NativeSession flow. A lost HTTP reply after purchase commit is
 retried with the same UUID; reconnect retains the resulting items and balance.
+
+Merged purchases share the same transaction/revision/replay receipt as ordinary
+buys. GameServer emits quantity2a(flag0), final balance22FE, then purchase32/FF:
+FF denotes no NEW item and does not mean the transaction failed. SQL rollback,
+concurrent replay and lost post-commit HTTP response tests include this path;
+NativeSession reconnect verifies the merged quantity and balance. Bag moves do
+not yet merge/split stacks. This uses supplied server-source behavior, not a
+claim that the customized Windows GameServer binary was executed.

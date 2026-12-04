@@ -74,7 +74,14 @@ export function commerce(
   kind: "buy" | "sell",
   slot: number,
 ) {
-  const refuse = (reason: string) => ({ ok: false, reason, Inventory: bytes.toString("hex"), Money: money, slot: 255 });
+  const refuse = (reason: string) => ({
+    ok: false,
+    reason,
+    Inventory: bytes.toString("hex"),
+    Money: money,
+    slot: 255,
+    quantityUpdate: null,
+  });
   if (!Number.isSafeInteger(money) || money < 0 || money > MAX_ZEN) throw Error("invalid_money");
   if (shop !== 5) return refuse("unsupported_shop");
   let items;
@@ -97,11 +104,34 @@ export function commerce(
       Inventory: next.toString("hex"),
       Money: Math.min(MAX_ZEN, money + price.sell),
       slot,
+      quantityUpdate: null,
     };
   }
   const stock = potionStock(catalog, shop).find((item) => item.slot === slot);
   if (!stock) return refuse("unsupported_stock");
   if (money < stock.buy) return refuse("insufficient_money");
+  // UserInventory.cpp gObjSearchItem: first bag origin where the WHOLE
+  // purchase fits <=3. Do not split purchases or normalize custom20-unit stock.
+  const definition = stock.bytes[0]! | ((stock.bytes[7]! & 128) << 1);
+  const target = items.find(
+    (item) =>
+      item.slot >= 12 &&
+      item.definition === definition &&
+      potionPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) !== null &&
+      item.bytes[2]! + stock.bytes[2]! <= 3,
+  );
+  if (target) {
+    const quantity = target.bytes[2]! + stock.bytes[2]!;
+    next[target.slot * 10 + 2] = quantity;
+    return {
+      ok: true,
+      reason: "merged",
+      Inventory: next.toString("hex"),
+      Money: money - stock.buy,
+      slot: 255,
+      quantityUpdate: { slot: target.slot, quantity },
+    };
+  }
   const occupied = new Set<number>();
   for (const item of items.filter((item) => item.slot >= 12))
     for (let y = 0; y < item.metadata.height; y++)
@@ -110,5 +140,12 @@ export function commerce(
   while (destination < 76 && occupied.has(destination)) destination++;
   if (destination === 76) return refuse("inventory_full");
   stock.bytes.copy(next, destination * 10);
-  return { ok: true, reason: "bought", Inventory: next.toString("hex"), Money: money - stock.buy, slot: destination };
+  return {
+    ok: true,
+    reason: "bought",
+    Inventory: next.toString("hex"),
+    Money: money - stock.buy,
+    slot: destination,
+    quantityUpdate: null,
+  };
 }

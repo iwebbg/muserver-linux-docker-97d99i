@@ -182,31 +182,72 @@ try {
     const click = async (x: number, y: number) =>
       page.mouse.click(ui.x + (x * ui.width) / 640, ui.y + (y * ui.height) / 480);
     await click(285, 60);
-    await page.waitForFunction(async () => {
-      const s = await (window as any).muClient.snapshot();
-      return (
-        s.shopPurchase?.pending === false &&
-        s.entry?.money === 917 &&
-        s.inventory?.some((i: any) => i.slot === 12 && i.definition === 449)
-      );
-    });
+    await until(
+      async () => {
+        const s = await page.evaluate(() => (window as any).muClient.snapshot());
+        return (
+          s.shopPurchase?.pending === false &&
+          s.entry?.money === 917 &&
+          s.inventory?.some((i: any) => i.slot === 12 && i.definition === 449)
+        );
+      },
+      "Browser purchase receipt missing",
+      15000,
+    );
     await page.waitForFunction(() =>
       [...document.querySelectorAll<HTMLCanvasElement>("canvas[data-icons-ready]")].some(
         (c) => Number(c.dataset.iconsReady) >= 15 && c.dataset.iconsPending === "0",
       ),
     );
+    for (const [quantity, money] of [
+      [2, 834],
+      [3, 751],
+    ]) {
+      // A receipt can arrive before renderer input state updates on a slow frame.
+      await page.waitForTimeout(500);
+      await click(285, 60);
+      await until(
+        async () => {
+          const row = await fixture.db("Character").where("Name", "BrowserDW").first();
+          return row.Money === money && row.Inventory[122] === quantity;
+        },
+        "Physical shop click did not commit the expected merged quantity/balance",
+        15000,
+      );
+      await until(
+        async () => {
+          const s = await page.evaluate(() => (window as any).muClient.snapshot());
+          return (
+            s.shopPurchase?.pending === false &&
+            s.entry?.money === money &&
+            s.inventory?.length === 1 &&
+            s.inventory[0].slot === 12 &&
+            s.inventory[0].durability === quantity
+          );
+        },
+        "Browser did not receive committed merge quantity/balance",
+        15000,
+      );
+    }
+    const merged = await fixture.db("Character").where("Name", "BrowserDW").first();
+    assert.equal(merged.Money, 751);
+    assert.equal(merged.Inventory[122], 3);
     await page.mouse.move(400, 200);
     await click(475, 210);
     await page.waitForSelector('#online-ui[data-inventory-held="12"]', { timeout: 10000 });
     await click(285, 100);
-    await page.waitForFunction(async () => {
-      const s = await (window as any).muClient.snapshot();
-      return s.shopSale?.result === "sold" && s.entry?.money === 944 && s.inventory?.length === 0;
-    });
+    await until(
+      async () => {
+        const s = await page.evaluate(() => (window as any).muClient.snapshot());
+        return s.shopSale?.result === "sold" && s.entry?.money === 834 && s.inventory?.length === 0;
+      },
+      "Browser full-stack sale receipt missing",
+      15000,
+    );
     const persisted = await fixture.db("Character").where("Name", "BrowserDW").first();
-    assert.equal(persisted.Money, 944);
+    assert.equal(persisted.Money, 834);
     assert.deepEqual(persisted.Inventory, Buffer.alloc(760, 255));
-    console.log("Physical NPC click, UI purchase and UI sale committed on PostgreSQL");
+    console.log("Physical NPC click, UI purchase, quantity merges and full-stack sale committed on PostgreSQL");
   } else if (inventoryMode) {
     await page.waitForSelector("#loading-screen", { state: "hidden" });
     await page.keyboard.press("i");
@@ -334,7 +375,8 @@ try {
           "select",
           "physical NPC click",
           "UI potion purchase",
-          "UI potion sale",
+          "UI whole-batch merges to2 then3",
+          "UI full-stack potion sale",
           "PostgreSQL commit verified",
         ]
       : inventoryMode

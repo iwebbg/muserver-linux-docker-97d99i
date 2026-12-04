@@ -1,5 +1,5 @@
 import { type Hero, inventoryMoveResult } from "./character-packets.ts";
-/** ProtocolNpc.cpp CGNpcTalkRequest: result0 plus4 bytes. */
+/** ProtocolNpc.cpp CGTalkRequestRecv: result0 plus4 bytes. */
 export const shopTalk = () => Buffer.from([0xc1, 8, 0x30, 0, 0, 0, 0, 0]);
 export function shopItems(items: { slot: number; item: string }[]) {
   if (!Array.isArray(items) || items.length > 120) throw Error("Invalid shop stock");
@@ -24,10 +24,11 @@ export function shopItems(items: { slot: number; item: string }[]) {
   });
   return out;
 }
+/** FF also acknowledges a committed merge: quantity/balance are separate packets. */
 export function purchaseResult(hero: Hero, slot: number, ok: boolean) {
   const out = Buffer.alloc(8);
   out.set([0xc1, 8, 0x32, ok ? slot : 255]);
-  if (ok) inventoryMoveResult(hero, slot, true).subarray(5, 9).copy(out, 4);
+  if (ok && slot !== 255) inventoryMoveResult(hero, slot, true).subarray(5, 9).copy(out, 4);
   return out;
 }
 export function saleResult(money: number, ok: boolean) {
@@ -39,4 +40,18 @@ export function moneyResult(money: number) {
   const out = Buffer.from([0xc1, 8, 0x22, 0xfe, 0, 0, 0, 0]);
   out.writeUInt32BE(money, 4);
   return out;
+}
+
+/** protocol.cpp GCItemDurSend, flag0 for shop quantity additions. */
+export function quantityResult(slot: number, quantity: number) {
+  if (
+    !Number.isInteger(slot) ||
+    slot < 12 ||
+    slot >= 76 ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 255
+  )
+    throw Error("Invalid quantity update");
+  return Buffer.from([0xc1, 6, 0x2a, slot, quantity, 0]);
 }

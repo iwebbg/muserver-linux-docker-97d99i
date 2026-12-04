@@ -137,3 +137,136 @@ test(
     }
   },
 );
+
+test("whole-batch shop merges choose the first fitting plain bag stack and preserve every other byte", async () => {
+  const catalog = await readItemCatalog(root);
+  function inventory(rows: [number, number, number, number?][]) {
+    const bytes = Buffer.alloc(760, 255);
+    for (const [slot, id, quantity, flags = 0] of rows) {
+      const item = testItem(id, 0, flags);
+      item[2] = quantity;
+      item.copy(bytes, slot * 10);
+    }
+    return bytes;
+  }
+  const bytes = inventory([
+      [12, 449, 3],
+      [13, 449, 2],
+      [14, 449, 1],
+      [15, 450, 1],
+    ]),
+    merged = commerce(bytes, 1000, catalog, 5, "buy", 0),
+    expected = Buffer.from(bytes);
+  expected[132] = 3;
+  assert.equal(merged.ok, true);
+  assert.equal(merged.slot, 255, "Native32/FF means no NEW item, even on a committed merge");
+  assert.deepEqual(merged.quantityUpdate, { slot: 13, quantity: 3 });
+  assert.equal(merged.Money, 917);
+  assert.equal(merged.Inventory, expected.toString("hex"));
+  const full = inventory(Array.from({ length: 64 }, (_, i) => [i + 12, 449, i === 38 ? 2 : 3]));
+  const fullMerge = commerce(full, 1000, catalog, 5, "buy", 0);
+  assert.equal(fullMerge.ok, true);
+  assert.deepEqual(fullMerge.quantityUpdate, { slot: 50, quantity: 3 });
+  const tooPoor = commerce(full, 82, catalog, 5, "buy", 0);
+  assert.equal(tooPoor.ok, false);
+  assert.equal(tooPoor.Inventory, full.toString("hex"));
+  assert.equal(tooPoor.Money, 82);
+  const nowFull = Buffer.from(fullMerge.Inventory, "hex"),
+    noSpace = commerce(nowFull, 1000, catalog, 5, "buy", 0);
+  assert.equal(noSpace.reason, "inventory_full");
+  assert.equal(noSpace.Inventory, nowFull.toString("hex"));
+  assert.equal(noSpace.Money, 1000);
+  const partial = inventory([
+      [12, 456, 2],
+      [13, 456, 1],
+    ]),
+    batch = commerce(partial, 1000, catalog, 5, "buy", 13);
+  assert.equal(batch.ok, true);
+  assert.equal(batch.slot, 14);
+  assert.equal(batch.quantityUpdate, null, "Cannot split3 across spare capacity1+2");
+  const placed = Buffer.from(batch.Inventory, "hex");
+  assert.deepEqual(placed.subarray(120, 140), partial.subarray(120, 140));
+  assert.equal(placed[142], 3);
+  const fragmented = inventory(Array.from({ length: 64 }, (_, i) => [i + 12, 456, i === 0 ? 2 : i === 1 ? 1 : 3]));
+  const cannotSplit = commerce(fragmented, 1000, catalog, 5, "buy", 13);
+  assert.equal(cannotSplit.reason, "inventory_full");
+  assert.equal(cannotSplit.Inventory, fragmented.toString("hex"));
+  assert.equal(cannotSplit.Money, 1000);
+  const custom = commerce(bytes, 10000, catalog, 5, "buy", 7);
+  assert.equal(custom.ok, true);
+  assert.equal(custom.quantityUpdate, null);
+  assert.equal(Buffer.from(custom.Inventory, "hex")[custom.slot * 10 + 2], 20);
+  const altered = inventory([[12, 449, 1, 8]]),
+    safe = commerce(altered, 1000, catalog, 5, "buy", 0);
+  assert.equal(safe.slot, 13, "Unverified upgraded potions are never merged or normalized");
+  assert.deepEqual(Buffer.from(safe.Inventory, "hex").subarray(120, 130), altered.subarray(120, 130));
+});
+test(
+  "merged purchases replay exactly once, fence competing revisions and roll back quantity with money",
+  { timeout: 15000 },
+  async () => {
+    const f = await worldFixture();
+    try {
+      const catalog = await readItemCatalog(root),
+        store = new Characters(f.db, catalog),
+        sessions = new Sessions(f.db, f.secret),
+        owner = randomUUID(),
+        connection = randomUUID();
+      const login = await sessions.login({
+        account: "Audio",
+        password: "TestPass",
+        owner,
+        connection,
+        ip: "127.0.0.1",
+        server: "MergeFixture",
+      });
+      if (login.result !== 1) throw Error("login failed");
+      const lease = { account: login.account, owner, connection, token: login.token };
+      await store.create({ ...lease, name: "MergeHero", classCode: 0 });
+      const selected = await store.select({ ...lease, name: "MergeHero" }),
+        bytes = Buffer.alloc(760, 255),
+        potion = testItem(449, 0);
+      potion[2] = 1;
+      potion.copy(bytes, 120);
+      await f.db("Character").where("Name", "MergeHero").update({ Money: 1000, Inventory: bytes });
+      const input = {
+          ...lease,
+          name: "MergeHero",
+          epoch: selected.epoch,
+          request: randomUUID(),
+          revision: 0,
+          shop: 5,
+          kind: "buy" as const,
+          slot: 0,
+        },
+        row = () => f.db("Character").where("Name", "MergeHero").first();
+      const replies = await Promise.all(Array.from({ length: 8 }, () => store.commerce(input)));
+      assert.ok(
+        replies.every(
+          (r) => r.ok && r.slot === 255 && r.revision === 1 && r.quantityUpdate.quantity === 2 && r.Money === 917,
+        ),
+      );
+      assert.equal((await row()).Inventory[122], 2);
+      const before = await row();
+      await f.db.raw(
+        "CREATE FUNCTION public.reject_merge() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected merge failure'; END; $$",
+      );
+      await f.db.raw(
+        'CREATE TRIGGER reject_merge AFTER UPDATE OF "Inventory" ON "Character" FOR EACH ROW EXECUTE FUNCTION public.reject_merge()',
+      );
+      const next = { ...input, request: randomUUID(), revision: 1 };
+      await assert.rejects(store.commerce(next), { code: "P0001" });
+      assert.deepEqual((await row()).Inventory, before.Inventory);
+      assert.equal((await row()).Money, 917);
+      await f.db.raw('DROP TRIGGER reject_merge ON "Character"');
+      await f.db.raw("DROP FUNCTION public.reject_merge()");
+      const race = await Promise.allSettled([next, { ...next, request: randomUUID() }].map((r) => store.commerce(r)));
+      assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+      assert.equal((await row()).Inventory[122], 3);
+      assert.equal((await row()).Money, 834);
+      await assert.rejects(store.commerce(input), { status: 409 });
+    } finally {
+      await f.close();
+    }
+  },
+);

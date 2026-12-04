@@ -57,8 +57,8 @@ References: ProtocolItem.cpp GCItemMoveResultSend/GCEquipmentChange and actual
 client inventory-move.ts/equipment-change.ts. ACK success follows a DB commit;
 network bytes never replace the opaque serial/reserved bytes in persisted items.
 
-Shop slice references: Source/ProtocolNpc.cpp CGNpcTalkRequest, CGItemBuyRequest,
-CGItemSellRequest; Source/Shop.cpp CShop::InsertItem; Source/UserViewport.cpp
+Shop slice references: Source/ProtocolNpc.cpp CGTalkRequestRecv, CGBuyRequestRecv,
+CGSellRequestRecv; Source/Shop.cpp CShop::InsertItem; Source/UserViewport.cpp
 monster/NPC create records. Receivers: viewport.ts, npc-talk.ts,
 shop-purchase.ts and shop-sale.ts in the read-only client's protocol package.
 Lorencia Potion Girl only; authoritative GameServer proximity/conversation gate.
@@ -75,4 +75,10 @@ rolling XOR + shared-sequence C3. Close is direct C1/3/31. Responses after commi
 NPC13 uses C2 header5 and12-byte records: actorBE/spawn flag, definition byte,
 reserved byte, effectsLE16, XY, targetXY, direction high nibble, reserved byte.
 IDs1..100 are separate from player IDs4800+. NPCs share viewport removal14.
-Stack merging/quantity2a is not emitted by this initial purchase implementation.
+Whole-batch potion merges use UserInventory.cpp gObjSearchItem (one existing
+plain bag stack, total<=3, ascending slot order), not partial distribution.
+protocol.cpp GCItemDurSend and client item-status.ts decodeItemDurability agree:
+`c1 06 2a 0c 03 00` sets bag12 quantity3 with flag0. After DB commit, GameServer
+sends2a, then22FE, then32/FF. The FF32 is successful no-new-item in this case;
+quantity2a and final balance carry the effects. Custom20-unit shop stock stays
+an unsplit new item when no whole merge fits.

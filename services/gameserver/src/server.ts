@@ -1,4 +1,4 @@
-import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult } from "./shop-packets.ts";
+import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult, quantityResult } from "./shop-packets.ts";
 import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
 import { log } from "./logger.ts";
 import { createServer, type Socket } from "node:net";
@@ -347,16 +347,35 @@ export function createGameServer(
                 !Number.isInteger(result.Money) ||
                 result.Money < 0 ||
                 result.Money > 2000000000 ||
-                (result.ok && (!Number.isInteger(result.slot) || result.slot < 12 || result.slot >= 76))
+                (result.ok &&
+                  result.quantityUpdate == null &&
+                  (!Number.isInteger(result.slot) || result.slot < 12 || result.slot >= 76))
               )
                 throw Error("Invalid commerce reply");
               const next = validateHero({ ...current.hero, Inventory: result.Inventory, Money: result.Money });
+              if (result.quantityUpdate != null) {
+                const update = result.quantityUpdate;
+                if (
+                  !result.ok ||
+                  kind !== "buy" ||
+                  result.slot !== 255 ||
+                  !Number.isInteger(update.slot) ||
+                  update.slot < 12 ||
+                  update.slot >= 76 ||
+                  !Number.isInteger(update.quantity) ||
+                  update.quantity < 2 ||
+                  update.quantity > 3 ||
+                  Buffer.from(next.Inventory, "hex")[update.slot * 10 + 2] !== update.quantity
+                )
+                  throw Error("Invalid merged purchase");
+                send(quantityResult(update.slot, update.quantity));
+              }
               current.hero.Inventory = next.Inventory;
               current.hero.Money = next.Money;
               inventoryRevision = result.revision;
-              send(kind === "buy" ? purchaseResult(next, result.slot, result.ok) : saleResult(next.Money, result.ok));
               if ((kind === "buy" && result.ok) || (!result.ok && previousMoney !== next.Money))
                 send(moneyResult(next.Money));
+              send(kind === "buy" ? purchaseResult(next, result.slot, result.ok) : saleResult(next.Money, result.ok));
               if (!result.ok && previousInventory !== next.Inventory) send(inventory(next));
               log(result.ok ? "info" : "debug", result.ok ? "shop_transaction_committed" : "shop_transaction_refused", {
                 connection,

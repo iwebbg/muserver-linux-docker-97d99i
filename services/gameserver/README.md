@@ -41,5 +41,6 @@ The inventory and browser-inventory tasks exercise this path; see docs/ITEMS.md.
 
 Initial shop support spawns the real Lorencia Potion Girl at(127,86), offers
 verified shop5 plain potions and commits buy/sell through DataServer before ACKs.
+Whole-batch potion merges send2a, balance22FE and32/FF after commit.
 Prices, partial scope and native references: docs/ITEMS.md. Root commerce task
 covers actual encrypted client exchange and atomic/replayed transactions.

@@ -54,17 +54,22 @@
   Server-source/client-display requirement differences remain in ITEMS.md.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
-  Only14 plain potion entries from shop5 are offered; other stock/NPCs, stack
-  merging and serialized item creation remain pending. Distance/map/PK/active
+  Only14 plain potion entries from shop5 are offered; other stock/NPCs, bag
+  stack merging and serialized item creation remain pending. Distance/map/PK/active
   interface/expiry are checked by GameServer. DataServer computes prices and
   placement, row-locks Inventory+Money and commits with the shared027 revision
-  and same-request receipt. No new public identifiers or migrations.
-  Bounded commerce checks cover price parity against original Windows data,
-  concurrent replay, stale generations, cross-operation IDs, full bags/balance
-  refusals, SQL-trigger rollback, post-commit lost reply and durable reconnect.
-  Chromium build4d85d57152eab9aa performed physical NPC/shop UI clicks, purchased
-  and sold a potion (1000->917->944 Zen), with matching PostgreSQL state and no
-  page errors. Hero position/money were seeded only in the temporary fixture DB.
+  and same-request receipt. Whole-batch shop merges follow gObjSearchItem:
+  first matching positive plain stack with total<=3, otherwise insert the whole
+  purchase (including custom20-unit batches); no partial spread across stacks.
+  A committed merge sends2a(flag0), balance22FE then32/FF. No new public identifiers
+  or migrations. Tests cover full bags, nonmatching/flagged stacks, whole-batch
+  refusal, opaque-byte preservation, replay/concurrency, SQL rollback and actual
+  NativeSession lost-response retry plus merged quantity after reconnect.
+  Price parity against original Windows data, stale generations and
+  cross-operation receipt reuse are also checked under audio.
+  Chromium build11e121ed9212edbb performed physical NPC/shop UI clicks: purchase,
+  merges1->2->3 in one slot, full-stack sale (Zen1000->917->834->751->834), with
+  matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
 - Compose game profile includes AuthServer, DataServer and one GameServer;
@@ -96,7 +101,7 @@ lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and potion commerce remain.
 
 Next: expand M5 with verified equipment prices, a serial-creation registry and
-stack merging, then vault/trade and their NPC admission. Expand bonus equipment effects and creation templates
+bag stack merging, then vault/trade and their NPC admission. Expand bonus equipment effects and creation templates
 using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

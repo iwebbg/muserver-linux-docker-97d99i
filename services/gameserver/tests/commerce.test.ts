@@ -7,7 +7,7 @@ import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
 import { Characters } from "../../dataserver/src/characters.ts";
 import { parseMerchants, merchantPacket } from "../src/merchants.ts";
-import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult } from "../src/shop-packets.ts";
+import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult, quantityResult } from "../src/shop-packets.ts";
 import { World } from "../src/world.ts";
 import type { Actor } from "../src/world.ts";
 test("merchant packets, admission and exact shop byte order follow native sender and receiver", async () => {
@@ -23,6 +23,8 @@ test("merchant packets, admission and exact shop byte order follow native sender
   assert.equal(purchaseResult({} as any, 255, false).toString("hex"), "c10832ff00000000");
   assert.equal(saleResult(0x12345678, true).toString("hex"), "c108330178563412");
   assert.equal(moneyResult(0x12345678).toString("hex"), "c10822fe12345678");
+  assert.equal(quantityResult(12, 3).toString("hex"), "c1062a0c0300");
+  assert.equal(purchaseResult({} as any, 255, true).toString("hex"), "c10832ff00000000");
   const world = new World(new Map([[0, Buffer.alloc(65536)]]));
   world.merchants.set(1, npcs[0]!);
   const actor = { hero: { MapNumber: 0, MapPosX: 132, MapPosY: 91, PkLevel: 4 } } as Actor;
@@ -69,7 +71,12 @@ test(
         .sort((a, b) => Math.abs(a.x - npc.x) + Math.abs(a.y - npc.y) - Math.abs(b.x - npc.x) - Math.abs(b.y - npc.y));
       assert.ok(cells.length, "Original terrain must permit approaching Potion Girl");
       const { x, y } = cells[0]!;
-      await f.db("Character").where("Name", "ShopHero").update({ Money: 1000, MapPosX: x, MapPosY: y });
+      const original = Buffer.alloc(760, 255);
+      original.set([0xc1, 0, 1, 0, 0, 0, 0, 0x80, 0xa5, 0x5a], 120);
+      await f
+        .db("Character")
+        .where("Name", "ShopHero")
+        .update({ Money: 1000, Inventory: original, MapPosX: x, MapPosY: y });
       await sessions.release(lease);
       const { NativeSession } = await source("/apps/desktop/session.ts"),
         { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
@@ -95,7 +102,15 @@ test(
         );
         return client;
       }
-      const client = await connect();
+      let client = await connect();
+      const receipts: string[] = [],
+        receive = client.receive.bind(client);
+      // Observe actual decoded TCP input, then pass it unchanged to NativeSession.
+      client.receive = (packet: Uint8Array, sequence: number | null) => {
+        if (packet[0] === 0xc1 && [0x2a, 0x22, 0x32].includes(packet[2]!))
+          receipts.push(Buffer.from(packet).toString("hex"));
+        receive(packet, sequence);
+      };
       client.talkToShop(npc.id);
       await until(() => client.snapshot().npcConversation?.items?.length === 14, "Stock not received");
       client.purchaseShopItem(0);
@@ -105,6 +120,10 @@ test(
       );
       assert.equal(client.snapshot().inventory[0].definition, 449);
       assert.equal(client.snapshot().inventory[0].slot, 12);
+      assert.equal(client.snapshot().inventory.length, 1);
+      assert.equal(client.snapshot().inventory[0].durability, 2);
+      assert.equal(client.snapshot().shopPurchase.result, "no-new-item");
+      assert.equal((await f.db("Character").where("Name", "ShopHero").first()).Inventory[128], 0xa5);
       assert.equal(f.commerceAttempts.length, 2);
       assert.equal(f.commerceAttempts[0]!.request, f.commerceAttempts[1]!.request);
       assert.equal(
@@ -112,27 +131,42 @@ test(
           .inventory_revision,
         1,
       );
+      assert.deepEqual(
+        receipts,
+        ["c1062a0c0200", "c10822fe00000395", "c10832ff00000000"],
+        "Lost reply must produce one quantity/balance/FF receipt in native order",
+      );
+      client.disconnect();
+      await until(
+        async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
+        "Merge reconnect lease cleanup",
+      );
+      client = await connect();
+      assert.equal(client.snapshot().inventory[0].durability, 2);
+      assert.equal(client.snapshot().entry.money, 917);
+      client.talkToShop(npc.id);
+      await until(() => client.snapshot().npcConversation?.items?.length === 14, "Merge reconnect shop reopen");
       client.sellInventoryPotion(12);
       await until(() => client.snapshot().shopSale?.pending === false, "Sale receipt missing");
       assert.equal(client.snapshot().shopSale.result, "sold");
-      assert.equal(client.snapshot().entry.money, 944);
+      assert.equal(client.snapshot().entry.money, 972);
       assert.equal(client.snapshot().inventory.length, 0);
       client.purchaseShopItem(7); //20 small healing potions cost1600: refusal, no debit.
       await until(() => client.snapshot().shopPurchase?.pending === false, "Refusal missing");
       assert.equal(client.snapshot().shopPurchase.result, "no-new-item");
-      assert.equal(client.snapshot().entry.money, 944);
+      assert.equal(client.snapshot().entry.money, 972);
       client.closeNpcConversation();
       const before = f.commerceAttempts.length;
       client.send(shopPurchaseRequest(0, client.outgoingSequence, profile));
       client.outgoingSequence = (client.outgoingSequence + 1) & 255;
       await new Promise((resolve) => setTimeout(resolve, 100));
       assert.equal(f.commerceAttempts.length, before, "Closed interface must reject before DataServer");
-      assert.equal((await f.db("Character").where("Name", "ShopHero").first()).Money, 944);
+      assert.equal((await f.db("Character").where("Name", "ShopHero").first()).Money, 972);
       client.talkToShop(npc.id);
       await until(() => client.snapshot().npcConversation?.items?.length === 14, "Reopen failed");
       client.purchaseShopItem(0);
       await until(
-        () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 861,
+        () => client.snapshot().shopPurchase?.pending === false && client.snapshot().entry.money === 889,
         "Second buy missing",
       );
       client.disconnect();
@@ -141,7 +175,7 @@ test(
         "Lease not released",
       );
       const again = await connect();
-      assert.equal(again.snapshot().entry.money, 861);
+      assert.equal(again.snapshot().entry.money, 889);
       assert.equal(again.snapshot().inventory.length, 1);
       assert.equal(again.snapshot().inventory[0].definition, 449);
     } finally {

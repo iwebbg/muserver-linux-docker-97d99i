@@ -178,13 +178,13 @@ Dozzle image startup/UI acceptance remains pending alongside Docker runtime test
 
 M5 currently includes DarksTeam item/shop metadata and durable empty-destination
 inventory moves plus ordinary equipment0..6, and Potion Girl plain-potion
-buy/sell. Other shop stock, stack merging, swaps, vault,
+buy/sell with whole-batch shop merges. Other shop stock, bag stack merging, swaps, vault,
 trade and bonus gear effects remain pending. The browser-inventory task seeds
 items only into an isolated fixture DB and exercises real UI clicks plus C3/24.
 It saves a report/screenshot under .local/inventory-browser/; no fixture items or
 stat changes are added to the owner's persistent account. Details: docs/ITEMS.md.
 
 The browser-commerce task seeds position(127,85) and1000 Zen only in a temporary
-fixture DB, then exercises real Potion Girl/shop clicks and checks committed
-Inventory/Money. Artifacts: .local/commerce-browser/. Persistent accounts are not
+fixture DB, then exercises real Potion Girl/shop clicks, whole-batch merges
+to2 then3, a full-stack sale and checks committed Inventory/Money. Artifacts: .local/commerce-browser/. Persistent accounts are not
 seeded or modified; the normal new-hero template still starts with0 Zen.
