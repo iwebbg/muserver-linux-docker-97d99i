@@ -1,0 +1,26 @@
+/** Fixed initial table set. Future migrations must not be added here. */
+export const initialTableMigrations = [
+  "002-create-Character.ts",
+  "003-create-AccountCharacter.ts",
+  "004-create-EVENT_INFO.ts",
+  "005-create-EVENT_INFO_BC.ts",
+  "006-create-GameServerInfo.ts",
+  "007-create-Guild.ts",
+  "008-create-GuildMember.ts",
+  "009-create-IP_INFO.ts",
+  "010-create-JoinLog.ts",
+  "011-create-MEMB_CREDITS.ts",
+  "012-create-MEMB_INFO.ts",
+  "013-create-MEMB_STAT.ts",
+  "014-create-migrations.ts",
+  "015-create-muweb_items_97d_99i.ts",
+  "016-create-muweb_settings.ts",
+  "017-create-OptionData.ts",
+  "018-create-T_Bill_Section.ts",
+  "019-create-T_BLOOD_CASTLE.ts",
+  "020-create-T_Event_Barunson.ts",
+  "021-create-T_MU2003_EVENT.ts",
+  "022-create-USE_TIME.ts",
+  "023-create-VI_CURR_INFO.ts",
+  "024-create-warehouse.ts"
+] as const;

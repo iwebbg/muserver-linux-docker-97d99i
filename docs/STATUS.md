@@ -5,11 +5,13 @@
 - M1 initial ConnectServer complete: bounded C1/C2 framing, hello/list/selection;
   five unit/TCP tests and strict types pass. Real-client session untested.
   Realm readiness/load is operator-configured; no heartbeat implementation yet.
-- M2 schema foundation: 23 tables/199 exact column names, defaults, identities,
+- M2 schema foundation: 23 per-table Knex schema-builder migrations preserve
+  23 tables/199 exact column names, defaults, identities,
   primary keys and binary/tinyint limits verified on isolated native PostgreSQL
   18.6 inside audio cgroup. Knex + pg pool, tracked migration replay, binary roundtrips, multi-table
   commit/rollback, constraint rollback, row locks and failed-migration rollback
-  checked. Knex history lives in mu_runtime; public.migrations is untouched. See DATABASE.md
+  checked. Fresh/old baseline catalogs match; old history and data survive replay.
+  Knex history lives in mu_runtime; public.migrations is untouched. See DATABASE.md
   for collation, datetime, raw SQL and stored-procedure gaps; website not migrated.
 - Compose defines ConnectServer, PostgreSQL and a one-shot Knex migrator. Configuration check passed;
   image build/container runtime not yet verified. No auth/game placeholders.

@@ -3,8 +3,11 @@
 `database/legacy-contract.json` records identifiers/types from the website's
 reviewed DarksTeam fixture and its SHA-256. Regenerate with
 `python3 tools/database/import-schema.py <fixture>` under the bounded runner.
-`001-legacy.sql` is the payload of the tracked Knex baseline, not a data dump.
-Knex owns the transaction and migration-history write; the SQL has no BEGIN/COMMIT.
+New databases run 23 independent Knex schema-builder migrations, one per table,
+under `database/knex/002-create-Character.ts` through `024-create-warehouse.ts`.
+Each has its own tracked migration name and runs within Knex transactions.
+The immutable `001-legacy` module and SQL are retained only for old migration
+histories; fresh databases do not execute the combined SQL payload.
 All 23 fixture tables retain exact names/case, including web-owned fixture tables.
 Use `public` search_path; no `dbo` aliases are installed.
 
@@ -40,15 +43,17 @@ Knex with the `pg` driver, public search_path, UTC sessions, pool min0/max10
 Use one pool per service and await `destroy()` at shutdown. Identifier quoting
 and returned column names are unchanged; there are no casing conversion hooks.
 
-`migrateDatabase()` tracks the baseline in `mu_runtime.knex_migrations` and its
+`migrateDatabase()` discovers versioned migration files and tracks them in `mu_runtime.knex_migrations` and its
 lock table. It never uses the website's `public.migrations`. `npm run db:migrate`
 uses exported PGHOST/PGPORT/PGDATABASE/PGUSER/PGPASSWORD settings. In Compose,
 `database-migrate` runs after PostgreSQL is healthy; rerunning is idempotent.
 The Docker entrypoint no longer runs the SQL independently of Knex.
 
 A volume initialized by the earlier SQL entrypoint has no Knex history. It needs
-a separately reviewed baseline adoption; do not erase it or mark it migrated
-without validation. The current migration fails on existing legacy tables.
+a separately reviewed baseline adoption. Databases already migrated through
+Knex's previous `001-legacy` keep that history and skip the 23 initial table
+creations. Subsequent migration files apply to both histories. No table is
+recreated or data erased by that compatibility path.
 The baseline down migration refuses to drop game/website data; later upgrades
 must be explicit forward migrations.
 
@@ -58,3 +63,9 @@ locking. Throwing rejects the callback and rolls back; resolving commits.
 The native database check verifies migration replay, all 199 legacy columns,
 binary query-builder roundtrips, multi-table commit/rollback, constraint-error
 rollback, competing row locks and failed-migration DDL/history rollback.
+
+Validation compares fresh per-table and historical baseline PostgreSQL catalogs:
+all column types/defaults/identities, primary/check constraints (including names)
+and indexes match. The legacy-history path also retains seeded data on replay.
+The schema importer extracts reference snapshots; versioned migrations are
+maintained explicitly and must not be rewritten after application.

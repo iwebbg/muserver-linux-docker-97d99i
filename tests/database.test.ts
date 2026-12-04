@@ -10,6 +10,8 @@ import { Client } from 'pg';
 import { createDatabase } from '../src/database/client.ts';
 import { migrateDatabase } from '../src/database/migrations.ts';
 import type { Knex } from 'knex';
+import { initialTableMigrations } from '../database/knex/baseline.ts';
+import * as legacyBaseline from '../database/knex/001-legacy.ts';
 
 test('Knex migrations, legacy schema, binary data, transactions and row locks on native PostgreSQL', {timeout:30000}, async()=>{
  const prefix=resolve('.local/postgres'),bin=resolve(prefix,'usr/lib/postgresql/18/bin');
@@ -35,11 +37,11 @@ test('Knex migrations, legacy schema, binary data, transactions and row locks on
   }
   database=createDatabase({host:temp,port:55432,user:'mu_test',database:'postgres'},3);
   const first=await migrateDatabase(database);
-  assert.deepEqual(first[1],['001-legacy']);
+  assert.deepEqual(first[1],[...initialTableMigrations]);
   const second=await migrateDatabase(database);
   assert.deepEqual(second[1],[], 'rerunning migrations must not recreate or erase tables');
   const history=await database.withSchema('mu_runtime').table('knex_migrations').select('name');
-  assert.deepEqual(history.map(row=>row.name),['001-legacy']);
+  assert.deepEqual(history.map(row=>row.name),[...initialTableMigrations]);
   assert.equal((await database('migrations').count('* as total'))[0]!.total,'0', 'website migration history stays untouched');
   assert.equal((await database.raw('SHOW TIME ZONE')).rows[0].TimeZone,'UTC');
   const contract=JSON.parse(await readFile('database/legacy-contract.json','utf8'));
@@ -92,6 +94,30 @@ test('Knex migrations, legacy schema, binary data, transactions and row locks on
       await competing('MEMB_INFO').where('memb___id','audio').forUpdate().noWait().first();
     }),{code:'55P03'});
   });
+  // An existing single-baseline database is preserved, including its data/history.
+  await client.query('CREATE DATABASE legacy_baseline_test');
+  const previous=createDatabase({host:temp,port:55432,user:'mu_test',database:'legacy_baseline_test'},2);
+  try {
+    await previous.schema.createSchema('mu_runtime');
+    await previous.migrate.latest({schemaName:'mu_runtime',migrationSource:{
+      async getMigrations(){return ['001-legacy'];},getMigrationName(name:string){return name;},
+      async getMigration(){return legacyBaseline;},
+    }});
+    await previous('MEMB_CREDITS').insert({memb___id:'keep',credits:42});
+    assert.deepEqual((await migrateDatabase(previous))[1],[]);
+    assert.equal((await previous('MEMB_CREDITS').first('credits'))!.credits,42);
+    assert.deepEqual((await previous.withSchema('mu_runtime').table('knex_migrations').select('name')).map(r=>r.name),['001-legacy']);
+    const catalog=`SELECT table_name,column_name,udt_name,character_maximum_length,datetime_precision,
+      is_nullable,is_identity,column_default FROM information_schema.columns
+      WHERE table_schema='public' ORDER BY table_name,ordinal_position`;
+    assert.deepEqual((await db.raw(catalog)).rows,(await previous.raw(catalog)).rows);
+    const constraints=`SELECT t.relname AS table_name,c.conname,c.contype,pg_get_constraintdef(c.oid) AS definition
+      FROM pg_constraint c JOIN pg_class t ON t.oid=c.conrelid JOIN pg_namespace n ON n.oid=t.relnamespace
+      WHERE n.nspname='public' ORDER BY t.relname,c.conname`;
+    assert.deepEqual((await db.raw(constraints)).rows,(await previous.raw(constraints)).rows);
+    const indexes=`SELECT tablename,indexname,indexdef FROM pg_indexes WHERE schemaname='public' ORDER BY tablename,indexname`;
+    assert.deepEqual((await db.raw(indexes)).rows,(await previous.raw(indexes)).rows);
+  } finally {await previous.destroy();}
   // A failed migration must roll back both its DDL and its history entry.
   await db.schema.createSchema('mu_failed_migration_test');
   await assert.rejects(db.migrate.latest({schemaName:'mu_failed_migration_test',migrationSource:{
