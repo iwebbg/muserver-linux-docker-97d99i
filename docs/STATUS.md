@@ -1,8 +1,12 @@
 # Current status
 
-M0 in progress: workflows and roadmap established. No playable server yet.
-Next: bounded audio runner, then ConnectServer and PostgreSQL schema contract.
+M0 complete: project workflows/roadmap and shared audio cgroup runner. Real kernel
+probe and child-process inheritance passed; all three skills validated.
+Node 24 runs erasable TypeScript directly; local compiler dependencies are locked.
 
-The site has a concrete DarksTeam schema fixture (UTF-16 SQL Server DDL).
-Preserve its identifiers; verify SQL dialect, binary sizes, defaults, keys and
-case-insensitive lookup semantics separately from the adapter name.
+M1 implementation awaiting its own commit: bounded C1/C2 decoder and TCP
+ConnectServer hello/list/selection. Five focused tests and strict typecheck pass.
+No live web-client session, login, world or dynamic realm readiness yet.
+
+Next: PostgreSQL schema contract from the website DarksTeam fixture; preserve
+all identifiers and verify SQL dialect/binary/collation compatibility separately.

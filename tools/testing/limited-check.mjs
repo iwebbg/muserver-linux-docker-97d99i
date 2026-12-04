@@ -1,0 +1,62 @@
+import { spawn } from 'node:child_process';
+import { readFile, mkdir, writeFile } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { acquireProfileLease, resourceProfile } from './resource-profiles.mjs';
+import { requireBudget } from './budget.mjs';
+const root=resolve(dirname(fileURLToPath(import.meta.url)),'../..');
+const tasks={
+  probe: [[process.execPath,'tools/testing/probe.mjs']],
+  install: [['npm','install','--ignore-scripts','--no-audit','--no-fund']],
+  types: [[process.execPath,'node_modules/typescript/bin/tsc','--noEmit']],
+  unit: [[process.execPath,'--test','--test-concurrency=1','tests/*.test.ts']],
+  skills: ['mu-protocol','mu-postgres','mu-bounded-checks'].map(name=>['python3',
+    '/home/zdev/.codex/skills/.system/skill-creator/scripts/quick_validate.py',`.agents/skills/${name}`]),
+};
+const worker=process.argv[2]==='--worker', task=process.argv[worker?3:2];
+if(process.platform!=='linux' || !Object.hasOwn(tasks,task) || process.argv.length!==(worker?4:3))
+  throw Error('Usage: node tools/testing/limited-check.mjs '+Object.keys(tasks).join('|'));
+const run=(cmd,args,options={})=>new Promise((yes,no)=>{
+  const p=spawn(cmd,args,{cwd:root,stdio:'inherit',...options});p.once('error',no);p.once('exit',(c)=>yes(c??1));
+});
+if(!worker){
+  const profile=resourceProfile('audio');
+  const lease=await acquireProfileLease('audio',{wait:true,waitMs:45000});
+  const unit=`mu-agent-audio-check-${process.pid}-${Date.now()}.scope`;
+  const stop=()=>run('systemctl',['--user','stop',unit],{stdio:'ignore'}).catch(()=>1);
+  let interrupted=false;
+  const interrupt=()=>{interrupted=true;void stop();};
+  process.once('SIGINT',interrupt);process.once('SIGTERM',interrupt);
+  try {
+    const props=[`MemoryMax=${profile.memoryMax}`,`MemoryHigh=${profile.memoryHigh}`,'MemorySwapMax=0',
+      `CPUQuota=${profile.quota}%`,'CPUQuotaPeriodSec=100ms','TasksMax=512','RuntimeMaxSec=180s',
+      'TimeoutStopSec=5s','KillMode=control-group'];
+    console.log(`audio: <=15GB RAM, swap0, 25% host CPU; ${task}`);
+    process.exitCode=await run('systemd-run',['--user','--scope','--collect',`--unit=${unit}`,
+      `--working-directory=${root}`,...props.flatMap(p=>['--property',p]),process.execPath,
+      fileURLToPath(import.meta.url),'--worker',task]);
+    if(interrupted)process.exitCode=1;
+  } finally {await stop();await lease.release();}
+} else {
+  const budget=await requireBudget(),started=Date.now();
+  const value=async name=>(await readFile(resolve(budget.path,name),'utf8')).trim();
+  let code=1,stopping=false;
+  const emergency=async reason=>{
+    if(stopping)return;stopping=true;console.error('Budget watchdog:',reason);
+    await run('systemctl',['--user','stop',budget.cgroup.split('/').at(-1)],{stdio:'ignore'});
+  };
+  const timer=setInterval(()=>{void value('memory.current').then(n=>{
+    if(Number(n)>=13500000000)void emergency('memory threshold');
+  }).catch(()=>void emergency('counter unavailable'));},1000);
+  const deadline=setTimeout(()=>void emergency('deadline'),160000);
+  try {for(const [cmd,...args] of tasks[task]){code=await run(cmd,args);if(code!==0)break;}}
+  finally {
+    clearInterval(timer);clearTimeout(deadline);
+    const receipt={task,profile:'audio',exitCode:code,elapsedMs:Date.now()-started,limits:budget.limits,
+      memoryPeak:await value('memory.peak'),memoryEvents:await value('memory.events'),cpu:await value('cpu.stat')};
+    await mkdir(resolve(root,'.local/checks'),{recursive:true});
+    await writeFile(resolve(root,`.local/checks/${task}-${started}.json`),JSON.stringify(receipt,null,2)+'\n');
+    console.log(JSON.stringify(receipt));
+  }
+  process.exitCode=code;
+}
