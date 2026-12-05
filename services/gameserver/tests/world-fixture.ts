@@ -1,3 +1,4 @@
+import type { CommandSyntax } from "../src/config/commands.ts";
 import type { AddCommandSettings } from "../../dataserver/src/config/add-command.ts";
 import type { VaultCommandSettings } from "../../dataserver/src/config/vault-command.ts";
 import type { CharacterSettings } from "../../dataserver/src/config/characters.ts";
@@ -47,6 +48,7 @@ export async function worldFixture(
     characterSettings?: CharacterSettings;
     vaultCommandSettings?: VaultCommandSettings;
     addCommandSettings?: AddCommandSettings;
+    commandSyntax?: CommandSyntax;
     dropFirstAddStatsReply?: boolean;
     profileEnvironment?: NodeJS.ProcessEnv;
   } = {},
@@ -192,7 +194,7 @@ export async function worldFixture(
       `http://127.0.0.1:${authPort}`,
       secret,
       "AudioTest",
-      { url: dataUrl, world },
+      { url: dataUrl, world, commandSyntax: options.commandSyntax },
     );
     const gamePort = await listen(game.server);
     cs = createConnectServer([{ code: 0, host: "127.0.0.1", port: gamePort, load: 0, online: true }]);

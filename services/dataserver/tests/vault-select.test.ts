@@ -53,16 +53,35 @@ async function setup(env: NodeJS.ProcessEnv = {}) {
   }
 }
 test("vault command policy rejects blank/invalid values and keeps DarksTeam supported defaults", () => {
-  assert.deepEqual(readVaultCommandSettings(), { enabled: true, minLevel: 1, price: 100000, maxBank: 3 });
+  assert.deepEqual(readVaultCommandSettings(), {
+    enabled: true,
+    minLevel: 1,
+    price: 100000,
+    maxBank: 3,
+    onlyGm: false,
+    onlyVip: false,
+    minResets: 0,
+    requiredCredits: 0,
+  });
   for (const [name, bad] of Object.entries({
     MU_VAULT_COMMAND_ENABLED: "2",
     MU_VAULT_COMMAND_MIN_LEVEL: "401",
     MU_VAULT_COMMAND_PRICE: "2000000001",
-    MU_VAULT_COMMAND_MAX_BANK: "11",
+    MU_VAULT_COMMAND_MAX_VAULTS: "11",
+    MU_VAULT_COMMAND_ONLY_GM: "2",
+    MU_VAULT_COMMAND_ONLY_VIP: "2",
+    MU_VAULT_COMMAND_MIN_RESETS: "2147483648",
+    MU_VAULT_COMMAND_REQUIRED_CREDITS: "2147483648",
   })) {
     for (const value of ["", bad, "-1", "1.5", "NaN"]) assert.throws(() => readVaultCommandSettings({ [name]: value }));
   }
   assert.equal(readVaultCommandSettings({ MU_VAULT_COMMAND_PRICE: "0" }).price, 0);
+  assert.equal(readVaultCommandSettings({ MU_VAULT_COMMAND_MAX_BANK: "10" }).maxBank, 10);
+  assert.equal(
+    readVaultCommandSettings({ MU_VAULT_COMMAND_MAX_BANK: "10", MU_VAULT_COMMAND_MAX_VAULTS: "2" }).maxBank,
+    2,
+  );
+  assert.throws(() => readVaultCommandSettings({ MU_VAULT_COMMAND_MAX_BANK: "1.5" }));
 });
 test(
   "vault selection swaps logical banks atomically, pays once, preserves unrelated data and fences lost-response replays",
@@ -217,3 +236,36 @@ test("disabled/level/bank/funds limits refuse without charging or rotating banks
     await f.close();
   }
 });
+
+test(
+  "all VaultCommand restriction fields use locked character/account state; RequiredCredits is eligibility only",
+  { timeout: 15000 },
+  async () => {
+    const f = await setup();
+    try {
+      const settings = readVaultCommandSettings({
+          MU_VAULT_COMMAND_ONLY_GM: "1",
+          MU_VAULT_COMMAND_ONLY_VIP: "1",
+          MU_VAULT_COMMAND_MIN_RESETS: "2",
+          MU_VAULT_COMMAND_REQUIRED_CREDITS: "10",
+        }),
+        store = new Characters(f.db, await readItemCatalog(root), undefined, settings),
+        attempt = () => store.vaultSelect({ ...f.request, request: randomUUID() });
+      assert.equal((await attempt()).reason, "gm");
+      await f.db("Character").where("Name", "VaultHero").update({ CtlCode: 8 });
+      assert.equal((await attempt()).reason, "vip");
+      await f
+        .db("Character")
+        .where("Name", "VaultHero")
+        .update({ IsVip: 1, VipExpirationTime: f.db.raw("floor(extract(epoch from clock_timestamp()))::integer+60") });
+      assert.equal((await attempt()).reason, "resets");
+      await f.db("Character").where("Name", "VaultHero").update({ Resets: 2 });
+      assert.equal((await attempt()).reason, "credits");
+      await f.db("MEMB_CREDITS").insert({ memb___id: "Audio", credits: 10 });
+      assert.equal((await attempt()).ok, true);
+      assert.equal((await f.db("MEMB_CREDITS").where("memb___id", "Audio").first()).credits, 10);
+    } finally {
+      await f.close();
+    }
+  },
+);

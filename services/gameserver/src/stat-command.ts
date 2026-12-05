@@ -1,16 +1,16 @@
 import { validateHero, type Hero } from "./character-packets.ts";
 export const statNames = ["Strength", "Dexterity", "Vitality", "Energy"] as const;
 export const statReplyFields = [...statNames, "LevelUpPoint", "Money", "Life", "Mana", "MaxLife", "MaxMana"] as const;
-const commands = ["addstr", "addagi", "addvit", "addene"];
+const commands = ["/addstr", "/addagi", "/addvit", "/addene"];
 export function statCommand(
   text: string,
+  syntaxes: readonly string[] = commands,
 ): { kind: "add"; stat: number; amount: number } | { kind: "usage"; command: string } | { kind: "unsupported" } {
-  const name = /^\/(addstr|addagi|addvit|addene)(?: |$)/.exec(text);
-  if (!name) return { kind: "unsupported" };
-  const input = /^\/(addstr|addagi|addvit|addene) ([1-9]\d{0,8})$/.exec(text);
-  return input
-    ? { kind: "add", stat: commands.indexOf(input[1]!), amount: Number(input[2]) }
-    : { kind: "usage", command: name[1]! };
+  const stat = syntaxes.findIndex((name) => text === name || text.startsWith(name + " "));
+  if (stat < 0) return { kind: "unsupported" };
+  const name = syntaxes[stat]!,
+    amount = /^ ([1-9]\d{0,8})$/.exec(text.slice(name.length));
+  return amount ? { kind: "add", stat, amount: Number(amount[1]) } : { kind: "usage", command: name };
 }
 export function statCommandMessage(reason: string) {
   switch (reason) {

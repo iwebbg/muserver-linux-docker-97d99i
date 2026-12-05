@@ -221,3 +221,10 @@ Strict payload fingerprints and current final-stat/inventory checks fence same-I
 retries, reused requests and competing revisions. GM/VIP authorization reads the
 locked Character; VIP expiry uses the DB clock. SQL failure rolls back stats,
 wallet, derived maxima and receipt together. No persistent database was touched.
+
+VaultCommand RequiredCredits is minimum eligibility, matching its source comment.
+When enabled it locks the case-folded MEMB_CREDITS row after Character and before
+warehouse; no debit or credit-row initialization occurs. Missing credits mean0;
+ambiguous case variants or invalid balances refuse. GM/VIP and MinResets are read
+from the locked Character. Syntax changes belong to GameServer and cannot bypass
+these persistence checks. No migration or public identifier change is introduced.

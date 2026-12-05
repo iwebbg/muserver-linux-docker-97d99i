@@ -50,7 +50,13 @@ test("Compose forwards .env vault command policy to DataServer without expanding
         MU_VAULT_COMMAND_ENABLED: "0",
         MU_VAULT_COMMAND_MIN_LEVEL: "123",
         MU_VAULT_COMMAND_PRICE: "456",
-        MU_VAULT_COMMAND_MAX_BANK: "10",
+        MU_VAULT_COMMAND_MAX_VAULTS: "10",
+        MU_VAULT_COMMAND_ONLY_GM: "1",
+        MU_VAULT_COMMAND_ONLY_VIP: "1",
+        MU_VAULT_COMMAND_MIN_RESETS: "2",
+        MU_VAULT_COMMAND_REQUIRED_CREDITS: "3",
+        MU_VAULT_COMMAND_SYNTAX: "/bank_test",
+        MU_ADD_STR_SYNTAX: "",
       },
       encoding: "utf8",
       timeout: 10000,
@@ -58,11 +64,17 @@ test("Compose forwards .env vault command policy to DataServer without expanding
   );
   assert.equal(result.status, 0, "Compose policy config must parse");
   const config = JSON.parse(result.stdout);
+  assert.equal(config.services["data-server"].environment.MU_VAULT_COMMAND_ONLY_GM, "1");
+  assert.equal(config.services["data-server"].environment.MU_VAULT_COMMAND_ONLY_VIP, "1");
+  assert.equal(config.services["data-server"].environment.MU_VAULT_COMMAND_MIN_RESETS, "2");
+  assert.equal(config.services["data-server"].environment.MU_VAULT_COMMAND_REQUIRED_CREDITS, "3");
+  assert.equal(config.services["game-server"].environment.MU_ADD_STR_SYNTAX, "");
+  assert.equal(config.services["game-server"].environment.MU_VAULT_COMMAND_SYNTAX, "/bank_test");
   for (const [name, value] of Object.entries({
     MU_VAULT_COMMAND_ENABLED: "0",
     MU_VAULT_COMMAND_MIN_LEVEL: "123",
     MU_VAULT_COMMAND_PRICE: "456",
-    MU_VAULT_COMMAND_MAX_BANK: "10",
+    MU_VAULT_COMMAND_MAX_VAULTS: "10",
   }))
     assert.equal(config.services["data-server"].environment[name], value);
 });
@@ -98,18 +110,16 @@ test(
         b = Buffer.alloc(1200, 255);
       testItem(0, 42).copy(a, 0);
       testItem(1, 43).copy(b, 10);
-      await f
-        .db("warehouse")
-        .insert({
-          AccountID: "Audio",
-          DbVersion: 1,
-          MultiVault: 1,
-          Items: a,
-          Items01: a,
-          Items02: b,
-          Money: 100,
-          pw: 0,
-        });
+      await f.db("warehouse").insert({
+        AccountID: "Audio",
+        DbVersion: 1,
+        MultiVault: 1,
+        Items: a,
+        Items01: a,
+        Items02: b,
+        Money: 100,
+        pw: 0,
+      });
       await f
         .db("Character")
         .where("Name", "VaultHero")

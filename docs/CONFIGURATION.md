@@ -7,30 +7,34 @@ Settings are immutable for one process lifetime: recreate the relevant services
 after editing. Hot reload and online administrative changes are future work.
 No database/table/column rename or rewrite of existing heroes is involved.
 
-| Variable                      | Default | Range / effect                                            |
-| ----------------------------- | ------- | --------------------------------------------------------- |
-| MU_STARTING_LEVEL_UP_POINTS   | 0       | 0..65535; free points on NEW heroes                       |
-| MU_STARTING_ZEN               | 0       | 0..2000000000; Zen on NEW heroes                          |
-| MU_WIZARD_POINTS_PER_LEVEL    | 8       | 0..255                                                    |
-| MU_KNIGHT_POINTS_PER_LEVEL    | 8       | 0..255                                                    |
-| MU_ELF_POINTS_PER_LEVEL       | 8       | 0..255                                                    |
-| MU_GLADIATOR_POINTS_PER_LEVEL | 10      | 0..255                                                    |
-| MU_MAX_LEVEL                  | 400     | 1..400; prepared progression cap                          |
-| MU_EXPERIENCE_RATE            | 400     | 0..100000; prepared AddExperience multiplier, not percent |
-| MU_ITEM_DROP_PERCENT          | 70      | 0..100; prepared ItemDropPer percent                      |
-| MU_VAULT_COMMAND_ENABLED      | 1       | 0/1; enable `/vault N`                                    |
-| MU_VAULT_COMMAND_MIN_LEVEL    | 1       | 1..400; command minimum level                             |
-| MU_VAULT_COMMAND_PRICE        | 100000  | 0..2000000000; Zen per actual bank change                 |
-| MU_VAULT_COMMAND_MAX_BANK     | 3       | 1..10; highest selectable bank                            |
-| MU_ADD_COMMAND_ENABLED        | 1       | 0/1; enable the four `/add*` commands                     |
-| MU_ADD_COMMAND_MIN_LEVEL      | 50      | 1..400; allocation command minimum level                  |
-| MU_ADD_COMMAND_PRICE          | 100000  | 0..2000000000; Zen per successful command                 |
-| MU_ADD_COMMAND_MAX_POINTS     | 1000    | 1..32767; maximum points consumed per command             |
-| MU_MAX_STAT                   | 32767   | 1..32767; current `/add*` target-stat cap                 |
-| MU_ADD_COMMAND_ONLY_GM        | 0       | 0/1; require Character.CtlCode bit8                       |
-| MU_ADD_COMMAND_ONLY_VIP       | 0       | 0/1; require active, unexpired character VIP              |
-| MU_CLIENT_VERSION             | empty   | d.dd.dd; e.g. 0.97.04                                     |
-| MU_CLIENT_SERIAL              | empty   | exactly16 printable ASCII bytes, no spaces                |
+| Variable                          | Default | Range / effect                                            |
+| --------------------------------- | ------- | --------------------------------------------------------- |
+| MU_STARTING_LEVEL_UP_POINTS       | 0       | 0..65535; free points on NEW heroes                       |
+| MU_STARTING_ZEN                   | 0       | 0..2000000000; Zen on NEW heroes                          |
+| MU_WIZARD_POINTS_PER_LEVEL        | 8       | 0..255                                                    |
+| MU_KNIGHT_POINTS_PER_LEVEL        | 8       | 0..255                                                    |
+| MU_ELF_POINTS_PER_LEVEL           | 8       | 0..255                                                    |
+| MU_GLADIATOR_POINTS_PER_LEVEL     | 10      | 0..255                                                    |
+| MU_MAX_LEVEL                      | 400     | 1..400; prepared progression cap                          |
+| MU_EXPERIENCE_RATE                | 400     | 0..100000; prepared AddExperience multiplier, not percent |
+| MU_ITEM_DROP_PERCENT              | 70      | 0..100; prepared ItemDropPer percent                      |
+| MU_VAULT_COMMAND_ENABLED          | 1       | 0/1; enable `/vault N`                                    |
+| MU_VAULT_COMMAND_MIN_LEVEL        | 1       | 1..400; command minimum level                             |
+| MU_VAULT_COMMAND_PRICE            | 100000  | 0..2000000000; Zen per actual bank change                 |
+| MU_VAULT_COMMAND_MAX_VAULTS       | 3       | 1..10; highest selectable bank                            |
+| MU_VAULT_COMMAND_ONLY_GM          | 0       | 0/1; DarksTeam OnlyForGM                                  |
+| MU_VAULT_COMMAND_ONLY_VIP         | 0       | 0/1; DarksTeam OnlyForVIPs                                |
+| MU_VAULT_COMMAND_MIN_RESETS       | 0       | 0..2147483647; DarksTeam MinResets                        |
+| MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       | 0..2147483647; minimum credits, preserved                 |
+| MU_ADD_COMMAND_ENABLED            | 1       | 0/1; enable the four `/add*` commands                     |
+| MU_ADD_COMMAND_MIN_LEVEL          | 50      | 1..400; allocation command minimum level                  |
+| MU_ADD_COMMAND_PRICE              | 100000  | 0..2000000000; Zen per successful command                 |
+| MU_ADD_COMMAND_MAX_POINTS         | 1000    | 1..32767; maximum points consumed per command             |
+| MU_MAX_STAT                       | 32767   | 1..32767; current `/add*` target-stat cap                 |
+| MU_ADD_COMMAND_ONLY_GM            | 0       | 0/1; require Character.CtlCode bit8                       |
+| MU_ADD_COMMAND_ONLY_VIP           | 0       | 0/1; require active, unexpired character VIP              |
+| MU_CLIENT_VERSION                 | empty   | d.dd.dd; e.g. 0.97.04                                     |
+| MU_CLIENT_SERIAL                  | empty   | exactly16 printable ASCII bytes, no spaces                |
 
 Defaults come from the supplied DTData/Common.ini Character/Level/PointsPerLevel
 and Data/commonserver.cfg AddExperience/ItemDropPer. They are configuration
@@ -108,12 +112,14 @@ Vault Keeper access honors an account's already persisted MultiVault0..10 and
 uses authoritative Items, preserving all snapshot columns. This is account state,
 not an operator tuning value. `/vault N` changes it through the validated command
 settings above, forwarded explicitly only to DataServer. Recreate DataServer to
-apply edits. The NPC window must be closed; N is1..MU_VAULT_COMMAND_MAX_BANK.
+apply edits. The NPC window must be closed; N is1..MU_VAULT_COMMAND_MAX_VAULTS.
 Already-selected banks are free; an actual change may spend the exact carried
 balance to zero. Bank0 remains readable if persisted, but `/vault 0` refuses.
 Lowering the command limit does not block existing selected-bank access.
-GM/VIP/reset/credit command restrictions remain pending; no switches advertise
-those unimplemented policies. Migration033 binds PIN grants and receipts to a private
+VaultCommand GM/VIP/reset/credit eligibility fields are active, with the original
+zero defaults. RequiredCredits is the source-commented minimum: credits are
+checked under row lock and remain unchanged. Ambiguous case-variant credit rows
+refuse without repair. GM/VIP semantics follow the stat-add policy below. Migration033 binds PIN grants and receipts to a private
 bank epoch; applying it requires a fresh unlock for old proof-v1 authorizations.
 Editing .env alone does not rewrite warehouse selectors or existing item bytes.
 
@@ -143,3 +149,52 @@ Life/Mana are preserved; unbuffed maxima use source class growth, without gear/
 combat bonus implementation. Native HP/MP entry fields retain their legacy WORD
 layout; no upgraded high-stat display/65k binary fix is claimed. This does not
 implement the separate native one-point allocation button.
+
+## DarksTeam command field mapping through .env
+
+The active AddCommand and VaultCommand groups retain their DarksTeam fields,
+defaults and grouping through Linux environment variables. No runtime INI file,
+Windows dependency, INI importer or extra per-stat enable flag is used. AddCommand
+has one shared Enable for all four Syntax fields. Unimplemented command groups
+are not thereby enabled; /reset still needs its separate ResetSystem.dat policy.
+
+| DarksTeam field                                 | .env name                         | Default |
+| ----------------------------------------------- | --------------------------------- | ------- |
+| AddCommand.Enable                               | MU_ADD_COMMAND_ENABLED            | 1       |
+| AddCommand.MinLevel                             | MU_ADD_COMMAND_MIN_LEVEL          | 50      |
+| AddCommand.Price                                | MU_ADD_COMMAND_PRICE              | 100000  |
+| AddCommand.MaxPointsForAdd                      | MU_ADD_COMMAND_MAX_POINTS         | 1000    |
+| AddCommand.OnlyForGM                            | MU_ADD_COMMAND_ONLY_GM            | 0       |
+| AddCommand.OnlyForVIPs                          | MU_ADD_COMMAND_ONLY_VIP           | 0       |
+| AddCommand.AddStrSyntax                         | MU_ADD_STR_SYNTAX                 | /addstr |
+| AddCommand.AddAgiSyntax                         | MU_ADD_AGI_SYNTAX                 | /addagi |
+| AddCommand.AddVitSyntax                         | MU_ADD_VIT_SYNTAX                 | /addvit |
+| AddCommand.AddEneSyntax                         | MU_ADD_ENE_SYNTAX                 | /addene |
+| VaultCommand.Enable                             | MU_VAULT_COMMAND_ENABLED          | 1       |
+| VaultCommand.MinLevel                           | MU_VAULT_COMMAND_MIN_LEVEL        | 1       |
+| VaultCommand.Price                              | MU_VAULT_COMMAND_PRICE            | 100000  |
+| VaultCommand.OnlyForGM                          | MU_VAULT_COMMAND_ONLY_GM          | 0       |
+| VaultCommand.MinResets                          | MU_VAULT_COMMAND_MIN_RESETS       | 0       |
+| VaultCommand.RequiredCredits                    | MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       |
+| VaultCommand.MaxVaults                          | MU_VAULT_COMMAND_MAX_VAULTS       | 3       |
+| VaultCommand.OnlyForVIPs                        | MU_VAULT_COMMAND_ONLY_VIP         | 0       |
+| VaultCommand.Syntax                             | MU_VAULT_COMMAND_SYNTAX           | /vault  |
+| ResetCommand.Syntax (reserved; command pending) | MU_RESET_COMMAND_SYNTAX           | /reset  |
+
+Syntax variables are GameServer-owned; policy/Enable variables are DataServer-owned.
+Compose forwards each explicitly. Recreate the corresponding service after edits.
+Missing, empty or ASCII-space-only syntax falls back to the original name. Source
+trailing argument spaces are accepted and removed; `/str ` behaves as `/str N`.
+A token is slash + ASCII letter + up to23 letters/digits/underscores. Matching
+uses its configured case. Case-insensitive duplicate tokens, embedded spaces,
+control bytes, invalid names and excessive lengths stop startup. Usage notices
+always show the active name. Renaming a command leaves its Enable/eligibility
+checks intact; disabled commands refuse even through a custom token.
+
+Missing numeric/boolean settings retain their original defaults. Empty or invalid
+numeric/Enable values stop startup. MU_VAULT_COMMAND_MAX_BANK remains an older
+compatibility alias when MAX_VAULTS is absent; the canonical field wins if both
+are provided. No setting changes passwords, stored stats or warehouse contents
+by itself. This is configuration parity for the implemented command groups,
+not verified execution of the upgraded Windows binary or full DarksTeam feature
+parity. ResetSystem.dat/GrandResetSystem.dat rules remain separate pending work.

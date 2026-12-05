@@ -91,3 +91,10 @@ its actor after commit and emits money22FE plus MSG25 notice0D. Client attribute
 refresh on relog, as the DarksTeam message requests; no unsolicited bulk F3/06 is
 invented. Focused add-stats tests cover actual Wizard/Elf commands, lost HTTP
 response, refusals, shared revision and reconnect; physical command UI is unverified.
+
+Command Syntax values are .env-owned: Vault, four Add aliases and reserved Reset.
+Blank/missing values use source names; source trailing spaces normalize. Invalid/
+case-insensitive duplicate tokens stop startup. Usage follows the active token.
+Add's one shared Enable and all Vault eligibility fields remain DataServer-owned,
+so renaming does not bypass permission checks. No runtime INI files are loaded.
+See CONFIGURATION.md for the exact DarksTeam field→env mapping and activation.

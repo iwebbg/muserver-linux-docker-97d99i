@@ -554,7 +554,9 @@ Default policy is enabled/level1/price100000/max-bank3; .env controls each field
 Strict N=1..max excludes bank0 and leading zeros. Same-bank is a free no-op;
 new bank changes may leave zero carried Zen. Source config/messages and website
 storage semantics support this reconstruction; literal Windows command runtime
-behavior is not claimed. GM/VIP/reset/credit command restrictions remain pending.
+behavior is not claimed. VaultCommand's original GM/VIP/min-resets/minimum-credits
+fields are active; credits are eligibility only, without debit. Configuration
+names/defaults and syntax mapping are documented in CONFIGURATION.md.
 
 ## Stat-add commands
 
@@ -590,3 +592,14 @@ UI rejects command prefixes, so tests use its actual rolling codec and notice
 receiver without fabricated state or client edits. Physical command entry and
 upgraded DarksTeam command runtime parity remain unverified. Legacy entry WORD
 HP/MP limits remain; separate one-point buttons and combat effects are pending.
+
+Command syntax is parsed from validated GameServer .env values. Missing/blank
+syntax retains the DarksTeam name; source trailing spaces normalize. Usage
+responses follow the configured token, and disabled groups still refuse custom
+names. AddCommand retains one Enable for four aliases. Vault policy mirrors all
+its source fields, including GM bit8, unexpired character VIP, MinResets and
+RequiredCredits. Credit checks lock the case-folded canonical row and never
+change its amount. Ambiguous rows fail closed. MaxVaults replaces the earlier
+MAX_BANK spelling while preserving it as a fallback alias. The command-config
+suite adds actual custom-name TCP and disabled-group checks; no runtime INI is
+introduced and no /reset rule implementation is claimed by reserving its Syntax.

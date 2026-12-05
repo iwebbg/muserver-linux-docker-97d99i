@@ -13,10 +13,13 @@ export function commandText(packet: Buffer): string {
     throw Error("Invalid command text");
   return packet.toString("ascii", 13, end);
 }
-export function vaultCommand(packet: Buffer): { kind: "select"; bank: number } | { kind: "usage" | "unsupported" } {
+export function vaultCommand(
+  packet: Buffer,
+  syntax = "/vault",
+): { kind: "select"; bank: number } | { kind: "usage" | "unsupported" } {
   const text = commandText(packet);
-  if (text !== "/vault" && !text.startsWith("/vault ")) return { kind: "unsupported" };
-  const match = /^\/vault ([1-9]|10)$/.exec(text);
+  if (text !== syntax && !text.startsWith(syntax + " ")) return { kind: "unsupported" };
+  const match = /^ ([1-9]|10)$/.exec(text.slice(syntax.length));
   return match ? { kind: "select", bank: Number(match[1]) } : { kind: "usage" };
 }
 /** ProtocolChat.cpp GCServerMsgStringSend, type1; client decodeSystemNotice.
@@ -28,7 +31,7 @@ export function commandNotice(text: string) {
   packet.write(text, 4, "ascii");
   return packet;
 }
-export function vaultCommandMessage(reason: string, bank: number) {
+export function vaultCommandMessage(reason: string, bank: number, syntax = "/vault") {
   switch (reason) {
     case "selected":
       return `Vault number ${bank} selected.`;
@@ -40,8 +43,16 @@ export function vaultCommandMessage(reason: string, bank: number) {
       return "Your level is too low for the vault command.";
     case "money":
       return "Not enough Zen for the vault command.";
+    case "gm":
+      return "Only Game Masters can use the vault command.";
+    case "vip":
+      return "Only VIP players can use the vault command.";
+    case "resets":
+      return "You need more resets to use the vault command.";
+    case "credits":
+      return "You need more credits to use the vault command.";
     case "bank_limit":
-      return "Usage: /vault <number>.";
+      return `Usage: ${syntax} <number>.`;
     default:
       throw Error("Invalid vault command result");
   }

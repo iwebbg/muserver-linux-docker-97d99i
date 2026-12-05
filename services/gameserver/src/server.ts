@@ -1,3 +1,4 @@
+import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
 import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
@@ -48,9 +49,10 @@ export function createGameServer(
   authUrl: string,
   secret: string,
   serverName = "MU97d",
-  characters?: { url: string; world: World },
+  characters?: { url: string; world: World; commandSyntax?: CommandSyntax },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
+  const commandSyntax = characters?.commandSyntax ?? readCommandSyntax();
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
@@ -314,9 +316,9 @@ export function createGameServer(
           }
           if (actor && characters) {
             if (plain[2] === 0x00) {
-              const stat = statCommand(commandText(plain));
+              const stat = statCommand(commandText(plain), commandSyntax.add);
               if (stat.kind === "usage") {
-                send(commandNotice(`Usage: /${stat.command} <points>.`));
+                send(commandNotice(`Usage: ${stat.command} <points>.`));
                 return;
               }
               if (stat.kind === "add") {
@@ -357,9 +359,13 @@ export function createGameServer(
                 });
                 return;
               }
-              const command = vaultCommand(plain);
+              const command = vaultCommand(plain, commandSyntax.vault);
               if (command.kind !== "select") {
-                send(commandNotice(command.kind === "usage" ? "Usage: /vault <number>." : "Unsupported chat command."));
+                send(
+                  commandNotice(
+                    command.kind === "usage" ? `Usage: ${commandSyntax.vault} <number>.` : "Unsupported chat command.",
+                  ),
+                );
                 return;
               }
               if (conversation !== null) {
@@ -387,7 +393,7 @@ export function createGameServer(
               if (closed || closing || actor !== current) return;
               const changed = result?.reason === "selected",
                 ok = ["selected", "already_selected"].includes(result?.reason),
-                message = vaultCommandMessage(result?.reason, result?.bank);
+                message = vaultCommandMessage(result?.reason, result?.bank, commandSyntax.vault);
               if (
                 typeof result?.ok !== "boolean" ||
                 result.ok !== ok ||

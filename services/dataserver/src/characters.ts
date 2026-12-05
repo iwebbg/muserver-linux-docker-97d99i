@@ -507,6 +507,16 @@ export class Characters {
       const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
       if (!hero || hero.DbVersion !== 1 || !Number.isInteger(hero.Money) || hero.Money < 0 || hero.Money > 2000000000)
         throw new DataFailure(409);
+      let credits = 0;
+      if (this.vaultCommand.requiredCredits > 0) {
+        const rows = await trx("MEMB_CREDITS")
+          .whereRaw('lower("memb___id" COLLATE "C") = ?', [input.account.toLowerCase()])
+          .forUpdate()
+          .select("credits");
+        if (rows.length > 1 || rows.some((row) => !Number.isInteger(row.credits) || row.credits < 0))
+          throw new DataFailure(409);
+        credits = rows[0]?.credits ?? 0;
+      }
       const existing = await trx("warehouse")
           .whereRaw('lower("AccountID" COLLATE "C") = ?', [input.account.toLowerCase()])
           .forUpdate()
@@ -537,11 +547,23 @@ export class Characters {
           ? "bank_limit"
           : !Number.isInteger(hero.cLevel) || hero.cLevel < policy.minLevel
             ? "level"
-            : row.MultiVault === input.bank
-              ? "already_selected"
-              : hero.Money < policy.price
-                ? "money"
-                : "selected";
+            : policy.onlyGm && (!Number.isInteger(hero.CtlCode) || (hero.CtlCode & 8) === 0)
+              ? "gm"
+              : policy.onlyVip &&
+                  (hero.IsVip !== 1 ||
+                    !Number.isInteger(hero.VipExpirationTime) ||
+                    hero.VipExpirationTime <=
+                      Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now))
+                ? "vip"
+                : !Number.isInteger(hero.Resets) || hero.Resets < policy.minResets
+                  ? "resets"
+                  : credits < policy.requiredCredits
+                    ? "credits"
+                    : row.MultiVault === input.bank
+                      ? "already_selected"
+                      : hero.Money < policy.price
+                        ? "money"
+                        : "selected";
       const ok = reason === "selected" || reason === "already_selected",
         changed = reason === "selected";
       let nextState = state;

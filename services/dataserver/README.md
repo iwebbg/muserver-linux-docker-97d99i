@@ -89,12 +89,12 @@ and receipts. No-op writes preserve it, failed transactions roll it back. The
 warehouse trigger never reverse-locks a lease. Existing proof-v1 grants require
 fresh unlock. Runtime startup requires033. Authenticated vault-select provides atomic bank changes; GameServer admits the command only with the NPC interface closed.
 
-`/vault N` policy: MU_VAULT_COMMAND_ENABLED/MIN_LEVEL/PRICE/MAX_BANK, validated at
+`/vault N` policy: MU_VAULT_COMMAND_ENABLED/MIN_LEVEL/PRICE/MAX_VAULTS, validated at
 startup and forwarded to DataServer by Compose. Defaults1/1/100000/3. Only real
 bank changes pay; same-bank is free, exact-price funds may reach zero. Selection
 snapshots Items to the old ItemsNN, loads destination ItemsNN into Items and
 updates MultiVault,033 epoch, cleared PIN grant and027 receipt atomically.
-Advanced command restrictions and physical client command UI remain pending.
+All source VaultCommand eligibility fields are active; physical command UI remains unverified.
 
 `/addstr`, `/addagi`, `/addvit`, `/addene` use authenticated add-stats persistence
 with owned-point conservation, fixed fee and027 replay fencing. MU_ADD_COMMAND_*
@@ -102,3 +102,8 @@ and MU_MAX_STAT are validated/forwarded only to DataServer. Current health stays
 source unbuffed maxima are recalculated. GM bit8 and unexpired Character VIP gates
 read locked SQL state. No schema widening or new migration. Details/activation:
 docs/CONFIGURATION.md and docs/ITEMS.md.
+
+VaultCommand additionally validates ONLY_GM/ONLY_VIP/MIN_RESETS/REQUIRED_CREDITS
+with source defaults0. RequiredCredits is a locked minimum check, without debit;
+case-variant duplicate rows refuse. MAX_BANK is a compatibility fallback alias.
+Syntax variables are owned by GameServer, not by this persistence process.

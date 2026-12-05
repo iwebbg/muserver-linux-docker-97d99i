@@ -181,6 +181,16 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- Command configuration: Linux .env retains every AddCommand/VaultCommand field
+  and source default/grouping, with GameServer-owned Syntax variables and DataServer
+  Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
+  spaces normalize, invalid/duplicate names fail startup and usage follows the active
+  token. AddCommand has one shared Enable. Vault adds OnlyForGM/OnlyForVIPs/MinResets/
+  RequiredCredits; credits are minimum eligibility only and stay unchanged. MaxVaults
+  is canonical, with MAX_BANK retained as a fallback alias. No runtime INI files.
+  Ten focused audio command-config tests cover custom/fallback names, disabled groups,
+  native TCP, all Vault eligibility fields, Compose forwarding and legacy max alias.
+  /reset Syntax is reserved; its ResetSystem.dat rules are not implemented yet.
 - Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
   points atomically with fixed Zen cost and027 receipt/revision. Validated .env
   enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
@@ -202,8 +212,9 @@
   policy, rollback/races/replay, missing storage, actual Compose forwarding, native
   packets, window refusal, item transfer after selection and durable reconnect.
   Reference UI blocks command prefixes: tests use real rolling codec/notice decoder,
-  with no fabricated client state or reference edits. GM/VIP/reset/credit gates
-  and physical command UI remain pending; Windows command parity is unverified.
+  with no fabricated client state or reference edits. All VaultCommand eligibility
+  gates are now active as described below. Physical command UI and Windows command
+  parity remain unverified.
 - M5 selected-bank access: Vault Keeper handles persisted MultiVault0..10 through
   authoritative Items, preserving all ItemsNN snapshots and the stored selector.
   NativeSession banks0/1/3/10 cover both fee wallets, item roundtrip, lost committed
@@ -324,13 +335,14 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-remaining command policy, reset/grandreset prerequisites and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
+ResetSystem.dat rule parity, reset/grandreset prerequisites and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:2/10 — vault and stat-add
-commands. Current task evidence:8 add-stats tests and TypeScript under audio;
-no broad suite rerun. /reset and /grandreset remain planned and require verified
-rules, validated .env policy and durable writes.
+baseline:9035e7d (80 checks). Completed since baseline:3/10 — vault command,
+stat-add commands and DarksTeam command configuration. Current task evidence:
+10 command-config tests and TypeScript under audio; no broad suite rerun.
+/reset and /grandreset remain planned and require verified rules, validated .env
+policy and durable writes.
