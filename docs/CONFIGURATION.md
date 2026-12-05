@@ -115,10 +115,14 @@ MU_MANA_REGEN_ENABLED defaults1 and accepts only0/1. GameServer validates it
 before startup and Compose forwards it explicitly there. Recreate GameServer
 after editing. Every third source second tick restores3.7% of unbuffed maxMP and
 source class/safe-zone AG increments, with no catch-up burst. Ordinary supported
-profiles only; resting HP, rings, pets and buff effects remain pending. Current
+profiles only; accessory HP, rings, pets and buff effects remain pending. Current
 AG is transient and starts at half of its base maximum on each selection. MP
 commits before its native27 packet; AG-only recovery needs no SQL/API request.
-The setting does not alter potion consumption. Source/evidence: COMBAT.md.
+The setting does not alter potion consumption or source resting recovery.
+Native resting108/109/110 restores ordinary HP/MP by3% every fifth resting
+second, including when MU_MANA_REGEN_ENABLED=0. Those are source mechanics,
+with no extra tuning flag. Bonus/passive equipment remains inactive.
+Source, packet ordering and exact admission/evidence: COMBAT.md.
 
 ## Monster population
 

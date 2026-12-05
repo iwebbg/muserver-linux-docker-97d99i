@@ -43,6 +43,7 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 export async function worldFixture(
   options: {
     manaRegenerationEnabled?: boolean;
+    dropFirstRestRecoveryReply?: boolean;
     dropFirstPotionRecoveryReply?: boolean;
     dropFirstPotionReply?: boolean;
     dropFirstManaRegenerationReply?: boolean;
@@ -81,6 +82,7 @@ export async function worldFixture(
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
+  const restRecoveryAttempts: Record<string, unknown>[] = [];
   const potionRecoveryAttempts: Record<string, unknown>[] = [];
   const potionAttempts: Record<string, unknown>[] = [];
   const moveAttempts: { request: string; revision: number }[] = [];
@@ -184,6 +186,7 @@ export async function worldFixture(
         ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstRestRecoveryReply ||
       options.dropFirstPotionRecoveryReply ||
       options.dropFirstPotionReply ||
       options.dropFirstManaRegenerationReply ||
@@ -207,6 +210,7 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/rest-recovery") restRecoveryAttempts.push(JSON.parse(body));
         if (req.url === "/characters/potion-recovery") potionRecoveryAttempts.push(JSON.parse(body));
         if (req.url === "/characters/use-potion") potionAttempts.push(JSON.parse(body));
         if (req.url === "/characters/mana-regeneration") {
@@ -284,10 +288,14 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/potion-recovery" &&
-              options.dropFirstPotionRecoveryReply &&
+            ((req.url === "/characters/rest-recovery" &&
+              options.dropFirstRestRecoveryReply &&
               upstream.ok &&
               JSON.parse(result).ok) ||
+              (req.url === "/characters/potion-recovery" &&
+                options.dropFirstPotionRecoveryReply &&
+                upstream.ok &&
+                JSON.parse(result).ok) ||
               (req.url === "/characters/use-potion" &&
                 options.dropFirstPotionReply &&
                 upstream.ok &&
@@ -353,6 +361,7 @@ export async function worldFixture(
       world,
       secret,
       dataUrl,
+      restRecoveryAttempts,
       potionRecoveryAttempts,
       potionAttempts,
       manaRegenerationAttempts,

@@ -109,14 +109,17 @@ test("normal PvE validates map/view/safe/trap/dead identities and broadcasts dea
   const a = f.actor(),
     b = f.actor(4801, hero("HeroTwo"));
   try {
+    a.a.rest = 108;
     f.terrain[100 * 256 + 100] = 1;
     await f.world.combat.attack(a.a, 0, 3);
     assert.equal(m.life, 1);
+    assert.equal(a.a.rest, 108, "refused attack retains rest");
     f.terrain[100 * 256 + 100] = 0;
     await f.world.combat.attack(a.a, 4801, 3);
     assert.equal(b.a.hero.Life, 110);
     await f.world.combat.attack(a.a, 0, 3);
     assert.equal(m.life, 0);
+    assert.equal(a.a.rest, undefined, "accepted attacker stops resting");
     assert.equal(a.awards.length, 1);
     assert.equal(b.awards.length, 0);
     assert.equal(a.awards[0].experience, 800);
@@ -199,8 +202,10 @@ test("durable ammunition admission fences concurrent death and reused target IDs
     assert.equal(b.awards.length, 1);
     // Admission refusal must not mutate HP; source misses still spend ammo.
     a.a.combatCost = async () => false;
+    a.a.rest = 109;
     await f.world.combat.attack(a.a, 0, 3);
     assert.equal(replacement.life, 1);
+    assert.equal(a.a.rest, 109, "refused durable cost retains rest");
     const miss = { ...replacement, attributes: { ...replacement.attributes, blocking: 2147483647 } };
     f.world.monsters.set(0, miss);
     a.a.combatCost = async () => {
@@ -217,7 +222,9 @@ test("durable ammunition admission fences concurrent death and reused target IDs
       missCosts++;
       return true;
     };
+    shooter.a.rest = 110;
     await missFixture.world.combat.attack(shooter.a, 0, 3);
+    assert.equal(shooter.a.rest, undefined, "a source miss still stops the attacker resting");
     assert.equal(missCosts, 1);
     assert.equal(target.life, 100);
     assert.ok(shooter.packets.some((p) => p.toString("hex") === "c1071500002000"));

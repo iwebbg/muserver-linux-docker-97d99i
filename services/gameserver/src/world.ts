@@ -1,3 +1,4 @@
+import { RestRecovery } from "./rest-recovery.ts";
 import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
 import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
@@ -30,6 +31,10 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  rest?: 108 | 109 | 110;
+  viewState?: number;
+  restCount?: number;
+  restRecovery?: () => Promise<void> | void;
   potionFill?: PotionFill;
   recoverPotion?: () => Promise<void> | void;
   ability?: number;
@@ -63,6 +68,7 @@ export class World {
   readonly merchants = new Map<number, Merchant>();
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
+  private readonly restRecovery: RestRecovery;
   private readonly potionRecovery: PotionRecovery;
   private readonly manaRegeneration: ManaRegeneration | undefined;
   private readonly playerDeaths = new WeakMap<Actor, number>();
@@ -93,6 +99,7 @@ export class World {
     const lifecycleAt = clock();
     this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, lifecycleAt) : undefined;
     this.potionRecovery = new PotionRecovery(lifecycleAt);
+    this.restRecovery = new RestRecovery(lifecycleAt);
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom);
@@ -318,6 +325,8 @@ export class World {
     for (const other of this.actors.values())
       if (other.visible.delete(actor.id)) other.send(Buffer.from([0xc1, 6, 0x14, 1, actor.id >>> 8, actor.id & 255]));
     actor.hero = hero;
+    actor.rest = undefined;
+    actor.viewState = 0;
     actor.revision = revision;
     actor.visible.clear();
     this.monsterViews.delete(actor);
@@ -334,6 +343,7 @@ export class World {
     this.refresh();
   }
   playerDied(actor: Actor) {
+    actor.rest = undefined;
     this.playerDeaths.set(actor, this.clock());
     this.sync(actor);
     this.routes.delete(actor);
@@ -414,6 +424,7 @@ export class World {
           out[at + 2] = h.MapPosX;
           out[at + 3] = h.MapPosY;
           appearance(h).copy(out, at + 4);
+          out[at + 4]! |= (other.viewState ?? 0) & 15;
           out.write(h.Name, at + 18, 10, "ascii");
           const target = this.routes.get(other)?.nodes.at(-1);
           out[at + 28] = target?.x ?? h.MapPosX;
@@ -460,6 +471,7 @@ export class World {
   tick() {
     const lifecycleAt = this.clock();
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
+    this.restRecovery.tick(this.actors, lifecycleAt);
     this.potionRecovery.tick(this.actors, lifecycleAt);
     for (const actor of this.actors.values()) {
       const at = this.playerDeaths.get(actor);
@@ -574,6 +586,8 @@ export class World {
       }
       nodes.push({ x, y, direction: step });
     }
+    actor.rest = undefined;
+    actor.viewState = 0;
     actor.hero.MapPosX = nodes[0]!.x;
     actor.hero.MapPosY = nodes[0]!.y;
     actor.hero.MapDir = dir;
@@ -583,9 +597,19 @@ export class World {
     this.broadcast(actor, Buffer.from([0xc1, 8, 0x10, actor.id >>> 8, actor.id & 255, x, y, dir << 4]));
   }
   turn(actor: Actor, packet: Buffer) {
-    if (packet.length !== 5 || packet[3]! > 7 || packet[4] !== 102) throw Error("Unsupported actor action");
+    if (packet.length !== 5 || packet[3]! > 7 || ![102, 108, 109, 110].includes(packet[4]!))
+      throw Error("Unsupported actor action");
+    if (this.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
+    const action = packet[4]!;
     actor.hero.MapDir = packet[3]!;
     actor.revision++;
-    this.broadcast(actor, Buffer.from([0xc1, 7, 0x18, actor.id >>> 8, actor.id & 255, packet[3]!, 102]));
+    const result = Buffer.from([0xc1, 7, 0x18, actor.id >>> 8, actor.id & 255, packet[3]!, action]);
+    if (action === 102)
+      this.broadcast(actor, result); // Preserve established turn acknowledgement.
+    else {
+      actor.rest = action as 108 | 109 | 110;
+      actor.viewState = action - 106;
+      this.equipmentChanged(actor, result); // Source CGActionRecv: peer VpPlayer2 only.
+    }
   }
 }

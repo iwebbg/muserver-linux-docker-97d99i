@@ -143,6 +143,7 @@ export class PveCombat {
     const wear = step?.wear ? (slot as 0 | 1) : null;
     const stagger = monsterStaggerRoll(hit.damage, this.random);
     if ((ammo || wear !== null) && !(await actor.combatCost({ ammo, wear }))) return;
+    actor.rest = undefined; // Source gObjAttack clears the attacking actor, also on a miss.
     if (key && step) counters.set(key, step.counter);
     // A shot accepted before a DB wait may find its target already killed.
     // Its committed ammo cost stays spent, but it cannot hit a replacement ID.

@@ -398,7 +398,7 @@ eight identical retries, SQL rollback/races, dead-HP preservation and AG-only
 no-write behavior. Real NativeSession TCP receives one committed MP packet after
 response loss, then AG-only recovery without API work, suppresses full-resource
 updates and reconnects with durable MP/source half AG. Fifteen adjacent received-
-damage/progression/profile tests and TypeScript pass. Resting/passive HP, item or
+damage/progression/profile tests and TypeScript pass. Accessory/passive HP, item or
 buff bonuses, AG-consuming skills and physical browser/Windows acceptance remain
 work. No persistent database or reference files are changed.
 
@@ -460,7 +460,7 @@ float32(float32(FillLifeMax*30)/100) per second, with the smaller last remainder
 Every subtraction and HP addition uses float32. HP strictly above maxHP caps
 and clears the remaining dose; equality alone does not clear it. Apple57 from
 HP1 yields18.100000381,35.200000763,52.300003052,58.000003815 over four pulses;
-the final native WORD displays58. Resting/passive HP and accessory regeneration
+the final native WORD displays58. Accessory/passive HP regeneration
 branches are not enabled.
 
 Authenticated `/characters/potion-recovery` receives the trusted owner's transient
@@ -489,6 +489,58 @@ replacement/selection/death boundaries and actual NativeSession encrypted HP
 consumption, four unsolicited heals, a lost committed heal reply and durable
 reentry. Natural MP is disabled in this HP fixture; its setting does not disable
 potion recovery. Physical browser/Windows execution remains unverified.
+
+## Resting posture and recovery
+
+Native direct C1/5/18 actions108/109/110 (sit/lean/pose in the client encoder)
+now follow ProtocolAttack.cpp CGActionRecv and public.h AT_SIT1/AT_POSE1/
+AT_HEALING1. Direction is0..7. The source sends plain C1/7/18 actorBE16, direction,
+action to existing peers, without an own-action echo. Example actor4800,
+direction5, sit108: c1071812c0056c. UserViewport.cpp's CharSet[0] low nibble2/3/4
+is included in later12 appearances. The existing102 turn acknowledgement remains
+supported. Unimplemented action IDs and encrypted18 requests refuse explicitly.
+As in CGActionRecv, the server does not invent a chair/model registry or safe-tile
+gate for these packets. The client owns its registered-object input preflight.
+
+UserUseItem.cpp gObjRestPotionFill increments the selected actor's resting counter
+once per source second and acts on the fifth call. Pausing rest preserves the
+partial count; reselect starts a new counter. Accepted10 movement clears rest
+and viewport posture; an accepted attacking action (including a miss) clears the
+attacker's rest after its durable cost. Refused targets/costs do not clear it.
+CGPositionSetRecv/RecvPositionSetProc client11 reports and ordinary102 turns
+preserve rest. Source gObjSetPosition is a separate forced-position helper.
+Death clears rest under the existing Linux Life0 contract; normal revival clears
+viewport posture. Accessory/wing passive regeneration, bonus maxima, effects and
+full corpse-vital source behavior remain outside admission.
+
+Ordinary recovery adds float32(float32(maxHP*3)/100) to HP and the equivalent
+maxMP amount to MP, then caps both. The fixed3%/five calls are source constants;
+no new environment policy is needed. It runs independently of
+MU_MANA_REGEN_ENABLED. The authoritative session queue counts/rest-checks after
+earlier input; one pending task coalesces delayed pulses without a catch-up burst.
+The shared second pulse queues natural MP/AG, then resting recovery, then potion
+HP, matching gObjSecondProc/gObjRestPotionFill. Potion recovery remains a separate
+step, so a shared pulse can emit27,26,27,26 in that order.
+
+Authenticated `/characters/rest-recovery` binds selected lease/epoch, shared
+revision/UUID, expected HP/MP and full inventory SHA. DataServer independently
+calculates the ordinary result; both vitals and the receipt commit atomically.
+Exact retries cannot restore twice. The world installs only exact validated
+vitals/items/revision, then sends26/FF/flag0 followed by27/FF with unchanged AG.
+Full resources still receive that source pair every fifth call, without SQL/API
+work. No item, money, maximum or serial write occurs. Example HP11/MP13/AG9:
+c10726ff000b00 then c10827ff000d0009.
+
+Nineteen focused audio checks include800 actual compiled source float-bit states,
+SQL rollback/replay/races and HTTP validation, clock coalescing, peer/late-view
+posture, movement/attack/position transitions and existing movement/PvE flows.
+NativeSession TCP uses the original registered-action encoder/socket and receives
+real source packets, including lost committed response recovery, paused counter
+resume, full-resource no-query pairs, HP-potion ordering and durable reentry.
+A separate default-MP-enabled fixture checks the combined15th-second27/26/27/26
+order and consecutive SQL revisions. This does not fabricate a registered-object
+UI permit or prove physical chair/Noria-object input or Windows rendering.
+Twenty-three adjacent potion/MP/respawn/stat checks and TypeScript also pass.
 
 ## Durable experience and leveling
 

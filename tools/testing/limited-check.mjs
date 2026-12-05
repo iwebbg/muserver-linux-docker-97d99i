@@ -6,6 +6,40 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "rest-recovery": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/rest-recovery.test.ts",
+      "services/gameserver/tests/rest-recovery.test.ts",
+      "services/gameserver/tests/movement.test.ts",
+      "services/gameserver/tests/pve-combat.test.ts",
+    ],
+  ],
+  "rest-recovery-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/rest-recovery.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/tests/rest-recovery.test.ts",
+      "services/gameserver/src/rest-recovery.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/tests/rest-recovery.test.ts",
+      "services/gameserver/tests/pve-combat.test.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "hp-potion": [
     [
       process.execPath,

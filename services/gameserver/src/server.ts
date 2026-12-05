@@ -1,3 +1,4 @@
+import { restVitals, restPackets, restRecoveryReply } from "./rest-recovery.ts";
 import { potionReply, potionRefused, potionRecoveryReply } from "./potion.ts";
 import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { statAllocation, statAllocationReply } from "./stat-allocation.ts";
@@ -258,7 +259,10 @@ export function createGameServer(
       if (closed || closing || actor !== current) return false;
       const { next, packets } = receivedDamageReply(current.hero, result, inventoryRevision, hit);
       current.hero = next;
-      if (next.Life <= 0) current.potionFill = undefined;
+      if (next.Life <= 0) {
+        current.potionFill = undefined;
+        current.rest = undefined;
+      }
       inventoryRevision = result.revision;
       for (const packet of packets) send(packet);
       return result.ok;
@@ -330,6 +334,65 @@ export function createGameServer(
       });
       state.tail = queued.catch(() => {
         log("error", "mana_regeneration_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return state.tail;
+    };
+    const rest = async (current: Actor) => {
+      if (
+        closed ||
+        closing ||
+        !lease ||
+        actor !== current ||
+        !current.rest ||
+        current.hero.Life <= 0 ||
+        !characters!.world.combatProfile(current)
+      )
+        return;
+      current.restCount = ((current.restCount ?? 0) + 1) % 5;
+      if (current.restCount !== 0) return;
+      const expected = restVitals(current.hero);
+      if (expected.Life === current.hero.Life && expected.Mana === current.hero.Mana) {
+        for (const packet of restPackets(current.hero, current.ability!)) send(packet);
+        return;
+      }
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        life: current.hero.Life,
+        mana: current.hero.Mana,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("rest-recovery", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return;
+      const reply = restRecoveryReply(current.hero, result, inventoryRevision, current.ability!);
+      current.hero = reply.next;
+      inventoryRevision = result.revision;
+      for (const packet of reply.packets) send(packet);
+    };
+    const queueRestRecovery = (current: Actor) => {
+      if (closed || closing || actor !== current || pending >= 16) return;
+      pending++;
+      const queued = state.tail.then(async () => {
+        try {
+          await rest(current);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = queued.catch(() => {
+        log("error", "rest_recovery_failed", { connection, character: current.hero.Name });
         socket.destroy();
       });
       return state.tail;
@@ -593,6 +656,7 @@ export function createGameServer(
               disconnect: () => socket.destroy(),
             };
             const selected = actor;
+            selected.restRecovery = () => queueRestRecovery(selected);
             selected.recoverPotion = () => queuePotionRecovery(selected);
             selected.regenerateMana = () => queueManaRegeneration(selected);
             selected.respawn = () => queueRespawn(selected);
@@ -1301,6 +1365,7 @@ export function createGameServer(
               return;
             }
             if (plain[2] === 0x18) {
+              if (wire[0] !== 0xc1) throw Error("Actor action requires C1");
               characters.world.turn(actor, plain);
               return;
             }

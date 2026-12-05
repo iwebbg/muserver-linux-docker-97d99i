@@ -1,5 +1,13 @@
 # Current status
 
+- M6 resting108/109/110: source peer action/late12 posture and fifth-second
+  ordinary HP/MP recovery now run on selected queues. Both vitals commit before
+  source26/27; full-resource cycles avoid SQL/API work. Nineteen focused audio
+  checks include800 compiled source states, SQL rollback/replay/races, native
+  paused counter/reentry and combined natural/rest/potion15th-second ordering.
+  Twenty-three adjacent recovery checks and TypeScript pass. COMBAT.md records
+  the source11 preservation rule and UI/bonus/corpse limitations.
+
 - M6 mana potions452..454: source immediate MP math and one quantity decrement
   commit atomically via use-potion; selected queues validate replies before
   native27 then2A/28 with release flag1. Five focused audio checks include603
@@ -365,7 +373,7 @@
   MP replay without schema/data changes. Thirteen focused checks include800 actual
   C++ float-bit cases, SQL rollback/replay/races and native lost-response MP,
   AG-only/full suppression and reconnect. Fifteen received-damage/progression/
-  profile checks and TypeScript pass under shared audio. No passive HP, other consumables,
+  profile checks and TypeScript pass under shared audio. No accessory/passive HP, other consumables,
   bonus/buff effects or AG-consuming skills yet. Source/scope: COMBAT.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
@@ -610,7 +618,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:0/10. The completed ten-task cycle covered normal
+Completed since baseline:1/10 — resting posture and ordinary recovery. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -624,4 +632,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is0/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is1/10 after the clean289-test regression.
