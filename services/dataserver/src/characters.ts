@@ -1,3 +1,4 @@
+import { allocateStat } from "./stat-allocation.ts";
 import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./respawn.ts";
 import { receiveDamage, type ReceivedDamage } from "./items/received-damage.ts";
 import { unsignedExperience, storedExperience } from "./experience.ts";
@@ -607,6 +608,76 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update(Object.fromEntries(pkClearFields.map((field) => [field, result[field]])));
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async allocateStat(input: Lease & { name: string; epoch: string; request: string; revision: number; stat: number }) {
+    if (
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isInteger(input.stat) ||
+      input.stat < 0 ||
+      input.stat > 3
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["allocate-stat", input.name, input.epoch, input.revision, input.stat]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (!Buffer.isBuffer(bytes) || bytes.length !== 760) throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          statStateFields.some((f) => cached?.[f] !== hero[f])
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      let result;
+      try {
+        result = allocateStat(hero, input.stat, this.addCommand.maxStat);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = {
+        ...result,
+        Inventory: bytes.toString("hex"),
+        revision: lease.inventory_revision + (result.ok ? 1 : 0),
+        levelRules: {
+          startingLevelUpPoints: this.settings.startingLevelUpPoints,
+          pointsPerLevel: this.settings.pointsPerLevel[hero.Class >> 4],
+        },
+      };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update(
+            Object.fromEntries(
+              statStateFields.filter((f) => !["Money", "Life", "Mana"].includes(f)).map((f) => [f, result[f]]),
+            ),
+          );
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

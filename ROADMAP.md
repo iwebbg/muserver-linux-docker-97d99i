@@ -53,6 +53,8 @@ owns TCP login and the future world. Each has an independent package and Docker
 context. Bounded path worker_threads now support normal monster roaming; real DB-backed character entry and basic movement are implemented.
 
 Operator policy is externalized through .env; see docs/CONFIGURATION.md.
+Native one-point stat allocation is active alongside bulk /add* commands, using
+the same owned points and MU_MAX_STAT cap without command eligibility/Zen fees.
 MaxLevel and per-class point policy now feed the durable EXP/level-up API.
 Normal PvE kill/contribution awards now use the durable EXP API; drops, skills and
 full combat remain M6 work. Item/shop/event bag tables use commented named JSON in config/items, shops and

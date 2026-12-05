@@ -41,6 +41,7 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    dropFirstStatAllocationReply?: boolean;
     dropFirstRespawnReply?: boolean;
     dropFirstReceivedDamageReply?: boolean;
     dropFirstCombatCostReply?: boolean;
@@ -86,6 +87,7 @@ export async function worldFixture(
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
   const vaultPasswordAttempts: { request: string; revision: number }[] = [];
+  const statAllocationAttempts: { request: string; revision: number; stat: number }[] = [];
   const respawnAttempts: {
     request: string;
     revision: number;
@@ -162,6 +164,7 @@ export async function worldFixture(
         ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstStatAllocationReply ||
       options.dropFirstRespawnReply ||
       options.dropFirstReceivedDamageReply ||
       options.dropFirstCombatCostReply ||
@@ -181,6 +184,10 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/allocate-stat") {
+          const { request, revision, stat } = JSON.parse(body);
+          statAllocationAttempts.push({ request, revision, stat });
+        }
         if (req.url === "/characters/respawn") {
           const { request, revision, positionRevision, map, x, y } = JSON.parse(body);
           respawnAttempts.push({ request, revision, positionRevision, map, x, y });
@@ -248,10 +255,14 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/respawn" &&
-              options.dropFirstRespawnReply &&
+            ((req.url === "/characters/allocate-stat" &&
+              options.dropFirstStatAllocationReply &&
               upstream.ok &&
               JSON.parse(result).ok) ||
+              (req.url === "/characters/respawn" &&
+                options.dropFirstRespawnReply &&
+                upstream.ok &&
+                JSON.parse(result).ok) ||
               (req.url === "/characters/received-damage" &&
                 options.dropFirstReceivedDamageReply &&
                 upstream.ok &&
@@ -301,6 +312,7 @@ export async function worldFixture(
       world,
       secret,
       dataUrl,
+      statAllocationAttempts,
       respawnAttempts,
       receivedDamageAttempts,
       combatCostAttempts,

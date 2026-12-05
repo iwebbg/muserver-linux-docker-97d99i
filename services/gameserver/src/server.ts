@@ -1,3 +1,4 @@
+import { statAllocation, statAllocationReply } from "./stat-allocation.ts";
 import { normalAttack } from "./normal-combat.ts";
 import type { Monster } from "./monsters.ts";
 import type { ReceivedHit } from "./monster-combat.ts";
@@ -500,6 +501,32 @@ export function createGameServer(
           }
           if (actor && characters) {
             if (actor.hero.Life <= 0) return; // Only heartbeat and normal close/switch above remain valid.
+            if (plain[2] === 0xf3 && plain[3] === 6) {
+              const stat = statAllocation(plain, wire[0]!),
+                current = actor,
+                request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  stat,
+                };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++)
+                try {
+                  result = await data("allocate-stat", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              if (closed || closing || actor !== current) return;
+              const { next, packet } = statAllocationReply(current.hero, result, inventoryRevision, stat);
+              current.hero = next;
+              inventoryRevision = result.revision;
+              send(packet);
+              return;
+            }
             if (plain[2] === 0x00) {
               const text = commandText(plain),
                 normalReset = resetCommand(text, commandSyntax.reset),

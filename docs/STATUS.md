@@ -426,11 +426,23 @@
   GM uses source CtlCode bit8; VIP uses unexpired Character VIP under DB clock.
   Source class growth updates unbuffed maxima without healing. Actor state changes
   after commit; source MSG25 tells users to relog for displayed stats. No bulk
-  stat packet, one-point button, combat bonus or65k schema change is claimed.
+  stat packet or65k schema change is claimed. The separate native one-point
+  button is implemented below.
   Eight focused audio tests cover conservation, cap/roles, real SQL VIP expiry/GM
   revocation, rollback/replay/races, Compose wiring and actual Wizard/Elf commands
   plus reconnect and shared revision with `/vault`. Physical chat command UI and
   upgraded Windows runtime remain unverified. No new migration or persistent edits.
+- Native stat button: direct C1/F3/06/stat0..3 now spends exactly one free point
+  through authenticated allocate-stat with selected epoch, shared revision and
+  UUID receipt. No Zen fee or AddCommand eligibility gates; existing MU_MAX_STAT
+  and signed32767 cap remain. Source float32 VIT/ENE maxima increments preserve
+  current vitals. GameServer checks exact deltas, refreshes the combat profile
+  and sends plain ten-byte F3/06/maxBP; no bulk command notice/fee is substituted.
+  Thirteen focused checks include800 actual source calls, caps, SQL rollback/
+  concurrency/replay/auth and native Wizard/Elf buttons with a lost committed
+  response, fractional MP, profile update and real switch/reentry. Bulk command
+  checks and TypeScript pass under shared audio. No new setting/schema, persistent
+  DB or reference edits. Protocol/source scope: COMBAT.md.
 - M5 vault command: `/vault N` uses selected identity and a closed NPC interface.
   Validated .env enable/min-level/Zen-price/max-bank settings are DataServer-owned
   and explicitly forwarded by Compose (defaults1/1/100000/3). Atomic logical-bank
@@ -574,9 +586,9 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:6/10 — normal monster respawn, targeting/chase,
+Completed since baseline:7/10 — normal monster respawn, targeting/chase,
 received-damage/armor-wear foundation, opt-in ordinary monster attacks, normal
-player respawn and delayed physical monster hit-stagger. The completed cycle covered unified JSON NPC
+player respawn, delayed physical monster hit-stagger and native one-point stats. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -589,4 +601,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is6/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is7/10 after the clean227-test regression.

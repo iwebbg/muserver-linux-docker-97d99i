@@ -318,6 +318,45 @@ and reconnects at the durable revived position with full vitals. Twenty adjacent
 PvE/chase/entry checks and TypeScript pass under shared audio. No persistent DB,
 client/site/source changes, physical browser or Windows-runtime claim.
 
+## Native one-point stat allocation
+
+Direct C1/F3/06/stat0..3 now calls authenticated `/characters/allocate-stat` on the
+selected session queue. It consumes exactly one owned LevelUpPoint and increments
+Strength/Dexterity/Vitality/Energy once. It has no Zen fee or AddCommand Enable,
+minimum-level, GM/VIP gates. The existing operator MU_MAX_STAT cap and signed SQL
+smallint32767 limit apply to the selected stat; higher existing unrelated stats
+do not block allocation. Unsupported indices/framing fail before persistence.
+
+The selected lease/epoch, shared inventory revision and UUID receipt serialize
+this action with items, combat and bulk commands. Lost HTTP responses repeat one
+immutable request. Replays compare all resulting stat/vital/Zen fields and full
+inventory; changed payloads, stale selections/revisions and cross-operation UUIDs
+refuse. SQL rollback/races cannot spend the same point twice. No money, current
+HP/MP, item, serial, EXP, skill or quest write occurs.
+
+UserCalc gObjLevelUpPointAdd adds the source class VitalityToLife or EnergyToMana
+to the corresponding maximum using float32 arithmetic. Current vitals remain
+unchanged. The authoritative actor changes only after exact reply validation;
+its ordinary combat projection refreshes on the next access. The source ten-byte
+plain F3/06 result has success0x10|stat at4, opaque alignment5, LE maximum at6
+(VIT/ENE only) and recalculated base maxBP at8. Ignored/alignment fields are zero,
+rather than copying uninitialized source stack bytes. Failure sends result0.
+Example Knight VIT25→26: c10af306120071001a00 (maxHP113/maxBP26), with currentHP110
+preserved. Native WORD/high-point display and unsupported buff/equipment limits
+remain unchanged; no65k schema or extended stat UI is introduced.
+
+Thirteen focused audio checks pass, including800 actual compiled source calls
+for four classes, one-point/maxima conservation, cap/zero/dead refusal, malformed
+requests/replies, HTTP auth, eight identical retries, competing IDs, shared-operation
+UUID refusal and SQL rollback. Existing bulk command tests also pass. Real native
+Wizard/Elf buttons spend five configured fixture starting points with commands
+disabled, unavailable GM/VIP/min-level gates and an unaffordable command price.
+Lost committed replies produce one native receipt, Elf fractional maxMP31.5 uses
+source WORD31 and Wizard magic max refreshes. Real switch/reentry retains SQL
+stats/maxima/unchanged current vitals/Zen and serial ledger. TypeScript passes
+under audio. This is native TCP/source acceptance, not physical browser/Windows
+executable acceptance; fixture point settings do not alter persistent accounts.
+
 ## Durable experience and leveling
 
 The authenticated DataServer `/characters/experience` operation now persists a

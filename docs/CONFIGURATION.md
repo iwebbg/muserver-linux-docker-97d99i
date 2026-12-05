@@ -32,7 +32,7 @@ No database/table/column rename or rewrite of existing heroes is involved.
 | MU_ADD_COMMAND_MIN_LEVEL          | 50      | 1..400; allocation command minimum level           |
 | MU_ADD_COMMAND_PRICE              | 100000  | 0..2000000000; Zen per successful command          |
 | MU_ADD_COMMAND_MAX_POINTS         | 1000    | 1..32767; maximum points consumed per command      |
-| MU_MAX_STAT                       | 32767   | 1..32767; current `/add*` target-stat cap          |
+| MU_MAX_STAT                       | 32767   | 1..32767; `/add*` and native stat-button cap       |
 | MU_ADD_COMMAND_ONLY_GM            | 0       | 0/1; require Character.CtlCode bit8                |
 | MU_ADD_COMMAND_ONLY_VIP           | 0       | 0/1; require active, unexpired character VIP       |
 | MU_CLIENT_VERSION                 | empty   | d.dd.dd; e.g. 0.97.04                              |
@@ -195,7 +195,11 @@ notice0D, and leaves client attributes to the next normal entry packet. Current
 Life/Mana are preserved; unbuffed maxima use source class growth, without gear/
 combat bonus implementation. Native HP/MP entry fields retain their legacy WORD
 layout; no upgraded high-stat display/65k binary fix is claimed. This does not
-implement the separate native one-point allocation button.
+send a bulk stat-button reply. The separate native one-point button is active
+through `/characters/allocate-stat`: it spends one owned point without Zen fees
+or AddCommand Enable/min-level/GM/VIP gates. It honors the existing MU_MAX_STAT
+cap, preserves current HP/MP and updates only the appropriate maximum. No new
+setting is needed; see COMBAT.md for protocol/SQL evidence.
 
 ## DarksTeam command field mapping through .env
 

@@ -6,6 +6,38 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "stat-allocation": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/stat-allocation.test.ts",
+      "services/gameserver/tests/stat-allocation.test.ts",
+      "services/dataserver/tests/add-stats.test.ts",
+      "services/gameserver/tests/add-stats.test.ts",
+    ],
+  ],
+  "stat-allocation-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/stat-allocation.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/tests/stat-allocation.test.ts",
+      "services/gameserver/src/stat-allocation.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/tests/stat-allocation.test.ts",
+      "services/gameserver/tests/stat-allocation-reference.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "docs/CONFIGURATION.md",
+      "ROADMAP.md",
+    ],
+  ],
   "monster-stagger": [
     [
       process.execPath,
