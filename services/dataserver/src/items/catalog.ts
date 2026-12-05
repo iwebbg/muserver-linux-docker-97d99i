@@ -1,6 +1,6 @@
+import { readdir } from "node:fs/promises";
+import { readShopDocument } from "./shop-json.ts";
 import { readItemDefinitions } from "./definition-json.ts";
-import { readFile, stat } from "node:fs/promises";
-import { resolve } from "node:path";
 export interface ItemDefinition {
   id: number;
   group: number;
@@ -235,18 +235,16 @@ export function parseShop(text: string, definitions: ItemCatalog["definitions"])
   if (!ended) throw Error("Incomplete shop script");
   return Object.freeze(items);
 }
-async function script(path: string) {
-  if ((await stat(path)).size > 1048576) throw Error("Item script size limit");
-  return new TextDecoder("euc-kr").decode(await readFile(path));
-}
 export async function readItemCatalog(
   directory: string,
-  shopsDirectory?: string,
+  shopsDirectory = "config/shops",
   itemsDirectory = "config/items",
 ): Promise<ItemCatalog> {
   const definitions = await readItemDefinitions(itemsDirectory),
     shops = new Map<number, readonly ShopItem[]>();
-  for (let id = 0; id <= 12; id++)
-    shops.set(id, parseShop(await script(resolve(shopsDirectory ?? directory, `shop${id}.txt`)), definitions));
+  for (const name of await readdir(shopsDirectory))
+    if (name.endsWith(".json") && !/^shop(?:[0-9]|1[0-2])\.json$/.test(name))
+      throw Error(`Unexpected shop file: ${name}`);
+  for (let id = 0; id <= 12; id++) shops.set(id, await readShopDocument(shopsDirectory, id, definitions));
   return { definitions, shops };
 }

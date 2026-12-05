@@ -1,0 +1,280 @@
+{
+  "_comment": "shop8: Weapon Merchant — Devias (NPC246)",
+  "items": [
+    {
+      "_comment": "Bronze Helm +9",
+      "group": 7,
+      "index": 0,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Bronze Armor +9",
+      "group": 8,
+      "index": 0,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Bronze Pants +9",
+      "group": 9,
+      "index": 0,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Bronze Gloves +9",
+      "group": 10,
+      "index": 0,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Bronze Boots +9",
+      "group": 11,
+      "index": 0,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Armor +9",
+      "group": 8,
+      "index": 15,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Pants +9",
+      "group": 9,
+      "index": 15,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Gloves +9",
+      "group": 10,
+      "index": 15,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Boots +9",
+      "group": 11,
+      "index": 15,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Short Sword +9",
+      "group": 0,
+      "index": 1,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Serpent Borg +9",
+      "group": 0,
+      "index": 8,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Legendary Sword +9",
+      "group": 0,
+      "index": 11,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Double Blade +9",
+      "group": 0,
+      "index": 13,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Giant Sword +9",
+      "group": 0,
+      "index": 15,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Kite Shield +9",
+      "group": 6,
+      "index": 2,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Dragon Slayer +9",
+      "group": 6,
+      "index": 5,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Tower Shield +9",
+      "group": 6,
+      "index": 8,
+      "level": 9,
+      "durability": 0,
+      "skill": 1,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Skull Staff +9",
+      "group": 5,
+      "index": 0,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Legendary Staff +9",
+      "group": 5,
+      "index": 5,
+      "level": 9,
+      "durability": 0,
+      "skill": 0,
+      "luck": 1,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Twisting Slash +0",
+      "group": 12,
+      "index": 7,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Fury of Light +0",
+      "group": 12,
+      "index": 13,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Inner Strength +0",
+      "group": 12,
+      "index": 14,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Hell Blast +0",
+      "group": 12,
+      "index": 12,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Death Stab +0",
+      "group": 12,
+      "index": 19,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Fire Slash +0",
+      "group": 12,
+      "index": 16,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    }
+  ]
+}

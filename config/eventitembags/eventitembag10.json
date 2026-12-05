@@ -1,0 +1,320 @@
+{
+  "_comment": "eventitembag10: Box of Kundun+3 / source GoldDerconItemBag. Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Legendary Helm +7",
+      "group": 7,
+      "index": 3,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Legendary Armor +7",
+      "group": 8,
+      "index": 3,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Legendary Pants +7",
+      "group": 9,
+      "index": 3,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Legendary Gloves +7",
+      "group": 10,
+      "index": 3,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Legendary Boots +7",
+      "group": 11,
+      "index": 3,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Dragon Helm +7",
+      "group": 7,
+      "index": 1,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Dragon Armor +7",
+      "group": 8,
+      "index": 1,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Dragon Pants +7",
+      "group": 9,
+      "index": 1,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Dragon Gloves +7",
+      "group": 10,
+      "index": 1,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Dragon Boots +7",
+      "group": 11,
+      "index": 1,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Sphinx Helm +7",
+      "group": 7,
+      "index": 7,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Sphinx Armor +7",
+      "group": 8,
+      "index": 7,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Sphinx Pants +7",
+      "group": 9,
+      "index": 7,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Sphinx Gloves +7",
+      "group": 10,
+      "index": 7,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Sphinx Boots +7",
+      "group": 11,
+      "index": 7,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Brass Helm +7",
+      "group": 7,
+      "index": 8,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Brass Armor +7",
+      "group": 8,
+      "index": 8,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Brass Pants +7",
+      "group": 9,
+      "index": 8,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Brass Gloves +7",
+      "group": 10,
+      "index": 8,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Brass Boots +7",
+      "group": 11,
+      "index": 8,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Iron Helm +7",
+      "group": 7,
+      "index": 9,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Iron Armor +7",
+      "group": 8,
+      "index": 9,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Iron Pants +7",
+      "group": 9,
+      "index": 9,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Iron Gloves +7",
+      "group": 10,
+      "index": 9,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Iron Boots +7",
+      "group": 11,
+      "index": 9,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Spirit Helm +7",
+      "group": 7,
+      "index": 13,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Spirit Armor +7",
+      "group": 8,
+      "index": 13,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Spirit Pants +7",
+      "group": 9,
+      "index": 13,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Spirit Gloves +7",
+      "group": 10,
+      "index": 13,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Spirit Boots +7",
+      "group": 11,
+      "index": 13,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Guardian Helm +7",
+      "group": 7,
+      "index": 14,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Guardian Armor +7",
+      "group": 8,
+      "index": 14,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Guardian Pants +7",
+      "group": 9,
+      "index": 14,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Guardian Gloves +7",
+      "group": 10,
+      "index": 14,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Guardian Boots +7",
+      "group": 11,
+      "index": 14,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    }
+  ]
+}

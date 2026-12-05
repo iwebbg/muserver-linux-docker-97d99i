@@ -6,6 +6,49 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "config-validate": [[process.execPath, "tools/development/validate-config.mjs"]],
+  "resource-json": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/resource-json.test.ts",
+      "services/gameserver/tests/event-bags.test.ts",
+      "services/gameserver/tests/game-config.test.ts",
+      "services/dataserver/tests/item-json.test.ts",
+      "services/gameserver/tests/commerce.test.ts",
+      "services/gameserver/tests/ammo-commerce.test.ts",
+    ],
+  ],
+  "resource-json-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "config/shops",
+      "config/eventitembags",
+      "services/dataserver/src/items/catalog.ts",
+      "services/dataserver/src/items/shop-json.ts",
+      "services/dataserver/src/items/definition-json.ts",
+      "services/dataserver/src/items/json-resource.ts",
+      "services/gameserver/src/events",
+      "services/dataserver/tests/resource-json.test.ts",
+      "services/gameserver/tests/event-bags.test.ts",
+      "services/gameserver/tests/game-config.test.ts",
+      "services/dataserver/tests/item-json.test.ts",
+      "tools/development/import-config.mjs",
+      "tools/development/resource-documents.mjs",
+      "tools/development/validate-config.mjs",
+      "tools/development/validate-config.d.mts",
+      "tools/development/resource-documents.d.mts",
+      "tools/testing/limited-check.mjs",
+      "package.json",
+      "docs/ITEMS.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "items-json": [
     [
       process.execPath,

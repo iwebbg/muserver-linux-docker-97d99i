@@ -1,0 +1,225 @@
+{
+  "_comment": "shop5: Potion Girl — Lorencia (NPC253/239)",
+  "items": [
+    {
+      "_comment": "Small Heal Pot +0",
+      "group": 14,
+      "index": 1,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Medium Heal Pot +0",
+      "group": 14,
+      "index": 2,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Large Heal Pot +0",
+      "group": 14,
+      "index": 3,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Small Mana Pot +0",
+      "group": 14,
+      "index": 4,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Medium Mana Pot +0",
+      "group": 14,
+      "index": 5,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Large Mana Pot +0",
+      "group": 14,
+      "index": 6,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Antidote +0",
+      "group": 14,
+      "index": 8,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Small Heal Pot +0",
+      "group": 14,
+      "index": 1,
+      "level": 0,
+      "durability": 20,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Medium Heal Pot +0",
+      "group": 14,
+      "index": 2,
+      "level": 0,
+      "durability": 20,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Large Heal Pot +0",
+      "group": 14,
+      "index": 3,
+      "level": 0,
+      "durability": 20,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Small Mana Pot +0",
+      "group": 14,
+      "index": 4,
+      "level": 0,
+      "durability": 20,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Medium Mana Pot +0",
+      "group": 14,
+      "index": 5,
+      "level": 0,
+      "durability": 20,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Large Mana Pot +0",
+      "group": 14,
+      "index": 6,
+      "level": 0,
+      "durability": 20,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Antidote +0",
+      "group": 14,
+      "index": 8,
+      "level": 0,
+      "durability": 3,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Armor +0",
+      "group": 8,
+      "index": 15,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 1,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Pants +0",
+      "group": 9,
+      "index": 15,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 1,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Gloves +0",
+      "group": 10,
+      "index": 15,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 1,
+      "excellent": 0
+    },
+    {
+      "_comment": "Unicorn Boots +0",
+      "group": 11,
+      "index": 15,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 1,
+      "excellent": 0
+    },
+    {
+      "_comment": "Jewel of Life +0",
+      "group": 14,
+      "index": 16,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Jewel of Bless +0",
+      "group": 14,
+      "index": 13,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    }
+  ]
+}

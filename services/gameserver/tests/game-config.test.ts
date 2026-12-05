@@ -89,7 +89,7 @@ test("organized resource directories are active, imported byte-exact and never o
   try {
     const first = await importConfiguration(dataRoot, temp);
     assert.equal(first.copied, 38);
-    assert.deepEqual(await readFile(join(temp, "shops/shop9.txt")), await readFile(join(dataRoot, "shop9.txt")));
+    assert.ok(JSON.parse(await readFile(join(temp, "shops/shop9.json"), "utf8"))._comment.includes("Craftsman"));
     const imported = await readItemCatalog(dataRoot, join(temp, "shops"), join(temp, "items"));
     const checkedIn = await readItemCatalog(dataRoot, "config/shops");
     assert.deepEqual(
@@ -107,12 +107,27 @@ test("organized resource directories are active, imported byte-exact and never o
     );
     assert.equal(world.gameplay.maxLevel, 350);
     assert.ok(world.valid(3, 180, 117));
-    const custom = "14 1 0 1 0 0 0 0\nend\n";
-    await writeFile(join(temp, "shops/shop9.txt"), custom);
+    const custom = JSON.stringify({
+      _comment: "Operator shop",
+      items: [
+        {
+          _comment: "Small Healing Potion",
+          group: 14,
+          index: 1,
+          level: 0,
+          durability: 1,
+          skill: 0,
+          luck: 0,
+          option: 0,
+          excellent: 0,
+        },
+      ],
+    });
+    await writeFile(join(temp, "shops/shop9.json"), custom);
     const second = await importConfiguration(dataRoot, temp);
     assert.equal(second.copied, 0);
     assert.equal(second.retained, 38);
-    assert.equal(await readFile(join(temp, "shops/shop9.txt"), "utf8"), custom);
+    assert.equal(await readFile(join(temp, "shops/shop9.json"), "utf8"), custom);
     assert.equal((await readItemCatalog(dataRoot, join(temp, "shops"))).shops.get(9)!.length, 1);
     const terrain = await readFile(join(temp, "maps/Terrain1.att"));
     terrain[3 + 128 * 256 + 182] = 12;

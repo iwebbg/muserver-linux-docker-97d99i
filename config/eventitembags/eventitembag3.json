@@ -1,0 +1,149 @@
+{
+  "_comment": "eventitembag3: Second-level wings — Taikan bag (source Mon53; current source Taikan drops Kundun+2). Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Fairy Wings 2 +3",
+      "group": 12,
+      "index": 3,
+      "level": 3,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Fairy Wings 2 +5",
+      "group": 12,
+      "index": 3,
+      "level": 5,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "Fairy Wings 2 +7",
+      "group": 12,
+      "index": 3,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "Fairy Wings 2 +9",
+      "group": 12,
+      "index": 3,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    },
+    {
+      "_comment": "Heaven Wings 2 +3",
+      "group": 12,
+      "index": 4,
+      "level": 3,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Heaven Wings 2 +5",
+      "group": 12,
+      "index": 4,
+      "level": 5,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "Heaven Wings 2 +7",
+      "group": 12,
+      "index": 4,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "Heaven Wings 2 +9",
+      "group": 12,
+      "index": 4,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    },
+    {
+      "_comment": "Satan Wings 2 +3",
+      "group": 12,
+      "index": 5,
+      "level": 3,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Satan Wings 2 +5",
+      "group": 12,
+      "index": 5,
+      "level": 5,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "Satan Wings 2 +7",
+      "group": 12,
+      "index": 5,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "Satan Wings 2 +9",
+      "group": 12,
+      "index": 5,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    },
+    {
+      "_comment": "MG Wings +3",
+      "group": 12,
+      "index": 6,
+      "level": 3,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "MG Wings +5",
+      "group": 12,
+      "index": 6,
+      "level": 5,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "MG Wings +7",
+      "group": 12,
+      "index": 6,
+      "level": 7,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "MG Wings +9",
+      "group": 12,
+      "index": 6,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    }
+  ]
+}

@@ -637,3 +637,46 @@ schemas/UTF-8/size/FIFO rejection, active operator price changes, snapshot isola
 missing-path failure, import preservation and Compose mounting. Existing equipment,
 repair/ammo, client metadata and configuration slices verify affected behavior.
 This prepares the shared combat resource; it does not activate damage or skills.
+
+## JSON shops and event item bags
+
+Shops now load only `config/shops/shop0.json` through `shop12.json`. Each document
+has `_comment` naming its shop/NPC and `items` with named group, index, level,
+durability, skill, luck, option and excellent. Every item has a descriptive
+`_comment` containing its catalog name and configured level. Comments are optional
+text <=2048 UTF-8 bytes and do not alter gameplay. Unknown fields fail, so a typo
+is not silently ignored. Rows retain exact source order and duplicates; this
+preserves shop slots and bag selection weights.
+
+Shop field bounds: group0..15, index0..31, level0..15, durability0..255,
+skill/luck0..1, option0..7, excellent0..63, at most120 rows. All references must
+exist in Item.json. These structural bounds do not expand the currently supported
+commerce/equipment effects. DataServer snapshots the validated JSON; source text
+is not a fallback. Only the previously implemented merchants are activated;
+shop11/12 identify vault/chaos special interfaces, not newly enabled retailers.
+
+Bags now use `config/eventitembags/eventitembag.json` and `eventitembag2.json`
+through `eventitembag12.json`; there is no bag1 in the supplied set. Named fields
+are group, index, level, skill, excellent and option, with the same bounds except
+excellent0..1 and at most100 rows (source MAX_ITEMBAG). The old header calls its
+fifth column luck; CItemBag::LoadItem uses op2 to split normal/excellent pools.
+The JSON therefore names it excellent. It is not a six-bit shop mask or a promise
+of a luck bonus. The header identifies the bag/event/source role; item comments
+identify each entry. All205 rows and their order are retained from the previous
+operator-owned tables. This migration adds validation, not event reward execution.
+
+Validate edits with `npm run config:validate` under audio. It loads the actual
+runtime item/shop readers and GameServer's future bag resource reader; checks all
+required files/references and refuses malformed JSON, unknown fields, wrong types,
+misspelled JSON filenames, out-of-range values and oversized/nonregular files.
+Errors include the file and row/field. Bags remain inactive in gameplay until the
+corresponding events/drop paths are implemented. The checked-in text copies were
+replaced, while external originals remain untouched. config:import converts text
+only as an explicit import and always retains existing JSON, including comments.
+
+The resource-json target passes23 focused checks: complete13-shop/12-bag source
+parity, exact stock bytes/prices, comment neutrality, duplicate preservation,
+operator edits/snapshot behavior, no text fallback, malformed inputs, CLI success/
+failure, import preservation and real NativeSession buy/sell/ammo flows. Separate
+TypeScript and full-config preflight checks pass under audio. This is not a full
+regression or event/Windows executable acceptance.

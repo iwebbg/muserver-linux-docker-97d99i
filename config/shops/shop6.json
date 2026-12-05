@@ -1,0 +1,38 @@
+{
+  "_comment": "shop6: Barmaid — Devias (NPC244)",
+  "items": [
+    {
+      "_comment": "Alcohol +0",
+      "group": 14,
+      "index": 9,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Jewel of Life +0",
+      "group": 14,
+      "index": 16,
+      "level": 0,
+      "durability": 0,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Jewel of Bless +0",
+      "group": 14,
+      "index": 13,
+      "level": 0,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    }
+  ]
+}

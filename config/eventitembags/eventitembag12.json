@@ -1,0 +1,437 @@
+{
+  "_comment": "eventitembag12: Box of Kundun+5 / source KanturItemBag. Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Phoenix Helm +0",
+      "group": 7,
+      "index": 17,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Phoenix Armor +0",
+      "group": 8,
+      "index": 17,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Phoenix Pants +0",
+      "group": 9,
+      "index": 17,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Phoenix Gloves +0",
+      "group": 10,
+      "index": 17,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Phoenix Boots +0",
+      "group": 11,
+      "index": 17,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Thunder Armor +0",
+      "group": 8,
+      "index": 20,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Thunder Pants +0",
+      "group": 9,
+      "index": 20,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Thunder Gloves +0",
+      "group": 10,
+      "index": 20,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Thunder Boots +0",
+      "group": 11,
+      "index": 20,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Red Phoenix Helm +0",
+      "group": 7,
+      "index": 21,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Red Phoenix Armor +0",
+      "group": 8,
+      "index": 21,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Red Phoenix Pants +0",
+      "group": 9,
+      "index": 21,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Red Phoenix Gloves +0",
+      "group": 10,
+      "index": 21,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Red Phoenix Boots +0",
+      "group": 11,
+      "index": 21,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "DaRK Side Helm +0",
+      "group": 7,
+      "index": 22,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "DaRK Side Armor +0",
+      "group": 8,
+      "index": 22,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "DaRK Side Pants +0",
+      "group": 9,
+      "index": 22,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "DaRK Side Gloves +0",
+      "group": 10,
+      "index": 22,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "DaRK Side Boots +0",
+      "group": 11,
+      "index": 22,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Hurricane Armor +0",
+      "group": 8,
+      "index": 23,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Hurricane Pants +0",
+      "group": 9,
+      "index": 23,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Hurricane Gloves +0",
+      "group": 10,
+      "index": 23,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Hurricane Boots +0",
+      "group": 11,
+      "index": 23,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Nature Helmet +0",
+      "group": 7,
+      "index": 24,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Nature Armor +0",
+      "group": 8,
+      "index": 24,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Nature Pants +0",
+      "group": 9,
+      "index": 24,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Nature Gloves +0",
+      "group": 10,
+      "index": 24,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Nature Boots +0",
+      "group": 11,
+      "index": 24,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Embroidered Helm +0",
+      "group": 7,
+      "index": 25,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Embroidered Armor +0",
+      "group": 8,
+      "index": 25,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Embroidered Pants +0",
+      "group": 9,
+      "index": 25,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Embroidered Gloves +0",
+      "group": 10,
+      "index": 25,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Embroidered Boots +0",
+      "group": 11,
+      "index": 25,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Storm Mask +0",
+      "group": 7,
+      "index": 26,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Storm Armor +0",
+      "group": 8,
+      "index": 26,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Storm Pants +0",
+      "group": 9,
+      "index": 26,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Storm Gloves +0",
+      "group": 10,
+      "index": 26,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Storm Boots +0",
+      "group": 11,
+      "index": 26,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Magus Mask +0",
+      "group": 7,
+      "index": 27,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Magus Armor +0",
+      "group": 8,
+      "index": 27,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Magus Pants +0",
+      "group": 9,
+      "index": 27,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Magus Gloves +0",
+      "group": 10,
+      "index": 27,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Magus Boots +0",
+      "group": 11,
+      "index": 27,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Adamantine Mask +0",
+      "group": 7,
+      "index": 28,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Adamantine Armor +0",
+      "group": 8,
+      "index": 28,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Adamantine Pants +0",
+      "group": 9,
+      "index": 28,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Adamantine Gloves +0",
+      "group": 10,
+      "index": 28,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Adamantine Boots +0",
+      "group": 11,
+      "index": 28,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    }
+  ]
+}

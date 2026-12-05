@@ -1,0 +1,95 @@
+{
+  "_comment": "eventitembag8: Box of Kundun+1 / source GoldGoblenItemBag. Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Leather Helm +9",
+      "group": 7,
+      "index": 5,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Leather Armor +9",
+      "group": 8,
+      "index": 5,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Leather Pants +9",
+      "group": 9,
+      "index": 5,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Leather Gloves +9",
+      "group": 10,
+      "index": 5,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Leather Boots +9",
+      "group": 11,
+      "index": 5,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Vine Helm +9",
+      "group": 7,
+      "index": 10,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Vine Armor +9",
+      "group": 8,
+      "index": 10,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Vine Pants +9",
+      "group": 9,
+      "index": 10,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Vine Gloves +9",
+      "group": 10,
+      "index": 10,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Vine Boots +9",
+      "group": 11,
+      "index": 10,
+      "level": 9,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    }
+  ]
+}

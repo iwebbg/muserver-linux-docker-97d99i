@@ -54,8 +54,9 @@ context. Bounded path worker_threads now support normal monster roaming; real DB
 
 Operator policy is externalized through .env; see docs/CONFIGURATION.md.
 MaxLevel/EXP/drop settings are prepared for M6, whose actual progression, award
-and drop paths must consume them. Resource tables use config/shops, maps and
-eventitembags. Reset/grandreset JSON rules with named fields are loaded and
+and drop paths must consume them. Item/shop/event bag tables use commented named JSON in config/items, shops and
+eventitembags; terrain stays binary in config/maps. config:validate checks all
+three JSON tables; event/drop activation remains separate. Reset/grandreset JSON rules with named fields are loaded and
 validated by DataServer from config/commands; /reset executes the documented
 supported subset, and /grandreset adds owner-confirmed exact reset consumption
 with atomic rewards (docs/RESET.md). Remaining ambiguous/item policies are pending.

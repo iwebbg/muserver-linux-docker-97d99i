@@ -107,7 +107,7 @@ test("runtime reads only configured JSON and activates operator edits without to
     assert.equal(shopStock(current, 0)[0]!.buy, old.buy);
     await assert.rejects(readItemCatalog(root, "config/shops", join(temp, "missing")), /ENOENT/);
     await writeFile(join(temp, "Item.json"), JSON.stringify(documentFor(rows.filter((r: any) => r.id !== definition))));
-    await assert.rejects(readItemCatalog(root, "config/shops", temp), /Invalid shop item/);
+    await assert.rejects(readItemCatalog(root, "config/shops", temp), /unknown item/);
     assert.equal(hash(await readFile(original)), before);
   } finally {
     await rm(temp, { recursive: true, force: true });

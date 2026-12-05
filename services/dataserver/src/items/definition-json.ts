@@ -1,5 +1,4 @@
-import { constants } from "node:fs";
-import { open } from "node:fs/promises";
+import { readJsonResource } from "./json-resource.ts";
 import { resolve } from "node:path";
 import type { ItemDefinition } from "./catalog.ts";
 const numeric = [
@@ -103,26 +102,5 @@ export function parseItemDefinitions(input: unknown): ReadonlyMap<number, Readon
   return result;
 }
 export async function readItemDefinitions(directory: string) {
-  const file = await open(resolve(directory, "Item.json"), constants.O_RDONLY | constants.O_NONBLOCK);
-  try {
-    const info = await file.stat();
-    if (!info.isFile() || info.size > 1048576) invalid();
-    const bytes = Buffer.alloc(1048577);
-    let size = 0;
-    while (size < bytes.length) {
-      const read = await file.read(bytes, size, bytes.length - size, null);
-      if (!read.bytesRead) break;
-      size += read.bytesRead;
-    }
-    if (size > 1048576) invalid();
-    let input: unknown;
-    try {
-      input = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes.subarray(0, size)));
-    } catch {
-      invalid();
-    }
-    return parseItemDefinitions(input);
-  } finally {
-    await file.close();
-  }
+  return parseItemDefinitions(await readJsonResource(resolve(directory, "Item.json")));
 }

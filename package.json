@@ -21,7 +21,8 @@
     "items:audit": "node tools/testing/limited-check.mjs item-audit",
     "config:import": "node tools/testing/limited-check.mjs config-import",
     "dev:account": "node tools/development/create-account.mjs",
-    "test:regression": "node tools/testing/limited-check.mjs regression"
+    "test:regression": "node tools/testing/limited-check.mjs regression",
+    "config:validate": "node tools/testing/limited-check.mjs config-validate"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

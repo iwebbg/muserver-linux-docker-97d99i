@@ -1,0 +1,27 @@
+{
+  "_comment": "shop12: Chaos Goblin (NPC238): retained stock table; chaos interface not implemented",
+  "items": [
+    {
+      "_comment": "Large Heal Pot +0",
+      "group": 14,
+      "index": 3,
+      "level": 0,
+      "durability": 50,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Large Mana Pot +0",
+      "group": 14,
+      "index": 6,
+      "level": 0,
+      "durability": 50,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    }
+  ]
+}

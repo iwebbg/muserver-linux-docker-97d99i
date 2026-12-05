@@ -1,0 +1,38 @@
+{
+  "_comment": "shop4: Peddler — Lorencia (NPC248)",
+  "items": [
+    {
+      "_comment": "Box of Luck +8",
+      "group": 14,
+      "index": 11,
+      "level": 8,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Box of Luck +9",
+      "group": 14,
+      "index": 11,
+      "level": 9,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    },
+    {
+      "_comment": "Box of Luck +10",
+      "group": 14,
+      "index": 11,
+      "level": 10,
+      "durability": 1,
+      "skill": 0,
+      "luck": 0,
+      "option": 0,
+      "excellent": 0
+    }
+  ]
+}

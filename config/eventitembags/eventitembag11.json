@@ -1,0 +1,176 @@
+{
+  "_comment": "eventitembag11: Box of Kundun+4 / source DevilLizardKingItemBag. Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Black Dragon Helm +0",
+      "group": 7,
+      "index": 16,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Black Dragon Armor +0",
+      "group": 8,
+      "index": 16,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Black Dragon Pants +0",
+      "group": 9,
+      "index": 16,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Black Dragon Gloves +0",
+      "group": 10,
+      "index": 16,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Black Dragon Boots +0",
+      "group": 11,
+      "index": 16,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Soul Helm +0",
+      "group": 7,
+      "index": 18,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Soul Armor +0",
+      "group": 8,
+      "index": 18,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Soul Pants +0",
+      "group": 9,
+      "index": 18,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Soul Gloves +0",
+      "group": 10,
+      "index": 18,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Soul Boots +0",
+      "group": 11,
+      "index": 18,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Divine Helm +0",
+      "group": 7,
+      "index": 19,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Divine Armor +0",
+      "group": 8,
+      "index": 19,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Divine Pants +0",
+      "group": 9,
+      "index": 19,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Divine Gloves +0",
+      "group": 10,
+      "index": 19,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Divine Boots +0",
+      "group": 11,
+      "index": 19,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Unicorn Armor +0",
+      "group": 8,
+      "index": 15,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Unicorn Pants +0",
+      "group": 9,
+      "index": 15,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Unicorn Gloves +0",
+      "group": 10,
+      "index": 15,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Unicorn Boots +0",
+      "group": 11,
+      "index": 15,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    }
+  ]
+}

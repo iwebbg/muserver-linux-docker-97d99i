@@ -73,18 +73,33 @@ npm run config:import
 npm run docker:up -- all
 ```
 
-The importer copies shops, terrain and event item bags and converts the item
-definition text to named items/Item.json in config/ subfolders
-without replacing existing edits. Terrain stays ignored by Git; shops and bags
-are reviewable text configuration. Compose mounts the folders read-only:
-DataServer reads `/config/shops` and `/config/items`, GameServer reads `/config/maps`. Event bags are
-mounted at `/config/eventitembags` for later implementation. The external source
-folder still supplies protocol identity and cryptographic keys. Item definitions
-are active in `config/items/Item.json`; edit that JSON and recreate DataServer.
-See [ITEMS.md](ITEMS.md) for all fields/validation and client resource limits.
-Direct readers/tests retain legacy flat-directory shops/terrain support by
-omitting those explicit directory arguments. Item definitions always use JSON. There is no silent fallback from a configured
-resource folder to an old copy: missing shop/main terrain files fail closed.
+The importer converts legacy item/shop/event bag text to named JSON and copies
+terrain into config/ without replacing existing edits. Terrain stays ignored by
+Git. Item.json, shop0..12.json and eventitembag.json/2..12.json are reviewable
+operator files; original text files are read-only import/reference inputs.
+
+| Host files                              | Consumer and activation                                                       |
+| --------------------------------------- | ----------------------------------------------------------------------------- |
+| config/items/Item.json                  | DataServer /config/items, active item definitions                             |
+| config/shops/shop0..12.json             | DataServer /config/shops, active stock for implemented merchants              |
+| config/eventitembags/eventitembag*.json | GameServer /config/eventitembags mount; validated tables, event drops pending |
+| config/maps/Terrain*.att                | GameServer /config/maps, active terrain                                       |
+
+Compose mounts these folders read-only. Recreate DataServer after item/shop edits.
+Each JSON document starts with a descriptive `_comment` and an `items` array;
+every supplied item has a name annotation in `_comment`. These optional comments
+are validated strings and have no gameplay effect. Use named fields, not numeric
+columns; details and limits: [ITEMS.md](ITEMS.md).
+
+Before restarting after edits, run `npm run config:validate`. It checks all326
+item definitions,13 shops and12 bags for JSON/schema errors, unknown fields,
+integer bounds, row limits and item references; errors identify the file and row/
+field. The command is read-only and runs through audio. A valid table does not
+activate an unimplemented item effect, merchant or event. DataServer also validates
+items/shops at startup; bag validation is an explicit preflight until event/drop
+implementation. There is no runtime item/shop text fallback. The external source
+folder still supplies protocol identity and cryptographic keys. Terrain keeps its
+binary format; no original client/server files are changed.
 
 Add new operator-adjustable gameplay rules through validated `.env` settings,
 with Compose forwarding, `.env.example`, tests and documented activation status.

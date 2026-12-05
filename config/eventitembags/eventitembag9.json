@@ -1,0 +1,275 @@
+{
+  "_comment": "eventitembag9: Box of Kundun+2 / source TitanItemBag. Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Pad Helm +0",
+      "group": 7,
+      "index": 2,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Pad Armor +0",
+      "group": 8,
+      "index": 2,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Pad Pants +0",
+      "group": 9,
+      "index": 2,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Pad Gloves +0",
+      "group": 10,
+      "index": 2,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Pad Boots +0",
+      "group": 11,
+      "index": 2,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bone Helm +0",
+      "group": 7,
+      "index": 4,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bone Armor +0",
+      "group": 8,
+      "index": 4,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bone Pants +0",
+      "group": 9,
+      "index": 4,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bone Gloves +0",
+      "group": 10,
+      "index": 4,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bone Boots +0",
+      "group": 11,
+      "index": 4,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bronze Helm +0",
+      "group": 7,
+      "index": 0,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bronze Armor +0",
+      "group": 8,
+      "index": 0,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bronze Pants +0",
+      "group": 9,
+      "index": 0,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bronze Gloves +0",
+      "group": 10,
+      "index": 0,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Bronze Boots +0",
+      "group": 11,
+      "index": 0,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Silk Helm +0",
+      "group": 7,
+      "index": 11,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Silk Armor +0",
+      "group": 8,
+      "index": 11,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Silk Pants +0",
+      "group": 9,
+      "index": 11,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Silk Gloves +0",
+      "group": 10,
+      "index": 11,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Silk Boots +0",
+      "group": 11,
+      "index": 11,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Scale Helm +0",
+      "group": 7,
+      "index": 6,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Scale Armor +0",
+      "group": 8,
+      "index": 6,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Scale Pants +0",
+      "group": 9,
+      "index": 6,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Scale Gloves +0",
+      "group": 10,
+      "index": 6,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Scale Boots +0",
+      "group": 11,
+      "index": 6,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Wind Helm +0",
+      "group": 7,
+      "index": 12,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Wind Armor +0",
+      "group": 8,
+      "index": 12,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Wind Pants +0",
+      "group": 9,
+      "index": 12,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Wind Gloves +0",
+      "group": 10,
+      "index": 12,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    },
+    {
+      "_comment": "Wind Boots +0",
+      "group": 11,
+      "index": 12,
+      "level": 0,
+      "skill": 0,
+      "excellent": 1,
+      "option": 0
+    }
+  ]
+}

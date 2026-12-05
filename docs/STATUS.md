@@ -208,6 +208,15 @@
   active changed shop prices and source parity are covered by focused item-json
   checks, with equipment/repair/ammo/configuration slices and TypeScript. This
   resource conversion prepares combat data; combat is not activated by the table.
+- Shops/bags now use commented JSON:13 shops/292 rows and12 bags/205 rows,
+  preserving values, order, duplicate weights and exact shop stock bytes/prices.
+  DataServer loads only shop JSON; GameServer bag tables are validated resources
+  with event execution still pending. Each file names its shop/bag in _comment,
+  each row names its item; comments do not affect gameplay. config:validate checks
+  fields/bounds/references/files and reports the bad path/row/field. config:import
+  converts source text while retaining existing JSON. Twenty-three focused audio
+  checks include NativeSession commerce/ammo, complete source parity and error
+  cases. TypeScript/config preflight pass. Original files stay read-only.
 - M6 normal roaming now uses bounded worker_threads for source greedy/backtracking
   paths. The owner revalidates async routes and advances current coordinates at
   active-source400/520ms strict boundaries, one step per tick; endpoint packets
@@ -445,9 +454,11 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:3/10 — unified JSON merchant/NPC spawn activation,
-normal monster roaming with bounded path workers, named item JSON activation.
-Current evidence:25 focused items-json checks and TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
+Completed since baseline:5/10 — unified JSON merchant/NPC spawn activation,
+normal monster roaming with bounded path workers, named item JSON activation,
+JSON shop activation and event bag resource migration.
+Current evidence:23 resource-json target checks, TypeScript and config:validate
+under audio; no broad rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.

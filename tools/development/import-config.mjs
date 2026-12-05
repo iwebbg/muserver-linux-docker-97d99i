@@ -2,12 +2,28 @@ import { requireBudget } from "../testing/budget.mjs";
 await requireBudget();
 import { readdir, mkdir, copyFile, stat, readFile, writeFile } from "node:fs/promises";
 import { parseItems } from "../../services/dataserver/src/items/catalog.ts";
+import { itemDocument, shopDocument, eventBagDocument } from "./resource-documents.mjs";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 /** Copy operator-editable resources without ever replacing an existing edit. */
 export async function importConfiguration(source, destination) {
   const counts = { copied: 0, retained: 0 };
+  let definitions;
+  const converted = async (folder, name, document) => {
+    await mkdir(resolve(destination, folder), { recursive: true });
+    try {
+      await writeFile(resolve(destination, folder, name), JSON.stringify(document, null, 2) + "\n", { flag: "wx" });
+      counts.copied++;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      counts.retained++;
+    }
+  };
+  const getDefinitions = async () =>
+    (definitions ??= parseItems(
+      new TextDecoder("euc-kr").decode(await readFile(resolve(source, "lang/kor/item(Kor).txt"))),
+    ));
   for (const name of await readdir(source)) {
     const folder = /^shop(?:[0-9]|1[0-2])\.txt$/.test(name)
       ? "shops"
@@ -20,6 +36,26 @@ export async function importConfiguration(source, destination) {
     const from = resolve(source, name),
       info = await stat(from);
     if (!info.isFile() || info.size > 1048576) throw Error(`Invalid resource ${name}`);
+    if (folder !== "maps") {
+      const target = resolve(destination, folder, name.replace(/\.txt$/, ".json"));
+      try {
+        await stat(target);
+        counts.retained++;
+        continue;
+      } catch (error) {
+        if (error.code !== "ENOENT") throw error;
+      }
+      const text = new TextDecoder("euc-kr").decode(await readFile(from)),
+        catalog = await getDefinitions();
+      await converted(
+        folder,
+        name.replace(/\.txt$/, ".json"),
+        folder === "shops"
+          ? shopDocument(text, Number(/\d+/.exec(name)[0]), catalog)
+          : eventBagDocument(text, name.replace(/\.txt$/, ""), catalog),
+      );
+      continue;
+    }
     await mkdir(resolve(destination, folder), { recursive: true });
     try {
       await copyFile(from, resolve(destination, folder, name), constants.COPYFILE_EXCL);
@@ -44,14 +80,7 @@ export async function importConfiguration(source, destination) {
     try {
       await writeFile(
         resolve(destination, "items/Item.json"),
-        JSON.stringify(
-          {
-            _comment: "Item definitions — DarksTeam 97d+99i. Edit named attributes; _comment is descriptive only.",
-            items: [...definitions.values()].map((item) => ({ _comment: item.name, ...item })),
-          },
-          null,
-          2,
-        ) + "\n",
+        JSON.stringify(itemDocument(definitions), null, 2) + "\n",
         { flag: "wx" },
       );
       counts.copied++;

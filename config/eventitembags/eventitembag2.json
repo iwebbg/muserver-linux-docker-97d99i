@@ -1,0 +1,113 @@
+{
+  "_comment": "eventitembag2: Death King (source Mon55). Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Fairy Wings +0",
+      "group": 12,
+      "index": 0,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Fairy Wings +2",
+      "group": 12,
+      "index": 0,
+      "level": 2,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "Fairy Wings +4",
+      "group": 12,
+      "index": 0,
+      "level": 4,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "Fairy Wings +6",
+      "group": 12,
+      "index": 0,
+      "level": 6,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    },
+    {
+      "_comment": "Heaven Wings +0",
+      "group": 12,
+      "index": 1,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Heaven Wings +2",
+      "group": 12,
+      "index": 1,
+      "level": 2,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "Heaven Wings +4",
+      "group": 12,
+      "index": 1,
+      "level": 4,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "Heaven Wings +6",
+      "group": 12,
+      "index": 1,
+      "level": 6,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    },
+    {
+      "_comment": "Satan Wings +0",
+      "group": 12,
+      "index": 2,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Satan Wings +2",
+      "group": 12,
+      "index": 2,
+      "level": 2,
+      "skill": 0,
+      "excellent": 0,
+      "option": 1
+    },
+    {
+      "_comment": "Satan Wings +4",
+      "group": 12,
+      "index": 2,
+      "level": 4,
+      "skill": 0,
+      "excellent": 1,
+      "option": 2
+    },
+    {
+      "_comment": "Satan Wings +6",
+      "group": 12,
+      "index": 2,
+      "level": 6,
+      "skill": 0,
+      "excellent": 1,
+      "option": 3
+    }
+  ]
+}

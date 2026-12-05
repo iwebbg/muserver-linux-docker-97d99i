@@ -1,0 +1,68 @@
+{
+  "_comment": "eventitembag6: Gold Medal. Column excellent selects the source normal/excellent pool; drops are not active yet.",
+  "items": [
+    {
+      "_comment": "Jewel of Chaos +0",
+      "group": 12,
+      "index": 15,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Jewel of Bless +0",
+      "group": 14,
+      "index": 13,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Jewel of Soul +0",
+      "group": 14,
+      "index": 14,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Jewel of Life +0",
+      "group": 14,
+      "index": 16,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Jewel of Creation +0",
+      "group": 14,
+      "index": 22,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Rena +0",
+      "group": 14,
+      "index": 21,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    },
+    {
+      "_comment": "Blue Feather +0",
+      "group": 13,
+      "index": 14,
+      "level": 0,
+      "skill": 0,
+      "excellent": 0,
+      "option": 0
+    }
+  ]
+}
