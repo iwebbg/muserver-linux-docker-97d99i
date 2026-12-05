@@ -281,6 +281,10 @@ export class World {
       return null;
     return monster;
   }
+  monsterAttacked(monster: Monster, attacker: Actor) {
+    if (this.monsters.get(monster.id) === monster && this.actors.get(attacker.id) === attacker)
+      this.monsterMotion.attacked(monster, attacker);
+  }
   monsterStagger(monster: Monster) {
     if (this.monsters.get(monster.id) === monster) this.monsterMotion.stagger(monster);
   }

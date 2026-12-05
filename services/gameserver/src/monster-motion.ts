@@ -1,4 +1,5 @@
-import { MonsterStaggers } from "./monster-stagger.ts";
+import { MonsterMessages } from "./monster-messages.ts";
+import { attackedMonster, monsterAttackedWall } from "./monster-attacked.ts";
 import {
   MonsterPerception,
   monsterSees,
@@ -29,10 +30,12 @@ interface State {
   stepAt: number;
   mind: MonsterMind;
   pursuit: Actor | null;
+  goal: PathCell;
+  stand: PathCell | null;
 }
 /** One owner mutates actor state. Workers receive only terrain/stand snapshots. */
 export class MonsterMotion {
-  private readonly staggers = new MonsterStaggers();
+  private readonly messages = new MonsterMessages();
   private readonly states = new Map<number, State>();
   private readonly perception = new MonsterPerception();
   private readonly actors: ReadonlyMap<number, Actor>;
@@ -74,7 +77,18 @@ export class MonsterMotion {
   }
   stagger(monster: Monster) {
     if (this.closed || !this.settings.enabled || monster.life <= 0) return;
-    this.staggers.add(monster, this.clock());
+    this.messages.add(monster, this.clock());
+  }
+  attacked(monster: Monster, attacker: Actor) {
+    if (
+      this.closed ||
+      !this.settings.enabled ||
+      monster.life <= 0 ||
+      monsterAttribute(monster) === 100 ||
+      (monster.definition >= 100 && monster.definition <= 110)
+    )
+      return;
+    this.messages.attacked(monster, attacker, this.clock());
   }
   private roll(size: number) {
     const value = this.random();
@@ -111,6 +125,8 @@ export class MonsterMotion {
       stepAt: this.clock(),
       mind: monsterMind(),
       pursuit: null,
+      goal: { x: monster.x, y: monster.y },
+      stand: null,
     });
   }
   tick(monsters: ReadonlyMap<number, Monster>) {
@@ -132,11 +148,49 @@ export class MonsterMotion {
           stepAt: now,
           mind: monsterMind(),
           pursuit: null,
+          goal: { x: monster.x, y: monster.y },
+          stand: null,
         });
+    // One stand snapshot per map/tick; message dispatch does not mutate it.
+    // Avoid a full monster scan for every queued attacked message.
+    const stands = new Map<number, Set<number>>();
     for (const state of this.states.values()) {
-      this.staggers.drain(state.monster, now, () => {
-        state.mind.emotion = 3;
-        state.mind.count = 1;
+      const map = state.monster.map;
+      let layer = stands.get(map);
+      if (!layer) {
+        layer = new Set(this.playerStand(map));
+        stands.set(map, layer);
+      }
+      if (state.stand) layer.add(state.stand.x + state.stand.y * 256);
+    }
+    for (const state of this.states.values()) {
+      this.messages.drain(state.monster, now, (message) => {
+        if (message.code === 4) {
+          state.mind.emotion = 3;
+          state.mind.count = 1;
+          return;
+        }
+        const attacker = message.attacker,
+          m = state.monster,
+          terrain = this.terrain.get(m.map);
+        if (
+          !terrain ||
+          this.actors.get(attacker.id) !== attacker ||
+          attacker.hero.Life <= 0 ||
+          attacker.hero.MapNumber !== m.map
+        )
+          return;
+        // Source monsters reserve stand tiles only after accepted paths.
+        const occupied = stands.get(m.map)!;
+        attackedMonster(
+          m,
+          state.mind,
+          attacker,
+          !!state.route,
+          (x, y) => terrain[x + y * 256] ?? 4,
+          (target) => monsterAttackedWall(terrain, m, { x: target.hero.MapPosX, y: target.hero.MapPosY }, occupied),
+          (size) => this.roll(size),
+        );
       });
       const enemy = state.mind.enemy;
       if (
@@ -205,12 +259,18 @@ export class MonsterMotion {
         attr,
         (to) => monsterLineClear(terrain, m, to),
         (size) => this.roll(size),
+        state.goal,
       );
       state.due = now + state.mind.delay;
       if (decision.direction !== undefined) m.direction = decision.direction;
-      if (decision.ready) this.attack(m, decision.ready);
+      if (decision.ready) {
+        this.attack(m, decision.ready);
+        state.mind.attack = false;
+      }
       const destination = decision.destination;
       if (!destination) continue;
+      state.goal = destination;
+      if (destination.x < 0 || destination.y < 0 || destination.x > 255 || destination.y > 255) continue;
       const x = destination.x,
         y = destination.y,
         enemy = state.mind.enemy;
@@ -236,10 +296,10 @@ export class MonsterMotion {
             path.length > 14
           )
             return;
+          if (state.mind.enemy !== enemy) return;
           if (
             enemy &&
-            (state.mind.enemy !== enemy ||
-              this.actors.get(enemy.id) !== enemy ||
+            (this.actors.get(enemy.id) !== enemy ||
               enemy.hero.Life <= 0 ||
               enemy.hero.CtlCode & 8 ||
               !monsterSees(m, enemy) ||
@@ -264,6 +324,7 @@ export class MonsterMotion {
             }
           }
           state.pursuit = enemy;
+          state.stand = path.at(-1)!;
           state.route = path.map((p) => Object.freeze({ x: p.x, y: p.y }));
           state.index = 0;
           state.stepAt = this.clock();

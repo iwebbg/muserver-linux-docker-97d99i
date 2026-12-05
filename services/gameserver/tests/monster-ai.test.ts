@@ -129,7 +129,7 @@ test("normal decision state and RNG counts match600 compiled source BaseAct case
       inputs: string[] = [],
       expected: string[] = [];
     for (let i = 0; i < 600; i++) {
-      const emotion = ([0, 1, 3] as const)[i % 3]!,
+      const emotion = ([0, 1, 2, 3] as const)[i % 4]!,
         count = i % 35,
         target = emotion === 0 ? -1 : 1,
         delay = [400, 500, 1000][i % 3]!,
@@ -139,7 +139,8 @@ test("normal decision state and RNG counts match600 compiled source BaseAct case
         distance = i % 10,
         viewRange = 3 + (i % 12),
         mode = Math.trunc(i / 3) % 4,
-        initial = i + 777;
+        initial = i + 777,
+        attack = i % 5 === 0;
       const m = {
         ...monster(),
         spawn: { ...monster().spawn, distance },
@@ -147,7 +148,7 @@ test("normal decision state and RNG counts match600 compiled source BaseAct case
       };
       const players = [actor(1, 102 + (i % 8), 100 + (i % 3)), actor(2, 98, 101), actor(3, 105, 105)];
       players[2]!.hero.CtlCode = i % 2 ? 8 : 0;
-      const mind: MonsterMind = { enemy: target < 0 ? null : players[target - 1]!, emotion, count, delay };
+      const mind: MonsterMind = { enemy: target < 0 ? null : players[target - 1]!, emotion, count, delay, attack };
       let seed = initial,
         draws = 0;
       const roll = (size: number) => {
@@ -190,6 +191,7 @@ test("normal decision state and RNG counts match600 compiled source BaseAct case
           viewRange,
           mode,
           initial,
+          Number(attack),
           ...players.flatMap((a) => [a.hero.MapPosX, a.hero.MapPosY, 1, a.hero.CtlCode & 8 ? 2 : 0]),
         ].join(" "),
       );
@@ -202,7 +204,7 @@ test("normal decision state and RNG counts match600 compiled source BaseAct case
           decision.destination ? 1 : 0,
           decision.destination?.x ?? 100,
           decision.destination?.y ?? 100,
-          decision.ready ? 1 : 0,
+          Number(!!mind.attack),
           draws,
         ].join(" "),
       );

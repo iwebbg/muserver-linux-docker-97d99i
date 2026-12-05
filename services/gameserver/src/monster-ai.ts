@@ -118,7 +118,8 @@ export function monsterChasePosition(
 }
 export interface MonsterMind {
   enemy: Actor | null;
-  emotion: 0 | 1 | 3;
+  emotion: 0 | 1 | 2 | 3;
+  attack?: boolean;
   count: number;
   delay: number;
 }
@@ -138,6 +139,7 @@ export function decideMonster(
   attr: (x: number, y: number) => number,
   wall: (to: PathCell) => boolean,
   roll: (size: number) => number,
+  goal: PathCell = monster,
 ): MonsterDecision {
   if (!mind.enemy) mind.emotion = 0;
   const roam = () => {
@@ -153,12 +155,18 @@ export function decideMonster(
       ) {
         mind.delay = 500;
         mind.enemy = null;
+        mind.attack = false;
         mind.emotion = 0;
         return { x, y };
       }
     }
   };
   if (mind.emotion === 0) {
+    if (mind.attack) {
+      mind.attack = false;
+      mind.enemy = null;
+      mind.delay = 500;
+    }
     let destination: PathCell | undefined;
     if (roll(2) === 0) mind.delay = 500;
     else if (short(monster.attributes.moveRange) > 0) destination = roam();
@@ -169,10 +177,19 @@ export function decideMonster(
     }
     return { destination };
   }
+  if (mind.emotion === 2) {
+    if (mind.count > 0) mind.count--;
+    else mind.emotion = 0;
+    mind.delay = 800;
+    const direction = monsterDirection(mind.enemy!.hero.MapPosX - monster.x, mind.enemy!.hero.MapPosY - monster.y),
+      [dx, dy] = monsterDirections[direction]!;
+    return { destination: { x: short(goal.x - dx * 3), y: short(goal.y - dy * 3) } };
+  }
   if (mind.emotion === 3) {
     if (mind.count > 0) mind.count--;
     else mind.emotion = 0;
     mind.delay = 400;
+    mind.attack = false;
     return {};
   }
   if (mind.count > 0) mind.count--;
@@ -189,6 +206,7 @@ export function decideMonster(
       mind.count = 30;
       return { direction };
     }
+    mind.attack = true;
     return { ready: enemy, direction };
   }
   const destination = monsterChasePosition(

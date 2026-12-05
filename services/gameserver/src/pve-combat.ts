@@ -148,6 +148,7 @@ export class PveCombat {
     // A shot accepted before a DB wait may find its target already killed.
     // Its committed ammo cost stays spent, but it cannot hit a replacement ID.
     if (world.actors.get(actor.id) !== actor || world.monsters.get(target) !== monster || monster.life <= 0) return;
+    world.monsterAttacked(monster, actor); // Source message0 precedes optional4, also on misses.
     if (hit.damage <= 0) {
       actor.send(damagePacket(target, 0, hit.flags));
       return;

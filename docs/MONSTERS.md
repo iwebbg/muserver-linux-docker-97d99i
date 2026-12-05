@@ -249,8 +249,9 @@ positions are advanced before monster decisions; there is no movement SQL.
 Attack readiness now queues ordinary monster damage when the separate
 MU_MONSTER_ATTACKS_ENABLED opt-in is1. HP/armor commit before damage/death packets;
 source reaction flags are supported. Normal automatic player respawn is active; it defaults0 until death
-penalties exist. Delayed physical hit-stagger is active (COMBAT.md). Monster spells, full retarget/escape and event/guild player lifecycle
-remain pending. Exact admission/queue/source evidence: COMBAT.md.
+penalties exist. Delayed physical hit-stagger and ordinary attacked0 targeting/escape
+are active (COMBAT.md). Monster spells, summon/event targeting and event/guild
+player lifecycle remain pending. Exact admission/queue/source evidence: COMBAT.md.
 
 Thirty targeted audio checks pass, including seven new AI checks:600 cases
 against actual compiled BaseAct/SearchEnemy/GetTargetPos/MoveAction/CheckWall,
@@ -262,3 +263,12 @@ to(104,100)/dir3 is c108100200686430; stop at(101,100) is c1071102006564. The
 comparison stubs unrelated guard/summon/event hooks and bounds terrain reads;
 it is not execution of the customized Windows binary. Existing movement/respawn
 checks and TypeScript also pass. Full regression remains at the ten-task cadence.
+
+Ordinary PvE hits and misses now enqueue source attacked0 alongside stagger4 in
+one bounded ten-slot queue. Message0 preserves the source−1 recall condition,
+stand-aware CheckWall2 and attribute2 escape immunity. Escape accumulates a
+signed-short goal three cells away per800ms decision, then uses ordinary path
+workers and movement10. It keeps an already accepted route; stale roaming replies
+cannot overwrite a newly acquired target. Thirty focused and24 adjacent audio
+checks pass, including1000 compiled handlers and actual native chase/hit/escape.
+Exact source quirks, activation and remaining event/summon scope: COMBAT.md.

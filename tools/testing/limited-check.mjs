@@ -6,6 +6,53 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-attacked-adjacent": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/monster-motion.test.ts",
+      "services/gameserver/tests/monster-respawn.test.ts",
+      "services/gameserver/tests/monster-combat.test.ts",
+    ],
+  ],
+  "monster-attacked": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/monster-attacked.test.ts",
+      "services/gameserver/tests/monster-stagger.test.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+      "services/gameserver/tests/pve-combat.test.ts",
+    ],
+  ],
+  "monster-attacked-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-messages.ts",
+      "services/gameserver/src/monster-attacked.ts",
+      "services/gameserver/src/monster-stagger.ts",
+      "services/gameserver/src/monster-ai.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/tests/monster-attacked.test.ts",
+      "services/gameserver/tests/monster-attacked-reference.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+      "services/gameserver/tests/monster-ai-reference.ts",
+      "services/gameserver/tests/monster-stagger.test.ts",
+      "services/gameserver/tests/pve-combat.test.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/MONSTERS.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "rest-recovery": [
     [
       process.execPath,

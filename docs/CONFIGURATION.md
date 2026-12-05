@@ -124,6 +124,12 @@ second, including when MU_MANA_REGEN_ENABLED=0. Those are source mechanics,
 with no extra tuning flag. Bonus/passive equipment remains inactive.
 Source, packet ordering and exact admission/evidence: COMBAT.md.
 
+Ordinary attacked0 targeting/escape also follows MU_MONSTER_AI_ENABLED. It uses
+existing Monster.json attribute2 immunity and source100ms/800ms/three-cell
+mechanics, with no new scalar setting. Both hit and miss messages share capacity
+with stagger4. It does not enable monster damage, summons or event AI. Source
+quirks, packet/queue contracts and evidence: COMBAT.md and MONSTERS.md.
+
 ## Monster population
 
 GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`

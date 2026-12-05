@@ -1,5 +1,13 @@
 # Current status
 
+- M6 ordinary attacked0/escape: hits, misses and minimum hits now share the
+  ten-slot source queue with stagger4, after durable costs/identity checks.
+  Literal case0/CheckWall2 conditions and emotion2 signed-goal escape feed the
+  existing bounded path owner. Thirty focused audio checks include1000 compiled
+  handler/raster states and600 BaseAct states, plus actual native hit/chase/escape.
+  Twenty-four adjacent motion/respawn/combat checks and TypeScript pass. Source
+  quirks, activation and excluded summon/event paths: COMBAT.md/MONSTERS.md.
+
 - M6 resting108/109/110: source peer action/late12 posture and fifth-second
   ordinary HP/MP recovery now run on selected queues. Both vitals commit before
   source26/27; full-resource cycles avoid SQL/API work. Nineteen focused audio
@@ -245,7 +253,8 @@
   Thirty focused audio checks include600 actual C++ decision comparisons,
   1089 source polygon cells, queue/identity boundaries and a real native TCP chase;
   TypeScript passes. Attack readiness now feeds the separate ordinary-damage opt-in
-  below; monster spells, full reactions and normal player respawn is active below.
+  below. Normal player respawn and ordinary attacked0/escape are active;
+  monster spells and remaining event/knockback reactions are pending.
   Exact scope and source/runtime limitations: MONSTERS.md.
 - M6 normal monster respawn is active: strict DWORD regenTime*1000+1000,
   stored source spawn placement, full HP,14-before13 and new object identities
@@ -361,8 +370,8 @@
   teleport or forced route cancellation. Thirty-one focused checks include600
   actual C++ queue/dispatch/handler operations, every15-bit modulo outcome,
   clocks, stale IDs/cost waits and existing PvE/AI/native flows; TypeScript passes
-  under audio. Full attacked-message retarget/escape, spells and intrinsic weapon
-  effects remain pending. No new setting/schema/reference edit. COMBAT.md.
+  under audio. Ordinary attacked0/escape is active above; summon/event reactions,
+  spells and intrinsic weapon effects remain pending. No new setting/schema/reference edit. COMBAT.md.
 - M6 natural MP/AG recovery: validated GameServer MU_MANA_REGEN_ENABLED defaults1.
   Every third source second tick applies float32 maxMP*0.037 and class/safe AG
   rules on the bounded session queue; no catch-up or duplicate in-flight cycle.
@@ -618,7 +627,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:1/10 — resting posture and ordinary recovery. The completed ten-task cycle covered normal
+Completed since baseline:2/10 — resting posture/recovery and ordinary attacked0/escape. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -632,4 +641,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is1/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is2/10 after the clean289-test regression.

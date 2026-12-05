@@ -221,7 +221,7 @@ Vectors: monster512/dir7 attack c1071802000764; miss player4800 c1071512c02000;
 death player4800 c1051712c0. Existing native damage-width limits still apply.
 
 Normal player respawn is implemented below. Death EXP/Zen/item penalties,
-monster spells and full reaction/escape behavior remain pending, so attacks stay opt-in. The source
+monster spells and remaining knockback/event reactions remain pending, so attacks stay opt-in. The source
 user.cpp character-load floor of1 HP/MP is now persisted atomically on selection,
 so a dead hero can leave and reenter with matching SQL/actor/entry HP1; this is not
 the automatic full-heal respawn below. No new public schema or persistent fixture edits.
@@ -256,8 +256,8 @@ The actual gObjMonsterStateProc case4 sets emotion3/count1. Existing BaseAct
 stagger decisions decrement that count and keep NextActionTime400, then return
 to ordinary behavior. They preserve the source reset to idle when no target is
 held. No new teleport, damage packet, physical push or forced route cancellation
-is introduced. Full attacked-message retargeting/escape, spells and intrinsic
-weapon effects remain separate work; this is the physical stagger branch only.
+is introduced. Ordinary attacked-message targeting/escape is implemented below;
+spells, summon/event reactions and intrinsic weapon effects remain separate.
 
 Thirty-one focused audio tests pass, including all32768 modulo draw outcomes,
 600 operations against compiled actual add/dispatch/message4 functions, strict
@@ -265,6 +265,56 @@ Thirty-one focused audio tests pass, including all32768 modulo draw outcomes,
 a cost wait. Affected source AI/PvE/monster-combat tests, their existing native TCP
 flows and TypeScript pass. Hit-stagger itself has world/source acceptance;
 physical client animation and Windows executable behavior are not claimed.
+
+## Ordinary attacked messages and escape
+
+UserAttack.cpp gObjAttack now queues monster message0 for an admitted ordinary
+player attack, including a miss or minimum1 damage, after durable costs and final
+actor/monster identity checks. It precedes optional physical message4. Both share
+one MAXMESSAGE10 first-free queue: strict literal DWORD now>DWORD(now+100), stable
+slot order and drop-on-full for these nonreplaceable codes. Message0 reads the
+current sender/state and draws AI RNG on dispatch; the earlier combat-stagger draw
+remains frozen across a cost wait. Dead/replaced/reselected senders and replaced
+monster IDs cannot apply delayed work to new objects.
+
+The ordinary unsummoned player branch ports gObjMonsterStateProc case0 literally.
+Attribute0 returns, idle becomes emotion1/count10 and angry refreshes count10.
+An idle nonmoving close branch still consumes rand()%3; the source's boolean
+m_RecallMon test treats normal−1 as true, so it does not retarget to that player.
+This counterintuitive condition is preserved, not repaired by guesswork. Far
+acquisition requires no existing target, a non-safe attacker tile and CheckWall2
+result1. That source raster tests stand bit2 before wall bit4 on every cell,
+including the start and target, because its start variable stays zero. It sees
+player reserved endpoints and stand tiles reserved by accepted monster paths.
+
+The attacking/moving branch consumes rand()%2 before testing PathStartEnd. Its
+nonmoving true branch may retarget in range, or uses CheckWall2 to the old target
+when farther away. The other branch enters emotion2/count2 only below half of
+integer-truncated float32 maxHP, with attribute2 immune. Existing dead/GM/map/
+perception identity fences remain. Attribute100 summons and traps100..110 do not
+acquire this ordinary AI path; event LastAttackerID switching and summon/guard
+behavior remain separate work.
+
+BaseAct emotion2 keeps the active route, then requests escape through existing
+bounded path workers: each decision subtracts3 directional cells from accumulated
+signed-short MTX/MTY, sets800ms, and decrements count2→1→0 before the final count0
+branch returns to idle. It bypasses moveRange/spawn leash as in source. Goals
+outside0..255 remain in the signed state but never enter a worker. Actual accepted
+paths use the existing400/520ms movement and plain10; no new teleport, damage,
+SQL operation or packet family is introduced. Pending paths also reject a target
+change from null, so a stale roaming worker cannot overwrite message0 acquisition.
+MU_MONSTER_AI_ENABLED controls this integration; no new setting/table is needed.
+It is active with ordinary player PvE even when monster damage remains opt-in0.
+
+Thirty focused audio checks compare1000 actual compiled case0/CheckWall2 states
+with RNG counts/float32 boundaries and600 BaseAct states including escape and
+Attack flags. Mixed queue capacity/ordering/wrap, stale/disabled/unsupported
+identities, map edges and hit/miss/minimum/cost-wait integration are covered.
+NativeSession uses the original public attack encoder against a real chasing
+monster; its delayed response is an ordinary escape10, with unchanged committed
+hero HP and no forced monster11/death17. Twenty-four adjacent motion/respawn/
+monster-combat checks and TypeScript pass. This is source/native TCP evidence;
+physical rendering and upgraded Windows executable parity remain unverified.
 
 ## Durable normal player respawn
 

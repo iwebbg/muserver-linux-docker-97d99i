@@ -233,6 +233,7 @@ test("old monster messages cannot stagger a replacement ID and disabled AI never
   await disabled.close();
 });
 test("live PvE queues a stagger only after accepted positive hit costs and never for failed or replaced targets", async () => {
+  let combatRaw = 0;
   const items = await readItemDefinitions("config/items"),
     world = new World(
       new Map([[0, Buffer.alloc(65536)]]),
@@ -242,18 +243,29 @@ test("live PvE queues a stagger only after accepted positive hit costs and never
       undefined,
       items,
       undefined,
-      () => 0,
+      () => combatRaw,
     ),
     a = actor(),
     m = monster();
   a.hero.Strength = 100;
   world.monsters.set(512, m);
   world.add(a);
-  let staggered = 0;
-  world.monsterStagger = () => staggered++;
+  let staggered = 0,
+    attacked = 0;
+  const order: number[] = [];
+  world.monsterAttacked = () => {
+    attacked++;
+    order.push(0);
+  };
+  world.monsterStagger = () => {
+    staggered++;
+    order.push(4);
+  };
   try {
     await world.combat.attack(a, 512, 3);
     assert.equal(staggered, 1);
+    assert.equal(attacked, 1);
+    assert.deepEqual(order, [0, 4]);
     assert.ok(m.life < 100);
     // Give the plain weapon1 durability and enough attack defense to demand wear.
     const bytes = Buffer.from(a.hero.Inventory, "hex");
@@ -271,6 +283,7 @@ test("live PvE queues a stagger only after accepted positive hit costs and never
     assert.equal(charged, 1);
     assert.equal(costTarget.life, 10000);
     assert.equal(staggered, 1);
+    assert.equal(attacked, 1);
     let done: (accepted: boolean) => void = () => {};
     a.combatCost = () => {
       charged++;
@@ -284,12 +297,22 @@ test("live PvE queues a stagger only after accepted positive hit costs and never
     assert.equal(charged, 2);
     assert.equal(replacement.life, 10000);
     assert.equal(staggered, 1);
+    assert.equal(attacked, 1);
     const highDefense = { ...replacement, attributes: { ...m.attributes, defense: 100000 } };
     world.monsters.set(512, highDefense);
     // Defense-suppressed source minimum1 neither wears a weapon nor staggers.
     await world.combat.attack(a, 512, 3);
     assert.equal(charged, 2);
     assert.equal(staggered, 1);
+    assert.equal(attacked, 2, "minimum1 still queues attacked0");
+    combatRaw = 3;
+    const miss = { ...highDefense, attributes: { ...m.attributes, blocking: 2147483647 } };
+    world.monsters.set(512, miss);
+    const life = miss.life;
+    await world.combat.attack(a, 512, 3);
+    assert.equal(miss.life, life);
+    assert.equal(attacked, 3, "a source miss still queues attacked0");
+    assert.deepEqual(order, [0, 4, 0, 0]);
   } finally {
     await world.close();
   }
