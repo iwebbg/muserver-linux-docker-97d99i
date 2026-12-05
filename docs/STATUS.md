@@ -1,5 +1,10 @@
 # Current status
 
+- M6 death contract preparation: pure EXP/Zen loss and ordinary item selection
+  match2000 full compiled gObjUserDie cases, with three focused audio checks
+  and TypeScript passing. COMBAT.md records signed arithmetic, level200 and RNG
+  boundaries. Live atomic lethal integration remains pending; cadence stays3/10.
+
 - M6 ordinary manual ground drop/pickup: migration034 and a single bounded world
   owner move inventory/ground/index/receipts atomically, preserving all10 item
   bytes and serials. Native20/21/22/23/25, owner grace, unexpired restart recovery

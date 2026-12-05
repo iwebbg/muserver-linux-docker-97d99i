@@ -728,3 +728,25 @@ carried/loaded-vault Zen and random item penalties remain pending together.
 MU_MONSTER_ATTACKS_ENABLED stays0 by default. Source UserPk.cpp gObjUserDie also
 shows that PKItemDrop0 does not globally disable monster-kill item loss; its
 killer-PK condition must not be used as a shortcut around the missing contract.
+
+The prepared death contract now has ordinaryDeathPenalty in DataServer and
+ordinaryDeathItem in GameServer; neither is wired into live damage yet.
+UserPk.cpp's complete gObjUserDie body matches2000 compiled ordinary monster
+cases for EXP/Zen and item selection, including actual User.h signed char PK,
+signed32 Experience and source draw counts/order. The harness stubs logs,
+events, item presence and drop acceptance; it does not execute Windows gameplay.
+It preserves source level200's zero Zen loss, divide-before-multiply money loss,
+minimum EXP clamp (which can raise an inconsistent stored EXP), wrapped32-bit
+arithmetic, repeated slots,24 worn attempts for PK>=4 then64 bag attempts, and
+one probability draw even when can-touch suppresses drops. Normal monster
+killer PK is0; PvP/language/PKItemDrop branches and event deaths are outside
+these helpers. Source350 versus existing Linux400 curve extension remains
+explicit: the harness extends the same source polynomial for350..400 only.
+
+Integration still must freeze accepted randomness inside the world/session
+owner, distinguish previously loaded warehouse money from an unopened vault,
+and commit HP/armor, EXP/carried/loaded-vault Zen, optional ground ownership and
+one receipt together before source replies. An additional after-death debit
+would violate that boundary. The source wears armor before gObjLifeCheck invokes
+gObjUserDie, so any dropped item must retain its resulting durability. The
+prepared helpers do not change defaults or constitute a completed lethal task.

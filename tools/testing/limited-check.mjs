@@ -6,6 +6,23 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "death-contract": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/death-penalty.test.ts"],
+  ],
+  "death-contract-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/death-penalty.ts",
+      "services/gameserver/src/death-item.ts",
+      "services/dataserver/tests/death-reference.ts",
+      "services/dataserver/tests/death-penalty.test.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+    ],
+  ],
   "ground-items": [
     [
       process.execPath,
