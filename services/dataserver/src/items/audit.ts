@@ -5,19 +5,26 @@ import type { Knex } from "knex";
 export async function auditItemLocations(database: Knex) {
   return database.transaction(
     async (trx) => {
+      const hasGround = Boolean(
+        (await trx.raw("SELECT to_regclass('mu_runtime.ground_items') AS table_name")).rows[0].table_name,
+      );
+      const groundUnion = hasGround
+        ? `UNION ALL SELECT 'ground',g.ground_id::text,g.created_account,'map:'||g.map_id::text,g.item,1,1,false,false,g.slot::integer FROM mu_runtime.ground_items g`
+        : "";
       const result = await trx.raw(`
       WITH containers AS MATERIALIZED (
         SELECT 'Character'::text AS container,c."Name"::text AS owner,c."AccountID"::text AS account,
           'Inventory'::text AS column_name,c."Inventory" AS payload,76 AS slots,c."DbVersion" AS version,
-          false AS is_snapshot,false AS invalid_selector
+          false AS is_snapshot,false AS invalid_selector,0 AS slot_offset
           FROM public."Character" c
         UNION ALL
         SELECT 'warehouse',w."AccountID",w."AccountID",b.column_name,b.payload,120,w."DbVersion",
-          b.bank_number=w."MultiVault",w."MultiVault" NOT BETWEEN 0 AND 10
+          b.bank_number=w."MultiVault",w."MultiVault" NOT BETWEEN 0 AND 10,0
           FROM public.warehouse w CROSS JOIN LATERAL (VALUES
             (-1,'Items',w."Items"),(0,'Items00',w."Items00"),(1,'Items01',w."Items01"),(2,'Items02',w."Items02"),
             (3,'Items03',w."Items03"),(4,'Items04',w."Items04"),(5,'Items05',w."Items05"),(6,'Items06',w."Items06"),
             (7,'Items07',w."Items07"),(8,'Items08',w."Items08"),(9,'Items09',w."Items09"),(10,'Items10',w."Items10")) b(bank_number,column_name,payload)
+        ${groundUnion}
       ), classified AS MATERIALIZED (
         SELECT *,CASE
           WHEN invalid_selector THEN 'unsupported_selector'
@@ -28,7 +35,7 @@ export async function auditItemLocations(database: Knex) {
       ), valid AS MATERIALIZED (
         SELECT * FROM classified WHERE problem IS NULL AND NOT is_snapshot AND payload IS NOT NULL AND octet_length(payload)>0
       ), locations AS MATERIALIZED (
-        SELECT container,owner,account,column_name,i AS slot,
+        SELECT container,owner,account,column_name,i+slot_offset AS slot,
           get_byte(payload,i*10+3)::bigint*16777216 + get_byte(payload,i*10+4)::bigint*65536 +
           get_byte(payload,i*10+5)::bigint*256 + get_byte(payload,i*10+6) AS serial
           FROM valid CROSS JOIN LATERAL generate_series(0,slots-1) i

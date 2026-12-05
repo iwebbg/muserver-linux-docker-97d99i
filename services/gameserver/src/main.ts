@@ -45,6 +45,7 @@ app.server.on("error", () => {
   log("error", "listener_failed");
   process.exitCode = 1;
 });
+await app.ready;
 app.server.listen(port, process.env.GAME_BIND ?? "0.0.0.0", () =>
   log("info", "listening", { port, stage: "character-entry" }),
 );

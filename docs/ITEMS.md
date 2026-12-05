@@ -682,3 +682,46 @@ operator edits/snapshot behavior, no text fallback, malformed inputs, CLI succes
 failure, import preservation and real NativeSession buy/sell/ammo flows. Separate
 TypeScript and full-config preflight checks pass under audio. This is not a full
 regression or event/Windows executable acceptance.
+
+## Durable ordinary ground transfers
+
+Selected living heroes can drop ordinary gear groups0..11 up to+4 and plain
+level0 potions14/0..10, then pick it into the first fitting bag cells12..75.
+No stack merging occurs: the corresponding source pickup branch is commented
+out. Worn drops are restricted to ordinary supported slots0..6 without skill;
+bag gear may retain skill/luck/additional bytes. Excellent, protected valuables,
+wings/helpers/accessories, quest/event items and box-opening remain refused.
+Definition389 still blocks ambiguous inventory geometry. All10 stored bytes,
+including serial and opaque tails, move unchanged; no new serial is minted.
+
+Source references: GameServer/Source/ProtocolItem.cpp CGItemDropRequest and
+CGItemGetRequest, MapClass.cpp ItemDrop/ItemGive, MapItem.cpp DropCreateItem,
+UserViewport.cpp ground create/destroy and gObjCheckViewport. These establish
+300 slots per map, source cursor advancement, blocked bits4/8, pickup Chebyshev
+radius2, ordinary two-minute lifetime and the source clipped frustum. Dropping
+has no added distance restriction. Gear keeps its dropping account/name's
+LootingTime grace; plain potions and ammo4/7,4/15 have no grace. Party exceptions,
+Zen ground transfers and monster/death/event drops remain pending.
+
+Native C3 requests23/22 commit before replies. Drop sends plain23, worn25 to
+owner/peers, then C2/20 with fresh-ID high bit. Pickup sends encrypted22 with
+bag slot/item4 before C2/21 removal; failure sends encrypted22FF. Late/restart
+admission omits the fresh bit; slot reuse removes the previous UUID before
+creating the replacement. Example apple: fresh20=c2000d20018000b680c0000280,
+pickup22=c108220cc0000280, removal21=c2000721010000.
+
+The single GameServer world serializes transfers/expiry in a bounded128 queue
+inside selected-session ordering. Startup claims the private durable ledger
+before admission and restores unexpired items. PostgreSQL owner fencing rejects
+older world writers after a new claim; this does not add replica support.
+Inventory/ground/index/revision/last receipt commit together. One identical RPC
+retry recovers a lost reply. Expiry runs through the same owner, removes physical
+locations and keeps permanent serial reservations. Restoring unexpired items
+across GameServer restarts is a Linux durability guarantee beyond the source's
+volatile map array. There is no automatic privileged-data repair.
+
+The ground-items audio target passes8 ground checks plus7 adjacent AI checks:
+SQL rollback on drop/pickup,300-slot refusal, replay/races/owner fencing/audit,
+byte vectors/FIFO/slot reuse and actual NativeSession owner-grace, encrypted
+pickup, lost replies, restart and expiry. This is native TCP acceptance; original
+Windows gameplay/rendering acceptance remains separate.

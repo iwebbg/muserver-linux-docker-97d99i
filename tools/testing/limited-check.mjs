@@ -6,6 +6,49 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "ground-items": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/ground.test.ts",
+      "services/gameserver/tests/ground.test.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+    ],
+  ],
+  "ground-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/database/knex/034-ground-items.ts",
+      "services/dataserver/src/config/ground.ts",
+      "services/dataserver/src/ground.ts",
+      "services/dataserver/src/items/ground.ts",
+      "services/dataserver/src/items/audit.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/src/main.ts",
+      "services/dataserver/tests/ground.test.ts",
+      "services/dataserver/tests/database.test.ts",
+      "services/dataserver/tests/item-locations.test.ts",
+      "services/gameserver/src/ground.ts",
+      "services/gameserver/src/monster-ai.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "services/gameserver/tests/ground.test.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/COMBAT.md",
+      "docs/ITEMS.md",
+      "docs/DATABASE.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "monster-attacked-adjacent": [
     [
       process.execPath,

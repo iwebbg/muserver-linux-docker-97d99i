@@ -1,3 +1,5 @@
+import { GroundStore } from "./ground.ts";
+import { readGroundSettings, type GroundSettings } from "./config/ground.ts";
 import { restVitals } from "./rest-recovery.ts";
 import { usePotion, recoverPotion, type PotionFill } from "./items/potion.ts";
 import { regenerateMana } from "./mana-regeneration.ts";
@@ -87,6 +89,7 @@ function serialize(row: Record<string, unknown>) {
   };
 }
 export class Characters {
+  private readonly ground: GroundStore;
   private readonly db: Knex;
   private readonly catalog: ItemCatalog | undefined;
   private readonly settings: CharacterSettings;
@@ -106,7 +109,9 @@ export class Characters {
     resetCommand: ResetCommandSettings = readResetCommandSettings(),
     grandResetCommand: ResetCommandSettings = readGrandResetCommandSettings(),
     pkClearCommand: PkClearSettings = readPkClearSettings(),
+    groundSettings: GroundSettings = readGroundSettings(),
   ) {
+    this.ground = new GroundStore(database, catalog, groundSettings);
     this.pkClearCommand = pkClearCommand;
     this.grandResetCommand = grandResetCommand;
     this.resetRules = resetRules;
@@ -150,6 +155,29 @@ export class Characters {
   private async slots(trx: Knex.Transaction, account: string) {
     await trx("AccountCharacter").insert({ Id: account }).onConflict("Id").ignore();
     return trx("AccountCharacter").where("Id", account).forUpdate().first();
+  }
+  groundClaim(input: { owner: string }) {
+    return this.ground.claim(input);
+  }
+  groundExpire(input: { owner: string }) {
+    return this.ground.expire(input);
+  }
+  groundTransfer(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      map: number;
+      x: number;
+      y: number;
+      inventoryHash: string;
+      kind: "drop" | "pickup";
+      slot: number;
+      key?: string;
+    },
+  ) {
+    return this.ground.transfer(input, (trx) => this.lease(trx, input));
   }
   async list(input: Lease) {
     return this.db.transaction(async (trx) => {

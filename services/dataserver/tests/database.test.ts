@@ -93,6 +93,7 @@ test(
         "031-item-locations.ts",
         "032-warehouse-logical-locations.ts",
         "033-warehouse-bank-epochs.ts",
+        "034-ground-items.ts",
       ]);
       const second = await migrateDatabase(database);
       assert.deepEqual(second[1], [], "rerunning migrations must not recreate or erase tables");
@@ -110,6 +111,7 @@ test(
           "031-item-locations.ts",
           "032-warehouse-logical-locations.ts",
           "033-warehouse-bank-epochs.ts",
+          "034-ground-items.ts",
         ],
       );
       assert.equal(
@@ -235,6 +237,7 @@ test(
           "031-item-locations.ts",
           "032-warehouse-logical-locations.ts",
           "033-warehouse-bank-epochs.ts",
+          "034-ground-items.ts",
         ]);
         assert.equal((await previous("MEMB_CREDITS").first("credits"))!.credits, 42);
         assert.deepEqual(
@@ -250,6 +253,7 @@ test(
             "031-item-locations.ts",
             "032-warehouse-logical-locations.ts",
             "033-warehouse-bank-epochs.ts",
+            "034-ground-items.ts",
           ],
         );
         const catalog = `SELECT table_name,column_name,udt_name,character_maximum_length,datetime_precision,

@@ -1,0 +1,213 @@
+import type { World, Actor } from "./world.ts";
+import { sourceViewport } from "./monster-ai.ts";
+export interface GroundItem {
+  readonly key: string;
+  readonly map: number;
+  readonly slot: number;
+  readonly x: number;
+  readonly y: number;
+  readonly item: string;
+  readonly expiresAt: number;
+}
+export function validateGround(value: any): GroundItem {
+  if (
+    !value ||
+    typeof value.key !== "string" ||
+    !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(value.key) ||
+    !Number.isInteger(value.map) ||
+    value.map < 0 ||
+    value.map > 16 ||
+    !Number.isInteger(value.slot) ||
+    value.slot < 0 ||
+    value.slot >= 300 ||
+    ![value.x, value.y].every((n) => Number.isInteger(n) && n >= 0 && n <= 255) ||
+    typeof value.item !== "string" ||
+    !/^[a-f0-9]{20}$/.test(value.item) ||
+    !Number.isSafeInteger(value.expiresAt) ||
+    value.expiresAt < 0
+  )
+    throw Error("Invalid ground snapshot");
+  const b = Buffer.from(value.item, "hex"),
+    definition = b[0]! | ((b[7]! & 128) << 1);
+  if (definition === 511 || definition === 255 || definition === 463) throw Error("Unsupported ground definition");
+  return Object.freeze({
+    key: value.key,
+    map: value.map,
+    slot: value.slot,
+    x: value.x,
+    y: value.y,
+    item: value.item,
+    expiresAt: value.expiresAt,
+  });
+}
+export function groundSpawn(items: readonly GroundItem[], fresh?: string) {
+  const p = Buffer.alloc(5 + items.length * 8);
+  p[0] = 0xc2;
+  p.writeUInt16BE(p.length, 1);
+  p[3] = 0x20;
+  p[4] = items.length;
+  items.forEach((g, i) => {
+    const at = 5 + i * 8,
+      b = Buffer.from(g.item, "hex");
+    p.writeUInt16BE(g.slot | (g.key === fresh ? 32768 : 0), at);
+    p[at + 2] = g.x;
+    p[at + 3] = g.y;
+    p.set([b[0]!, b[1]!, b[2]!, b[7]!], at + 4);
+  });
+  return p;
+}
+export function groundRemoval(slots: readonly number[]) {
+  const p = Buffer.alloc(5 + slots.length * 2);
+  p[0] = 0xc2;
+  p.writeUInt16BE(p.length, 1);
+  p[3] = 0x21;
+  p[4] = slots.length;
+  slots.forEach((s, i) => p.writeUInt16BE(s, 5 + i * 2));
+  return p;
+}
+export const dropResult = (slot: number, ok = false) => Buffer.from([0xc1, 5, 0x23, ok ? 1 : 0, slot]);
+export const pickupRefused = () => Buffer.from([0xc1, 4, 0x22, 255]);
+export function pickupResult(slot: number, item: string) {
+  const b = Buffer.from(item, "hex");
+  return Buffer.from([0xc1, 8, 0x22, slot, b[0]!, b[1]!, b[2]!, b[7]!]);
+}
+export class GroundWorld {
+  private readonly world: World;
+  private readonly clock: () => number;
+  private readonly maps = new Map<number, Map<number, GroundItem>>();
+  private readonly views = new WeakMap<Actor, Map<number, string>>();
+  private post: ((path: string, input: unknown) => Promise<any>) | undefined;
+  private owner = "";
+  private offset = 0;
+  private expiryAt = -Infinity;
+  private ready = false;
+  private closed = false;
+  private expiring = false;
+  private pending = 0;
+  private tail: Promise<void> = Promise.resolve();
+  revision = 0;
+  constructor(world: World, clock: () => number) {
+    this.world = world;
+    this.clock = clock;
+  }
+  async start(post: (path: string, input: unknown) => Promise<any>, owner: string) {
+    if (this.post) throw Error("Ground owner already started");
+    this.post = post;
+    this.owner = owner;
+    const result = await post("ground-claim", { owner });
+    if (
+      !result ||
+      !Array.isArray(result.items) ||
+      result.items.length > 5100 ||
+      !Number.isInteger(result.revision) ||
+      result.revision < 0 ||
+      !Number.isFinite(result.now)
+    )
+      throw Error("Invalid ground claim");
+    this.revision = result.revision;
+    this.offset = this.clock() - result.now;
+    for (const value of result.items) {
+      const item = validateGround(value),
+        rows = this.maps.get(item.map) ?? new Map<number, GroundItem>();
+      if (
+        !this.world.itemDefinition(Buffer.from(item.item, "hex")[0]! | ((Buffer.from(item.item, "hex")[7]! & 128) << 1))
+      )
+        throw Error("Unknown restored ground definition");
+      if (rows.has(item.slot)) throw Error("Duplicate ground slot");
+      rows.set(item.slot, item);
+      this.maps.set(item.map, rows);
+    }
+    this.ready = true;
+  }
+  get available() {
+    return this.ready && !this.closed;
+  }
+  get(map: number, slot: number) {
+    return this.maps.get(map)?.get(slot);
+  }
+  run<T>(task: () => Promise<T>): Promise<T> {
+    if (this.closed || !this.ready || this.pending >= 128) return Promise.reject(Error("Ground owner unavailable"));
+    this.pending++;
+    const work = this.tail.then(task);
+    this.tail = work
+      .then(
+        () => {},
+        () => {},
+      )
+      .finally(() => {
+        this.pending--;
+      });
+    return work;
+  }
+  add(item: GroundItem, revision: number) {
+    if (revision !== this.revision + 1 || this.get(item.map, item.slot))
+      throw Error("Invalid ground creation revision");
+    const rows = this.maps.get(item.map) ?? new Map<number, GroundItem>();
+    rows.set(item.slot, item);
+    this.maps.set(item.map, rows);
+    this.revision = revision;
+  }
+  remove(item: GroundItem, revision: number) {
+    if (revision !== this.revision + 1 || this.get(item.map, item.slot)?.key !== item.key)
+      throw Error("Invalid ground removal revision");
+    this.maps.get(item.map)!.delete(item.slot);
+    this.revision = revision;
+  }
+  forget(actor: Actor) {
+    this.views.delete(actor);
+  }
+  refresh(actors: ReadonlyMap<number, Actor>, fresh?: string) {
+    if (!this.ready || this.closed) return;
+    for (const a of actors.values()) {
+      const rows = [...(this.maps.get(a.hero.MapNumber)?.values() ?? [])]
+          .filter((g) => sourceViewport(g.x - a.hero.MapPosX, g.y - a.hero.MapPosY))
+          .sort((a, b) => a.slot - b.slot),
+        before = this.views.get(a) ?? new Map<number, string>(),
+        after = new Map(rows.map((g) => [g.slot, g.key]));
+      const removed = [...before].filter(([s, key]) => after.get(s) !== key).map(([s]) => s),
+        added = rows.filter((g) => before.get(g.slot) !== g.key);
+      for (let i = 0; i < removed.length; i += 255) a.send(groundRemoval(removed.slice(i, i + 255)));
+      for (let i = 0; i < added.length; i += 255) a.send(groundSpawn(added.slice(i, i + 255), fresh));
+      this.views.set(a, after);
+    }
+  }
+  tick() {
+    if (
+      !this.ready ||
+      this.closed ||
+      this.expiring ||
+      this.clock() - this.expiryAt < 1000 ||
+      ![...this.maps.values()].some((rows) => [...rows.values()].some((g) => this.clock() > g.expiresAt + this.offset))
+    )
+      return;
+    this.expiring = true;
+    this.expiryAt = this.clock();
+    void this.run(async () => {
+      if (this.closed) return;
+      const reply = await this.post!("ground-expire", { owner: this.owner });
+      if (
+        !reply ||
+        !Array.isArray(reply.removed) ||
+        reply.removed.length > 5100 ||
+        reply.revision !== this.revision + (reply.removed.length ? 1 : 0)
+      )
+        throw Error("Invalid ground expiry reply");
+      const removed = reply.removed.map(validateGround);
+      for (const g of removed) if (this.get(g.map, g.slot)?.key !== g.key) throw Error("Stale expired ground slot");
+      for (const g of removed) this.maps.get(g.map)!.delete(g.slot);
+      this.revision = reply.revision;
+      this.refresh(this.world.actors);
+    })
+      .catch(() => {
+        this.ready = false;
+        for (const a of this.world.actors.values()) a.disconnect();
+      })
+      .finally(() => {
+        this.expiring = false;
+      });
+  }
+  async close() {
+    this.closed = true;
+    await this.tail;
+  }
+}

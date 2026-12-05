@@ -254,3 +254,17 @@ locations. Default0 preserves all bytes. No migration. Details: RESET.md.
 Standalone pk-clear writes only Money/PkLevel/PkCount/PkTime with027 receipt and
 revision under the selected lease/hero locks. No credits, item or reset writes;
 same-ID replay compares live snapshot/revision. No migration. PK-CLEAR.md.
+
+Migration034 adds private mu_runtime.ground_world/ground_items and extends the
+031/032 item_locations bounds to ground map0..16/slot0..299. Its trigger moves
+valid item10 serials under the existing deferred global uniqueness constraint;
+expiration deletes a live location while028 reservations remain permanent.
+Public legacy tables/columns and blob sizes remain unchanged. The migration is
+forward-only. Apply migrations before restarting DataServer/GameServer. The
+private owner UUID/world revision fences older GameServers; selected lease,
+Character, world locks and027 receipt make inventory/ground transfer atomic.
+Ground ownership uses one world and cannot be shared by active GS replicas.
+The read-only item audit now includes ground locations when034 exists, while
+remaining usable before031/034; map IDs appear in column_name and actual ground
+slots in examples. Raw item blobs are still excluded from reports. Ground API,
+source scope and restart semantics: ITEMS.md.

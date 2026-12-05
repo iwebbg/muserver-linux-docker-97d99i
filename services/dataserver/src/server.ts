@@ -1,3 +1,4 @@
+import { GroundFailure } from "./ground.ts";
 import { log } from "./logger.ts";
 import { createServer } from "node:http";
 import { createHash, timingSafeEqual } from "node:crypto";
@@ -28,6 +29,9 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/vault-close",
               "/characters/vault-select",
               "/characters/mana-regeneration",
+              "/characters/ground-claim",
+              "/characters/ground-expire",
+              "/characters/ground-transfer",
               "/characters/use-potion",
               "/characters/potion-recovery",
               "/characters/rest-recovery",
@@ -100,6 +104,9 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         "vault-close": characters.vaultClose.bind(characters),
         "vault-select": characters.vaultSelect.bind(characters),
         "mana-regeneration": characters.regenerateMana.bind(characters),
+        "ground-claim": characters.groundClaim.bind(characters),
+        "ground-expire": characters.groundExpire.bind(characters),
+        "ground-transfer": characters.groundTransfer.bind(characters),
         "use-potion": characters.usePotion.bind(characters),
         "potion-recovery": characters.recoverPotion.bind(characters),
         "rest-recovery": characters.restRecovery.bind(characters),
@@ -153,7 +160,9 @@ export function createDataServer(characters: Characters, secret: string, ready: 
       reply(200, result);
     } catch (error) {
       if (!res.headersSent)
-        reply(error instanceof DataFailure ? error.status : 503, { error: "character operation rejected" });
+        reply(error instanceof DataFailure || error instanceof GroundFailure ? error.status : 503, {
+          error: "character operation rejected",
+        });
       else res.destroy();
     } finally {
       pending--;

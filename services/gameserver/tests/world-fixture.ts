@@ -1,3 +1,4 @@
+import type { GroundSettings } from "../../dataserver/src/config/ground.ts";
 import { readManaRegenerationSettings } from "../src/config/mana-regeneration.ts";
 import { readMonsterSettings, type MonsterSettings } from "../src/config/monsters.ts";
 import type { PkClearSettings } from "../../dataserver/src/config/pk-clear.ts";
@@ -42,6 +43,8 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    groundSettings?: GroundSettings;
+    dropFirstGroundReply?: "drop" | "pickup";
     manaRegenerationEnabled?: boolean;
     dropFirstRestRecoveryReply?: boolean;
     dropFirstPotionRecoveryReply?: boolean;
@@ -82,6 +85,7 @@ export async function worldFixture(
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
+  const groundTransferAttempts: Record<string, unknown>[] = [];
   const restRecoveryAttempts: Record<string, unknown>[] = [];
   const potionRecoveryAttempts: Record<string, unknown>[] = [];
   const potionAttempts: Record<string, unknown>[] = [];
@@ -164,28 +168,30 @@ export async function worldFixture(
         options.resetCommandSettings,
         options.grandResetCommandSettings,
         options.pkClearSettings,
+        options.groundSettings,
       ),
       secret,
       () => db.raw("SELECT 1"),
     );
     const authPort = await listen(auth.server),
-      dataPort = await listen(data.server),
-      world =
-        options.world ??
-        (await World.load(
-          "/home/zdev/Downloads/muserver 97d+99i/Data",
-          undefined,
-          undefined,
-          options.monsterSettings ?? readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
-          options.monstersDirectory ?? "config/monsters",
-          undefined,
-          undefined,
-          undefined,
-          undefined,
-          readManaRegenerationSettings({ MU_MANA_REGEN_ENABLED: options.manaRegenerationEnabled ? "1" : "0" }),
-        ));
+      dataPort = await listen(data.server);
+    let world =
+      options.world ??
+      (await World.load(
+        "/home/zdev/Downloads/muserver 97d+99i/Data",
+        undefined,
+        undefined,
+        options.monsterSettings ?? readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
+        options.monstersDirectory ?? "config/monsters",
+        undefined,
+        undefined,
+        undefined,
+        undefined,
+        readManaRegenerationSettings({ MU_MANA_REGEN_ENABLED: options.manaRegenerationEnabled ? "1" : "0" }),
+      ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstGroundReply ||
       options.dropFirstRestRecoveryReply ||
       options.dropFirstPotionRecoveryReply ||
       options.dropFirstPotionReply ||
@@ -210,6 +216,10 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/ground-transfer") {
+          const { request, revision, kind, map, slot, key, inventoryHash, x, y } = JSON.parse(body);
+          groundTransferAttempts.push({ request, revision, kind, map, slot, key, inventoryHash, x, y });
+        }
         if (req.url === "/characters/rest-recovery") restRecoveryAttempts.push(JSON.parse(body));
         if (req.url === "/characters/potion-recovery") potionRecoveryAttempts.push(JSON.parse(body));
         if (req.url === "/characters/use-potion") potionAttempts.push(JSON.parse(body));
@@ -288,10 +298,14 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/rest-recovery" &&
-              options.dropFirstRestRecoveryReply &&
+            ((req.url === "/characters/ground-transfer" &&
+              options.dropFirstGroundReply === JSON.parse(body).kind &&
               upstream.ok &&
               JSON.parse(result).ok) ||
+              (req.url === "/characters/rest-recovery" &&
+                options.dropFirstRestRecoveryReply &&
+                upstream.ok &&
+                JSON.parse(result).ok) ||
               (req.url === "/characters/potion-recovery" &&
                 options.dropFirstPotionRecoveryReply &&
                 upstream.ok &&
@@ -354,13 +368,31 @@ export async function worldFixture(
       "AudioTest",
       { url: dataUrl, world, commandSyntax: options.commandSyntax },
     );
+    await game.ready;
     const gamePort = await listen(game.server);
     cs = createConnectServer([{ code: 0, host: "127.0.0.1", port: gamePort, load: 0, online: true }]);
     return {
       db,
-      world,
+      get world() {
+        return world;
+      },
+      async restartGame(next: World) {
+        await game!.close();
+        world = next;
+        game = createGameServer(
+          await readGameProfile("/home/zdev/Downloads/muserver 97d+99i/Data", options.profileEnvironment),
+          `http://127.0.0.1:${authPort}`,
+          secret,
+          "AudioTest",
+          { url: dataUrl, world, commandSyntax: options.commandSyntax },
+        );
+        await game.ready;
+        game.server.listen(gamePort, "127.0.0.1");
+        await once(game.server, "listening");
+      },
       secret,
       dataUrl,
+      groundTransferAttempts,
       restRecoveryAttempts,
       potionRecoveryAttempts,
       potionAttempts,

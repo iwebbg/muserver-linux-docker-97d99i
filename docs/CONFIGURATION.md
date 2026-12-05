@@ -386,3 +386,16 @@ source HP15/30/40/50 and MP20/30/40 rates are base mechanics. Plain level0 bag
 stacks are supported; other consumables remain inactive. HP FillLife recovery
 runs independently of MU_MANA_REGEN_ENABLED, with no additional toggle.
 Scope and protocol evidence: COMBAT.md.
+
+## Ground item ownership grace
+
+MU_LOOTING_TIME_SECONDS defaults3, accepts integer0..3600 and is forwarded only
+to DataServer. Blank/invalid values refuse startup. Edit .env and recreate
+DataServer to change the grace for newly dropped ordinary reserved items;0
+removes it. Existing absolute deadlines are preserved. Plain potions14/0..10 and
+ammo4/7,4/15 are unreserved. The source ordinary two-minute lifetime and300 map
+slots are base mechanics. No new JSON table is needed; config/items/Item.json
+continues to supply item definitions/geometry independently to both services.
+Migration034 is required before service restart. Durable ordinary manual
+transfers are active; party exceptions, Zen, monster/death/event drop producers
+remain pending. Exact item scope, protocol and restart behavior: ITEMS.md.

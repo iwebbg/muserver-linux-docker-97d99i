@@ -11,16 +11,20 @@ const frustum = [
   [9, -1],
   [1, -9],
 ] as const;
-export function monsterSees(monster: Monster, actor: Actor) {
-  const x = actor.hero.MapPosX - monster.x,
-    y = actor.hero.MapPosY - monster.y;
-  if (monster.map !== actor.hero.MapNumber || Math.abs(x) > 15 || Math.abs(y) > 15) return false;
+export function sourceViewport(x: number, y: number) {
+  if (Math.abs(x) > 15 || Math.abs(y) > 15) return false;
   for (let i = 0, j = 3; i < 4; j = i++) {
     const a = frustum[i]!,
       b = frustum[j]!;
     if ((a[0] - x) * (b[1] - y) - (b[0] - x) * (a[1] - y) < 0) return false;
   }
   return true;
+}
+export function monsterSees(monster: Monster, actor: Actor) {
+  return (
+    monster.map === actor.hero.MapNumber &&
+    sourceViewport(actor.hero.MapPosX - monster.x, actor.hero.MapPosY - monster.y)
+  );
 }
 export function monsterDirection(dx: number, dy: number) {
   return Math.max(

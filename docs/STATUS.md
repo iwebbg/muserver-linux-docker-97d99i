@@ -1,5 +1,12 @@
 # Current status
 
+- M6 ordinary manual ground drop/pickup: migration034 and a single bounded world
+  owner move inventory/ground/index/receipts atomically, preserving all10 item
+  bytes and serials. Native20/21/22/23/25, owner grace, unexpired restart recovery
+  and expiry are active within ITEMS.md scope. Fifteen focused audio checks
+  (eight ground, seven AI), targeted inventory/serial/migration checks and
+  TypeScript/Compose pass. Death/monster/event drop producers remain pending.
+
 - M6 ordinary attacked0/escape: hits, misses and minimum hits now share the
   ten-slot source queue with stagger4, after durable costs/identity checks.
   Literal case0/CheckWall2 conditions and emotion2 signed-goal escape feed the
@@ -627,7 +634,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:2/10 — resting posture/recovery and ordinary attacked0/escape. The completed ten-task cycle covered normal
+Completed since baseline:3/10 — resting posture/recovery, ordinary attacked0/escape and durable manual ground transfers. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -641,4 +648,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is2/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is3/10 after the clean289-test regression.

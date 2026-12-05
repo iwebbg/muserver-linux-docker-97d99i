@@ -718,3 +718,13 @@ knockback and intrinsic weapon effects (including crystal-sword slow), skills,
 buffs, complete equipment effects and drops/pickup. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,
 physical client rendering or200–300-player stability.
+
+## Ground prerequisite for lethal penalties
+
+Ordinary manual ground drop/pickup now has an atomic durable owner and native
+20/21/22/23/25 packets (ITEMS.md). This supplies the physical destination required
+for source death item loss. It does not activate that producer: death EXP,
+carried/loaded-vault Zen and random item penalties remain pending together.
+MU_MONSTER_ATTACKS_ENABLED stays0 by default. Source UserPk.cpp gObjUserDie also
+shows that PKItemDrop0 does not globally disable monster-kill item loss; its
+killer-PK condition must not be used as a shortcut around the missing contract.

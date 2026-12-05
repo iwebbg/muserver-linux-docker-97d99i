@@ -1,3 +1,4 @@
+import { GroundWorld } from "./ground.ts";
 import { RestRecovery } from "./rest-recovery.ts";
 import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
@@ -58,6 +59,7 @@ const directions = [
   [-1, 0],
 ] as const;
 export class World {
+  readonly ground: GroundWorld;
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
   readonly combat: PveCombat;
@@ -96,6 +98,7 @@ export class World {
   ) {
     // World.load supplies validated runtime settings; raw simulation worlds
     // can omit this independent lifecycle component.
+    this.ground = new GroundWorld(this, clock);
     const lifecycleAt = clock();
     this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, lifecycleAt) : undefined;
     this.potionRecovery = new PotionRecovery(lifecycleAt);
@@ -246,6 +249,7 @@ export class World {
   remove(actor: Actor) {
     if (this.actors.get(actor.id) === actor) {
       this.sync(actor);
+      this.ground.forget(actor);
       this.routes.delete(actor);
       this.combatProfiles.delete(actor);
       this.merchantViews.delete(actor);
@@ -328,6 +332,7 @@ export class World {
       throw Error("Invalid player revival");
     for (const other of this.actors.values())
       if (other.visible.delete(actor.id)) other.send(Buffer.from([0xc1, 6, 0x14, 1, actor.id >>> 8, actor.id & 255]));
+    this.ground.forget(actor);
     actor.hero = hero;
     actor.rest = undefined;
     actor.viewState = 0;
@@ -371,6 +376,7 @@ export class World {
       : null;
   }
   private refresh() {
+    this.ground.refresh(this.actors);
     for (const actor of this.actors.values()) {
       const nearby = [...this.merchants.values()].filter(
         (m) =>
@@ -470,9 +476,11 @@ export class World {
     if (changed) this.refresh();
   }
   async close() {
+    await this.ground.close();
     await this.monsterMotion.close();
   }
   tick() {
+    this.ground.tick();
     const lifecycleAt = this.clock();
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);

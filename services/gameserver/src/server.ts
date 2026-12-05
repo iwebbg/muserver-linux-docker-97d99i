@@ -1,3 +1,4 @@
+import { validateGround, dropResult, pickupRefused, pickupResult } from "./ground.ts";
 import { restVitals, restPackets, restRecoveryReply } from "./rest-recovery.ts";
 import { potionReply, potionRefused, potionRecoveryReply } from "./potion.ts";
 import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
@@ -103,6 +104,8 @@ export function createGameServer(
     }
     return response.json();
   };
+  const ready = characters ? characters.world.ground.start(data, owner) : Promise.resolve();
+  void ready.catch(() => log("error", "ground_owner_unavailable"));
   const server = createServer((socket) => {
     if (closing || clients.size >= 256) {
       socket.destroy();
@@ -136,7 +139,11 @@ export function createGameServer(
       if (!socket.destroyed) {
         if (
           packet[0] === 0xc1 &&
-          (packet[2] === 0x16 || packet[2] === 0x24 || packet[2] === 0x30 || (packet[2] === 0xf3 && packet[3] === 4))
+          (packet[2] === 0x22 ||
+            packet[2] === 0x16 ||
+            packet[2] === 0x24 ||
+            packet[2] === 0x30 ||
+            (packet[2] === 0xf3 && packet[3] === 4))
         ) {
           packet = encodeServerC3(packet, outgoingSequence, profile);
           outgoingSequence = (outgoingSequence + 1) & 255;
@@ -632,6 +639,8 @@ export function createGameServer(
           if (plain[2] === 0xf3 && plain[3] === 3 && plain.length === 14 && !actor) {
             const name = nameAt(4);
             if (!listed.has(name)) throw Error("Character not in owned roster");
+            await ready;
+            if (!characters?.world.ground.available) throw Error("Ground owner unavailable");
             const result = await data("select", { ...lease, name });
             const hero = validateHero(result.hero);
             const packets = [mapEntry(hero, result.levelRules), inventory(hero), skills(hero), options(result.options)];
@@ -969,6 +978,126 @@ export function createGameServer(
               send(shopTalk());
               send(packet);
               log("debug", "shop_opened", { connection, character: current.hero.Name });
+              return;
+            }
+            if (plain[2] === 0x23 || plain[2] === 0x22) {
+              const packet = plain,
+                kind = plain[2] === 0x23 ? "drop" : "pickup";
+              if (wire[0] !== 0xc3 || plain.length !== (kind === "drop" ? 6 : 5))
+                throw Error("Ground transfer requires source C3");
+              await ready;
+              const current = actor,
+                ground = characters.world.ground,
+                slot = kind === "drop" ? plain[5]! : plain.readUInt16BE(3);
+              const refused = () => send(kind === "drop" ? dropResult(slot) : pickupRefused());
+              const merchant =
+                conversation && conversation.expires > performance.now()
+                  ? characters.world.merchant(current, conversation.merchant)
+                  : null;
+              if (kind === "drop" && slot >= 76) throw Error("Invalid ground origin slot");
+              if (
+                slot >= (kind === "drop" ? 76 : 300) ||
+                (conversation !== null && (!merchant || merchant.shop === 11))
+              ) {
+                refused();
+                return;
+              }
+              await ground.run(async () => {
+                if (closed || closing || actor !== current) return;
+                characters.world.sync(current);
+                const target = kind === "pickup" ? ground.get(current.hero.MapNumber, slot) : undefined,
+                  x = kind === "drop" ? packet[3]! : current.hero.MapPosX,
+                  y = kind === "drop" ? packet[4]! : current.hero.MapPosY;
+                if (
+                  (kind === "drop" && !characters.world.valid(current.hero.MapNumber, x, y)) ||
+                  (kind === "pickup" && (!target || Math.abs(target.x - x) > 2 || Math.abs(target.y - y) > 2))
+                ) {
+                  refused();
+                  return;
+                }
+                const previous = Buffer.from(current.hero.Inventory, "hex"),
+                  request = {
+                    ...lease,
+                    name: current.hero.Name,
+                    epoch: current.epoch,
+                    request: randomUUID(),
+                    revision: inventoryRevision,
+                    kind,
+                    slot,
+                    map: current.hero.MapNumber,
+                    x,
+                    y,
+                    inventoryHash: createHash("sha256").update(previous).digest("hex"),
+                    ...(target ? { key: target.key } : {}),
+                  };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("ground-transfer", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (
+                  !result ||
+                  typeof result.ok !== "boolean" ||
+                  result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+                  result.worldRevision !== ground.revision + (result.ok ? 1 : 0)
+                )
+                  throw Error("Invalid ground transfer reply");
+                const next = validateHero({ ...current.hero, Inventory: result.Inventory });
+                if (!result.ok) {
+                  if (next.Inventory !== current.hero.Inventory || result.ground !== null)
+                    throw Error("Uncommitted ground mutation");
+                  refused();
+                  return;
+                }
+                const item = validateGround(result.ground),
+                  expected = Buffer.from(previous);
+                if (item.map !== current.hero.MapNumber) throw Error("Ground map changed");
+                if (kind === "drop") {
+                  if (
+                    result.slot !== slot ||
+                    item.x !== x ||
+                    item.y !== y ||
+                    item.item !== previous.subarray(slot * 10, slot * 10 + 10).toString("hex")
+                  )
+                    throw Error("Invalid dropped item");
+                  expected.fill(255, slot * 10, slot * 10 + 10);
+                } else {
+                  if (
+                    !target ||
+                    item.key !== target.key ||
+                    item.item !== target.item ||
+                    item.slot !== target.slot ||
+                    !Number.isInteger(result.slot) ||
+                    result.slot < 12 ||
+                    result.slot >= 76 ||
+                    !previous.subarray(result.slot * 10, result.slot * 10 + 10).every((n) => n === 255)
+                  )
+                    throw Error("Invalid picked item");
+                  Buffer.from(item.item, "hex").copy(expected, result.slot * 10);
+                }
+                if (expected.toString("hex") !== next.Inventory) throw Error("Invalid ground inventory delta");
+                current.hero = next;
+                inventoryRevision = result.revision;
+                if (kind === "drop") {
+                  ground.add(item, result.worldRevision);
+                  send(dropResult(slot, true));
+                  if (slot < 7) {
+                    const packet = equipmentChange(next, id, slot);
+                    send(packet);
+                    characters.world.equipmentChanged(current, packet);
+                  }
+                  ground.refresh(characters.world.actors, item.key);
+                } else {
+                  ground.remove(item, result.worldRevision);
+                  send(pickupResult(result.slot, item.item));
+                  ground.refresh(characters.world.actors);
+                }
+              });
               return;
             }
             if (plain[2] === 0x26) {
@@ -1623,9 +1752,11 @@ export function createGameServer(
   });
   return {
     server,
+    ready,
     async close() {
       closing = true;
       clearInterval(worldTimer);
+      await ready.catch(() => {});
       await characters?.world.close();
       const entries = [...clients.entries()];
       for (const [socket] of entries) socket.destroy();

@@ -415,7 +415,11 @@ test(
       const before = await db("warehouse").first(),
         ledger = await db.withSchema("mu_runtime").table("item_serials").orderBy("serial");
       const applied = await migrateDatabase(db);
-      assert.deepEqual(applied[1], ["032-warehouse-logical-locations.ts", "033-warehouse-bank-epochs.ts"]);
+      assert.deepEqual(applied[1], [
+        "032-warehouse-logical-locations.ts",
+        "033-warehouse-bank-epochs.ts",
+        "034-ground-items.ts",
+      ]);
       assert.deepEqual(await db("warehouse").first(), before);
       assert.deepEqual(await db.withSchema("mu_runtime").table("item_serials").orderBy("serial"), ledger);
       const rows = () => db.withSchema("mu_runtime").table("item_locations").orderBy("serial");
