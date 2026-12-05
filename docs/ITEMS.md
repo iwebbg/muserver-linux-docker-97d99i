@@ -444,7 +444,11 @@ unverified. Skill/excellent worn effects and combat wear remain pending.
 
 Migration031 adds only private item_locations plus functions/triggers. Each valid
 item10 serial1..4294967294 has one committed location: Character/Name/slot0..75
-or warehouse/AccountID/bank/slot0..119. Bank0 is Items; banks1..11 are Items00..10.
+or warehouse/AccountID/bank/slot0..119. Warehouse banks are logical0..10:
+Items is the active MultiVault bank; inactive bankN uses ItemsNN. The selected
+bank's ItemsNN is a snapshot, not another live container. This follows the
+read-only website's SqlServer97d99iItemStorageRepository::mapVaults and market
+escrow repository's storageColumn, not execution of the upgraded Windows binary.
 Zero/FFFFFFFF serials and empty-definition511 slots are untracked. This is a
 serial invariant, not validation of item definitions, footprints or combat effects.
 
@@ -464,12 +468,21 @@ blobs require DbVersion1 and their full760/1200-byte encoding. Repairs/conversio
 of imported data require a separate explicit decision; none runs automatically.
 DataServer startup requires031. Database owners can bypass triggers or mutate
 private tables; arbitrary privileged maintenance is outside this guarantee.
-Four item-locations tests cover migration rollback/backfill, all banks, both
-transfer write orders, rename/deletion, permanent reservations, unchanged position
-writes, concurrent clone rollback and unsigned serial encoding.
+Migration032 upgrades original031 physical indexes to this logical mapping and
+adds MultiVault-only updates to the warehouse trigger. Fresh031 uses the same
+mapping so legacy active snapshot aliases cannot block reaching032. Reindexing
+changes only private locations: every original blob, balance, PIN, selector and
+permanent reservation remains unchanged. A genuine duplicate between live banks
+or characters still fails transactionally. All12 physical blobs are validated and
+reserved, including the stale active snapshot; only live containers own locations.
+Eight item-locations/audit tests cover migration rollback/backfill, all banks,
+both transfer write orders, rename/deletion, permanent reservations, unchanged
+position writes, concurrent clone rollback, unsigned serials, active snapshot
+aliases, selector-only revalidation and upgrade of original031 metadata.
 
 `npm run items:audit` provides a read-only preflight before031: it counts every
-serial clone/invalid blob and reports up to20 examples per list. It queries only
+live serial clone/invalid blob and reports up to20 examples per list. The report's
+active_snapshots count identifies excluded live-ownership aliases. It queries only
 the legacy blobs and does not apply migrations or fix items. Explicit connection
 settings live in .env; see CONFIGURATION.md. Two audit tests cover pre031 clones,
 malformed/old encodings, inactive-bank locations, complete counts with capped

@@ -140,7 +140,9 @@ revision updates are transactional. The migration applies to both Knex histories
 ## Item location migration031
 
 Private mu_runtime.item_locations maps serials to Character.Name/slot or
-warehouse.AccountID/bank/slot across Items and Items00..10. SQL row triggers
+warehouse.AccountID/logical-bank/slot. MultiVault0..10 selects the authoritative
+Items blob; inactive bankN reads ItemsNN. The corresponding active ItemsNN is a
+snapshot, not another owner (website mapVaults/storageColumn contract). SQL row triggers
 maintain the map and permanent028 reservations on relevant INSERT/UPDATE/DELETE.
 The unique serial constraint is DEFERRABLE INITIALLY DEFERRED: multi-container
 transfers can temporarily duplicate a serial within their transaction; commit
@@ -166,3 +168,21 @@ or credentials. Connection/exit-code details: CONFIGURATION.md. This scan detect
 current blob conflicts; it does not certify private-index consistency after
 privileged maintenance. A later write can invalidate a clean snapshot, so031
 always validates again under its own table locks.
+
+## Logical warehouse locations032
+
+Original031 treated every physical warehouse column as live storage. That could
+incorrectly refuse an active ItemsNN snapshot alias. Fresh031 now uses logical
+banks immediately, allowing legacy aliases to reach032. Migration032 upgrades
+already-applied031: under container-table write locks it replaces warehouse
+indexing functions, rebuilds only private warehouse locations and adds MultiVault
+to the update trigger. The private bank bound becomes0..10. Original public blobs,
+balances, selector, PIN and permanent serial reservations remain unchanged.
+
+Every physical blob still receives encoding/size validation and serial reservation;
+active snapshots have no live location. True cross-container clones still refuse
+at commit. A selector-only change revalidates the old active snapshot when it
+becomes live. The preflight uses this mapping without needing032 functions and
+reports active_snapshots separately; raw physical-column count remains complete.
+Upgrade and snapshot tests verify byte-exact public preservation and unchanged
+reservations. Native bank switching is still pending.

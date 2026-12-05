@@ -82,10 +82,13 @@ The command does not start PostgreSQL or run migrations/repairs. Its queries use
 one read-only repeatable snapshot with a10-second statement timeout.
 
 The report counts duplicate valid serials and invalid item encodings/sizes across
-all Character inventories and all12 warehouse banks, including inactive banks.
+all Character inventories and logical warehouse banks0..10. All12 physical
+warehouse columns receive encoding/size checks; the active ItemsNN snapshot is
+excluded from live ownership and counted as active_snapshots. Items belongs to
+MultiVault; inactive bankN uses ItemsNN (website storage contract).
 Each example list caps at20 records; aggregate counts cover the complete scan.
 Locations include account/character, column and slot, with no raw blobs/passwords.
 Exit0 means no detected issues,2 means data needs review,1 means the audit could
-not complete. It works before migration031; reported conflicts stop031 without
+not complete. It works before migration031; reported conflicts stop031/032 without
 modifying their item bytes. A clean snapshot does not lock out later writers;
 031 performs its own locked validation. Privileged index drift is not audited.

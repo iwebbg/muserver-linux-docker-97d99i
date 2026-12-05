@@ -8,22 +8,25 @@ export async function auditItemLocations(database: Knex) {
       const result = await trx.raw(`
       WITH containers AS MATERIALIZED (
         SELECT 'Character'::text AS container,c."Name"::text AS owner,c."AccountID"::text AS account,
-          'Inventory'::text AS column_name,c."Inventory" AS payload,76 AS slots,c."DbVersion" AS version
+          'Inventory'::text AS column_name,c."Inventory" AS payload,76 AS slots,c."DbVersion" AS version,
+          false AS is_snapshot,false AS invalid_selector
           FROM public."Character" c
         UNION ALL
-        SELECT 'warehouse',w."AccountID",w."AccountID",b.column_name,b.payload,120,w."DbVersion"
+        SELECT 'warehouse',w."AccountID",w."AccountID",b.column_name,b.payload,120,w."DbVersion",
+          b.bank_number=w."MultiVault",w."MultiVault" NOT BETWEEN 0 AND 10
           FROM public.warehouse w CROSS JOIN LATERAL (VALUES
-            ('Items',w."Items"),('Items00',w."Items00"),('Items01',w."Items01"),('Items02',w."Items02"),
-            ('Items03',w."Items03"),('Items04',w."Items04"),('Items05',w."Items05"),('Items06',w."Items06"),
-            ('Items07',w."Items07"),('Items08',w."Items08"),('Items09',w."Items09"),('Items10',w."Items10")) b(column_name,payload)
+            (-1,'Items',w."Items"),(0,'Items00',w."Items00"),(1,'Items01',w."Items01"),(2,'Items02',w."Items02"),
+            (3,'Items03',w."Items03"),(4,'Items04',w."Items04"),(5,'Items05',w."Items05"),(6,'Items06',w."Items06"),
+            (7,'Items07',w."Items07"),(8,'Items08',w."Items08"),(9,'Items09',w."Items09"),(10,'Items10',w."Items10")) b(bank_number,column_name,payload)
       ), classified AS MATERIALIZED (
         SELECT *,CASE
+          WHEN invalid_selector THEN 'unsupported_selector'
           WHEN payload IS NULL OR octet_length(payload)=0 THEN NULL
           WHEN octet_length(payload)<>slots*10 THEN 'unsupported_size'
           WHEN version IS DISTINCT FROM 1 AND payload<>decode(repeat('ff',slots*10),'hex') THEN 'unsupported_encoding'
           ELSE NULL END AS problem FROM containers
       ), valid AS MATERIALIZED (
-        SELECT * FROM classified WHERE problem IS NULL AND payload IS NOT NULL AND octet_length(payload)>0
+        SELECT * FROM classified WHERE problem IS NULL AND NOT is_snapshot AND payload IS NOT NULL AND octet_length(payload)>0
       ), locations AS MATERIALIZED (
         SELECT container,owner,account,column_name,i AS slot,
           get_byte(payload,i*10+3)::bigint*16777216 + get_byte(payload,i*10+4)::bigint*65536 +
@@ -37,6 +40,7 @@ export async function auditItemLocations(database: Knex) {
       ) SELECT
         (SELECT count(*)::text FROM containers) AS containers,
         (SELECT count(*)::text FROM numbered) AS locations,
+        (SELECT count(*)::text FROM containers WHERE is_snapshot) AS active_snapshots,
         (SELECT count(*)::text FROM duplicates) AS duplicate_serials,
         (SELECT count(*)::text FROM classified WHERE problem IS NOT NULL) AS invalid_containers,
         coalesce((SELECT jsonb_agg(to_jsonb(d)) FROM (SELECT serial::text,copies::text FROM duplicates ORDER BY duplicates.serial LIMIT 20) d),'[]'::jsonb) AS duplicates,

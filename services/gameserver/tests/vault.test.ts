@@ -263,10 +263,10 @@ for (const payFromVault of [false, true])
               .where("serial", serial)
               .select("container", "owner", "bank", "slot");
         await move(0, 12, 2, 0);
-        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 0, slot: 0 }]);
+        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 1, slot: 0 }]);
         assert.equal(client.snapshot().npcConversation.items[0].slot, 0);
         await move(2, 0, 2, 8);
-        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 0, slot: 8 }]);
+        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 1, slot: 8 }]);
         assert.equal(client.snapshot().npcConversation.items[0].slot, 8);
         const beforeWithdrawal = packets.length;
         await move(2, 8, 0, 12);
@@ -322,7 +322,7 @@ for (const payFromVault of [false, true])
           "Persisted vault not received",
         );
         assert.equal(client.snapshot().npcConversation.items[0].definition, 160);
-        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 0, slot: 0 }]);
+        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 1, slot: 0 }]);
         assert.ok(!client.snapshot().inventory.some((i: any) => i.slot === 12));
         assert.equal(client.snapshot().entry.money, payFromVault ? 400 : 600);
         assert.equal(client.snapshot().warehouseMoney, payFromVault ? 600 : 0);

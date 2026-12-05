@@ -12,7 +12,7 @@ const blob = (serial: number, slots = 76, slot = 12) => {
   testItem(0, serial).copy(bytes, slot * 10);
   return bytes;
 };
-async function fixture(beforeLocations = false) {
+async function fixture(beforeLocations: boolean | "before032" = false) {
   const pg = await nativePostgres(),
     db = createDatabase(pg.connection, 4);
   try {
@@ -20,7 +20,12 @@ async function fixture(beforeLocations = false) {
       await db.schema.createSchema("mu_runtime");
       const directory = new URL("../database/knex/", import.meta.url),
         names = (await readdir(directory))
-          .filter((n) => /^\d{3}-.+\.ts$/.test(n) && n !== "001-legacy.ts" && n < "031")
+          .filter(
+            (n) =>
+              /^\d{3}-.+\.ts$/.test(n) &&
+              n !== "001-legacy.ts" &&
+              n < (beforeLocations === "before032" ? "032" : "031"),
+          )
           .sort();
       await db.migrate.latest({
         schemaName: "mu_runtime",
@@ -45,7 +50,7 @@ async function fixture(beforeLocations = false) {
   }
 }
 test(
-  "location migration refuses legacy clones without changing bytes/history; backfills all12 vault columns",
+  "location migration refuses legacy clones without changing bytes/history; backfills logical vault banks",
   { timeout: 15000 },
   async () => {
     const f = await fixture(true),
@@ -69,10 +74,10 @@ test(
       await db("warehouse").where("AccountID", "Owner").update({ Items: warehouse.Items });
       await migrateDatabase(db);
       const rows = await db.withSchema("mu_runtime").table("item_locations").orderBy(["container", "bank"]);
-      assert.equal(rows.length, 13);
+      assert.equal(rows.length, 12);
       assert.deepEqual(
         rows.filter((r) => r.container === "warehouse").map((r) => r.bank),
-        Array.from({ length: 12 }, (_, i) => i),
+        Array.from({ length: 11 }, (_, i) => i),
       );
       assert.equal(rows[0].owner, "OldHero");
       assert.equal(rows[0].slot, 12);
@@ -116,7 +121,7 @@ test(
           .where("AccountID", "Owner")
           .update({ Items: bankEmpty, Items10: blob(42, 120, 119) });
       });
-      assert.equal((await locations())[0].bank, 11);
+      assert.equal((await locations())[0].bank, 10);
       assert.equal((await locations())[0].slot, 119);
       await db.transaction(async (trx) => {
         await trx("warehouse").where("AccountID", "Owner").update({ Items10: bankEmpty });
@@ -318,6 +323,121 @@ test(
       assert.equal(clean.duplicate_serials, "0");
       assert.equal(clean.invalid_containers, "0");
       assert.equal(clean.locations, "25");
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "legacy active snapshot aliases migrate byte-exactly and audit counts logical ownership only",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(true),
+      { db } = f;
+    try {
+      const { auditItemLocations } = await import("../src/items/audit.ts"),
+        active = blob(42, 120, 0),
+        stale = blob(43, 120, 0);
+      // Website mapVaults/storageColumn: bank1 reads Items, never Items01.
+      await db("warehouse").insert({ AccountID: "Owner", DbVersion: 1, MultiVault: 1, Items: active, Items01: active });
+      const before = await db("warehouse").first(),
+        report = await auditItemLocations(db);
+      assert.equal(report.ok, true);
+      assert.equal(report.locations, "1");
+      assert.equal(report.active_snapshots, "1");
+      await migrateDatabase(db);
+      assert.deepEqual(await db("warehouse").first(), before);
+      let rows = await db.withSchema("mu_runtime").table("item_locations");
+      assert.equal(rows.length, 1);
+      assert.equal(rows[0].bank, 1);
+      assert.equal(Number(rows[0].serial), 42);
+      // A stale active snapshot can mention an item now owned by a character.
+      await db("Character").insert({ AccountID: "Owner", Name: "SnapshotOwner", DbVersion: 1, Inventory: blob(43) });
+      await db("warehouse").where("AccountID", "Owner").update({ Items01: stale });
+      assert.equal((await auditItemLocations(db)).ok, true);
+      assert.equal((await db.withSchema("mu_runtime").table("item_serials").where("serial", 43)).length, 1);
+      await assert.rejects(db("warehouse").where("AccountID", "Owner").update({ Items00: active }), { code: "23505" });
+      // Selector-only changes must revalidate the newly inactive snapshot.
+      await assert.rejects(db("warehouse").where("AccountID", "Owner").update({ MultiVault: 2 }), { code: "23505" });
+      assert.equal((await db("warehouse").first()).MultiVault, 1);
+      await db("Character").where("Name", "SnapshotOwner").delete();
+      await db("warehouse").where("AccountID", "Owner").update({ MultiVault: 2 });
+      rows = await db.withSchema("mu_runtime").table("item_locations").orderBy("serial");
+      assert.deepEqual(
+        rows.map((r) => [Number(r.serial), r.bank]),
+        [
+          [42, 2],
+          [43, 1],
+        ],
+      );
+      await assert.rejects(db("warehouse").where("AccountID", "Owner").update({ MultiVault: 11 }), { code: "22023" });
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "032 upgrades original031 physical indexes without rewriting public blobs or dropping permanent reservations",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture("before032"),
+      { db } = f;
+    try {
+      await db("warehouse").insert({
+        AccountID: "Owner",
+        DbVersion: 1,
+        MultiVault: 1,
+        Items: blob(42, 120, 0),
+        Items00: blob(100, 120, 0),
+        Items01: blob(43, 120, 0),
+        Items10: blob(110, 120, 0),
+      });
+      // Reproduce original031's physical numbering and live snapshot row.
+      await db.transaction(async (trx) => {
+        await trx.withSchema("mu_runtime").table("item_locations").where("container", "warehouse").delete();
+        await trx
+          .withSchema("mu_runtime")
+          .table("item_locations")
+          .insert([
+            { container: "warehouse", owner: "Owner", account_id: "Owner", bank: 0, slot: 0, serial: 42 },
+            { container: "warehouse", owner: "Owner", account_id: "Owner", bank: 1, slot: 0, serial: 100 },
+            { container: "warehouse", owner: "Owner", account_id: "Owner", bank: 2, slot: 0, serial: 43 },
+            { container: "warehouse", owner: "Owner", account_id: "Owner", bank: 11, slot: 0, serial: 110 },
+          ]);
+      });
+      // Original031 did not include selector-only updates in its trigger.
+      await db.raw("DROP TRIGGER track_warehouse_items ON public.warehouse");
+      await db.raw(
+        'CREATE TRIGGER track_warehouse_items AFTER INSERT OR DELETE OR UPDATE OF "Items" ON public.warehouse FOR EACH ROW EXECUTE FUNCTION mu_runtime.track_warehouse_items()',
+      );
+      const before = await db("warehouse").first(),
+        ledger = await db.withSchema("mu_runtime").table("item_serials").orderBy("serial");
+      const applied = await migrateDatabase(db);
+      assert.deepEqual(applied[1], ["032-warehouse-logical-locations.ts"]);
+      assert.deepEqual(await db("warehouse").first(), before);
+      assert.deepEqual(await db.withSchema("mu_runtime").table("item_serials").orderBy("serial"), ledger);
+      const rows = () => db.withSchema("mu_runtime").table("item_locations").orderBy("serial");
+      assert.deepEqual(
+        (await rows()).map((r) => [Number(r.serial), r.bank]),
+        [
+          [42, 1],
+          [100, 0],
+          [110, 10],
+        ],
+      );
+      await db("warehouse").where("AccountID", "Owner").update({ MultiVault: 2 });
+      assert.deepEqual(
+        (await rows()).map((r) => [Number(r.serial), r.bank]),
+        [
+          [42, 2],
+          [43, 1],
+          [100, 0],
+          [110, 10],
+        ],
+      );
+      assert.deepEqual((await migrateDatabase(db))[1], []);
     } finally {
       await f.close();
     }

@@ -68,8 +68,11 @@ Per-class points8/8/8/10 follow DarksTeam Common.ini; selection includes the
 authenticated policy used by GameServer entry accounting. Compose reads shops
 from config/shops rather than modifying the original Data folder.
 
-Migration031 maintains private serial locations across every inventory and all12
-vault columns, with deferred uniqueness for atomic multi-container transfers.
+Migration031/032 maintain private serial locations across every inventory and
+logical warehouse banks0..10, with deferred uniqueness for atomic transfers.
+Items owns MultiVault; the corresponding ItemsNN is a non-live snapshot, while
+inactive bankN uses ItemsNN. All12 physical blobs retain validation/reservation.
+032 upgrades original031 indexes without changing public item bytes.
 Ordinary SQL imports reserve valid serials; committed clones refuse. Existing
 clones/unsupported encodings stop migration without changing data. Details and
 privileged-maintenance limits: docs/ITEMS.md and docs/DATABASE.md.

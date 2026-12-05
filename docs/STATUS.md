@@ -181,17 +181,22 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
-- M5 serial locations: private031 tracks valid item10 serials in every Character
-  inventory and all12 vault columns. SQL triggers keep location/reservation writes
+- M5 serial locations: private031/032 track valid item10 serials in every Character
+  inventory and logical warehouse banks0..10. Items is active MultiVault storage;
+  its ItemsNN snapshot has no separate live owner, following the website contract.
+  All12 physical blobs retain validation and permanent reservations. SQL triggers keep location/reservation writes
   atomic with blobs; deferred uniqueness permits transfers and refuses clones
   at commit. Ordinary SQL imports reserve serials permanently. Migration rejects
   existing duplicates/unsupported encodings without changing their bytes/history.
-  Six audio location/audit tests cover migration rollback/backfill, both transfer
+  Eight audio location/audit tests cover migration rollback/backfill, both transfer
   write orders, all banks, concurrent SQL clones, money/blob rollback, rename/delete,
-  unsigned serials and read-only preflight before031. npm run items:audit uses
+  unsigned serials, active snapshot aliases, selector-only revalidation,032 upgrade
+  of original031 metadata and read-only preflight before031. npm run items:audit uses
   explicit PGHOST/.env connections, bounded examples and no migrations/repairs.
   All69 item-persistence regressions pass; native shop/vault flows assert exact
-  ownership after purchase/moves/transfers/reconnect/sale. Public199-column schema
+  ownership after purchase/moves/transfers/reconnect/sale. Fresh031 handles aliases
+  immediately;032 upgrades installed physical indexes without public blob changes.
+  Public199-column schema
   remains unchanged. Position/money-only writes do not rebuild locations. Privileged trigger bypass/TRUNCATE requires
   explicit reconciliation. No persistent migration/deployment is claimed.
 - M5 equipment repair: native34 single/all at Blacksmith or inventory mode at
