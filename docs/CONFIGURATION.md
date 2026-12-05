@@ -399,5 +399,14 @@ ammo4/7,4/15 are unreserved. The source ordinary two-minute lifetime and300 map
 slots are base mechanics. No new JSON table is needed; config/items/Item.json
 continues to supply item definitions/geometry independently to both services.
 Migration034 is required before service restart. Durable ordinary manual
-transfers and ordinary death drops are active; party exceptions, Zen ground
-transfers and generated monster/event drop producers remain pending. Exact item scope, protocol and restart behavior: ITEMS.md.
+transfers and ordinary death drops are active; party exceptions and generated monster/event drop producers remain pending.
+Native ground Zen pickup and its private creation path are active (ITEMS.md). Exact item scope, protocol and restart behavior: ITEMS.md.
+
+MU_ZEN_DURATION_SECONDS defaults30 (source ZenDurationTime), accepts integer0..3600
+and is explicitly forwarded only to DataServer. Empty/invalid input refuses
+startup. Edit .env and recreate DataServer to change newly generated ground Zen
+lifetimes;0 permits immediate expiry on a later tick. Apply migration035 before
+recreating both services. Native Zen pickup/private durable creation are ready;
+normal monster kills are not yet wired to the complete drop producer, and
+MU_ITEM_DROP_PERCENT remains prepared. The source24-bit viewport/full32-bit
+pickup distinction, capacity/replay semantics and evidence are in ITEMS.md.

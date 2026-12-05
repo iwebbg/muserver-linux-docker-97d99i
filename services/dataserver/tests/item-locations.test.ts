@@ -419,6 +419,7 @@ test(
         "032-warehouse-logical-locations.ts",
         "033-warehouse-bank-epochs.ts",
         "034-ground-items.ts",
+        "035-ground-zen.ts",
       ]);
       assert.deepEqual(await db("warehouse").first(), before);
       assert.deepEqual(await db.withSchema("mu_runtime").table("item_serials").orderBy("serial"), ledger);

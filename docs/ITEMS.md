@@ -703,7 +703,7 @@ UserViewport.cpp ground create/destroy and gObjCheckViewport. These establish
 radius2, ordinary two-minute lifetime and the source clipped frustum. Dropping
 has no added distance restriction. Gear keeps its dropping account/name's
 LootingTime grace; plain potions and ammo4/7,4/15 have no grace. Party exceptions,
-Zen ground transfers and generated monster/event drops remain pending. Ordinary
+Zen ground transfers are described below; generated monster/event drops remain pending. Ordinary
 death production uses this ledger in the atomic lethal transaction (COMBAT.md).
 
 Native C3 requests23/22 commit before replies. Drop sends plain23, worn25 to
@@ -728,3 +728,42 @@ SQL rollback on drop/pickup,300-slot refusal, replay/races/owner fencing/audit,
 byte vectors/FIFO/slot reuse and actual NativeSession owner-grace, encrypted
 pickup, lost replies, restart and expiry. This is native TCP acceptance; original
 Windows gameplay/rendering acceptance remains separate.
+
+## Durable Zen ground path
+
+Migration035 adds an optional private ground_items.money payload; currency rows
+have item=NULL, positive source signed32 money up to2147483647, no owner grace and no item
+serial/location. Public legacy fields and inventory sizes remain unchanged.
+MU_ZEN_DURATION_SECONDS=30 is validated0..3600 and forwarded only to DataServer,
+matching source commonserver.cfg ZenDurationTime. It affects new currency rows;
+old deadlines remain unchanged. Apply035 before recreating both services.
+
+Source MapClass.cpp MoneyItemDrop and UserViewport.cpp use a9-byte Zen row in
+C2/20 (ordinary items use8): ID_BE,XY,CF,amount[16..23],amount[8..15],80,
+amount[0..7]. Mixed frames advance each row's actual size. For amount0x12345678,
+the displayed ground amount is the source low24 bits0x345678; pickup still uses
+the full stored value. Source ProtocolItem.cpp CGItemGetRequest replies with
+C3/22/FE plus final balance BE32 before C2/21. The source capped money helper
+limits the carried balance to2 billion, consumes the entire pile even at cap,
+and never needs a bag cell or writes Inventory. Example normalized pickup:
+c10822fe12345678. This is separate from dropping carried Zen, which is not added.
+
+The private owner-only ground-award-zen API supplies a bounded16-attempt batch
+for the upcoming monster-drop producer. It preserves source300-slot partial
+capacity and cursor advancement, records blocked/full attempts, and commits
+rows/revision/receipt together. At most4800 latest source-slot receipts exist;
+monotonic generation+UUID/digest rejects old or conflicting replays. A new world
+claim clears prior-owner receipts while preserving unexpired piles and fencing
+old writes. The GS cache is equally bounded, freezes the complete request and
+reconciles ambiguous outcomes with same-owner snapshots. A receipt proves an
+earlier creation; replay never recreates picked/expired currency. No public game
+packet or player command can create a pile.
+
+Eight focused audio checks cover strict config/Compose forwarding, source wire
+vectors through unchanged native decoders, SQL rollback/replay/fencing, nullable
+payload constraints, partial/full capacity, unchanged serials, full-inventory
+pickup, cap/races, lost creation and pickup replies, two lost creation replies,
+restart and expiry. NativeSession can pick privately seeded currency through its
+real encrypted request/latch, without client edits. Normal monster kills do not
+yet call this writer: item-list/excellent/event/quest selection and delayed
+message1 still need the complete producer integration (COMBAT.md).

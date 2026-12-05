@@ -1,5 +1,13 @@
 # Current status
 
+- M6 durable ground Zen:035 adds currency payloads and bounded per-source
+  generation receipts. Native9-byte20 and encrypted22/FE support atomic full-bag
+  capped pickup; creation/pickup retries, restart and expiry preserve ownership.
+  Eight focused audio checks plus targeted ground/serial/migration/lethal checks
+  pass. Source ZenDurationTime30 uses .env through DataServer. Normal monster
+  drop selection/message1 integration remains pending; ITEMS.md/COMBAT.md explain
+  the private creation scope and source prerequisites.
+
 - M6 ordinary lethal integration: one received-damage transaction/receipt commits
   HP/armor, EXP, carried/previously loaded warehouse Zen and an optional ground
   item. Source RNG freezes on the world/session owner, with read-only preparation
@@ -642,7 +650,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:4/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers and atomic ordinary lethal penalties. The completed ten-task cycle covered normal
+Completed since baseline:5/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties and durable ground Zen. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -656,4 +664,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is4/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is5/10 after the clean289-test regression.

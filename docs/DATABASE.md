@@ -277,3 +277,17 @@ its later commit. Unopened warehouse rows remain untouched. Retries validate the
 persisted financial/HP/item snapshot. A same-owner ground-snapshot reconciles an
 ambiguous reply/disconnect without reclaiming a newer world's ownership. No new
 migration or public schema change. Protocol and activation limits: COMBAT.md.
+
+Migration035 permits exactly one private ground payload: non-null item10 or
+positive money with null item/no owner grace. Currency never creates an item
+serial/location. The existing trigger/audit safely skip null item payloads;
+serial reservations remain unchanged on currency pickup/expiry. ground_rewards
+keeps one latest owner/generation/request/digest/result per source slot0..4799.
+The world lock fences owners; newer generations overwrite only their own slot,
+older generations/conflicting same-generation requests refuse. Claims clear old
+owner receipts, not live piles. Creation batches cap16, keep source300-slot
+partial capacity, and commit all accepted rows plus revision/receipt together.
+Pickup commits only Character.Money, live ground deletion and027 receipt/revision;
+Inventory remains unchanged, even when full. This migration is forward-only and
+changes no public legacy table/column. Apply before DataServer/GameServer restart.
+Source wire/activation details: ITEMS.md. Monster reward selection remains work.

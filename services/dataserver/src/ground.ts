@@ -31,7 +31,8 @@ export function groundRecord(row: any) {
     slot: row.slot,
     x: row.x,
     y: row.y,
-    item: row.item.toString("hex"),
+    item: row.item?.toString("hex") ?? "cf000000000000800000",
+    ...(row.money == null ? {} : { money: row.money }),
     expiresAt: new Date(row.expires_at).getTime(),
   };
 }
@@ -60,6 +61,7 @@ export class GroundStore {
         .onConflict("singleton")
         .ignore();
       const world = await trx.withSchema("mu_runtime").table("ground_world").where("singleton", 0).forUpdate().first();
+      await trx.withSchema("mu_runtime").table("ground_rewards").whereNot("owner_id", input.owner).delete();
       const expired = await trx
         .withSchema("mu_runtime")
         .table("ground_items")
@@ -176,6 +178,122 @@ export class GroundStore {
     await trx.withSchema("mu_runtime").table("ground_items").insert(row);
     return { ground: groundRecord(row), cursors: { ...world.cursors, [String(input.map)]: (cursor + 1) % 300 } };
   }
+  /** Internal world producer only. One latest receipt per bounded monster slot;
+   * old generations cannot be replayed after its next death or an owner change. */
+  async awardZen(input: ZenAward) {
+    const valid = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+    if (
+      !uuid(input?.owner) ||
+      !uuid(input.request) ||
+      !valid(input.source, 4799) ||
+      !valid(input.generation, 2147483647) ||
+      input.generation < 1 ||
+      !valid(input.revision, 2147483647) ||
+      !Array.isArray(input.drops) ||
+      input.drops.length > 16 ||
+      input.drops.some(
+        (d) =>
+          !d ||
+          !valid(d.map, 16) ||
+          !valid(d.x, 255) ||
+          !valid(d.y, 255) ||
+          !valid(d.money, 2147483647) ||
+          d.money < 1 ||
+          typeof d.allowed !== "boolean",
+      )
+    )
+      throw new GroundFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          input.owner,
+          input.source,
+          input.generation,
+          input.request,
+          input.revision,
+          input.drops.map((d) => [d.map, d.x, d.y, d.money, d.allowed]),
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const world = await this.world(trx, input.owner),
+        old = await trx.withSchema("mu_runtime").table("ground_rewards").where("source_id", input.source).first();
+      if (old) {
+        if (old.owner_id !== input.owner || input.generation < old.generation) throw new GroundFailure(409);
+        if (input.generation === old.generation) {
+          if (old.request !== input.request || !old.digest.equals(digest)) throw new GroundFailure(409);
+          return old.result;
+        }
+      }
+      if (world.revision !== input.revision) throw new GroundFailure(409);
+      let cursors = { ...world.cursors };
+      const results: (ReturnType<typeof groundRecord> | null)[] = [];
+      for (const drop of input.drops) {
+        if (!drop.allowed) {
+          results.push(null);
+          continue;
+        }
+        const used = new Set(
+            (await trx.withSchema("mu_runtime").table("ground_items").where("map_id", drop.map).select("slot")).map(
+              (r) => r.slot,
+            ),
+          ),
+          cursor = Number(cursors[String(drop.map)] ?? 0);
+        let free = -1;
+        for (let n = 0; n < 300; n++) {
+          const at = (cursor + n) % 300;
+          if (!used.has(at)) {
+            free = at;
+            break;
+          }
+        }
+        if (free < 0) {
+          results.push(null);
+          continue;
+        }
+        const now = (await trx.raw("SELECT clock_timestamp() AS now")).rows[0].now as Date,
+          row = {
+            ground_id: randomUUID(),
+            map_id: drop.map,
+            slot: free,
+            x: drop.x,
+            y: drop.y,
+            item: null,
+            money: drop.money,
+            created_account: "",
+            owner_account: null,
+            owner_name: null,
+            loot_until: now,
+            expires_at: new Date(now.getTime() + this.settings.zenDuration * 1000),
+          };
+        await trx.withSchema("mu_runtime").table("ground_items").insert(row);
+        cursors[String(drop.map)] = (cursor + 1) % 300;
+        results.push(groundRecord(row));
+      }
+      const changed = results.some(Boolean),
+        reply = { results, revision: world.revision + (changed ? 1 : 0) };
+      if (changed)
+        await trx
+          .withSchema("mu_runtime")
+          .table("ground_world")
+          .where("singleton", 0)
+          .update({ revision: reply.revision, cursors });
+      await trx
+        .withSchema("mu_runtime")
+        .table("ground_rewards")
+        .insert({
+          source_id: input.source,
+          owner_id: input.owner,
+          generation: input.generation,
+          request: input.request,
+          digest,
+          result: JSON.stringify(reply),
+        })
+        .onConflict("source_id")
+        .merge();
+      return reply;
+    });
+  }
   async transfer(
     input: GroundRequest & { kind: "drop" | "pickup"; slot: number; key?: string },
     lease: (trx: Knex.Transaction) => Promise<any>,
@@ -221,13 +339,18 @@ export class GroundStore {
       const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
       if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
         throw new GroundFailure(409);
-      const world = await this.world(trx, input.owner);
+      const world = await this.world(trx, input.owner),
+        initialMoney = hero.Money ?? 0;
+      if (!Number.isInteger(initialMoney) || initialMoney < 0 || initialMoney > 2000000000)
+        throw new GroundFailure(409);
+      let Money = initialMoney;
       if (selected.item_operation_id === input.request) {
         const cached = selected.item_operation_result;
         if (
           !Buffer.isBuffer(selected.item_operation_hash) ||
           !selected.item_operation_hash.equals(digest) ||
-          cached?.Inventory !== hero.Inventory.toString("hex")
+          cached?.Inventory !== hero.Inventory.toString("hex") ||
+          cached?.Money !== initialMoney
         )
           throw new GroundFailure(409);
         return cached;
@@ -277,9 +400,14 @@ export class GroundStore {
                 (row.owner_account === input.account && row.owner_name === input.name);
             if (allowed) {
               try {
-                const delta = pickupGroundItem(hero.Inventory, this.catalog!, row.item);
-                Inventory = delta.Inventory;
-                slot = delta.slot;
+                if (row.money != null) {
+                  Money = Math.min(2000000000, initialMoney + row.money);
+                  slot = 254;
+                } else {
+                  const delta = pickupGroundItem(hero.Inventory, this.catalog!, row.item);
+                  Inventory = delta.Inventory;
+                  slot = delta.slot;
+                }
                 ground = groundRecord(row);
                 ok = true;
                 reason = null;
@@ -296,6 +424,7 @@ export class GroundStore {
         ok,
         reason,
         Inventory,
+        Money,
         slot,
         ground,
         revision: selected.inventory_revision + (ok ? 1 : 0),
@@ -304,7 +433,11 @@ export class GroundStore {
       if (ok) {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
-          .update({ Inventory: Buffer.from(Inventory, "hex") });
+          .update({
+            ...(Inventory !== hero.Inventory.toString("hex")
+              ? { Inventory: Buffer.from(Inventory, "hex") }
+              : { Money }),
+          });
         await trx
           .withSchema("mu_runtime")
           .table("ground_world")
@@ -324,4 +457,13 @@ export class GroundStore {
       return reply;
     });
   }
+}
+
+export interface ZenAward {
+  owner: string;
+  source: number;
+  generation: number;
+  request: string;
+  revision: number;
+  drops: readonly { map: number; x: number; y: number; money: number; allowed: boolean }[];
 }

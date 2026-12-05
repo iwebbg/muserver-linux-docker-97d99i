@@ -1,7 +1,7 @@
 import { ordinaryDeathPenalty } from "./death-penalty.ts";
 import { ordinaryDeathItem } from "./death-selection.ts";
 import type { DeathContext } from "./items/received-damage.ts";
-import { GroundStore } from "./ground.ts";
+import { GroundStore, type ZenAward } from "./ground.ts";
 import { readGroundSettings, type GroundSettings } from "./config/ground.ts";
 import { restVitals } from "./rest-recovery.ts";
 import { usePotion, recoverPotion, type PotionFill } from "./items/potion.ts";
@@ -158,6 +158,9 @@ export class Characters {
   private async slots(trx: Knex.Transaction, account: string) {
     await trx("AccountCharacter").insert({ Id: account }).onConflict("Id").ignore();
     return trx("AccountCharacter").where("Id", account).forUpdate().first();
+  }
+  groundAwardZen(input: ZenAward) {
+    return this.ground.awardZen(input);
   }
   groundClaim(input: { owner: string }) {
     return this.ground.claim(input);

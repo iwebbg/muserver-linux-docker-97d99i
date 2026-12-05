@@ -1189,9 +1189,13 @@ export function createGameServer(
                     result.worldRevision !== ground.revision + (result.ok ? 1 : 0)
                   )
                     throw Error("Invalid ground transfer reply");
-                  const next = validateHero({ ...current.hero, Inventory: result.Inventory });
+                  const next = validateHero({ ...current.hero, Inventory: result.Inventory, Money: result.Money });
                   if (!result.ok) {
-                    if (next.Inventory !== current.hero.Inventory || result.ground !== null)
+                    if (
+                      next.Inventory !== current.hero.Inventory ||
+                      next.Money !== current.hero.Money ||
+                      result.ground !== null
+                    )
                       throw Error("Uncommitted ground mutation");
                     refused();
                     return;
@@ -1201,6 +1205,8 @@ export function createGameServer(
                   if (item.map !== current.hero.MapNumber) throw Error("Ground map changed");
                   if (kind === "drop") {
                     if (
+                      next.Money !== current.hero.Money ||
+                      item.money !== undefined ||
                       result.slot !== slot ||
                       item.x !== x ||
                       item.y !== y ||
@@ -1208,8 +1214,19 @@ export function createGameServer(
                     )
                       throw Error("Invalid dropped item");
                     expected.fill(255, slot * 10, slot * 10 + 10);
+                  } else if (item.money !== undefined) {
+                    if (
+                      !target ||
+                      target.key !== item.key ||
+                      target.money !== item.money ||
+                      target.slot !== item.slot ||
+                      result.slot !== 254 ||
+                      next.Money !== Math.min(2000000000, current.hero.Money + item.money)
+                    )
+                      throw Error("Invalid Zen pickup");
                   } else {
                     if (
+                      next.Money !== current.hero.Money ||
                       !target ||
                       item.key !== target.key ||
                       item.item !== target.item ||
@@ -1237,7 +1254,7 @@ export function createGameServer(
                     ground.refresh(characters.world.actors, item.key);
                   } else {
                     ground.remove(item, result.worldRevision);
-                    send(pickupResult(result.slot, item.item));
+                    send(item.money !== undefined ? moneyResult(next.Money) : pickupResult(result.slot, item.item));
                     ground.refresh(characters.world.actors);
                   }
                 } catch (error) {

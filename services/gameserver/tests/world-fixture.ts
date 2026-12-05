@@ -44,6 +44,8 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 export async function worldFixture(
   options: {
     onLethalCommit?: () => Promise<void>;
+    dropFirstZenAwardReply?: boolean;
+    dropZenAwardReplies?: number;
     groundSettings?: GroundSettings;
     dropFirstGroundReply?: "drop" | "pickup";
     manaRegenerationEnabled?: boolean;
@@ -86,6 +88,7 @@ export async function worldFixture(
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
+  const zenAwardAttempts: unknown[] = [];
   const groundTransferAttempts: Record<string, unknown>[] = [];
   const restRecoveryAttempts: Record<string, unknown>[] = [];
   const potionRecoveryAttempts: Record<string, unknown>[] = [];
@@ -129,6 +132,7 @@ export async function worldFixture(
   }[] = [];
   const combatCostAttempts: { request: string; revision: number }[] = [];
   const experienceAttempts: { request: string; revision: number }[] = [];
+  let zenDropped = 0;
   let dropped = false,
     interceptedLethal = false;
   let auth: ReturnType<typeof createAuthServer> | undefined,
@@ -194,6 +198,8 @@ export async function worldFixture(
       ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropZenAwardReplies ||
+      options.dropFirstZenAwardReply ||
       options.onLethalCommit ||
       options.dropFirstGroundReply ||
       options.dropFirstRestRecoveryReply ||
@@ -220,6 +226,7 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/ground-award-zen") zenAwardAttempts.push(JSON.parse(body));
         if (req.url === "/characters/ground-transfer") {
           const { request, revision, kind, map, slot, key, inventoryHash, x, y } = JSON.parse(body);
           groundTransferAttempts.push({ request, revision, kind, map, slot, key, inventoryHash, x, y });
@@ -301,6 +308,16 @@ export async function worldFixture(
             body,
           });
           const result = await upstream.text();
+          if (
+            req.url === "/characters/ground-award-zen" &&
+            (options.dropFirstZenAwardReply || options.dropZenAwardReplies) &&
+            upstream.ok &&
+            zenDropped < (options.dropZenAwardReplies ?? 1)
+          ) {
+            zenDropped++;
+            res.destroy();
+            return;
+          }
           if (
             req.url === "/characters/received-damage" &&
             options.onLethalCommit &&
@@ -407,6 +424,7 @@ export async function worldFixture(
       },
       secret,
       dataUrl,
+      zenAwardAttempts,
       groundTransferAttempts,
       restRecoveryAttempts,
       potionRecoveryAttempts,

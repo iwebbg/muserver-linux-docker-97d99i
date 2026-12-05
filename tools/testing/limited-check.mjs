@@ -6,6 +6,43 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "ground-zen": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/ground-zen.test.ts",
+      "services/gameserver/tests/ground-zen.test.ts",
+    ],
+  ],
+  "zen-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/database/knex/035-ground-zen.ts",
+      "docs/ITEMS.md",
+      "docs/CONFIGURATION.md",
+      "docs/DATABASE.md",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+      "services/dataserver/tests/ground-zen.test.ts",
+      "services/gameserver/tests/ground-zen.test.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "services/dataserver/src/config/ground.ts",
+      "services/dataserver/src/ground.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/src/main.ts",
+      "services/gameserver/src/ground.ts",
+      "services/gameserver/src/server.ts",
+      "services/dataserver/tests/database.test.ts",
+      "services/dataserver/tests/item-locations.test.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+    ],
+  ],
   "lethal-damage": [
     [
       process.execPath,

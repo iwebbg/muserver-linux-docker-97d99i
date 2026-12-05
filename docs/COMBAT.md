@@ -779,3 +779,23 @@ without a manual pendingDrop: the TCP observer records that source death packet
 without fabricating a pending operation or changing the client. Ordinary death
 packet order/SQL ownership are verified; complete headless UI and original
 Windows gameplay/rendering acceptance remain unverified.
+
+## Remaining monster-drop integration
+
+The durable Zen creation/pickup path is ready (ITEMS.md), but current monster
+kills do not invoke it. Source UserPk.cpp gObjLifeCheck schedules message1 after
+800ms; gObjMonster.cpp case1 calls gObjMonsterDieGiveItem. The ordinary producer
+must share the ten-slot delayed owner with attacked0/stagger4 and keep monster
+and contributing character identities across the delay/DB wait.
+
+The supplied source first handles special/event/quest drops, then chooses the
+1-in120 excellent warehouse branch or the per-level MonsterItemMng list. Missing
+excellent lists can return without a Zen fallback. ItemDropPer is compared with
+rand()%monster.itemRate, not an unconditional percent roll. Failed ordinary
+selection can drop float32(Money)+7 using moneyRate; an independent1-in400 draw
+can add four scattered piles after either item/Zen branch. Source UserCalc.cpp
+gObjMonsterExpDivision initializes Money0 and sums positive returned contribution
+EXP with signed32 arithmetic. It is not a fixed monster-level price. The producer
+still needs source list construction/eligibility/options, serial allocation,
+event/quest priorities and frozen dispatch-time RNG; a coin-only replacement
+would change that contract. No such replacement or generated item claim is made.

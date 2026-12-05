@@ -7,6 +7,7 @@ export interface GroundItem {
   readonly x: number;
   readonly y: number;
   readonly item: string;
+  readonly money?: number;
   readonly expiresAt: number;
 }
 export function validateGround(value: any): GroundItem {
@@ -29,7 +30,17 @@ export function validateGround(value: any): GroundItem {
     throw Error("Invalid ground snapshot");
   const b = Buffer.from(value.item, "hex"),
     definition = b[0]! | ((b[7]! & 128) << 1);
-  if (definition === 511 || definition === 255 || definition === 463) throw Error("Unsupported ground definition");
+  if (
+    definition === 511 ||
+    definition === 255 ||
+    (definition === 463
+      ? value.item !== "cf000000000000800000" ||
+        !Number.isInteger(value.money) ||
+        value.money < 1 ||
+        value.money > 2147483647
+      : value.money !== undefined)
+  )
+    throw Error("Unsupported ground definition");
   return Object.freeze({
     key: value.key,
     map: value.map,
@@ -37,23 +48,31 @@ export function validateGround(value: any): GroundItem {
     x: value.x,
     y: value.y,
     item: value.item,
+    ...(value.money === undefined ? {} : { money: value.money }),
     expiresAt: value.expiresAt,
   });
 }
-export function groundSpawn(items: readonly GroundItem[], fresh?: string) {
-  const p = Buffer.alloc(5 + items.length * 8);
+export function groundSpawn(items: readonly GroundItem[], fresh?: string | ReadonlySet<string>) {
+  const p = Buffer.alloc(5 + items.reduce((n, g) => n + (g.money === undefined ? 8 : 9), 0));
   p[0] = 0xc2;
   p.writeUInt16BE(p.length, 1);
   p[3] = 0x20;
   p[4] = items.length;
-  items.forEach((g, i) => {
-    const at = 5 + i * 8,
-      b = Buffer.from(g.item, "hex");
-    p.writeUInt16BE(g.slot | (g.key === fresh ? 32768 : 0), at);
+  let at = 5;
+  for (const g of items) {
+    const b = Buffer.from(g.item, "hex"),
+      isFresh = typeof fresh === "string" ? g.key === fresh : fresh?.has(g.key);
+    p.writeUInt16BE(g.slot | (isFresh ? 32768 : 0), at);
     p[at + 2] = g.x;
     p[at + 3] = g.y;
-    p.set([b[0]!, b[1]!, b[2]!, b[7]!], at + 4);
-  });
+    if (g.money !== undefined) {
+      p.set([0xcf, (g.money >>> 16) & 255, (g.money >>> 8) & 255, 128, g.money & 255], at + 4);
+      at += 9;
+    } else {
+      p.set([b[0]!, b[1]!, b[2]!, b[7]!], at + 4);
+      at += 8;
+    }
+  }
   return p;
 }
 export function groundRemoval(slots: readonly number[]) {
@@ -75,6 +94,7 @@ export class GroundWorld {
   private readonly world: World;
   private readonly clock: () => number;
   private readonly maps = new Map<number, Map<number, GroundItem>>();
+  private readonly rewards = new Map<number, { generation: number; signature: string; body: any; result?: any }>();
   private readonly views = new WeakMap<Actor, Map<number, string>>();
   private post: ((path: string, input: unknown) => Promise<any>) | undefined;
   private owner = "";
@@ -132,6 +152,111 @@ export class GroundWorld {
     }
     this.ready = true;
   }
+  /** Future kill producers use this private owner operation; no socket packet
+   * can mint currency. Frozen generation/UUID also cover ambiguous replies. */
+  awardZen(input: {
+    source: number;
+    generation: number;
+    request: string;
+    drops: readonly { map: number; x: number; y: number; money: number }[];
+  }) {
+    const valid = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
+    if (
+      !input ||
+      !valid(input.source, 4799) ||
+      !valid(input.generation, 2147483647) ||
+      input.generation < 1 ||
+      typeof input.request !== "string" ||
+      !/^([a-f0-9]{8})-([a-f0-9]{4})-([a-f0-9]{4})-([a-f0-9]{4})-([a-f0-9]{12})$/.test(input.request) ||
+      !Array.isArray(input.drops) ||
+      input.drops.length > 16 ||
+      input.drops.some(
+        (d) =>
+          !d || !valid(d.map, 16) || !valid(d.x, 255) || !valid(d.y, 255) || !valid(d.money, 2147483647) || d.money < 1,
+      )
+    )
+      return Promise.reject(Error("Invalid world Zen input"));
+    const copy = {
+        source: input.source,
+        generation: input.generation,
+        request: input.request,
+        drops: input.drops.map(({ map, x, y, money }) => ({ map, x, y, money })),
+      },
+      signature = JSON.stringify(copy);
+    return this.run(async () => {
+      let pending = this.rewards.get(copy.source);
+      if (
+        pending &&
+        (copy.generation < pending.generation ||
+          (copy.generation === pending.generation && signature !== pending.signature))
+      )
+        throw Error("Stale world reward");
+      if (!pending || copy.generation > pending.generation) {
+        pending = {
+          generation: copy.generation,
+          signature,
+          body: {
+            owner: this.owner,
+            ...copy,
+            revision: this.revision,
+            drops: copy.drops.map((d: any) => ({ ...d, allowed: this.world.valid(d.map, d.x, d.y) })),
+          },
+        };
+        this.rewards.set(copy.source, pending);
+      }
+      if (pending.result) return pending.result;
+      try {
+        let reply;
+        for (let attempt = 0; attempt < 2; attempt++)
+          try {
+            reply = await this.post!("ground-award-zen", pending.body);
+            break;
+          } catch (error) {
+            if (attempt === 1) throw error;
+          }
+        if (
+          !reply ||
+          !Array.isArray(reply.results) ||
+          reply.results.length !== copy.drops.length ||
+          !Number.isInteger(reply.revision)
+        )
+          throw Error("Invalid world Zen reply");
+        const rows = reply.results
+          .map((g: any, i: number) => {
+            if (g === null) return null;
+            const item = validateGround(g),
+              d = copy.drops[i];
+            if (
+              !d ||
+              item.money !== d.money ||
+              item.map !== d.map ||
+              item.x !== d.x ||
+              item.y !== d.y ||
+              !pending!.body.drops[i].allowed
+            )
+              throw Error("Invalid awarded Zen");
+            return item;
+          })
+          .filter((g: any) => g !== null) as GroundItem[];
+        if (reply.revision !== pending.body.revision + (rows.length ? 1 : 0)) throw Error("Invalid reward revision");
+        if (this.revision === pending.body.revision) {
+          for (const g of rows) {
+            if (this.get(g.map, g.slot)) throw Error("Occupied awarded slot");
+            const map = this.maps.get(g.map) ?? new Map<number, GroundItem>();
+            map.set(g.slot, g);
+            this.maps.set(g.map, map);
+          }
+          this.revision = reply.revision;
+          this.refresh(this.world.actors, new Set(rows.map((g) => g.key)));
+        } else if (this.revision < reply.revision) throw Error("Unreconciled world reward");
+        pending.result = reply;
+        return reply;
+      } catch (error) {
+        await this.reconcile();
+        throw error;
+      }
+    });
+  }
   hasSpace(map: number) {
     return (this.maps.get(map)?.size ?? 0) < 300;
   }
@@ -172,7 +297,7 @@ export class GroundWorld {
   forget(actor: Actor) {
     this.views.delete(actor);
   }
-  refresh(actors: ReadonlyMap<number, Actor>, fresh?: string) {
+  refresh(actors: ReadonlyMap<number, Actor>, fresh?: string | ReadonlySet<string>) {
     if (!this.ready || this.closed) return;
     for (const a of actors.values()) {
       const rows = [...(this.maps.get(a.hero.MapNumber)?.values() ?? [])]

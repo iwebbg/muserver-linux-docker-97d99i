@@ -30,7 +30,8 @@ const database = createDatabase({
 await database.raw("SELECT inventory_revision FROM mu_runtime.session_leases LIMIT 0");
 await database.raw("SELECT serial FROM mu_runtime.item_serials LIMIT 0");
 await database.raw("SELECT serial FROM mu_runtime.item_locations LIMIT 0");
-await database.raw("SELECT ground_id FROM mu_runtime.ground_items LIMIT 0");
+await database.raw("SELECT ground_id,money FROM mu_runtime.ground_items LIMIT 0");
+await database.raw("SELECT source_id FROM mu_runtime.ground_rewards LIMIT 0");
 await database.raw("SELECT epoch FROM mu_runtime.warehouse_bank_epochs LIMIT 0");
 await database.raw("SELECT bank_number FROM mu_runtime.warehouse_item_banks(NULL::public.warehouse) LIMIT 0");
 const catalog = await readItemCatalog(
