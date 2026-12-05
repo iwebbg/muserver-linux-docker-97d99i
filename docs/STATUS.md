@@ -193,7 +193,7 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  Chase/attack AI, skills/effects, respawn and drops remain pending; ordinary PvE
+  Chase/attack AI, skills/effects, player respawn and drops remain pending; ordinary PvE
   damage/death/EXP is active below. No browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
@@ -219,13 +219,23 @@
   converts source text while retaining existing JSON. Twenty-three focused audio
   checks include NativeSession commerce/ammo, complete source parity and error
   cases. TypeScript/config preflight pass. Original files stay read-only.
+- M6 normal monster respawn is active: strict DWORD regenTime*1000+1000,
+  stored source spawn placement, full HP,14-before13 and new object identities
+  fencing old paths/attacks/contributions. Failed placement retries after the
+  full interval without reviving or reannouncing the corpse. Special43 retains
+  source random maps0/2/3; event/NPC/summon lifecycles stay inactive. The source
+  5000ms AI gate retains the last decision clock instead of restarting at birth.
+  Thirty-one focused audio checks include300 compiled source placement/RNG cases,
+  actual respawn races/cleanup and native TCP repeated kills with durable levels;
+  TypeScript passes. Details/limits: MONSTERS.md. Player death/respawn, retaliation,
+  skills/effects and drops remain M6 work.
 - M6 ordinary PvE is active: direct native C1/15 admission, peer animation,
   atomic ammo/wear before HP/death, per-item transient wear debt,40-row damage
   contributions and durable EXP/level/points/vitals before native F3/05+C3/16.
   Shared revisions/exact retries prevent double charging/rewards; target and
   selected-epoch identity fences prevent reuse. Other contributors use their own
   bounded session queues without cross-await. Corpse removal follows source
-  regenTime*1000+1000; respawn remains pending. Eleven focused audio checks include
+  regenTime*1000+1000; normal monster respawn is active above. Eleven focused audio checks include
   800 compiled source EXP comparisons, lifecycle/race/refusal boundaries and two
   actual native TCP participants both damaging/leveling, lost ammo/EXP replies,
   arrow exhaustion and durable reconnect. Source signed cap, BYTE level-point
@@ -506,7 +516,7 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:0/10. The completed cycle covered unified JSON NPC
+Completed since baseline:1/10 — normal monster respawn. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -519,4 +529,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is0/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is1/10 after the clean227-test regression.

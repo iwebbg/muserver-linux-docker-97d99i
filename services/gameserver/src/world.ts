@@ -1,3 +1,4 @@
+import { MonsterRespawn, monsterRespawnDue } from "./monster-respawn.ts";
 import { PveCombat, type CombatCost, type ExperienceAward } from "./pve-combat.ts";
 import { deriveCombatProfile, type CombatProfile } from "./combat-profile.ts";
 import { readCombatSettings, type CombatSettings } from "./config/combat.ts";
@@ -49,6 +50,7 @@ export class World {
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
   private readonly monsterMotion: MonsterMotion;
+  private readonly monsterRespawn: MonsterRespawn;
   private readonly itemDefinitions: ReadonlyMap<number, Readonly<ItemDefinition>>;
   private readonly combatSettings: CombatSettings;
   private readonly combatProfiles = new WeakMap<Actor, { signature: string; profile: CombatProfile | null }>();
@@ -61,6 +63,7 @@ export class World {
     items: ReadonlyMap<number, Readonly<ItemDefinition>> = new Map(),
     combatSettings = readCombatSettings(),
     combatRandom?: () => number,
+    respawnRandom?: () => number,
   ) {
     this.combat = new PveCombat(this, clock, combatRandom);
     this.itemDefinitions = items;
@@ -73,6 +76,22 @@ export class World {
       const packet = Buffer.from([0xc1, 8, 0x10, m.id >>> 8, m.id & 255, target.x, target.y, direction << 4]);
       for (const actor of this.actors.values()) if (this.monsterViews.get(actor)?.has(m.id)) actor.send(packet);
     });
+    this.monsterRespawn = new MonsterRespawn(
+      {
+        monsters: this.monsters,
+        deaths: this.combat.deaths,
+        clock,
+        canPlace: (map, x, y, fixed) => this.valid(map, x, y) && (fixed || !(this.terrain.get(map)![y * 256 + x]! & 1)),
+        availableMap: (map) => this.terrain.has(map),
+        removeView: (monster) => {
+          for (const [actor, view] of this.monsterViews)
+            if (view.delete(monster.id))
+              actor.send(Buffer.from([0xc1, 6, 0x14, 1, monster.id >>> 8, monster.id & 255]));
+        },
+        created: (previous, monster) => this.monsterMotion.respawn(previous, monster),
+      },
+      respawnRandom,
+    );
   }
   static async load(
     directory: string,
@@ -230,7 +249,8 @@ export class World {
             (m) =>
               (m.life > 0 ||
                 (this.monsterViews.get(actor)?.has(m.id) &&
-                  this.clock() - (this.combat.deaths.get(m) ?? -Infinity) <= m.attributes.regenTime * 1000 + 1000)) &&
+                  this.combat.deaths.has(m) &&
+                  !monsterRespawnDue(m, this.clock(), this.combat.deaths.get(m)!))) &&
               m.map === actor.hero.MapNumber &&
               Math.abs(m.x - actor.hero.MapPosX) <= 15 &&
               Math.abs(m.y - actor.hero.MapPosY) <= 15,
@@ -311,6 +331,7 @@ export class World {
     await this.monsterMotion.close();
   }
   tick() {
+    this.monsterRespawn.tick();
     this.monsterMotion.tick(this.monsters);
     for (const actor of this.actors.values()) this.sync(actor);
     if (this.monsters.size || [...this.monsterViews.values()].some((view) => view.size)) this.refresh();

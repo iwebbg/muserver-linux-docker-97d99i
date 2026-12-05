@@ -51,7 +51,7 @@ DataServer. The world caches immutable profiles, invalidates on relevant hero
 changes, and refuses stale actor identities. Missing/invalid item JSON fails
 startup. No new public database fields, protocol packets or rewards are introduced.
 Normal PvE admission, damage, resource costs and durable kill EXP are active below.
-Monster retaliation, respawn, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
+Monster retaliation, player respawn, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
 
 ## Normal-hit resolver and packet contract
@@ -221,7 +221,8 @@ committed ammunition stays spent. Accepted shots use their admission snapshot.
 Nonlethal/miss damage goes to the attacker; lethal damage broadcasts17 before EXP.
 Existing viewers retain the corpse until strict elapsed > regenTime*1000+1000,
 matching user.cpp gObjStateSetCreate. New viewers do not create dead monsters.
-Respawning that monster remains pending.
+Normal monster respawn is now active; see MONSTERS.md for placement, retry and
+identity rules.
 
 The40-row contribution ledger follows gObjMonsterSetHitDamage/UserDel: first and
 subsequent contributions cap at max life per player, not remaining HP. At death
@@ -263,7 +264,7 @@ lose a committed ammo or EXP reply, prove immutable replay, exhaust arrows,
 refuse a subsequent shot and reconnect with SQL-authoritative EXP/points/items.
 These checks use isolated temporary databases, not persistent accounts.
 
-Remaining M6 work includes retaliation/chase, death/respawn for players/monsters,
+Remaining M6 work includes retaliation/chase and death/respawn for players,
 knockback and intrinsic weapon effects (including crystal-sword slow), skills,
 buffs, complete equipment effects and drops/pickup. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,

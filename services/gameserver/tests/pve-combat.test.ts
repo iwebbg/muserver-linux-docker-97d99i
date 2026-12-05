@@ -188,17 +188,19 @@ test("durable ammunition admission fences concurrent death and reused target IDs
     assert.equal(charged, 1);
     assert.equal(m.life, 1);
     await f.world.combat.attack(b.a, 0, 3);
-    const replacement = monster(0, 100);
-    f.world.monsters.set(0, replacement);
+    f.time(2101);
+    f.world.tick();
+    const replacement = f.world.monsters.get(0)!;
+    assert.notEqual(replacement, m);
     finish(true);
     await waiting;
-    assert.equal(replacement.life, 100);
+    assert.equal(replacement.life, 1);
     assert.equal(a.awards.length, 0);
     assert.equal(b.awards.length, 1);
     // Admission refusal must not mutate HP; source misses still spend ammo.
     a.a.combatCost = async () => false;
     await f.world.combat.attack(a.a, 0, 3);
-    assert.equal(replacement.life, 100);
+    assert.equal(replacement.life, 1);
     const miss = { ...replacement, attributes: { ...replacement.attributes, blocking: 2147483647 } };
     f.world.monsters.set(0, miss);
     a.a.combatCost = async () => {

@@ -161,6 +161,29 @@ export async function readMonsterResources(directory: string) {
     spawns = parseMonsterSpawns(await readJson(join(directory, "Spawns.json")));
   return { definitions, spawns };
 }
+/** GetPosition uses the stored spawn row. Section2's load-time BYTE jitter
+ * is already in that row; respawn repeats only its second, signed jitter. */
+export function monsterSpawnPosition(
+  spawn: MonsterSpawn,
+  map: number,
+  canPlace: (map: number, x: number, y: number, fixed: boolean) => boolean,
+  roll: (size: number) => number,
+): { x: number; y: number } | null {
+  for (let attempt = 0; attempt < (spawn.section === 0 ? 1 : 100); attempt++) {
+    let x = spawn.x,
+      y = spawn.y;
+    if (spawn.section === 1) {
+      x += roll(Math.max(1, spawn.endX! - spawn.x));
+      y += roll(Math.max(1, spawn.endY! - spawn.y));
+    }
+    if (spawn.section === 2) {
+      x += -3 + roll(7);
+      y += -3 + roll(7);
+    }
+    if (canPlace(map, x, y, spawn.section === 0)) return { x, y };
+  }
+  return null;
+}
 const dormantClasses = new Set([44, 53, 54, 55, 56, 76, 78, 79, 80, 81, 82, 83]);
 /** MonsterSetBase.cpp GetPosition; GameMonsterAllAdd and gObjSetMonster gate
  * event maps/classes. No event templates or NPC roles are activated here. */
@@ -205,24 +228,8 @@ export function spawnMonsters(
         : spawn;
     for (let copy = 0; copy < (spawn.count ?? 1); copy++) {
       if (++attempts > 4200) throw Error("Monster population limit");
-      let x = placement.x,
-        y = placement.y,
-        placed = false;
-      for (let attempt = 0; attempt < (spawn.section === 0 ? 1 : 100); attempt++) {
-        if (spawn.section === 1) {
-          x = spawn.x + roll(Math.max(1, spawn.endX! - spawn.x));
-          y = spawn.y + roll(Math.max(1, spawn.endY! - spawn.y));
-        }
-        if (spawn.section === 2) {
-          x = placement.x - 3 + roll(7);
-          y = placement.y - 3 + roll(7);
-        }
-        if (canPlace(spawn.map, x, y, spawn.section === 0)) {
-          placed = true;
-          break;
-        }
-      }
-      if (!placed) {
+      const position = monsterSpawnPosition(placement, spawn.map, canPlace, roll);
+      if (!position) {
         if (!unplaced) throw Error(`Cannot place monster ${spawn.definition} on map ${spawn.map}`);
         unplaced(spawn);
         continue;
@@ -233,8 +240,7 @@ export function spawnMonsters(
         attributes,
         spawn: placement,
         map: spawn.map,
-        x,
-        y,
+        ...position,
         direction: spawn.direction === -1 ? roll(8) : spawn.direction,
         life: hp,
         maxLife: hp,

@@ -4,7 +4,7 @@ GameServer now owns a normal monster population and real creature visibility.
 Normal roaming runs through bounded path workers and the authoritative world.
 Ordinary PvE attacks, monster death and durable contribution EXP are active; see
 COMBAT.md for their exact scope and acceptance. Chase/attack AI, skills/effects,
-respawn and drops remain pending. No persistent database or reference client is changed.
+player respawn and drops remain pending. Normal monster respawn is active below. No persistent database or reference client is changed.
 
 ## Operator files and settings
 
@@ -169,3 +169,45 @@ Dir after backtracking; TypeScript bounds that undefined read to zero. Agreement
 in these cases is evidence for this bounded policy, not universal executable
 parity for undefined memory. Types pass under audio. Browser animation/Windows
 execution and representative load acceptance remain unverified.
+
+## Normal monster respawn
+
+Normal population monsters now return through the authoritative world tick after
+strict elapsed > Monster.json `regenTime` seconds ×1000 +1000ms. Both the DWORD
+delay and GetTickCount-style elapsed subtraction retain32-bit wrap. The owner
+checks this on its50ms tick; no exact Windows scheduler cadence is claimed.
+Current viewers receive removal14 before any new create13 for the same ID. A
+new object with full reduced maxHP fences old path jobs, accepted attacks and
+contribution ledgers. Repeated kills can grant separately persisted EXP.
+
+Placement reuses the same stored Spawns.json row as startup: fixed0, half-open
+rectangle1 or signed ±3 jitter2, with at most100 random attempts. Section2's
+load-time BYTE jitter is retained and is not applied a second time on each
+respawn. Direction remains the last direction, as gObjMonsterRegen does not roll
+it again. The fixed-position available/valid-terrain policy remains the startup
+policy; the base GetPosition directly accepts a fixed source coordinate.
+Failed placement removes the corpse and restarts the full death interval,
+without announcing a live monster in an invalid cell or recreating a corpse.
+
+Class43 uses the source random map0/2/3 and100 attempts inside [10,240)².
+An unavailable selected map refuses this attempt; it never silently chooses a
+different map. A failed43 attempt does not announce the source's internal dead
+map change. Event maps/templates, dormant44/53..56/76/78..83, NPCs and summons
+remain outside normal respawn. Event-specific lifecycle and boss/shield links
+remain separate work. No extra scalar setting or runtime legacy table is added;
+edit the per-monster `regenTime` in Monster.json and recreate GameServer.
+Respawn stays active with roaming disabled; the AI switch only controls roaming.
+
+The source resets NextActionTime to5000 while retaining CurActionTime. The
+roaming owner carries its last decision clock into the new identity. A long
+regen interval can therefore exhaust that delay before the monster returns;
+there is no invented fresh five-second pause on every respawn.
+
+Thirty-one focused checks pass under audio, including seven new lifecycle checks:
+300 placements/RNG counts against compiled actual GetPosition/GetBoxPosition/
+gObjMonsterRegen functions; DWORD/strict boundaries, placement retry, dormant/map
+exclusions, retained AI clock, pending attacks across actual respawn, corpse
+cleanup and real native TCP kill →14/13→ second kill with durable leveling.
+Existing monster spawn/roaming and ordinary PvE acceptance also pass. No broad
+regression is repeated for this first task after the227-test baseline; full
+client rendering and representative load remain M8 acceptance work.

@@ -66,8 +66,8 @@ are implemented. Command switches/syntax stay in .env. See CONFIGURATION.md for
 activation status. Hot reload remains separate future work.
 
 M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
-workers plus ordinary PvE damage/death/durable kill EXP are active. Chase/attack
-AI, skills/effects, respawn and drops remain. Source/data boundaries: docs/MONSTERS.md.
+workers plus ordinary PvE damage/death/durable kill EXP and normal monster
+respawn are active. Chase/attack AI, skills/effects, player respawn and drops remain. Source/data boundaries: docs/MONSTERS.md.
 
 M8 includes owner-requested load acceptance with200–300 simultaneous protocol
 players, realistic mixed actions, dense/distributed views, reconnect/restart cases,

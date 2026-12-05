@@ -20,6 +20,7 @@ interface State {
 /** One owner mutates actor state. Workers receive only terrain/stand snapshots. */
 export class MonsterMotion {
   private readonly states = new Map<number, State>();
+  private readonly actionTimes = new WeakMap<Monster, number>();
   private pool: PathExecutor | undefined;
   private cursor = 0;
   private closed = false;
@@ -61,6 +62,23 @@ export class MonsterMotion {
   target(monster: Monster): PathCell | undefined {
     const state = this.states.get(monster.id);
     return state?.monster === monster ? state.route?.at(-1) : undefined;
+  }
+  /** gObjMonsterRegen resets action state and sets NextActionTime=5000. */
+  respawn(previous: Monster, monster: Monster) {
+    this.states.delete(monster.id);
+    this.actionTimes.set(monster, this.actionTimes.get(previous) ?? 0);
+    this.actionTimes.delete(previous);
+    if (this.closed || !this.settings.enabled) return;
+    this.states.set(monster.id, {
+      monster,
+      homeX: monster.x,
+      homeY: monster.y,
+      due: (this.actionTimes.get(monster) ?? 0) + 5000,
+      pending: null,
+      route: null,
+      index: 0,
+      stepAt: this.clock(),
+    });
   }
   tick(monsters: ReadonlyMap<number, Monster>) {
     if (this.closed || !this.settings.enabled) return;
@@ -118,6 +136,7 @@ export class MonsterMotion {
         (m.definition >= 100 && m.definition <= 110)
       )
         continue;
+      this.actionTimes.set(m, now);
       state.due = now + 500;
       if (this.roll(2) === 0 || m.attributes.moveRange === 0 || m.spawn.distance < 1) continue;
       state.due = now + 1000;
