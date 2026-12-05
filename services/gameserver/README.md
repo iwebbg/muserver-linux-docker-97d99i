@@ -118,3 +118,10 @@ and sends source F3/08 to the owner/visible peers after durable commit. Current
 reference NativeSession keeps that packet opaque; server PK restrictions update
 immediately and real reentry confirms the new PK. Native two-peer acceptance
 and exact packet/source evidence: docs/PK-CLEAR.md.
+
+M6 population: validated operator JSON in MU_MONSTERS_DIR (Compose /config/monsters)
+feeds normal terrain-aware spawns and real C2/13/C1/14 visibility, bounded to400
+creatures per view. MU_MONSTERS_ENABLED defaults1; source MonsterHp reduction is
+MU_MONSTER_HP_REDUCTION_PERCENT (default0). Invalid data refuses startup; unplaced
+source positions are omitted and counted in startup warnings. AI/combat/respawn/
+progression/drop are pending. Full data/packet evidence: docs/MONSTERS.md.

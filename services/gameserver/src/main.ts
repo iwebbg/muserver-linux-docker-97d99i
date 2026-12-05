@@ -1,3 +1,4 @@
+import { readMonsterSettings } from "./config/monsters.ts";
 import { readCommandSyntax } from "./config/commands.ts";
 import { readGameplaySettings } from "./config/gameplay.ts";
 import { log } from "./logger.ts";
@@ -5,10 +6,21 @@ import { readGameProfile } from "./protocol.ts";
 import { World } from "./world.ts";
 import { createGameServer } from "./server.ts";
 const gameplay = readGameplaySettings(process.env),
-  commandSyntax = readCommandSyntax(process.env);
+  commandSyntax = readCommandSyntax(process.env),
+  monsterSettings = readMonsterSettings(process.env);
 const profile = await readGameProfile(process.env.MU_SERVER_DATA ?? "/data/mu", process.env);
 const port = Number(process.env.GAME_PORT ?? 55901);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid GAME_PORT");
+const world = await World.load(
+  process.env.MU_SERVER_DATA ?? "/data/mu",
+  process.env.MU_MAPS_DIR,
+  gameplay,
+  monsterSettings,
+  process.env.MU_MONSTERS_DIR,
+);
+log("info", "monster_population_loaded", { count: world.monsters.size });
+if (world.unplacedMonsterSpawns.length)
+  log("warn", "monster_spawns_unplaced", { count: world.unplacedMonsterSpawns.length });
 const app = createGameServer(
   profile,
   process.env.AUTH_URL ?? "http://auth-server:55970",
@@ -17,7 +29,7 @@ const app = createGameServer(
   {
     commandSyntax,
     url: process.env.DATA_URL ?? "http://data-server:55960",
-    world: await World.load(process.env.MU_SERVER_DATA ?? "/data/mu", process.env.MU_MAPS_DIR, gameplay),
+    world,
   },
 );
 app.server.on("error", () => {

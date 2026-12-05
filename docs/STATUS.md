@@ -181,6 +181,18 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M6 population slice:175 monster definitions/all28 source columns and2156 spawn
+  rows now have operator-owned JSON files mounted read-only into GameServer.
+  Validated .env Enable1 and source HP reduction0 feed normal spawns on loaded
+  maps; events/BC/DS and dormant classes remain inactive. Source range/radius
+  placement, including two-stage section2 BYTE jitter, is retained. Failed source
+  placements are omitted/counted, not placed in walls (about2.9k live/39 pending
+  in one sampled run). Existing C2/13/C1/14 gives real monster view membership;
+  400-row capacity removes displaced creatures before adds, with255-row batches.
+  Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
+  data, Compose, golden decoder bytes, dense-view boundary and actual native
+  Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
+  AI/combat/death/respawn/EXP/drop/workers remain pending; no browser/deployment claim.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
   Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
@@ -392,7 +404,7 @@
   Dozzle is running healthy and its UI appears in the owner's manual test.
 
 The requested hero-entry target is achieved. This is not yet a complete playable
-DarksTeam replacement: full simulation/worker_threads, NPCs/monsters, combat,
+DarksTeam replacement: full simulation/worker_threads, monster AI/combat and remaining NPCs,
 full shops/items/vault/trade/events/commands remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and shop commerce remain.
@@ -405,11 +417,13 @@ no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:9/10 — vault command,
+baseline:9035e7d (80 checks). Completed since baseline:10/10 — vault command,
 stat-add commands, DarksTeam command configuration and reset/grandreset JSON
 configuration, supported reset/grandreset commands, optional PK cleanup and
-inventory clearing, plus standalone PKClearCommand. Current task evidence:10
-pk-clear tests and TypeScript under audio; no broad suite rerun.
+inventory clearing, standalone PKClearCommand and M6 monster population. Current
+task evidence:12 monster/config tests and TypeScript under audio. Full regression
+is due now; npm run test:regression discovers all service/tool test files, then
+checks TypeScript, Compose and formatting through the same shared audio lease.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
 read-only.

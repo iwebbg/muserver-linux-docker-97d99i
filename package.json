@@ -20,7 +20,8 @@
     "docker:build": "bash docker/build.sh",
     "items:audit": "node tools/testing/limited-check.mjs item-audit",
     "config:import": "node tools/testing/limited-check.mjs config-import",
-    "dev:account": "node tools/development/create-account.mjs"
+    "dev:account": "node tools/development/create-account.mjs",
+    "test:regression": "node tools/testing/limited-check.mjs regression"
   },
   "devDependencies": {
     "typescript": "~5.9.3",

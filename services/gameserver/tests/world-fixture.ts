@@ -1,3 +1,4 @@
+import { readMonsterSettings, type MonsterSettings } from "../src/config/monsters.ts";
 import type { PkClearSettings } from "../../dataserver/src/config/pk-clear.ts";
 import type { ResetRuleTables } from "../../dataserver/src/config/reset-rules.ts";
 import type { ResetCommandSettings } from "../../dataserver/src/config/reset-command.ts";
@@ -61,6 +62,8 @@ export async function worldFixture(
     dropFirstPkClearReply?: boolean;
     pkClearSettings?: PkClearSettings;
     profileEnvironment?: NodeJS.ProcessEnv;
+    monsterSettings?: MonsterSettings;
+    monstersDirectory?: string;
   } = {},
 ) {
   const pg = await nativePostgres(),
@@ -125,7 +128,13 @@ export async function worldFixture(
     );
     const authPort = await listen(auth.server),
       dataPort = await listen(data.server),
-      world = await World.load("/home/zdev/Downloads/muserver 97d+99i/Data");
+      world = await World.load(
+        "/home/zdev/Downloads/muserver 97d+99i/Data",
+        undefined,
+        undefined,
+        options.monsterSettings ?? readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
+        options.monstersDirectory ?? "config/monsters",
+      );
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
       options.dropFirstMoveReply ||

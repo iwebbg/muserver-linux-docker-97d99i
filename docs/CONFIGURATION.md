@@ -89,6 +89,15 @@ Keep large item/terrain/shop/event tables in their corresponding folders. Multi-
 command rule tables follow the file-based policy below. Do not
 advertise unimplemented systems as enabled configuration switches.
 
+## Monster population
+
+GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`
+through a read-only `/config/monsters` mount. MU_MONSTERS_ENABLED defaults1 and
+MU_MONSTER_HP_REDUCTION_PERCENT defaults0 (source MonsterHp reduction0..100).
+Recreate GameServer after edits. Normal spawn/viewport visibility is active;
+AI/combat/progression/drop remain pending. All fields, source parity, event gates,
+unplaced spawn reporting and activation limits: [MONSTERS.md](MONSTERS.md).
+
 ## Item serial preflight
 
 `npm run items:audit` runs a read-only scan through the shared audio runner.

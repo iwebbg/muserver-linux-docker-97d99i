@@ -209,6 +209,9 @@ services:
       MU_PK_CLEAR_COMMAND_SYNTAX: ${MU_PK_CLEAR_COMMAND_SYNTAX-}
       MU_GRAND_RESET_COMMAND_SYNTAX: ${MU_GRAND_RESET_COMMAND_SYNTAX-}
       MU_RESET_COMMAND_SYNTAX: ${MU_RESET_COMMAND_SYNTAX-}
+      MU_MONSTERS_DIR: /config/monsters
+      MU_MONSTERS_ENABLED: ${MU_MONSTERS_ENABLED-1}
+      MU_MONSTER_HP_REDUCTION_PERCENT: ${MU_MONSTER_HP_REDUCTION_PERCENT-0}
       MU_MAX_LEVEL: ${MU_MAX_LEVEL-400}
       MU_EXPERIENCE_RATE: ${MU_EXPERIENCE_RATE-400}
       MU_ITEM_DROP_PERCENT: ${MU_ITEM_DROP_PERCENT-70}
@@ -217,6 +220,7 @@ services:
     ports:
       - "${GAME_PUBLIC_BIND:-127.0.0.1}:${GAME_PUBLIC_PORT:-55901}:55901"
     volumes:
+      - ./config/monsters:/config/monsters:ro
       - ./config/maps:/config/maps:ro
       - ./config/eventitembags:/config/eventitembags:ro
       - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro

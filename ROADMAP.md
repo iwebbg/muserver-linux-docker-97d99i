@@ -62,3 +62,6 @@ with atomic rewards (docs/RESET.md). Remaining ambiguous/item policies are pendi
 Event and other text .dat configuration tables migrate to JSON as their systems
 are implemented. Command switches/syntax stay in .env. See CONFIGURATION.md for
 activation status. Hot reload remains separate future work.
+
+M6 population is partial: normal monster JSON/spawn/viewport is active; AI, combat,
+respawn, progression/drop and workers remain. Source/data boundaries: docs/MONSTERS.md.

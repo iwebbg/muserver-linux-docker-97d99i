@@ -6,6 +6,21 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  regression: [
+    [process.execPath, "tools/testing/regression.mjs"],
+    [process.execPath, "node_modules/typescript/bin/tsc", "--noEmit"],
+    [process.execPath, "tools/testing/compose-config.mjs"],
+    [process.execPath, "node_modules/prettier/bin/prettier.cjs", "--check", "--ignore-unknown", "."],
+  ],
+  monsters: [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/monsters.test.ts",
+      "services/gameserver/tests/game-config.test.ts",
+    ],
+  ],
   "pk-clear": [
     [
       process.execPath,
@@ -177,6 +192,7 @@ const tasks = {
       "services/gameserver/tests/repair.test.ts",
       "services/gameserver/tests/characters.test.ts",
       "services/gameserver/tests/game-config.test.ts",
+      "services/gameserver/tests/monsters.test.ts",
       "services/dataserver/tests/inventory-stacks.test.ts",
       "services/gameserver/tests/inventory-stacks.test.ts",
     ],

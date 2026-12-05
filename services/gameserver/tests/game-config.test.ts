@@ -1,3 +1,4 @@
+import { readMonsterSettings } from "../src/config/monsters.ts";
 import { requireBudget } from "../../../tools/testing/budget.mjs";
 await requireBudget();
 import { test } from "node:test";
@@ -97,7 +98,12 @@ test("organized resource directories are active, imported byte-exact and never o
       "Checked-in normalized text preserves all source entries",
     );
     assert.equal(imported.shops.get(9)!.length, 29);
-    const world = await World.load(dataRoot, join(temp, "maps"), readGameplaySettings({ MU_MAX_LEVEL: "350" }));
+    const world = await World.load(
+      dataRoot,
+      join(temp, "maps"),
+      readGameplaySettings({ MU_MAX_LEVEL: "350" }),
+      readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
+    );
     assert.equal(world.gameplay.maxLevel, 350);
     assert.ok(world.valid(3, 180, 117));
     const custom = "14 1 0 1 0 0 0 0\nend\n";
@@ -110,7 +116,12 @@ test("organized resource directories are active, imported byte-exact and never o
     const terrain = await readFile(join(temp, "maps/Terrain1.att"));
     terrain[3 + 128 * 256 + 182] = 12;
     await writeFile(join(temp, "maps/Terrain1.att"), terrain);
-    assert.equal((await World.load(dataRoot, join(temp, "maps"))).valid(0, 182, 128), false);
+    assert.equal(
+      (
+        await World.load(dataRoot, join(temp, "maps"), undefined, readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }))
+      ).valid(0, 182, 128),
+      false,
+    );
   } finally {
     await rm(temp, { recursive: true, force: true });
   }

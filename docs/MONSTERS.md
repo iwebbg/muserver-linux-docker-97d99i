@@ -1,0 +1,93 @@
+# M6 monster population
+
+GameServer now owns a normal monster population and real creature visibility.
+This is the spawn/viewport part of M6. AI, attacks, damage, death/respawn, EXP,
+drops and simulation workers remain pending; visible monsters do not imply those
+paths are implemented. No persistent database or reference client is changed.
+
+## Operator files and settings
+
+Edit `config/monsters/Monster.json` and `config/monsters/Spawns.json`. Compose mounts
+them read-only into GameServer at `/config/monsters` and passes internal
+MU_MONSTERS_DIR. Recreate GameServer after edits. Direct launches must set that
+path explicitly when the container default is unavailable. Neither file is
+rewritten by config:import. The original Monster.txt/MonsterSetBase.txt remain
+read-only references; no runtime legacy-text parser is introduced.
+
+| .env                            | Default | Active effect                                      |
+| ------------------------------- | ------- | -------------------------------------------------- |
+| MU_MONSTERS_ENABLED             | 1       | 0 disables population loading; 1 loads JSON/spawns |
+| MU_MONSTER_HP_REDUCTION_PERCENT | 0       | 0..100; source MonsterHp reduction                 |
+
+Both values are validated before startup; blank/invalid values refuse. Source
+commonserver.cfg MonsterHp defaults0. Reduction uses the float32 arithmetic in
+MonsterAttr.cpp: HP minus truncated (float HP/100 × reduction). At100%, no live
+entity is created when calculated HP is nonpositive. This is not a multiplier.
+
+Monster.json contains175 rows retaining all28 MonsterAttr.cpp source columns.
+The numeric property names follow source semantics: id/rate/level/hp/mp,
+damageMin/damageMax, defense/magicDefense, attackRating/blocking, moveRange,
+attackType/attackRange/viewRange, moveSpeed/attackSpeed, regenTime, attribute,
+itemRate/moneyRate, maxItemLevel and monsterSkill. name is text; resistances is
+an ordered four-value array. Source names are preserved losslessly, including
+the legacy degree byte in Goblin°. JSON uses UTF-8. Rates/skills/resistances are
+loaded metadata for later gameplay paths; loading them grants no effects/drops.
+
+Spawns.json contains2156 ordered rows. section is the original0..4 arrangement;
+each row has definition, map, distance, x/y and direction. Sections1/3 additionally
+have endX/endY/count. Static0, radius2 and ranged1 normal spawns are active on
+loaded maps below11 except Devil Square9. Sections3/4, NPC/event actors>=200 and
+the source dormant classes44/53..56/76/78..83 remain inactive. Existing merchant
+NPCs still use their earlier MonsterSetBase.txt reader; editing NPC rows in this
+JSON is not activated by this monster slice. Blood Castle maps
+11..16 are not activated by ordinary population loading. Missing optional terrain
+leaves that map inactive; missing main terrain remains a startup error.
+
+The runtime validates known fields, integer bounds, duplicate definitions,
+four resistances, spawn shape and active references. Files are bounded regular
+UTF-8 JSON files (<=1MiB each); unknown/missing fields, malformed data or invalid
+active references fail startup with no legacy fallback. Definition objects and
+spawn rows are frozen. Only the single GameServer world owns live coordinates/HP.
+
+## Placement and visibility
+
+Placement follows MonsterSetBase.cpp: section1 uses half-open rectangles and
+max(1,end-start); section2 preserves both the load-time BYTE jitter and subsequent
++/-3 placement jitter. Direction-1 draws0..7. Random placement rejects safe1,
+blocked4 and wall8 terrain bits, with100 attempts. Fixed section0 keeps its point
+but must be inside loaded walkable terrain. Population attempts cap at4200 and
+monster IDs512..4711 avoid existing merchant and player ranges.
+
+Some supplied Dungeon coordinates fail placement on the supplied terrain. Source
+gObjSetPosMonster returns false while its caller continues; this implementation
+retains those rows in JSON and World.unplacedMonsterSpawns but omits their live
+entity. Startup logs monster_population_loaded and monster_spawns_unplaced counts.
+A sampled run placed about2.9k monsters and left39 unplaced; counts can vary with
+random initial jitter. It does not repair source positions, silently move them to
+another region or claim Windows fallback parity. AI/respawn work must address
+pending placement explicitly.
+
+Source PMSG_MONSTER_VIEWPORTCREATE is12 bytes inside C2/13. IDs are BE with create
+flag, class is a byte, effects are zero, current/target XY match at spawn, and
+direction occupies the high nibble at row10. Example Spider512 at100,100/dir2:
+`c200111301820003000000646464642000`. This is the existing real-client creature
+layout, not a merchant/shop surrogate. Monster IDs are never admitted as NPCs.
+
+Players see living monsters on their map within15 cells per axis. The current
+reference decoder's400-creature budget includes merchants; removals precede all
+additions, and create batches cap at255 records. Dense views retain stable ID
+order. Leaving range/removing the last monster emits the source C1/14 removal.
+This is a bounded implementation policy, not proof of the customized Windows
+viewport selection order. Initial visibility does not implement movement AI.
+
+## Evidence and limits
+
+`node tools/testing/limited-check.mjs monsters` runs12 focused checks under audio,
+including the existing operator configuration slice. It compares all source
+columns/rows to checked-in JSON, rejects invalid files, checks source placement
+and HP arithmetic, exercises actual terrain population, decodes golden create/
+removal packets and tests the full400-row removal-before-add boundary. Compose
+ownership/read-only mounts and actual NativeSession Spider appearance/reentry
+are verified without fake client state. No browser rendering or Windows executable
+acceptance is claimed. Existing M4/M5 test fixtures explicitly disable monster
+population; M6 tests enable it and provide real operator resources.

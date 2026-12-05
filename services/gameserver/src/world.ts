@@ -1,3 +1,5 @@
+import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts";
+import { readMonsterResources, spawnMonsters, monsterPacket, type Monster, type MonsterSpawn } from "./monsters.ts";
 import { pkLevelPacket } from "./pk-clear.ts";
 import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
 import { readMerchants, merchantPacket, type Merchant } from "./merchants.ts";
@@ -30,7 +32,10 @@ export class World {
   readonly gameplay: GameplaySettings;
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
+  readonly monsters = new Map<number, Monster>();
+  readonly unplacedMonsterSpawns: MonsterSpawn[] = [];
   readonly merchants = new Map<number, Merchant>();
+  private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
@@ -39,7 +44,13 @@ export class World {
     this.clock = clock;
     this.terrain = terrain;
   }
-  static async load(directory: string, mapsDirectory?: string, gameplay = readGameplaySettings()) {
+  static async load(
+    directory: string,
+    mapsDirectory?: string,
+    gameplay = readGameplaySettings(),
+    monsterSettings = readMonsterSettings(),
+    monstersDirectory = "/config/monsters",
+  ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
       try {
@@ -52,6 +63,17 @@ export class World {
     }
     const world = new World(maps, undefined, gameplay);
     for (const merchant of await readMerchants(directory)) world.merchants.set(merchant.id, merchant);
+    if (monsterSettings.enabled) {
+      for (const monster of spawnMonsters(
+        await readMonsterResources(monstersDirectory),
+        monsterSettings,
+        (map, x, y, fixed) => world.valid(map, x, y) && (fixed || (maps.get(map)![y * 256 + x]! & 1) === 0),
+        (map) => maps.has(map),
+        Math.random,
+        (spawn) => world.unplacedMonsterSpawns.push(spawn),
+      ))
+        world.monsters.set(monster.id, monster);
+    }
     return world;
   }
   valid(map: number, x: number, y: number) {
@@ -89,6 +111,7 @@ export class World {
       this.sync(actor);
       this.routes.delete(actor);
       this.merchantViews.delete(actor);
+      this.monsterViews.delete(actor);
       this.actors.delete(actor.id);
       this.refresh();
     }
@@ -125,8 +148,28 @@ export class World {
         after = new Set(nearby.map((m) => m.id));
       for (const id of before) if (!after.has(id)) actor.send(Buffer.from([0xc1, 6, 0x14, 1, id >>> 8, id & 255]));
       const spawned = nearby.filter((m) => !before.has(m.id));
-      if (spawned.length) actor.send(merchantPacket(spawned));
       this.merchantViews.set(actor, after);
+      const monsters = [...this.monsters.values()]
+          .filter(
+            (m) =>
+              m.life > 0 &&
+              m.map === actor.hero.MapNumber &&
+              Math.abs(m.x - actor.hero.MapPosX) <= 15 &&
+              Math.abs(m.y - actor.hero.MapPosY) <= 15,
+          )
+          .sort((a, b) => a.id - b.id)
+          .slice(0, Math.max(0, 400 - nearby.length)),
+        oldMonsters = this.monsterViews.get(actor) ?? new Set<number>(),
+        nextMonsters = new Set(monsters.map((m) => m.id));
+      for (const id of oldMonsters)
+        if (!nextMonsters.has(id)) actor.send(Buffer.from([0xc1, 6, 0x14, 1, id >>> 8, id & 255]));
+      // Remove both creature kinds before adding either, so a full400-row view
+      // cannot briefly overflow when a merchant enters and displaces a monster.
+      if (spawned.length) actor.send(merchantPacket(spawned));
+      const createdMonsters = monsters.filter((m) => !oldMonsters.has(m.id));
+      for (let i = 0; i < createdMonsters.length; i += 255)
+        actor.send(monsterPacket(createdMonsters.slice(i, i + 255)));
+      this.monsterViews.set(actor, nextMonsters);
       const visible = new Set(
         [...this.actors.values()].filter((other) => this.visible(actor, other)).map((other) => other.id),
       );
@@ -188,6 +231,7 @@ export class World {
   }
   tick() {
     for (const actor of this.actors.values()) this.sync(actor);
+    if (this.monsters.size || [...this.monsterViews.values()].some((view) => view.size)) this.refresh();
   }
   /** ProtocolMove.cpp MoveCheckClientPos: bounded reachability and carried time debt.
    * Charge observed progress, not the entire newly requested future path. */
