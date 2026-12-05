@@ -28,6 +28,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/vault-close",
               "/characters/stock",
               "/characters/commerce",
+              "/characters/repair",
             ].includes(req.url ?? "")
           ? req.url!.slice(12)
           : "unknown";
@@ -85,6 +86,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         "vault-close": characters.vaultClose.bind(characters),
         stock: characters.stock.bind(characters),
         commerce: characters.commerce.bind(characters),
+        repair: characters.repair.bind(characters),
       };
       const operation = req.url?.startsWith("/characters/") ? req.url.slice(12) : "";
       if (req.method !== "POST" || !Object.hasOwn(operations, operation)) {

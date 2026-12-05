@@ -1,3 +1,4 @@
+import { repairResult, repairedDurability } from "./repair-packets.ts";
 import {
   validateVault,
   vaultOpenPackets,
@@ -354,6 +355,90 @@ export function createGameServer(
               send(shopTalk());
               send(packet);
               log("debug", "shop_opened", { connection, character: current.hero.Name });
+              return;
+            }
+            if (plain[2] === 0x34 && plain.length === 5) {
+              const current = actor,
+                slot = plain[3]!,
+                mode = plain[4]!,
+                merchant =
+                  conversation && conversation.expires > performance.now()
+                    ? characters.world.merchant(current, conversation.merchant)
+                    : null;
+              if (
+                (mode !== 0 && mode !== 1) ||
+                (slot !== 255 && slot >= 76) ||
+                (mode === 0 && merchant?.shop !== 0) ||
+                (mode === 1 && (conversation !== null || current.hero.cLevel < 50))
+              ) {
+                send(repairResult());
+                return;
+              }
+              const previous = Buffer.from(current.hero.Inventory, "hex"),
+                request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  slot,
+                  mode,
+                };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("repair", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              if (
+                !result ||
+                typeof result.ok !== "boolean" ||
+                !Array.isArray(result.repairs) ||
+                result.repairs.length > 76 ||
+                result.ok !== result.repairs.length > 0 ||
+                result.revision !== inventoryRevision + (result.ok ? 1 : 0)
+              )
+                throw Error("Invalid repair reply");
+              const next = validateHero({ ...current.hero, Inventory: result.Inventory, Money: result.Money }),
+                expected = Buffer.from(previous),
+                updates = new Map<number, { durability: number; money: number }>();
+              let balance = current.hero.Money,
+                last = -1;
+              for (const update of result.repairs) {
+                repairedDurability(update.slot, update.durability);
+                if (
+                  update.slot <= last ||
+                  (slot !== 255 && update.slot !== slot) ||
+                  !Number.isInteger(update.money) ||
+                  update.money < 1 ||
+                  update.money >= balance
+                )
+                  throw Error("Invalid repair update");
+                expected[update.slot * 10 + 2] = update.durability;
+                updates.set(update.slot, update);
+                balance = update.money;
+                last = update.slot;
+              }
+              if (next.Money !== balance || next.Inventory !== expected.toString("hex"))
+                throw Error("Invalid repair mutation");
+              current.hero.Inventory = next.Inventory;
+              current.hero.Money = next.Money;
+              inventoryRevision = result.revision;
+              const targets =
+                slot === 255
+                  ? Array.from({ length: 76 }, (_, i) => i).filter(
+                      (i) => (previous[i * 10]! | ((previous[i * 10 + 7]! & 128) << 1)) !== 511,
+                    )
+                  : [slot];
+              for (const at of targets) {
+                const update = updates.get(at);
+                if (update) send(repairedDurability(at, update.durability));
+                send(repairResult(update?.money ?? 0));
+              }
               return;
             }
             if ((plain[2] === 0x32 || plain[2] === 0x33) && plain.length === 4) {

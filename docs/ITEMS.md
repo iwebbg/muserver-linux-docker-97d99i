@@ -414,4 +414,27 @@ Inventory mode requires level50; each repaired item must leave positive Zen.
 Repair-all processes ascending slots and skips unaffordable/unsupported items.
 Only durability bytes change; serials and opaque bytes are retained. The repair
 check covers golden Kris prices70/80/broken30, fee boundaries and partial batches.
-Persistence/native packet activation is pending.
+DataServer's authenticated repair API commits Inventory/Money and the existing027
+revision/receipt together under the lease and character locks. Same-ID retries
+verify the current inventory/balance; changed payloads, stale epochs/revisions
+and cross-operation reuse refuse. SQL failure rolls back both fields and receipt;
+repair neither allocates nor releases serials. No migration is required.
+
+GameServer accepts rolling C1/5/34 Position/Requestpos (and decoded C3).
+Mode0 currently requires an open, unexpired nearby Blacksmith conversation;
+mode1 requires level50 and a closed NPC interface. The DataServer independently
+checks the persisted level for mode1. The source constants are protocol/gameplay
+reference rules, not newly introduced operator policy. Repair-all commits one
+batch, then emits source-order receipts for all occupied slots: successful
+2a(slot,durability,flag0) then padded34(balance_LE32), otherwise34(0).
+A single refused/no-op repair sends34(0), preserving the connection and money.
+Packet example: c1062a0c1400 c1083400a2030000 for slot12/durability20/balance930.
+
+Four repair tests cover source prices/bytes, positive remainder, partial batches,
+level gates, SQL rollback, eight-way replay, revision races/foreign accounts and
+exact packet vectors. NativeSession uses actual rolling34 requests and the
+public repair decoder: Blacksmith single/all, level49 refusal and level50
+inventory success, post-commit lost HTTP response with one UUID, and durable
+reconnect. Fixtures seed wear/level only in temporary PostgreSQL. This is native
+TCP acceptance; physical repair UI and customized Windows runtime pricing remain
+unverified. Skill/excellent worn effects and combat wear remain pending.

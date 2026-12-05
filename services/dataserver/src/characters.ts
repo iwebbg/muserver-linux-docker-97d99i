@@ -1,3 +1,4 @@
+import { repairInventory } from "./items/repair.ts";
 import { readCharacterSettings, type CharacterSettings } from "./config/characters.ts";
 import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
@@ -802,6 +803,67 @@ export class Characters {
           reply.Inventory = result.Inventory;
         }
       }
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Inventory: Buffer.from(result.Inventory, "hex"), Money: result.Money });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async repair(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      mode: number;
+      slot: number;
+    },
+  ) {
+    if (
+      !this.catalog ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      ![0, 1].includes(input.mode) ||
+      !Number.isInteger(input.slot) ||
+      (input.slot !== 255 && (input.slot < 0 || input.slot >= 76))
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["repair", input.name, input.epoch, input.revision, input.mode, input.slot]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (lease.item_operation_id === input.request) {
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          lease.item_operation_result?.Inventory !== bytes.toString("hex") ||
+          lease.item_operation_result?.Money !== hero.Money
+        )
+          throw new DataFailure(409);
+        return lease.item_operation_result;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const result = repairInventory(bytes, hero.Money, this.catalog!, hero.cLevel, input.slot, input.mode),
+        revision = lease.inventory_revision + (result.ok ? 1 : 0),
+        reply = { ...result, revision };
       if (result.ok)
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })

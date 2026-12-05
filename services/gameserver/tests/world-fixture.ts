@@ -36,6 +36,7 @@ export async function worldFixture(
   options: {
     dropFirstMoveReply?: boolean;
     dropFirstCommerceReply?: boolean;
+    dropFirstRepairReply?: boolean;
     dropFirstVaultWithdrawalReply?: boolean;
     dropFirstVaultMoneyWithdrawalReply?: boolean;
     dropFirstVaultPasswordReply?: boolean;
@@ -49,6 +50,7 @@ export async function worldFixture(
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
   const moveAttempts: { request: string; revision: number }[] = [];
+  const repairAttempts: { request: string; revision: number }[] = [];
   const commerceAttempts: { request: string; revision: number }[] = [];
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
@@ -99,6 +101,7 @@ export async function worldFixture(
     if (
       options.dropFirstMoveReply ||
       options.dropFirstCommerceReply ||
+      options.dropFirstRepairReply ||
       options.dropFirstVaultWithdrawalReply ||
       options.dropFirstVaultMoneyWithdrawalReply ||
       options.dropFirstVaultPasswordReply
@@ -122,6 +125,10 @@ export async function worldFixture(
           const input = JSON.parse(body);
           vaultAttempts.push({ request: input.request, revision: input.revision });
         }
+        if (req.url === "/characters/repair") {
+          const input = JSON.parse(body);
+          repairAttempts.push({ request: input.request, revision: input.revision });
+        }
         if (req.url === "/characters/commerce") {
           const input = JSON.parse(body);
           commerceAttempts.push({ request: input.request, revision: input.revision });
@@ -136,6 +143,7 @@ export async function worldFixture(
           if (
             ((req.url === "/characters/move" && options.dropFirstMoveReply) ||
               (req.url === "/characters/commerce" && options.dropFirstCommerceReply) ||
+              (req.url === "/characters/repair" && options.dropFirstRepairReply) ||
               (req.url === "/characters/vault-move" &&
                 options.dropFirstVaultWithdrawalReply &&
                 JSON.parse(body).sourceLocation === 2 &&
@@ -173,6 +181,7 @@ export async function worldFixture(
       dataUrl,
       moveAttempts,
       commerceAttempts,
+      repairAttempts,
       vaultAttempts,
       vaultMoneyAttempts,
       vaultPasswordAttempts,

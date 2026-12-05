@@ -181,6 +181,16 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M5 equipment repair: native34 single/all at Blacksmith or inventory mode at
+  level50; source price/wear/rounding and positive Zen remainder. DataServer
+  locks and atomically commits durability/balance with027 revision/receipt;
+  lost HTTP replies retry one UUID. Only durability bytes change, no serial
+  allocation or migration. Four audio repair tests cover golden prices, partial
+  batches, concurrent replay/revision races, foreign/stale requests, SQL rollback,
+  exact2a/34 packets and NativeSession reconnect plus both repair modes. Source
+  constants retain their reference values. Physical repair UI, combat wear and
+  skill/excellent worn effects remain unverified/unimplemented. No reference
+  edits, persistent account changes or deployment is claimed.
 - M5 Noria Craftsman: source NPC243 at(195,124), shop9, offers17 supported
   entries (Silk armor, bows/crossbows, Fairy Shield, plain arrows/bolts).
   Orb use/casts remain pending; unsupported stock retains its grid footprints.
