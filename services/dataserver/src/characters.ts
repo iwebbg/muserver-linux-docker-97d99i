@@ -367,8 +367,15 @@ export class Characters {
       });
       row = await query().first();
     }
+    const marker = await trx
+      .withSchema("mu_runtime")
+      .table("warehouse_bank_epochs")
+      .where("account_id", account.toLowerCase())
+      .first("epoch");
+    if (!marker) throw new DataFailure(409);
+    const current = { ...row, bankEpoch: marker.epoch };
     try {
-      return { row, state: vaultState(row) };
+      return { row: current, state: vaultState(current) };
     } catch {
       throw new DataFailure(409);
     }
@@ -483,7 +490,7 @@ export class Characters {
       if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
       const bytes = hero.Inventory ?? Buffer.alloc(760, 255),
         { row, state } = await this.warehouse(trx, input.account);
-      const authorized = this.vaultAuthorized(input, row.pw, lease.vault_authorization);
+      const authorized = this.vaultAuthorized(input, row.pw, row.bankEpoch, lease.vault_authorization);
       if (lease.item_operation_id === input.request) {
         const cached = lease.item_operation_result;
         if (
@@ -554,12 +561,15 @@ export class Characters {
       return reply;
     });
   }
-  private vaultProof(input: Lease, pin: number) {
-    return createHmac("sha256", input.token).update(`vault-pin-v1:${input.account}:${pin}`).digest();
+  private vaultProof(input: Lease, pin: number, bankEpoch: string) {
+    return createHmac("sha256", input.token)
+      .update(JSON.stringify(["vault-pin-v2", input.account, pin, bankEpoch]))
+      .digest();
   }
-  private vaultAuthorized(input: Lease, pin: number | null, proof: unknown) {
+  private vaultAuthorized(input: Lease, pin: number | null, bankEpoch: string, proof: unknown) {
     return (
-      !pin || (Buffer.isBuffer(proof) && proof.length === 32 && timingSafeEqual(proof, this.vaultProof(input, pin)))
+      !pin ||
+      (Buffer.isBuffer(proof) && proof.length === 32 && timingSafeEqual(proof, this.vaultProof(input, pin, bankEpoch)))
     );
   }
   async vaultClose(input: Lease & { name: string; epoch: string }) {
@@ -607,7 +617,7 @@ export class Characters {
         .first("DbVersion");
       if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
       const { row, state } = await this.warehouse(trx, input.account);
-      const authorized = this.vaultAuthorized(input, row.pw, lease.vault_authorization);
+      const authorized = this.vaultAuthorized(input, row.pw, row.bankEpoch, lease.vault_authorization);
       await trx
         .withSchema("mu_runtime")
         .table("vault_security")
@@ -701,7 +711,10 @@ export class Characters {
               ? disconnect
                 ? { vault_authorization: null }
                 : {}
-              : { vault_authorization: nextPin && nextAuthorized ? this.vaultProof(input, nextPin) : null }),
+              : {
+                  vault_authorization:
+                    nextPin && nextAuthorized ? this.vaultProof(input, nextPin, row.bankEpoch) : null,
+                }),
             inventory_revision: lease.inventory_revision + 1,
           });
       const nextState = vaultState({ ...row, pw: nextPin }),

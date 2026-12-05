@@ -124,9 +124,14 @@ test("native vault packets, keeper gates and exact money/delta validation", asyn
   actor.hero.MapNumber = 3;
   assert.equal(world.merchant(actor, keeper[0]!.id), null);
 });
-for (const payFromVault of [false, true])
+for (const [activeBank, payFromVault] of [
+  [1, false],
+  [3, true],
+  [0, false],
+  [10, true],
+] as const)
   test(
-    `actual NativeSession vault roundtrip persists, retries lost withdrawal once and pays from ${payFromVault ? "vault" : "carried"} Zen`,
+    `actual NativeSession bank${activeBank} roundtrip persists, retries lost withdrawal once and pays from ${payFromVault ? "vault" : "carried"} Zen`,
     { timeout: 25000 },
     async () => {
       const f = await worldFixture({ dropFirstVaultWithdrawalReply: true }),
@@ -167,13 +172,17 @@ for (const payFromVault of [false, true])
           MapPosX: position.x,
           MapPosY: position.y,
         });
+        const snapshotColumn = `Items${String(activeBank).padStart(2, "0")}`,
+          staleSnapshot = Buffer.alloc(1200, 255);
+        original.subarray(120, 130).copy(staleSnapshot, 0);
         await f.db("warehouse").insert({
           AccountID: "Audio",
           Items: Buffer.alloc(1200, 255),
           Money: payFromVault ? 1000 : 0,
           DbVersion: 1,
           pw: 0,
-          MultiVault: 1,
+          MultiVault: activeBank,
+          [snapshotColumn]: staleSnapshot,
         });
         await sessions.release(lease);
         const { NativeSession } = await source("/apps/desktop/session.ts"),
@@ -263,10 +272,10 @@ for (const payFromVault of [false, true])
               .where("serial", serial)
               .select("container", "owner", "bank", "slot");
         await move(0, 12, 2, 0);
-        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 1, slot: 0 }]);
+        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: activeBank, slot: 0 }]);
         assert.equal(client.snapshot().npcConversation.items[0].slot, 0);
         await move(2, 0, 2, 8);
-        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 1, slot: 8 }]);
+        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: activeBank, slot: 8 }]);
         assert.equal(client.snapshot().npcConversation.items[0].slot, 8);
         const beforeWithdrawal = packets.length;
         await move(2, 8, 0, 12);
@@ -322,7 +331,7 @@ for (const payFromVault of [false, true])
           "Persisted vault not received",
         );
         assert.equal(client.snapshot().npcConversation.items[0].definition, 160);
-        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: 1, slot: 0 }]);
+        assert.deepEqual(await location(), [{ container: "warehouse", owner: "Audio", bank: activeBank, slot: 0 }]);
         assert.ok(!client.snapshot().inventory.some((i: any) => i.slot === 12));
         assert.equal(client.snapshot().entry.money, payFromVault ? 400 : 600);
         assert.equal(client.snapshot().warehouseMoney, payFromVault ? 600 : 0);
@@ -330,6 +339,8 @@ for (const payFromVault of [false, true])
           (await f.db("warehouse").where("AccountID", "Audio").first()).Items.subarray(0, 10),
           original.subarray(120, 130),
         );
+        assert.deepEqual((await f.db("warehouse").where("AccountID", "Audio").first())[snapshotColumn], staleSnapshot);
+        assert.equal((await f.db("warehouse").where("AccountID", "Audio").first()).MultiVault, activeBank);
         assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "2");
       } finally {
         for (const client of clients) client.disconnect();

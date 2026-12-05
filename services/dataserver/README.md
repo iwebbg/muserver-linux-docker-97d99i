@@ -38,12 +38,12 @@ WZ_GetItemSerial function. Armor minting allocates in the item transaction;
 normal startup requires the ledger and031 location index. Import/website adapter limits: docs/DATABASE.md.
 
 Warehouse persistence is an internal API; GameServer owns Vault Keeper admission
-and the native open/move/close protocol. It supports the unlocked base Items bank
-(MultiVault1/DbVersion1), bag12..75↔vault0..119 and internal vault moves into empty
+and the native open/move/close protocol. It supports the already selected Items bank
+(MultiVault0..10/DbVersion1), bag12..75↔vault0..119 and internal vault moves into empty
 destinations. Revision/snapshot checks and one cached operation receipt protect
 paired blob/balance updates. Migration029 enforces one warehouse row per account
 and stops on existing duplicates without changing their data. Protected PIN
-banks are supported; other banks and merging remain unsupported. Zen transfers share the revision/snapshot
+banks are supported; command selection and merging remain unsupported. Zen transfers share the revision/snapshot
 and operation receipt with item moves but update only the two Money columns.
 Deposits cap the bank at100,000,000; each request caps at100,000,000. Withdrawals
 check carried2,000,000,000 before charging the source warehouse fee. Vault reads
@@ -82,3 +82,9 @@ PGHOST plus PG* settings in .env; PGPASSWORD falls back to POSTGRES_PASSWORD.
 It works before031, reports duplicate locations/invalid encodings, caps examples
 and never migrates or repairs. Exit0 clean,2 conflicts,1 unavailable. Tests use
 only temporary PostgreSQL; no persistent audit/deployment is claimed.
+
+Migration033 adds private warehouse bank epochs. Vault hashes and PIN proofs bind
+the epoch; selector change-and-back or row recreation invalidates stale authority
+and receipts. No-op writes preserve it, failed transactions roll it back. The
+warehouse trigger never reverse-locks a lease. Existing proof-v1 grants require
+fresh unlock. Runtime startup requires033. No bank-selection command is exposed.

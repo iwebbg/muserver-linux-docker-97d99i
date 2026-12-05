@@ -123,7 +123,7 @@
   lost post-commit withdrawal response are covered; retries use one UUID and charge once.
   Talk30/item move24 use source-required C3/Enc2 and an independent server serial,
   fixing plain-ACK held-state retention. No new migration or reference edits.
-  Other banks and swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
+  Command-driven bank selection and swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
   UI item and Zen deposit/withdrawal with matching PostgreSQL item10 bytes and
   Zen1000→999 after item withdrawal,799/200 after depositing200,998/0 after
   withdrawing200 with its fee,
@@ -181,6 +181,16 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M5 selected-bank access: Vault Keeper handles persisted MultiVault0..10 through
+  authoritative Items, preserving all ItemsNN snapshots and the stored selector.
+  NativeSession banks0/1/3/10 cover both fee wallets, item roundtrip, lost committed
+  reply, logical ownership and reconnect with stale snapshot bytes unchanged.
+  Private033 bank epochs bind vault hashes and PIN proof-v2; selector change-and-
+  back or warehouse recreation cannot revive old authority/receipts. No-op writes
+  preserve the epoch; failed selector transactions roll it back. The trigger does
+  not touch leases, retaining lock order. Account-owned attempt limits remain.
+  Old proof-v1 grants require fresh unlock. Command selection/policy and physical
+  multi-vault UI remain pending; no persistent migration or operator bank edit.
 - M5 serial locations: private031/032 track valid item10 serials in every Character
   inventory and logical warehouse banks0..10. Items is active MultiVault storage;
   its ItemsNN snapshot has no separate live owner, following the website contract.
@@ -193,7 +203,7 @@
   unsigned serials, active snapshot aliases, selector-only revalidation,032 upgrade
   of original031 metadata and read-only preflight before031. npm run items:audit uses
   explicit PGHOST/.env connections, bounded examples and no migrations/repairs.
-  All69 item-persistence regressions pass; native shop/vault flows assert exact
+  All72 item-persistence regressions pass; native shop/vault flows assert exact
   ownership after purchase/moves/transfers/reconnect/sale. Fresh031 handles aliases
   immediately;032 upgrades installed physical indexes without public blob changes.
   Public199-column schema
@@ -290,6 +300,6 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault bank selection, then atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
+native vault selection command, then atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

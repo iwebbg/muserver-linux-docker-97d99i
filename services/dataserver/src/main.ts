@@ -16,6 +16,7 @@ const database = createDatabase({
 await database.raw("SELECT inventory_revision FROM mu_runtime.session_leases LIMIT 0");
 await database.raw("SELECT serial FROM mu_runtime.item_serials LIMIT 0");
 await database.raw("SELECT serial FROM mu_runtime.item_locations LIMIT 0");
+await database.raw("SELECT epoch FROM mu_runtime.warehouse_bank_epochs LIMIT 0");
 await database.raw("SELECT bank_number FROM mu_runtime.warehouse_item_banks(NULL::public.warehouse) LIMIT 0");
 const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu", process.env.MU_SHOPS_DIR);
 log("info", "item_catalog_loaded", { count: catalog.definitions.size });

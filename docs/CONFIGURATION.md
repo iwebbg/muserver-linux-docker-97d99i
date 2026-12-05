@@ -92,3 +92,10 @@ Exit0 means no detected issues,2 means data needs review,1 means the audit could
 not complete. It works before migration031; reported conflicts stop031/032 without
 modifying their item bytes. A clean snapshot does not lock out later writers;
 031 performs its own locked validation. Privileged index drift is not audited.
+
+Vault Keeper access honors an account's already persisted MultiVault0..10 and
+uses authoritative Items, preserving all snapshot columns. This is account state,
+not an operator tuning value. Native bank-selection commands and their policy
+settings remain pending. Migration033 binds PIN grants and receipts to a private
+bank epoch; applying it requires a fresh unlock for old proof-v1 authorizations.
+No configuration change rewrites a warehouse selector or existing item bytes.

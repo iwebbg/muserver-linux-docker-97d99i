@@ -7,7 +7,7 @@ import { worldFixture } from "../../gameserver/tests/world-fixture.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
 import { Characters } from "../src/characters.ts";
 import { readItemCatalog } from "../src/items/catalog.ts";
-import { vaultFee } from "../src/items/vault.ts";
+import { vaultFee, vaultState } from "../src/items/vault.ts";
 import { testInventory } from "./item-fixtures.ts";
 async function setup(pin = 1234) {
   const f = await worldFixture();
@@ -272,6 +272,112 @@ test(
       assert.equal(denied.ok, false);
       assert.equal(denied.reason, "vault_locked");
       assert.equal((await f.db("Character").where("Name", "PinHero").first()).Money, 1000);
+    } finally {
+      await f.close();
+    }
+  },
+);
+
+test(
+  "bank epochs fence old PIN authority and receipts across change-and-back, rollback and warehouse recreation",
+  { timeout: 20000 },
+  async () => {
+    const f = await setup();
+    try {
+      const epoch = async () =>
+          (await f.db.withSchema("mu_runtime").table("warehouse_bank_epochs").where("account_id", "audio").first())
+            .epoch,
+        row = () => f.db("warehouse").whereRaw('lower("AccountID" COLLATE "C")=?', ["audio"]).first(),
+        proof = async () =>
+          (await f.db.withSchema("mu_runtime").table("session_leases").where("account_id", "Audio").first())
+            .vault_authorization,
+        hash = async () => vaultState({ ...(await row()), bankEpoch: await epoch() }).vaultHash;
+      const opened = await f.store.vault(f.base),
+        e1 = await epoch(),
+        unlocked = await f.store.vaultPassword({
+          ...f.base,
+          revision: 0,
+          request: randomUUID(),
+          vaultHash: opened.vaultHash,
+          mode: 0,
+          pin: 1234,
+          personal: "00".repeat(10),
+        });
+      assert.equal(unlocked.Authorized, true);
+      const grant = await proof(),
+        request = {
+          ...f.base,
+          revision: 1,
+          request: randomUUID(),
+          vaultHash: unlocked.vaultHash,
+          mode: 1,
+          amount: 100,
+        },
+        paid = await f.store.vaultMoney(request);
+      assert.equal(paid.ok, true);
+      assert.equal(await epoch(), e1, "Item/money/PIN operations do not rotate the bank epoch");
+      const before = await row();
+      await f.db.transaction(async (trx) => {
+        await trx("warehouse").where("AccountID", "Audio").update({ MultiVault: 3 });
+        await trx("warehouse").where("AccountID", "Audio").update({ MultiVault: 1 });
+      });
+      assert.deepEqual(await row(), before, "Selector roundtrip preserves all public fields");
+      assert.notEqual(await epoch(), e1);
+      assert.deepEqual(await proof(), grant, "Warehouse trigger does not reverse-lock the lease");
+      await assert.rejects(
+        f.store.vaultMoney(request),
+        { status: 409 },
+        "Old committed receipt cannot replay across bank generations",
+      );
+      const denied = await f.store.vaultMoney({
+        ...request,
+        request: randomUUID(),
+        revision: paid.revision,
+        vaultHash: await hash(),
+      });
+      assert.equal(denied.reason, "vault_locked");
+      assert.equal(denied.ok, false);
+      assert.deepEqual(await row(), before);
+      const fresh = await f.store.vaultPassword({
+        ...f.base,
+        request: randomUUID(),
+        revision: paid.revision,
+        vaultHash: await hash(),
+        mode: 0,
+        pin: 1234,
+        personal: "00".repeat(10),
+      });
+      assert.equal(fresh.Authorized, true);
+      assert.notDeepEqual(await proof(), grant);
+      const current = { ...request, request: randomUUID(), revision: fresh.revision, vaultHash: fresh.vaultHash },
+        transferred = await f.store.vaultMoney(current),
+        e2 = await epoch();
+      assert.equal(transferred.ok, true);
+      await f.db("warehouse").where("AccountID", "Audio").update({ MultiVault: 1 });
+      assert.equal(await epoch(), e2, "No-op selector writes do not rotate authority");
+      await assert.rejects(
+        f.db.transaction(async (trx) => {
+          await trx("warehouse").where("AccountID", "Audio").update({ MultiVault: 10 });
+          throw Error("injected selector failure");
+        }),
+        /injected selector failure/,
+      );
+      assert.equal(await epoch(), e2);
+      assert.deepEqual(await f.store.vaultMoney(current), transferred);
+      const copy = await row();
+      await f.db.transaction(async (trx) => {
+        await trx("warehouse").where("AccountID", "Audio").delete();
+        await trx("warehouse").insert(copy);
+      });
+      assert.notEqual(await epoch(), e2);
+      await assert.rejects(f.store.vaultMoney(current), { status: 409 });
+      const recreated = await f.store.vaultMoney({
+        ...current,
+        request: randomUUID(),
+        revision: transferred.revision,
+        vaultHash: await hash(),
+      });
+      assert.equal(recreated.reason, "vault_locked");
     } finally {
       await f.close();
     }

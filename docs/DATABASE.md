@@ -130,7 +130,7 @@ second empty vault. Ambiguous case variants stop029 without deleting data.
 
 Public warehouse.pw and the23 tables/199 public columns keep their names/types.
 Private session_leases.vault_authorization stores only a lease-token/PIN-bound
-proof, cleared on selection/open/close. mu_runtime.vault_security stores one
+proof, cleared on selection/open/close;033 also binds it to the bank epoch. mu_runtime.vault_security stores one
 account-owned failures/cooldown row and a bounded HMAC request/result receipt.
 It references MEMB_INFO, not the disposable session lease, so release/expiry
 does not erase attempt limits. Cached results contain lock metadata only, no
@@ -186,3 +186,19 @@ becomes live. The preflight uses this mapping without needing032 functions and
 reports active_snapshots separately; raw physical-column count remains complete.
 Upgrade and snapshot tests verify byte-exact public preservation and unchanged
 reservations. Native bank switching is still pending.
+
+## Warehouse bank epochs033
+
+Private warehouse_bank_epochs contains one UUID per lower(AccountID COLLATE C).
+Backfill changes no public data. A warehouse INSERT/DELETE or real MultiVault/
+canonical-account change rotates/removes the marker in the same transaction;
+no-op selector changes preserve it. The trigger updates only this private table,
+without reverse-locking session leases. DataServer reads the marker while holding
+the warehouse lock and includes it in vault snapshots and token-keyed PIN proof-v2.
+
+This prevents change-and-back or delete/recreate from reviving old PIN authority
+or replay receipts. SQL rollback restores the old marker and preserves valid
+retries. Attempt limits remain account-owned in030. Startup requires033; old
+proof-v1 authorizations need a fresh unlock. Runtime now admits already selected
+MultiVault0..10 through Items, preserving inactive and active snapshot columns.
+Native selection command/policy remains pending. No persistent migration was run.

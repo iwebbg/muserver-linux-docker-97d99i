@@ -61,6 +61,8 @@ test("source fee boundaries, vault geometry, raw-byte conservation and explicit 
   assert.equal(normalized.Items, "ff".repeat(1200));
   assert.equal(normalized.WarehouseMoney, 0);
   assert.deepEqual(vaultState({ ...nullable, Items: Buffer.alloc(0) }), normalized);
+  for (const bank of [0, 1, 3, 10]) assert.equal(vaultState({ ...nullable, MultiVault: bank }).Items, normalized.Items);
+  for (const bank of [-1, 11, 1.5, NaN]) assert.throws(() => vaultState({ ...nullable, MultiVault: bank }));
 
   const bag = testInventory(),
     original = Buffer.from(bag),
@@ -214,7 +216,7 @@ test(
       await assert.rejects(f.store.vaultMove(withdrawal), { status: 409 });
       assert.deepEqual((await saved()).Inventory, before.Inventory);
       const validVault = await vault();
-      for (const patch of [{ pw: -1 }, { MultiVault: 2 }, { DbVersion: 0 }, { Items: Buffer.alloc(11) }]) {
+      for (const patch of [{ pw: -1 }, { DbVersion: 0 }, { Items: Buffer.alloc(11) }]) {
         const write = () =>
           f
             .db("warehouse")
@@ -306,23 +308,29 @@ test(
   "warehouse uniqueness migration refuses legacy duplicate rows without deleting either copy",
   { timeout: 15000 },
   async () => {
-    const f = await worldFixture();
+    const { nativePostgres } = await import("../../../tools/testing/native-postgres.mjs"),
+      { createDatabase } = await import("../src/database/client.ts"),
+      { up: createLegacyWarehouse } = await import("../database/knex/024-create-warehouse.ts"),
+      pg = await nativePostgres(),
+      db = createDatabase(pg.connection, 2);
     try {
-      await f.db.raw("DROP INDEX public.mu_warehouse_account_unique");
-      await f.db("warehouse").insert([
+      // Actual pre029 table, without later triggers masking the uniqueness audit.
+      await db.transaction((trx) => createLegacyWarehouse(trx));
+      await db("warehouse").insert([
         { AccountID: "Audio", Money: 12 },
         { AccountID: "Audio", Money: 34 },
       ]);
       await assert.rejects(
-        f.db.transaction((trx) => enforceAccountUnique(trx)),
+        db.transaction((trx) => enforceAccountUnique(trx)),
         { code: "23505" },
       );
       assert.deepEqual(
-        (await f.db("warehouse").where("AccountID", "Audio").orderBy("Money")).map((row) => row.Money),
+        (await db("warehouse").where("AccountID", "Audio").orderBy("Money")).map((row) => row.Money),
         [12, 34],
       );
     } finally {
-      await f.close();
+      await db.destroy();
+      await pg.close();
     }
   },
 );

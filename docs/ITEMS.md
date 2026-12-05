@@ -269,7 +269,7 @@ Combat, arrow consumption, ammo stacking and browser rendering remain unverified
 DataServer exposes authenticated internal vault and vault-move operations for
 selected-character leases. GameServer connects them to source Vault Keepers240
 on maps0/2/3/4 and checks map/PK/distance<=5 axes plus a60-second conversation
-before transfers. Native packets open, move and close the base vault. DataServer
+before transfers. Native packets open, move and close the already selected vault. DataServer
 reads validate the complete active grid and synchronize carried money.
 
 The vault task includes actual NativeSession held-item deposit, internal
@@ -279,7 +279,8 @@ one final ACK and unchanged item10 bytes/serial. Both carried and vault-funded
 fees are covered. Before open and after close, transfers refuse before any
 persistence call. GameServer verifies exact blobs and balance deltas before ACK.
 
-Supported: base vault pw0/null or numeric PIN1..9999, DbVersion1, MultiVault1, active warehouse.Items
+Supported: pw0/null or numeric PIN1..9999, DbVersion1, already stored MultiVault0..10,
+authoritative active warehouse.Items
 (120x10 bytes,8x15 grid) and Character.Inventory bag12..75. Missing vault rows
 initialize empty under the account lease; existing null/zero-length Items mean
 empty, other wrong lengths refuse. Items00..Items10 remain untouched. Only
@@ -299,7 +300,7 @@ the truncated base fee before minimum/rounding, even after successful unlock.
 
 The transaction locks account/status/lease, selected Character, then warehouse.
 The shared027 revision/receipt uses a distinct vault-move payload hash; a separate
-vaultHash binds normalized Items/Money plus DbVersion/pw/MultiVault. Retries verify
+vaultHash binds normalized Items/Money plus DbVersion/pw/MultiVault and033 bank epoch. Retries verify
 current blobs/balances/snapshot before replay. Both blobs, both balances and the
 receipt commit together, with no deferred disconnect inventory save. Migration029
 enforces one ASCII case-insensitive canonical AccountID row; it stops on legacy duplicates and
@@ -313,7 +314,7 @@ and a separate wrapping server sequence. This lets the client release its
 tracked held item after each accepted24; logical plain vectors alone do not
 exercise that provenance. Close82 returns immediately for already committed
 transfers, with no deferred inventory/vault rewrite. Invalid/unadmitted Zen
-transfer81 gets result0 and keeps confirmed balances. PIN operations are described below; other banks remain pending.
+transfer81 gets result0 and keeps confirmed balances. PIN operations are described below; native bank selection commands remain pending.
 
 Browser-vault acceptance used compiled build0747c4b155810c0c and the real gateway:
 physical keeper hover/click, native inventory hold/drop into vault and back,
@@ -376,9 +377,10 @@ number. Set/change needs an unprotected or already-authorized bank and the
 personal check. Remove uses the personal check and can recover a locked bank.
 The same code is returned for a blocked credential attempt without testing it.
 
-Opening and closing the base vault, selection and a fresh login revoke PIN
-authority. DataServer stores a token-keyed proof of the current numeric PIN in
-private session state; external PIN changes make the proof unusable. Protected
+Opening/closing the vault, character selection and a fresh login revoke PIN
+authority. Migration033 additionally fences bank-selector changes and warehouse
+recreation with a private per-account UUID epoch. DataServer stores a token-keyed proof of the current numeric PIN and bank epoch
+in private session state; external PIN/selector changes make the proof unusable. Protected
 banks may receive items/Zen and rearrange items while locked; item/Zen withdrawal
 requires a matching proof at transaction time. Protected fee is truncated
 level²*0.1*0.4 plus level*2, then minimum1 and source rounding; level1 costs2,
@@ -490,3 +492,28 @@ output and the CLI's exit2, preserving item bytes/history/reservations. Native
 shop/vault acceptance also checks exact private locations after purchase, bag
 move, deposit/rearrangement/withdrawal, reconnect and sale; sold serials retain
 reservations with no live location. The audit was tested only on temporary DBs.
+
+## Access to an already selected bank
+
+Vault Keeper admission now accepts existing MultiVault0..10, always reading and
+writing Items. It preserves every ItemsNN snapshot byte, shared Money/pw and the
+selector. This implements the website's active-storage contract; chat command
+selection, policy/costs and customized Windows multi-vault execution remain
+unverified/unimplemented. No operator bank change or persistent data edit runs.
+
+Private migration033 creates one UUID bank epoch per canonical warehouse account.
+SQL INSERT/DELETE or a real selector/account change rotate it transactionally;
+no-op selector, item, money or PIN writes preserve it. Vault hashes and PIN HMAC
+proofs include the epoch, fencing old grants/receipts even after selection changes
+back to the same bank or the warehouse is deleted and recreated with identical
+public fields. Existing proof-v1 grants need fresh unlock. Wrong-PIN counters
+remain account-owned across banks. The trigger never writes session leases,
+retaining lease→Character→warehouse lock order. Selector failure rolls back epoch
+changes with the public row; the prior valid receipt still replays.
+
+NativeSession tests cover banks0/1/3/10, a deliberately stale active snapshot,
+item deposit/rearrange/withdrawal, both fee wallets, lost post-commit HTTP response
+and reconnect. Logical serial ownership follows the selected bank; all snapshot
+bytes remain unchanged. The epoch test covers old grant/receipt refusal after
+change-and-back, fresh unlock, no-op/rollback preservation and warehouse recreation.
+These are temporary-DB/native tests, without physical multi-vault UI acceptance.

@@ -16,10 +16,15 @@ export function vaultState(row: {
   DbVersion: number;
   pw: number | null;
   MultiVault: number;
+  bankEpoch?: string;
 }) {
   if (
     row.DbVersion !== 1 ||
-    row.MultiVault !== 1 ||
+    !Number.isInteger(row.MultiVault) ||
+    row.MultiVault < 0 ||
+    row.MultiVault > 10 ||
+    (row.bankEpoch !== undefined &&
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(row.bankEpoch)) ||
     !Number.isInteger(row.pw ?? 0) ||
     (row.pw ?? 0) < 0 ||
     (row.pw ?? 0) > 9999
@@ -35,7 +40,7 @@ export function vaultState(row: {
     WarehouseMoney: money,
     Protected: (row.pw ?? 0) !== 0,
     vaultHash: createHash("sha256")
-      .update(JSON.stringify([Items, money, row.DbVersion, row.pw, row.MultiVault]))
+      .update(JSON.stringify([Items, money, row.DbVersion, row.pw, row.MultiVault, row.bankEpoch ?? null]))
       .digest("hex"),
   };
 }
