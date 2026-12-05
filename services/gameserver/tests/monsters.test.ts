@@ -302,6 +302,10 @@ test("Compose enables monsters only in GameServer with read-only operator JSON",
       env: {
         ...process.env,
         POSTGRES_PASSWORD: "monster-config-test",
+        MU_MONSTER_AI_ENABLED: "0",
+        MU_SIMULATION_WORKERS: "3",
+        MU_SIMULATION_QUEUE_LIMIT: "77",
+        MU_MONSTER_AI_DECISIONS_PER_TICK: "17",
         MU_MONSTERS_ENABLED: "1",
         MU_MONSTER_HP_REDUCTION_PERCENT: "25",
       },
@@ -312,6 +316,15 @@ test("Compose enables monsters only in GameServer with read-only operator JSON",
   const config = JSON.parse(out.stdout),
     game = config.services["game-server"];
   assert.equal(game.environment.MU_MONSTERS_ENABLED, "1");
+  for (const [key, value] of Object.entries({
+    MU_MONSTER_AI_ENABLED: "0",
+    MU_SIMULATION_WORKERS: "3",
+    MU_SIMULATION_QUEUE_LIMIT: "77",
+    MU_MONSTER_AI_DECISIONS_PER_TICK: "17",
+  })) {
+    assert.equal(game.environment[key], value);
+    assert.equal(config.services["data-server"].environment[key], undefined);
+  }
   assert.equal(game.environment.MU_MONSTER_HP_REDUCTION_PERCENT, "25");
   assert.equal(config.services["data-server"].environment.MU_MONSTERS_ENABLED, undefined);
   assert.ok(

@@ -244,7 +244,10 @@ export function spawnMonsters(
   return result;
 }
 /** Existing12-byte source PMSG_MONSTER_VIEWPORTCREATE records, max255 per packet. */
-export function monsterPacket(monsters: readonly Monster[]) {
+export function monsterPacket(
+  monsters: readonly Monster[],
+  target: (monster: Monster) => { readonly x: number; readonly y: number } | undefined = () => undefined,
+) {
   if (monsters.length > 255) throw Error("Monster packet count limit");
   const packet = Buffer.alloc(5 + monsters.length * 12);
   packet[0] = 0xc2;
@@ -255,8 +258,11 @@ export function monsterPacket(monsters: readonly Monster[]) {
     const at = 5 + i * 12;
     packet.writeUInt16BE(m.id | 0x8000, at);
     packet[at + 2] = m.definition;
-    packet[at + 6] = packet[at + 8] = m.x;
-    packet[at + 7] = packet[at + 9] = m.y;
+    packet[at + 6] = m.x;
+    packet[at + 7] = m.y;
+    const destination = target(m);
+    packet[at + 8] = destination?.x ?? m.x;
+    packet[at + 9] = destination?.y ?? m.y;
     packet[at + 10] = m.direction << 4;
   });
   return packet;

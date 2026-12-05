@@ -94,8 +94,12 @@ advertise unimplemented systems as enabled configuration switches.
 GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`
 through a read-only `/config/monsters` mount. MU_MONSTERS_ENABLED defaults1 and
 MU_MONSTER_HP_REDUCTION_PERCENT defaults0 (source MonsterHp reduction0..100).
-Recreate GameServer after edits. Normal spawn/viewport visibility is active;
-AI/combat/progression/drop remain pending. The same Spawns.json also owns active
+Recreate GameServer after edits. Normal spawn/viewport visibility and roaming
+are active. MU_MONSTER_AI_ENABLED=1 enables roaming; workers2 (1..4), queue128
+(1..1024) and round-robin actor budget64 per tick (1..1024) use
+MU_SIMULATION_WORKERS, MU_SIMULATION_QUEUE_LIMIT and
+MU_MONSTER_AI_DECISIONS_PER_TICK. Blank/invalid values refuse startup. Chase/attack
+AI, combat/progression/drop remain pending. The same Spawns.json also owns active
 merchant NPCs even with monsters disabled; no legacy spawn-file fallback. All
 fields, source parity, event gates,
 unplaced spawn reporting and activation limits: [MONSTERS.md](MONSTERS.md).

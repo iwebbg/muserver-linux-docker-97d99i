@@ -1167,6 +1167,7 @@ export function createGameServer(
     async close() {
       closing = true;
       clearInterval(worldTimer);
+      await characters?.world.close();
       const entries = [...clients.entries()];
       for (const [socket] of entries) socket.destroy();
       await Promise.all(

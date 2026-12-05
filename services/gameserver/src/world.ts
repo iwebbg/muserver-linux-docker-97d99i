@@ -1,3 +1,5 @@
+import { readSimulationSettings } from "./config/simulation.ts";
+import { MonsterMotion } from "./monster-motion.ts";
 import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts";
 import { readMonsterResources, spawnMonsters, monsterPacket, type Monster, type MonsterSpawn } from "./monsters.ts";
 import { pkLevelPacket } from "./pk-clear.ts";
@@ -39,10 +41,22 @@ export class World {
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
-  constructor(terrain: Map<number, Buffer>, clock = () => performance.now(), gameplay = readGameplaySettings()) {
+  private readonly monsterMotion: MonsterMotion;
+  constructor(
+    terrain: Map<number, Buffer>,
+    clock = () => performance.now(),
+    gameplay = readGameplaySettings(),
+    simulation = readSimulationSettings(),
+    random = Math.random,
+  ) {
     this.gameplay = gameplay;
     this.clock = clock;
     this.terrain = terrain;
+    this.monsterMotion = new MonsterMotion(terrain, simulation, clock, random, (m, target, direction) => {
+      this.refresh();
+      const packet = Buffer.from([0xc1, 8, 0x10, m.id >>> 8, m.id & 255, target.x, target.y, direction << 4]);
+      for (const actor of this.actors.values()) if (this.monsterViews.get(actor)?.has(m.id)) actor.send(packet);
+    });
   }
   static async load(
     directory: string,
@@ -50,6 +64,7 @@ export class World {
     gameplay = readGameplaySettings(),
     monsterSettings = readMonsterSettings(),
     monstersDirectory = "/config/monsters",
+    simulation = readSimulationSettings(),
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -61,7 +76,7 @@ export class World {
         if (map === 0) throw error;
       }
     }
-    const world = new World(maps, undefined, gameplay);
+    const world = new World(maps, undefined, gameplay, simulation);
     const resources = await readMonsterResources(monstersDirectory);
     for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);
     if (monsterSettings.enabled) {
@@ -169,7 +184,7 @@ export class World {
       if (spawned.length) actor.send(merchantPacket(spawned));
       const createdMonsters = monsters.filter((m) => !oldMonsters.has(m.id));
       for (let i = 0; i < createdMonsters.length; i += 255)
-        actor.send(monsterPacket(createdMonsters.slice(i, i + 255)));
+        actor.send(monsterPacket(createdMonsters.slice(i, i + 255), (m) => this.monsterMotion.target(m)));
       this.monsterViews.set(actor, nextMonsters);
       const visible = new Set(
         [...this.actors.values()].filter((other) => this.visible(actor, other)).map((other) => other.id),
@@ -230,7 +245,11 @@ export class World {
     }
     if (changed) this.refresh();
   }
+  async close() {
+    await this.monsterMotion.close();
+  }
   tick() {
+    this.monsterMotion.tick(this.monsters);
     for (const actor of this.actors.values()) this.sync(actor);
     if (this.monsters.size || [...this.monsterViews.values()].some((view) => view.size)) this.refresh();
   }

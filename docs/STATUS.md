@@ -192,7 +192,7 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  AI/combat/death/respawn/EXP/drop/workers remain pending; no browser/deployment claim.
+  Chase/attack AI, combat/death/respawn/EXP/drop remain pending; no browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
   exact viewport bytes. Operator relocation is active even with monsters off;
@@ -201,6 +201,16 @@
   duplicate rows, snapshot semantics, JSON-only relocation with real native shop
   purchase and affected monster/config/commerce/ammo/vault paths; TypeScript passes.
   Unsupported NPC/event roles remain pending. Guide: MONSTERS.md.
+- M6 normal roaming now uses bounded worker_threads for source greedy/backtracking
+  paths. The owner revalidates async routes and advances current coordinates at
+  active-source400/520ms strict boundaries, one step per tick; endpoint packets
+  and mid-route viewports are real protocol bytes. Validated .env switches/budgets,
+  round-robin decisions, bounded queue/deadline and awaited worker shutdown are
+  active. Seventeen focused checks include602 C++ header path comparisons, real
+  workers, stale/dead/replaced actor rejection, reservations, timing, Compose and
+  actual NativeSession movement without durable hero changes. TypeScript passes.
+  The reference's undefined backtracking read is bounded explicitly; no Windows/
+  browser animation or load acceptance is claimed. Details: MONSTERS.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
   Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
@@ -412,7 +422,7 @@
   Dozzle is running healthy and its UI appears in the owner's manual test.
 
 The requested hero-entry target is achieved. This is not yet a complete playable
-DarksTeam replacement: full simulation/worker_threads, monster AI/combat and remaining NPCs,
+DarksTeam replacement: full simulation, monster chase/attack AI/combat and remaining NPCs,
 full shops/items/vault/trade/events/commands remain. Unknown gameplay requests disconnect explicitly. Process crashes may
 lose the most recent unacknowledged position checkpoint (up to about one second
 under healthy I/O); critical transfers beyond implemented inventory moves and shop commerce remain.
@@ -428,9 +438,9 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:1/10 — unified JSON merchant/NPC spawn activation.
-Current evidence:25 npc-json target checks and TypeScript under audio; no broad
-rerun. The preceding ten-task cycle included vault/stat
+Completed since baseline:2/10 — unified JSON merchant/NPC spawn activation,
+normal monster roaming with bounded path workers. Current evidence:17 monster-motion
+target checks and TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.

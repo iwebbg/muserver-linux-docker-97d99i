@@ -1,9 +1,9 @@
-# M6 monster population
+# M6 monster population and roaming
 
 GameServer now owns a normal monster population and real creature visibility.
-This is the spawn/viewport part of M6. AI, attacks, damage, death/respawn, EXP,
-drops and simulation workers remain pending; visible monsters do not imply those
-paths are implemented. No persistent database or reference client is changed.
+Normal roaming runs through bounded path workers and the authoritative world.
+Chase/attack AI, damage, death/respawn, EXP and drops remain pending; visible or
+moving monsters do not imply those paths are implemented. No persistent database or reference client is changed.
 
 ## Operator files and settings
 
@@ -85,7 +85,7 @@ retains those rows in JSON and World.unplacedMonsterSpawns but omits their live
 entity. Startup logs monster_population_loaded and monster_spawns_unplaced counts.
 A sampled run placed about2.9k monsters and left39 unplaced; counts can vary with
 random initial jitter. It does not repair source positions, silently move them to
-another region or claim Windows fallback parity. AI/respawn work must address
+another region or claim Windows fallback parity. Respawn work must address
 pending placement explicitly.
 
 Source PMSG_MONSTER_VIEWPORTCREATE is12 bytes inside C2/13. IDs are BE with create
@@ -99,7 +99,7 @@ reference decoder's400-creature budget includes merchants; removals precede all
 additions, and create batches cap at255 records. Dense views retain stable ID
 order. Leaving range/removing the last monster emits the source C1/14 removal.
 This is a bounded implementation policy, not proof of the customized Windows
-viewport selection order. Initial visibility does not implement movement AI.
+viewport selection order. Normal roaming is described below; visibility alone does not implement combat.
 
 ## Evidence and limits
 
@@ -117,3 +117,54 @@ The ten-task regression at1d33752 passed all166 tests from48 service/tool files,
 TypeScript, Compose and full formatting under one audio lease (108s,524MB peak,
 no OOM). It supplements targeted M6 acceptance; it does not prove AI/combat or
 physical browser/Windows execution, which remain separate work.
+
+## Active roaming and workers
+
+Normal monsters with nonzero attribute/moveRange and positive spawn distance
+alternate rest/roam decisions, following gObjMonsterBaseAct/MoveAction. Targets
+use BYTE coordinate wrapping, up to10 draws, low terrain bits1/2/4/8 rejection,
+and floor Euclidean distance from the initial actual position <= spawn distance.
+Failed target search waits1000ms; rest/accepted target waits500ms. No player
+targeting/chase or summons/trap AI is implemented in this slice.
+
+The path algorithm follows common/ZzzPath.h and MapClass::PathFinding2, with
+backtracking, a second partial-route fallback and at most14 nodes. Path terrain
+rejects raw attributes>1; safe1 can therefore be crossed, although it cannot be
+chosen as a roaming target. Stand snapshots reserve other live monsters' route
+endpoints/current cells. The owner rechecks actor identity, life, start coordinates,
+all route cells/steps and current reservations before accepting an async result.
+Workers never mutate actors. Removed/replaced/dead/relocated identities reject
+stale replies. Invalid/overflow paths yield no movement; no teleport is fabricated.
+
+Active user.cpp MoveMonsterProc forces ordinary monsters to400ms/cardinal and
+520ms/diagonal, with strict elapsed > duration and one step per tick. The older
+commented thread uses1.4 and is not the active rule. Monster.json moveSpeed is
+retained metadata; it does not override this active source behavior. The final
+direction and C1/10 endpoint are announced when accepting a route; current XY
+advances gradually. A new viewport contains current XY and the pending endpoint.
+Delay/freeze effects and summoned movement speed need their future effect systems.
+
+| .env                             | Default | Active effect                                            |
+| -------------------------------- | ------- | -------------------------------------------------------- |
+| MU_MONSTER_AI_ENABLED            | 1       | 0 stops normal roaming, retaining population/visibility  |
+| MU_SIMULATION_WORKERS            | 2       | 1..4 actual path worker_threads in the single GameServer |
+| MU_SIMULATION_QUEUE_LIMIT        | 128     | 1..1024 total queued/in-flight jobs; overflow refuses    |
+| MU_MONSTER_AI_DECISIONS_PER_TICK | 64      | 1..1024 actors examined per50ms tick, round robin        |
+
+These are validated runtime controls, explicitly forwarded only to GameServer;
+they are not claimed as DarksTeam INI fields. Workers start lazily, share bounded
+terrain snapshots and receive only immutable job data. Each job has a5s deadline;
+worker failure/deadline fails the pool closed and the next world tick refuses
+simulation. Shutdown resolves pending jobs and awaits thread termination. No
+service replicas, movement SQL or hidden container processes are added.
+
+`node tools/testing/limited-check.mjs monster-motion` runs17 targeted checks:
+602 deterministic paths against a compiled read-only C++ header, real worker
+queue/snapshot/shutdown behavior, strict timing/no catch-up, owner stale-result
+and terrain/reservation checks, round-robin fairness, environment/Compose controls,
+viewport bytes, actual NativeSession movement over TCP and unchanged durable hero
+state. The C++ harness zero-initializes PATH storage: the source can read before
+Dir after backtracking; TypeScript bounds that undefined read to zero. Agreement
+in these cases is evidence for this bounded policy, not universal executable
+parity for undefined memory. Types pass under audio. Browser animation/Windows
+execution and representative load acceptance remain unverified.

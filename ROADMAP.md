@@ -50,7 +50,7 @@ services/connectserver owns its protocol/socket/config/runtime; services/dataser
 owns its pool/migrations/persistence. Each builds only its directory with its own
 package-lock. services/authserver owns credential/session persistence; services/gameserver
 owns TCP login and the future world. Each has an independent package and Docker
-context. Simulation worker_threads remain future work; real DB-backed character entry and basic movement are implemented.
+context. Bounded path worker_threads now support normal monster roaming; real DB-backed character entry and basic movement are implemented.
 
 Operator policy is externalized through .env; see docs/CONFIGURATION.md.
 MaxLevel/EXP/drop settings are prepared for M6, whose actual progression, award
@@ -63,5 +63,5 @@ Event and other text .dat configuration tables migrate to JSON as their systems
 are implemented. Command switches/syntax stay in .env. See CONFIGURATION.md for
 activation status. Hot reload remains separate future work.
 
-M6 population is partial: normal monster JSON/spawn/viewport is active; AI, combat,
-respawn, progression/drop and workers remain. Source/data boundaries: docs/MONSTERS.md.
+M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
+workers are active; chase/attack AI, combat, respawn and progression/drop remain. Source/data boundaries: docs/MONSTERS.md.

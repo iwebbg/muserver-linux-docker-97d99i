@@ -64,6 +64,7 @@ export async function worldFixture(
     profileEnvironment?: NodeJS.ProcessEnv;
     monsterSettings?: MonsterSettings;
     monstersDirectory?: string;
+    world?: World;
   } = {},
 ) {
   const pg = await nativePostgres(),
@@ -128,13 +129,15 @@ export async function worldFixture(
     );
     const authPort = await listen(auth.server),
       dataPort = await listen(data.server),
-      world = await World.load(
-        "/home/zdev/Downloads/muserver 97d+99i/Data",
-        undefined,
-        undefined,
-        options.monsterSettings ?? readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
-        options.monstersDirectory ?? "config/monsters",
-      );
+      world =
+        options.world ??
+        (await World.load(
+          "/home/zdev/Downloads/muserver 97d+99i/Data",
+          undefined,
+          undefined,
+          options.monsterSettings ?? readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
+          options.monstersDirectory ?? "config/monsters",
+        ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
       options.dropFirstMoveReply ||

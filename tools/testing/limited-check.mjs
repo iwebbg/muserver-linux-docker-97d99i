@@ -6,6 +6,45 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-motion": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/monster-motion.test.ts",
+      "services/gameserver/tests/monster-path.test.ts",
+      "services/gameserver/tests/monsters.test.ts",
+    ],
+  ],
+  "monster-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/config/simulation.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/monster-path.ts",
+      "services/gameserver/src/monster-path-pool.ts",
+      "services/gameserver/src/monster-path-worker.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/monsters.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/tests/monsters.test.ts",
+      "services/gameserver/tests/monster-path.test.ts",
+      "services/gameserver/tests/monster-motion.test.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/MONSTERS.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
+  "monster-path": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-path.test.ts"],
+  ],
   "npc-json": [
     [
       process.execPath,
