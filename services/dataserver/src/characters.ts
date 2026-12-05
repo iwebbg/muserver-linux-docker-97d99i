@@ -1,3 +1,6 @@
+import { ordinaryDeathPenalty } from "./death-penalty.ts";
+import { ordinaryDeathItem } from "./death-selection.ts";
+import type { DeathContext } from "./items/received-damage.ts";
 import { GroundStore } from "./ground.ts";
 import { readGroundSettings, type GroundSettings } from "./config/ground.ts";
 import { restVitals } from "./rest-recovery.ts";
@@ -158,6 +161,9 @@ export class Characters {
   }
   groundClaim(input: { owner: string }) {
     return this.ground.claim(input);
+  }
+  groundSnapshot(input: { owner: string }) {
+    return this.ground.snapshot(input);
   }
   groundExpire(input: { owner: string }) {
     return this.ground.expire(input);
@@ -1948,8 +1954,16 @@ export class Characters {
       return reply;
     });
   }
+  prepareDeath(
+    input: Lease &
+      ReceivedDamage & { name: string; epoch: string; request: string; revision: number; death: DeathContext },
+  ) {
+    return this.receivedDamage(input, true);
+  }
   async receivedDamage(
-    input: Lease & ReceivedDamage & { name: string; epoch: string; request: string; revision: number },
+    input: Lease &
+      ReceivedDamage & { name: string; epoch: string; request: string; revision: number; death?: DeathContext },
+    preview = false,
   ) {
     if (
       !this.catalog ||
@@ -1968,6 +1982,25 @@ export class Characters {
       !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request)
     )
       throw new DataFailure(400);
+    const fatal = Math.max(0, Math.fround(Math.fround(input.life) - Math.fround(input.damage))) === 0,
+      d = input.death;
+    if (
+      (fatal && !d) ||
+      (!fatal && (d || preview)) ||
+      (d &&
+        (!Number.isInteger(d.map) ||
+          respawnMap(d.map) === null ||
+          ![d.x, d.y].every((n) => Number.isInteger(n) && n >= 0 && n <= 255) ||
+          !Number.isInteger(d.worldRevision) ||
+          d.worldRevision < 0 ||
+          typeof d.allowed !== "boolean" ||
+          (d.warehouseMoney !== null &&
+            (!Number.isInteger(d.warehouseMoney) || d.warehouseMoney < 0 || d.warehouseMoney > 2000000000)) ||
+          !Array.isArray(d.draws) ||
+          d.draws.length > 89 ||
+          d.draws.some((n) => !Number.isInteger(n) || n < 0 || n > 32767)))
+    )
+      throw new DataFailure(400);
     const digest = createHash("sha256")
       .update(
         JSON.stringify([
@@ -1979,6 +2012,7 @@ export class Characters {
           input.life,
           input.damage,
           input.wear,
+          d ?? null,
         ]),
       )
       .digest();
@@ -1990,28 +2024,104 @@ export class Characters {
         throw new DataFailure(409);
       const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
       if (!Buffer.isBuffer(bytes) || bytes.length !== 760) throw new DataFailure(409);
-      if (lease.item_operation_id === input.request) {
+      const loaded =
+        d?.warehouseMoney === null || !d
+          ? null
+          : await trx("warehouse")
+              .whereRaw('lower("AccountID" COLLATE "C") = ?', [input.account.toLowerCase()])
+              .forUpdate()
+              .first();
+      const loadedMoney = loaded ? (loaded.Money ?? 0) : null;
+      if (
+        d &&
+        d.warehouseMoney !== null &&
+        (!loaded || !Number.isInteger(loadedMoney) || loadedMoney! < 0 || loadedMoney! > 2000000000)
+      )
+        throw new DataFailure(409);
+      const groundState = d ? await this.ground.deathState(trx, input.owner, d.map, bytes) : null;
+      if (!preview && lease.item_operation_id === input.request) {
         const cached = lease.item_operation_result;
         if (
           !Buffer.isBuffer(lease.item_operation_hash) ||
           !lease.item_operation_hash.equals(digest) ||
           cached?.Inventory !== bytes.toString("hex") ||
-          cached?.Life !== hero.Life
+          cached?.Life !== hero.Life ||
+          (d &&
+            cached?.death &&
+            (cached.death.Experience !== unsignedExperience(hero.Experience) ||
+              cached.death.Money !== hero.Money ||
+              cached.death.WarehouseMoney !== loadedMoney))
         )
           throw new DataFailure(409);
         return cached;
       }
       if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
         throw new DataFailure(409);
+      if (
+        d &&
+        (hero.MapNumber !== d.map ||
+          groundState!.revision !== d.worldRevision ||
+          (loaded && loadedMoney !== d.warehouseMoney))
+      )
+        throw new DataFailure(409);
       const result = receiveDamage(bytes, hero, this.catalog!, input),
-        revision = lease.inventory_revision + (result.ok ? 1 : 0),
-        reply = { ...result, revision };
+        revision = lease.inventory_revision + (result.ok ? 1 : 0);
+      if (preview) {
+        if (!result.ok || result.Life !== 0 || !d) throw new DataFailure(409);
+        return {
+          ...result,
+          ...(await this.ground.deathState(trx, input.owner, d.map, Buffer.from(result.Inventory, "hex"))),
+          worldRevision: groundState!.revision,
+          revision: lease.inventory_revision,
+        };
+      }
+      let death: any = null;
+      if (result.ok && fatal && d) {
+        const state = await this.ground.deathState(trx, input.owner, d.map, Buffer.from(result.Inventory, "hex"));
+        let draw = 0;
+        const choice = ordinaryDeathItem(
+          hero.PkLevel,
+          true,
+          (s) => state.occupied.includes(s),
+          (s) => d.allowed && state.hasSpace && state.droppable.includes(s),
+          () => {
+            if (draw >= d.draws.length) throw new DataFailure(400);
+            return d.draws[draw++]!;
+          },
+        );
+        if (draw !== d.draws.length) throw new DataFailure(400);
+        const penalty = ordinaryDeathPenalty(hero, loadedMoney ?? 0),
+          dropped =
+            choice.slot === null
+              ? null
+              : await this.ground.deathDrop(
+                  trx,
+                  { ...input, ...d },
+                  Buffer.from(result.Inventory, "hex"),
+                  choice.slot,
+                  state.revision,
+                );
+        if (dropped) result.Inventory = dropped.Inventory;
+        death = {
+          Experience: penalty.Experience,
+          Money: penalty.Money,
+          WarehouseMoney: loaded ? penalty.WarehouseMoney : null,
+          slot: choice.slot,
+          attempts: choice.attempts,
+          ground: dropped?.ground ?? null,
+          worldRevision: state.revision + (dropped ? 1 : 0),
+        };
+        if (loaded && penalty.WarehouseMoney !== loadedMoney)
+          await trx("warehouse").where("AccountID", loaded.AccountID).update({ Money: penalty.WarehouseMoney });
+      }
+      const reply = { ...result, revision, ...(d ? { death } : {}) };
       if (result.ok)
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({
             Life: result.Life,
-            ...(result.changes.length ? { Inventory: Buffer.from(result.Inventory, "hex") } : {}),
+            ...(result.changes.length || death?.ground ? { Inventory: Buffer.from(result.Inventory, "hex") } : {}),
+            ...(death ? { Experience: storedExperience(death.Experience), Money: death.Money } : {}),
           });
       await trx
         .withSchema("mu_runtime")

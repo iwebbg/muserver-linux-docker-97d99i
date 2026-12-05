@@ -9,6 +9,8 @@ import { spawnSync } from "node:child_process";
 import { ordinaryDeathPenalty } from "../src/death-penalty.ts";
 import { experienceThreshold } from "../src/experience.ts";
 import { ordinaryDeathItem } from "../../gameserver/src/death-item.ts";
+import { ordinaryDeathItem as dataChoice } from "../src/death-selection.ts";
+import { ordinaryDeathPenalty as gamePenalty } from "../../gameserver/src/death-penalty.ts";
 import { buildDeathReference } from "./death-reference.ts";
 test("ordinary death financial boundaries preserve divide-first Zen, level200 and signed experience floor", () => {
   const hero = { cLevel: 99, PkLevel: 3, Experience: experienceThreshold(99), Money: 199 };
@@ -171,6 +173,22 @@ test(
             ...chosen.attempts,
           ];
         assert.deepEqual(lines[i]!.split(" ").map(Number), expected, `source case${i} level${c.level}/PK${c.pk}`);
+        let dataAt = 0;
+        assert.deepEqual(
+          dataChoice(
+            c.pk,
+            c.touch,
+            (s) => c.cells[s] !== "0",
+            (s) => c.capacity && c.cells[s] === "2",
+            () => c.draws[dataAt++]!,
+          ),
+          chosen,
+        );
+        assert.equal(dataAt, at);
+        assert.deepEqual(
+          gamePenalty({ cLevel: c.level, PkLevel: c.pk, Experience: c.experience, Money: c.money }, c.vault),
+          money,
+        );
       });
     } finally {
       await rm(dir, { recursive: true, force: true });

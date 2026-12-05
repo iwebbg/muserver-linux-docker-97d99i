@@ -43,6 +43,7 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    onLethalCommit?: () => Promise<void>;
     groundSettings?: GroundSettings;
     dropFirstGroundReply?: "drop" | "pickup";
     manaRegenerationEnabled?: boolean;
@@ -124,10 +125,12 @@ export async function worldFixture(
     damage: number;
     wear: number | null;
     inventoryHash: string;
+    death?: unknown;
   }[] = [];
   const combatCostAttempts: { request: string; revision: number }[] = [];
   const experienceAttempts: { request: string; revision: number }[] = [];
-  let dropped = false;
+  let dropped = false,
+    interceptedLethal = false;
   let auth: ReturnType<typeof createAuthServer> | undefined,
     data: ReturnType<typeof createDataServer> | undefined,
     game: ReturnType<typeof createGameServer> | undefined,
@@ -191,6 +194,7 @@ export async function worldFixture(
       ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.onLethalCommit ||
       options.dropFirstGroundReply ||
       options.dropFirstRestRecoveryReply ||
       options.dropFirstPotionRecoveryReply ||
@@ -236,8 +240,8 @@ export async function worldFixture(
           respawnAttempts.push({ request, revision, positionRevision, map, x, y });
         }
         if (req.url === "/characters/received-damage") {
-          const { request, revision, life, damage, wear, inventoryHash } = JSON.parse(body);
-          receivedDamageAttempts.push({ request, revision, life, damage, wear, inventoryHash });
+          const { request, revision, life, damage, wear, inventoryHash, death } = JSON.parse(body);
+          receivedDamageAttempts.push({ request, revision, life, damage, wear, inventoryHash, death });
         }
         if (req.url === "/characters/combat-cost" || req.url === "/characters/experience") {
           const input = JSON.parse(body);
@@ -297,6 +301,17 @@ export async function worldFixture(
             body,
           });
           const result = await upstream.text();
+          if (
+            req.url === "/characters/received-damage" &&
+            options.onLethalCommit &&
+            upstream.ok &&
+            JSON.parse(result).ok &&
+            JSON.parse(result).Life === 0 &&
+            !interceptedLethal
+          ) {
+            interceptedLethal = true;
+            await options.onLethalCommit();
+          }
           if (
             ((req.url === "/characters/ground-transfer" &&
               options.dropFirstGroundReply === JSON.parse(body).kind &&

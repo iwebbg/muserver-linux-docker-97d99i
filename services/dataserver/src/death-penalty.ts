@@ -1,7 +1,7 @@
 import { experienceThreshold, unsignedExperience } from "./experience.ts";
 /** Ordinary monster-kill branch of UserPk.cpp gObjUserDie. The source stores
  * Experience/Money as signed32 and PK as signed char. No event/PvP policy here.
- * Prepared for the atomic lethal transaction; callers must not debit later. */
+ * Applied in the atomic lethal transaction; callers must not debit later. */
 export function ordinaryDeathPenalty(
   hero: { cLevel: number; PkLevel: number; Experience: number; Money: number },
   warehouseMoney = 0,

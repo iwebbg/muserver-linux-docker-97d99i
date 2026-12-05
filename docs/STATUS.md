@@ -1,16 +1,19 @@
 # Current status
 
-- M6 death contract preparation: pure EXP/Zen loss and ordinary item selection
-  match2000 full compiled gObjUserDie cases, with three focused audio checks
-  and TypeScript passing. COMBAT.md records signed arithmetic, level200 and RNG
-  boundaries. Live atomic lethal integration remains pending; cadence stays3/10.
+- M6 ordinary lethal integration: one received-damage transaction/receipt commits
+  HP/armor, EXP, carried/previously loaded warehouse Zen and an optional ground
+  item. Source RNG freezes on the world/session owner, with read-only preparation
+  and same-owner snapshot recovery after a committed disconnect. Ten lethal,
+  three full-source, ground/combat/respawn/warehouse focused audio checks and
+  TypeScript pass. COMBAT.md documents packet order, item/event scope and the
+  headless client's unsolicited23 limitation. Existing opt-in0 remains.
 
 - M6 ordinary manual ground drop/pickup: migration034 and a single bounded world
   owner move inventory/ground/index/receipts atomically, preserving all10 item
   bytes and serials. Native20/21/22/23/25, owner grace, unexpired restart recovery
   and expiry are active within ITEMS.md scope. Fifteen focused audio checks
   (eight ground, seven AI), targeted inventory/serial/migration checks and
-  TypeScript/Compose pass. Death/monster/event drop producers remain pending.
+  TypeScript/Compose pass. Ordinary death production is active below; monster/event drop producers remain pending.
 
 - M6 ordinary attacked0/escape: hits, misses and minimum hits now share the
   ten-slot source queue with stagger4, after durable costs/identity checks.
@@ -231,7 +234,7 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  Monster damage is opt-in below; skills/effects, player death penalties and drops remain pending; ordinary PvE
+  Monster damage is opt-in below; skills/effects and generated monster/event drops remain pending; ordinary PvE
   damage/death/EXP is active below. No browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
@@ -276,7 +279,7 @@
   5000ms AI gate retains the last decision clock instead of restarting at birth.
   Thirty-one focused audio checks include300 compiled source placement/RNG cases,
   actual respawn races/cleanup and native TCP repeated kills with durable levels;
-  TypeScript passes. Details/limits: MONSTERS.md. Player death penalties, monster spells,
+  TypeScript passes. Details/limits: MONSTERS.md. Monster spells,
   skills/effects and drops remain M6 work.
 - M6 ordinary PvE is active: direct native C1/15 admission, peer animation,
   atomic ammo/wear before HP/death, per-item transient wear debt,40-row damage
@@ -346,7 +349,7 @@
   storage. Nine focused received-damage/armor/weapon tests, seven affected profile
   tests and TypeScript pass under shared audio. No new schema/config switch.
   The ordinary monster attack opt-in below now consumes this foundation.
-  Normal player respawn is active below; death penalties remain pending. Details: COMBAT.md.
+  Normal player respawn is active below; ordinary death penalties are integrated below. Details: COMBAT.md.
 - M6 ordinary monster attacks: MU_MONSTER_ATTACKS_ENABLED defaults0;1 with AI
   enabled activates attackType0, excluding source always-casting classes. Intents
   use bounded target session queues, one in-flight attack per monster, current
@@ -372,7 +375,7 @@
   checks include400 actual C++ placements, SQL rollback/replay/races and a real
   two-player native lost-response revival, movement and durable reconnect;
   twenty adjacent PvE/chase/entry checks and TypeScript pass under shared audio.
-  No EXP/Zen/item death penalties yet; monster damage remains opt-in0 by default.
+  Ordinary EXP/Zen/item death penalties are integrated; monster damage remains opt-in0 by default.
   No new schema/setting, persistent DB or reference changes. Details: COMBAT.md.
 - M6 physical monster hit-stagger: positive ordinary hits>=5 now roll source
   rand()%26, queue message4 after durable costs and current target checks, then
@@ -621,7 +624,7 @@
 The hero-entry target is achieved. M6 now includes ordinary PvE chase/combat,
 normal player/monster death-respawn and ordinary HP/MP recovery, within the
 activation scopes above. This is not yet a complete playable DarksTeam replacement:
-monster spells, player skills/effects, death penalties, drops, trade and remaining
+monster spells, player skills/effects, generated drops, trade and remaining
 events/commands still require implementation. Unknown gameplay requests disconnect
 explicitly. Process crashes may lose the most recent unacknowledged position
 checkpoint (up to about one second under healthy I/O); implemented critical
@@ -639,7 +642,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:3/10 — resting posture/recovery, ordinary attacked0/escape and durable manual ground transfers. The completed ten-task cycle covered normal
+Completed since baseline:4/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers and atomic ordinary lethal penalties. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -653,4 +656,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is3/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is4/10 after the clean289-test regression.

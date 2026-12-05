@@ -689,8 +689,10 @@ Selected living heroes can drop ordinary gear groups0..11 up to+4 and plain
 level0 potions14/0..10, then pick it into the first fitting bag cells12..75.
 No stack merging occurs: the corresponding source pickup branch is commented
 out. Worn drops are restricted to ordinary supported slots0..6 without skill;
-bag gear may retain skill/luck/additional bytes. Excellent, protected valuables,
-wings/helpers/accessories, quest/event items and box-opening remain refused.
+bag gear may retain skill/luck/additional bytes. Ordinary bag orbs, jewelry,
+scrolls, feathers/fruits and BC/DS materials/invitations also transfer as stored
+items without activating their use/effects. Excellent/protected valuables, wings,
+helpers13/0..3, Archangel13/19, quest14/23..26 and box-opening remain refused.
 Definition389 still blocks ambiguous inventory geometry. All10 stored bytes,
 including serial and opaque tails, move unchanged; no new serial is minted.
 
@@ -701,7 +703,8 @@ UserViewport.cpp ground create/destroy and gObjCheckViewport. These establish
 radius2, ordinary two-minute lifetime and the source clipped frustum. Dropping
 has no added distance restriction. Gear keeps its dropping account/name's
 LootingTime grace; plain potions and ammo4/7,4/15 have no grace. Party exceptions,
-Zen ground transfers and monster/death/event drops remain pending.
+Zen ground transfers and generated monster/event drops remain pending. Ordinary
+death production uses this ledger in the atomic lethal transaction (COMBAT.md).
 
 Native C3 requests23/22 commit before replies. Drop sends plain23, worn25 to
 owner/peers, then C2/20 with fresh-ID high bit. Pickup sends encrypted22 with
@@ -720,7 +723,7 @@ locations and keeps permanent serial reservations. Restoring unexpired items
 across GameServer restarts is a Linux durability guarantee beyond the source's
 volatile map array. There is no automatic privileged-data repair.
 
-The ground-items audio target passes8 ground checks plus7 adjacent AI checks:
+The ground-items audio target now passes10 ground checks plus7 adjacent AI checks:
 SQL rollback on drop/pickup,300-slot refusal, replay/races/owner fencing/audit,
 byte vectors/FIFO/slot reuse and actual NativeSession owner-grace, encrypted
 pickup, lost replies, restart and expiry. This is native TCP acceptance; original

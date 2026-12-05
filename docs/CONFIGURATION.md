@@ -144,7 +144,9 @@ MU_MONSTER_AI_DECISIONS_PER_TICK. Blank/invalid values refuse startup.
 MU_MONSTER_ATTACKS_ENABLED=0 is a strict0/1 opt-in forwarded only to GameServer.
 Set1 and recreate GameServer to activate ordinary attackType0 monster damage,
 HP/armor persistence and native death packets. AI must also be enabled. It defaults
-off while death EXP/Zen/item penalties remain unimplemented; normal automatic
+off as an opt-in while broader combat/client acceptance remains incomplete. Ordinary
+death EXP/carried/previously loaded warehouse Zen and eligible item loss are now
+atomic with lethal HP/armor under that opt-in (COMBAT.md). Normal automatic
 player respawn is now active for ordinary deaths on supported non-event maps.
 A dead player may also leave/reenter with the source character-load HP1 floor.
 Monster spells/nonzero attackType, skills/effects and drops remain pending. Ordinary PvE attacks,
@@ -397,5 +399,5 @@ ammo4/7,4/15 are unreserved. The source ordinary two-minute lifetime and300 map
 slots are base mechanics. No new JSON table is needed; config/items/Item.json
 continues to supply item definitions/geometry independently to both services.
 Migration034 is required before service restart. Durable ordinary manual
-transfers are active; party exceptions, Zen, monster/death/event drop producers
-remain pending. Exact item scope, protocol and restart behavior: ITEMS.md.
+transfers and ordinary death drops are active; party exceptions, Zen ground
+transfers and generated monster/event drop producers remain pending. Exact item scope, protocol and restart behavior: ITEMS.md.

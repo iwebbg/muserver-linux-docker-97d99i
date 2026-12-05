@@ -370,7 +370,8 @@ test(
       assert.equal(actor.hero.Life, 110);
       assert.equal(client.snapshot().entry.life, 110);
       assert.equal(client.snapshot().position.x, 130);
-      assert.equal(restored.Money, 1234);
+      assert.equal(dead.Money, 1222);
+      assert.equal(restored.Money, dead.Money);
       assert.deepEqual(restored.Inventory, dead.Inventory);
       assert.equal(f.respawnAttempts.length, 2);
       assert.deepEqual(f.respawnAttempts[0], f.respawnAttempts[1]);

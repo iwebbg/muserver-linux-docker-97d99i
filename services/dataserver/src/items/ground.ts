@@ -9,13 +9,19 @@ export function dropGroundItem(bytes: Buffer, catalog: ItemCatalog, slot: number
   if (!row) throw Error("empty_slot");
   const b = row.bytes,
     gear = row.metadata.group <= 11,
-    plainPotion = row.definition >= 448 && row.definition <= 458 && b[1] === 0 && (b[7]! & 127) === 0;
+    plainPotion = row.definition >= 448 && row.definition <= 458 && b[1] === 0 && (b[7]! & 127) === 0,
+    ordinaryBag =
+      row.metadata.group >= 12 &&
+      !(row.definition >= 448 && row.definition <= 458) &&
+      ![
+        384, 385, 386, 387, 388, 389, 390, 399, 416, 417, 418, 419, 435, 459, 461, 462, 463, 464, 471, 472, 473, 474,
+      ].includes(row.definition);
   if (
-    (!gear && !plainPotion) ||
+    (!gear && !plainPotion && !ordinaryBag) ||
     b[7]! & 63 ||
     (gear && ((b[1]! >> 3) & 15) > 4) ||
     (slot < 12 && (slot > 6 || !gear || b[1]! & 128)) ||
-    (!gear && b[2] === 0)
+    (plainPotion && b[2] === 0)
   )
     throw Error("unsupported_ground_item");
   const next = Buffer.from(bytes);

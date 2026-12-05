@@ -37,6 +37,9 @@ export class PveCombat {
     this.clock = clock;
     this.random = random;
   }
+  deathDraw() {
+    return this.random();
+  }
   scheduleMonsterAttack(monster: Monster, target: Actor) {
     if (
       !this.world.monsterCombat.enabled ||

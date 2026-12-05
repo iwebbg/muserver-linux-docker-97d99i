@@ -9,7 +9,7 @@ export interface ReceivedDamage {
 }
 /** Trusted world damage, not a client-provided replacement Life. HP and at most
  * one ordinary shield/armor durability decrement form one durable mutation.
- * Full death/EXP/drop policy is a separate integration gate before live use. */
+ * The owning transaction adds ordinary lethal EXP/Zen/ground policy atomically. */
 export function receiveDamage(
   bytes: Buffer,
   hero: { Class: number; Life: number; CtlCode: number },
@@ -67,4 +67,14 @@ export function receiveDamage(
     changes.push({ slot: item.slot, durability });
   }
   return { ok: true, reason: null, Life, Inventory: next.toString("hex"), damage: input.damage, changes };
+}
+
+export interface DeathContext {
+  map: number;
+  x: number;
+  y: number;
+  worldRevision: number;
+  allowed: boolean;
+  warehouseMoney: number | null;
+  draws: readonly number[];
 }

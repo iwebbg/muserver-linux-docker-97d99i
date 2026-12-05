@@ -1,3 +1,5 @@
+import { ordinaryDeathItem } from "./death-item.ts";
+import { ordinaryDeathPenalty } from "./death-penalty.ts";
 import { validateGround, dropResult, pickupRefused, pickupResult } from "./ground.ts";
 import { restVitals, restPackets, restRecoveryReply } from "./rest-recovery.ts";
 import { potionReply, potionRefused, potionRecoveryReply } from "./potion.ts";
@@ -129,6 +131,7 @@ export function createGameServer(
     let outgoingSequence = 0;
     let conversation: { merchant: number; expires: number } | null = null;
     let vault: VaultSnapshot | null = null;
+    let warehouseMoney: number | null = null;
     let actor: Actor | null = null,
       listed = new Set<string>(),
       scheduledRevision = 0,
@@ -245,34 +248,171 @@ export function createGameServer(
     };
     const receiveDamage = async (current: Actor, hit: ReceivedHit) => {
       if (closed || closing || !lease || actor !== current) return false;
-      const request = {
-        ...lease,
-        name: current.hero.Name,
-        epoch: current.epoch,
-        request: randomUUID(),
-        revision: inventoryRevision,
-        ...hit,
-        life: current.hero.Life,
-        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
-      };
-      let result;
-      for (let attempt = 0; attempt < 2; attempt++)
-        try {
-          result = await data("received-damage", request);
-          break;
-        } catch (error) {
-          if (attempt === 1 || closed || closing) throw error;
+      const fatal = Math.max(0, Math.fround(Math.fround(current.hero.Life) - Math.fround(hit.damage))) === 0;
+      const apply = async () => {
+        if (closed || closing || !lease || actor !== current) return false;
+        const request: any = {
+          ...lease,
+          name: current.hero.Name,
+          epoch: current.epoch,
+          request: randomUUID(),
+          revision: inventoryRevision,
+          ...hit,
+          life: current.hero.Life,
+          inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+        };
+        const world = characters!.world,
+          ground = world.ground;
+        let dropReplies = true;
+        let prepared: any, choice: ReturnType<typeof ordinaryDeathItem> | undefined;
+        if (fatal) {
+          world.sync(current);
+          const merchant =
+            conversation && conversation.expires > performance.now()
+              ? world.merchant(current, conversation.merchant)
+              : null;
+          dropReplies = conversation === null || (!!merchant && merchant.shop !== 11);
+          request.death = {
+            map: current.hero.MapNumber,
+            x: current.hero.MapPosX,
+            y: current.hero.MapPosY,
+            worldRevision: ground.revision,
+            allowed:
+              world.valid(current.hero.MapNumber, current.hero.MapPosX, current.hero.MapPosY) &&
+              (conversation === null || (!!merchant && merchant.shop !== 11)),
+            warehouseMoney,
+            draws: [],
+          };
+          prepared = await data("prepare-death", request);
+          if (closed || closing || actor !== current) return false;
+          if (
+            !prepared ||
+            prepared.revision !== inventoryRevision ||
+            prepared.worldRevision !== ground.revision ||
+            prepared.hasSpace !== ground.hasSpace(current.hero.MapNumber) ||
+            !Array.isArray(prepared.occupied) ||
+            !Array.isArray(prepared.droppable) ||
+            prepared.occupied.length > 76 ||
+            prepared.droppable.length > 76 ||
+            new Set(prepared.occupied).size !== prepared.occupied.length ||
+            new Set(prepared.droppable).size !== prepared.droppable.length ||
+            prepared.droppable.some((s: any) => !prepared.occupied.includes(s))
+          )
+            throw Error("Invalid death preparation");
+          const injury = receivedDamageReply(
+              current.hero,
+              { ...prepared, revision: inventoryRevision + 1 },
+              inventoryRevision,
+              hit,
+            ),
+            bytes = Buffer.from(injury.next.Inventory, "hex"),
+            occupied: number[] = [];
+          for (let slot = 0; slot < 76; slot++)
+            if (!(bytes[slot * 10] === 255 && bytes[slot * 10 + 7]! & 128)) occupied.push(slot);
+          if (JSON.stringify(occupied) !== JSON.stringify(prepared.occupied)) throw Error("Invalid death occupancy");
+          choice = ordinaryDeathItem(
+            current.hero.PkLevel,
+            true,
+            (s) => occupied.includes(s),
+            (s) => request.death.allowed && prepared.hasSpace && prepared.droppable.includes(s),
+            () => {
+              const n = world.combat.deathDraw();
+              request.death.draws.push(n);
+              return n;
+            },
+          );
         }
-      if (closed || closing || actor !== current) return false;
-      const { next, packets } = receivedDamageReply(current.hero, result, inventoryRevision, hit);
-      current.hero = next;
-      if (next.Life <= 0) {
-        current.potionFill = undefined;
-        current.rest = undefined;
+        let result;
+        for (let attempt = 0; attempt < 2; attempt++)
+          try {
+            result = await data("received-damage", request);
+            break;
+          } catch (error) {
+            if (attempt === 1 || closed || closing) throw error;
+          }
+        if (!fatal && (closed || closing || actor !== current)) return false;
+        const injury = receivedDamageReply(
+          current.hero,
+          fatal && result?.ok ? { ...result, Inventory: prepared.Inventory } : result,
+          inventoryRevision,
+          hit,
+        );
+        let next = injury.next;
+        if (fatal && result.ok) {
+          const death = result.death,
+            penalty = ordinaryDeathPenalty(current.hero, warehouseMoney ?? 0),
+            bytes = Buffer.from(injury.next.Inventory, "hex");
+          if (
+            !death ||
+            death.slot !== choice!.slot ||
+            JSON.stringify(death.attempts) !== JSON.stringify(choice!.attempts) ||
+            death.Experience !== penalty.Experience ||
+            death.Money !== penalty.Money ||
+            death.WarehouseMoney !== (warehouseMoney === null ? null : penalty.WarehouseMoney) ||
+            death.worldRevision !== ground.revision + (choice!.slot !== null ? 1 : 0)
+          )
+            throw Error("Invalid lethal penalty reply");
+          if (choice!.slot !== null) {
+            const item = validateGround(death.ground),
+              slot = choice!.slot;
+            if (
+              item.map !== request.death.map ||
+              item.x !== request.death.x ||
+              item.y !== request.death.y ||
+              item.item !== bytes.subarray(slot * 10, slot * 10 + 10).toString("hex")
+            )
+              throw Error("Invalid lethal ground transfer");
+            bytes.fill(255, slot * 10, slot * 10 + 10);
+          } else if (death.ground !== null) throw Error("Unexpected death ground item");
+          if (bytes.toString("hex") !== result.Inventory) throw Error("Invalid lethal inventory");
+          next = validateHero({
+            ...next,
+            Inventory: result.Inventory,
+            Experience: death.Experience,
+            Money: death.Money,
+          });
+        }
+        current.hero = next;
+        inventoryRevision = result.revision;
+        for (const packet of injury.packets) send(packet);
+        if (fatal && result.ok) {
+          const death = result.death;
+          warehouseMoney = death.WarehouseMoney;
+          for (const slot of choice!.attempts) {
+            const success = slot === choice!.slot && slot === choice!.attempts[choice!.attempts.length - 1];
+            if (dropReplies) send(dropResult(slot, success));
+            if (success && slot < 7) {
+              const packet = equipmentChange(next, id, slot);
+              send(packet);
+              if (world.actors.get(current.id) === current) world.equipmentChanged(current, packet);
+            }
+          }
+          if (world.actors.get(current.id) === current) world.playerDied(current);
+          if (death.ground) {
+            const item = validateGround(death.ground);
+            ground.add(item, death.worldRevision);
+            ground.refresh(world.actors, item.key);
+          }
+          current.potionFill = undefined;
+          current.rest = undefined;
+        }
+        return result.ok;
+      };
+      if (!fatal) return apply();
+      const world = characters!.world,
+        releaseHold = world.holdForLethal(current);
+      try {
+        return await world.ground.run(async () => {
+          try {
+            return await apply();
+          } catch (error) {
+            await world.ground.reconcile();
+            throw error;
+          }
+        });
+      } finally {
+        releaseHold();
       }
-      inventoryRevision = result.revision;
-      for (const packet of packets) send(packet);
-      return result.ok;
     };
     const queueMonsterAttack = (current: Actor, monster: Monster) => {
       if (closed || closing || actor !== current || pending >= 16) return;
@@ -654,6 +794,7 @@ export function createGameServer(
             if (!Number.isSafeInteger(result.inventoryRevision) || result.inventoryRevision < 0)
               throw Error("Invalid inventory revision");
             inventoryRevision = result.inventoryRevision;
+            warehouseMoney = null;
             actor = {
               id,
               hero,
@@ -960,6 +1101,7 @@ export function createGameServer(
                   packets = vaultOpenPackets(snapshot, next.Money);
                 current.hero.Money = next.Money;
                 vault = snapshot;
+                warehouseMoney = snapshot.WarehouseMoney;
                 conversation = { merchant: merchant.id, expires: performance.now() + 60000 };
                 for (const packet of packets) send(packet);
                 log("info", "vault_opened", { connection, character: current.hero.Name });
@@ -1003,99 +1145,104 @@ export function createGameServer(
                 return;
               }
               await ground.run(async () => {
-                if (closed || closing || actor !== current) return;
-                characters.world.sync(current);
-                const target = kind === "pickup" ? ground.get(current.hero.MapNumber, slot) : undefined,
-                  x = kind === "drop" ? packet[3]! : current.hero.MapPosX,
-                  y = kind === "drop" ? packet[4]! : current.hero.MapPosY;
-                if (
-                  (kind === "drop" && !characters.world.valid(current.hero.MapNumber, x, y)) ||
-                  (kind === "pickup" && (!target || Math.abs(target.x - x) > 2 || Math.abs(target.y - y) > 2))
-                ) {
-                  refused();
-                  return;
-                }
-                const previous = Buffer.from(current.hero.Inventory, "hex"),
-                  request = {
-                    ...lease,
-                    name: current.hero.Name,
-                    epoch: current.epoch,
-                    request: randomUUID(),
-                    revision: inventoryRevision,
-                    kind,
-                    slot,
-                    map: current.hero.MapNumber,
-                    x,
-                    y,
-                    inventoryHash: createHash("sha256").update(previous).digest("hex"),
-                    ...(target ? { key: target.key } : {}),
-                  };
-                let result;
-                for (let attempt = 0; attempt < 2; attempt++) {
-                  try {
-                    result = await data("ground-transfer", request);
-                    break;
-                  } catch (error) {
-                    if (attempt === 1 || closed || closing) throw error;
-                  }
-                }
-                if (closed || closing || actor !== current) return;
-                if (
-                  !result ||
-                  typeof result.ok !== "boolean" ||
-                  result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
-                  result.worldRevision !== ground.revision + (result.ok ? 1 : 0)
-                )
-                  throw Error("Invalid ground transfer reply");
-                const next = validateHero({ ...current.hero, Inventory: result.Inventory });
-                if (!result.ok) {
-                  if (next.Inventory !== current.hero.Inventory || result.ground !== null)
-                    throw Error("Uncommitted ground mutation");
-                  refused();
-                  return;
-                }
-                const item = validateGround(result.ground),
-                  expected = Buffer.from(previous);
-                if (item.map !== current.hero.MapNumber) throw Error("Ground map changed");
-                if (kind === "drop") {
+                try {
+                  if (closed || closing || actor !== current) return;
+                  characters.world.sync(current);
+                  const target = kind === "pickup" ? ground.get(current.hero.MapNumber, slot) : undefined,
+                    x = kind === "drop" ? packet[3]! : current.hero.MapPosX,
+                    y = kind === "drop" ? packet[4]! : current.hero.MapPosY;
                   if (
-                    result.slot !== slot ||
-                    item.x !== x ||
-                    item.y !== y ||
-                    item.item !== previous.subarray(slot * 10, slot * 10 + 10).toString("hex")
-                  )
-                    throw Error("Invalid dropped item");
-                  expected.fill(255, slot * 10, slot * 10 + 10);
-                } else {
-                  if (
-                    !target ||
-                    item.key !== target.key ||
-                    item.item !== target.item ||
-                    item.slot !== target.slot ||
-                    !Number.isInteger(result.slot) ||
-                    result.slot < 12 ||
-                    result.slot >= 76 ||
-                    !previous.subarray(result.slot * 10, result.slot * 10 + 10).every((n) => n === 255)
-                  )
-                    throw Error("Invalid picked item");
-                  Buffer.from(item.item, "hex").copy(expected, result.slot * 10);
-                }
-                if (expected.toString("hex") !== next.Inventory) throw Error("Invalid ground inventory delta");
-                current.hero = next;
-                inventoryRevision = result.revision;
-                if (kind === "drop") {
-                  ground.add(item, result.worldRevision);
-                  send(dropResult(slot, true));
-                  if (slot < 7) {
-                    const packet = equipmentChange(next, id, slot);
-                    send(packet);
-                    characters.world.equipmentChanged(current, packet);
+                    (kind === "drop" && !characters.world.valid(current.hero.MapNumber, x, y)) ||
+                    (kind === "pickup" && (!target || Math.abs(target.x - x) > 2 || Math.abs(target.y - y) > 2))
+                  ) {
+                    refused();
+                    return;
                   }
-                  ground.refresh(characters.world.actors, item.key);
-                } else {
-                  ground.remove(item, result.worldRevision);
-                  send(pickupResult(result.slot, item.item));
-                  ground.refresh(characters.world.actors);
+                  const previous = Buffer.from(current.hero.Inventory, "hex"),
+                    request = {
+                      ...lease,
+                      name: current.hero.Name,
+                      epoch: current.epoch,
+                      request: randomUUID(),
+                      revision: inventoryRevision,
+                      kind,
+                      slot,
+                      map: current.hero.MapNumber,
+                      x,
+                      y,
+                      inventoryHash: createHash("sha256").update(previous).digest("hex"),
+                      ...(target ? { key: target.key } : {}),
+                    };
+                  let result;
+                  for (let attempt = 0; attempt < 2; attempt++) {
+                    try {
+                      result = await data("ground-transfer", request);
+                      break;
+                    } catch (error) {
+                      if (attempt === 1 || closed || closing) throw error;
+                    }
+                  }
+                  if (
+                    !result ||
+                    typeof result.ok !== "boolean" ||
+                    result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+                    result.worldRevision !== ground.revision + (result.ok ? 1 : 0)
+                  )
+                    throw Error("Invalid ground transfer reply");
+                  const next = validateHero({ ...current.hero, Inventory: result.Inventory });
+                  if (!result.ok) {
+                    if (next.Inventory !== current.hero.Inventory || result.ground !== null)
+                      throw Error("Uncommitted ground mutation");
+                    refused();
+                    return;
+                  }
+                  const item = validateGround(result.ground),
+                    expected = Buffer.from(previous);
+                  if (item.map !== current.hero.MapNumber) throw Error("Ground map changed");
+                  if (kind === "drop") {
+                    if (
+                      result.slot !== slot ||
+                      item.x !== x ||
+                      item.y !== y ||
+                      item.item !== previous.subarray(slot * 10, slot * 10 + 10).toString("hex")
+                    )
+                      throw Error("Invalid dropped item");
+                    expected.fill(255, slot * 10, slot * 10 + 10);
+                  } else {
+                    if (
+                      !target ||
+                      item.key !== target.key ||
+                      item.item !== target.item ||
+                      item.slot !== target.slot ||
+                      !Number.isInteger(result.slot) ||
+                      result.slot < 12 ||
+                      result.slot >= 76 ||
+                      !previous.subarray(result.slot * 10, result.slot * 10 + 10).every((n) => n === 255)
+                    )
+                      throw Error("Invalid picked item");
+                    Buffer.from(item.item, "hex").copy(expected, result.slot * 10);
+                  }
+                  if (expected.toString("hex") !== next.Inventory) throw Error("Invalid ground inventory delta");
+                  current.hero = next;
+                  inventoryRevision = result.revision;
+                  if (kind === "drop") {
+                    ground.add(item, result.worldRevision);
+                    send(dropResult(slot, true));
+                    if (slot < 7) {
+                      const packet = equipmentChange(next, id, slot);
+                      send(packet);
+                      if (characters.world.actors.get(current.id) === current)
+                        characters.world.equipmentChanged(current, packet);
+                    }
+                    ground.refresh(characters.world.actors, item.key);
+                  } else {
+                    ground.remove(item, result.worldRevision);
+                    send(pickupResult(result.slot, item.item));
+                    ground.refresh(characters.world.actors);
+                  }
+                } catch (error) {
+                  await ground.reconcile();
+                  throw error;
                 }
               });
               return;
@@ -1391,6 +1538,7 @@ export function createGameServer(
                 current.hero.Money = next.Money;
                 inventoryRevision = result.revision;
                 vault = snapshot;
+                warehouseMoney = snapshot.WarehouseMoney;
                 for (const packet of packets) send(packet);
                 log(result.ok ? "info" : "debug", result.ok ? "vault_item_moved" : "vault_move_refused", {
                   connection,
@@ -1542,6 +1690,7 @@ export function createGameServer(
                 packets = vaultMoneyPackets(current.hero, vault, request.mode, request.amount, result);
               current.hero.Money = next.Money;
               vault = snapshot;
+              warehouseMoney = snapshot.WarehouseMoney;
               inventoryRevision = result.revision;
               for (const packet of packets) send(packet);
               log(result.ok ? "info" : "debug", result.ok ? "vault_money_transferred" : "vault_money_refused", {
@@ -1602,6 +1751,7 @@ export function createGameServer(
               )
                 throw Error("Invalid vault PIN result");
               vault = snapshot;
+              warehouseMoney = snapshot.WarehouseMoney;
               inventoryRevision = result.revision;
               send(packet);
               log("debug", "vault_password_result", {

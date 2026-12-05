@@ -221,6 +221,7 @@ test(
       assert.equal(claim.items.length, 1);
       assert.equal(claim.items[0]!.key, last.ground.key);
       await assert.rejects(store.groundExpire({ owner }), { status: 409 });
+      await assert.rejects(store.groundSnapshot({ owner }), { status: 409 });
       await f.db
         .withSchema("mu_runtime")
         .table("ground_items")
@@ -333,3 +334,25 @@ test(
     }
   },
 );
+
+test("ordinary bag orbs/jewelry/scrolls/event materials transfer without activating their effects; protected, quest and box paths refuse", async () => {
+  const catalog = await readItemCatalog("");
+  for (const id of [
+    391, 398, 400, 403, 424, 425, 426, 428, 429, 430, 431, 432, 433, 434, 460, 465, 466, 467, 468, 469, 470, 480, 495,
+  ]) {
+    const bytes = Buffer.alloc(760, 255),
+      item = Buffer.from([id & 255, 0, 2, 0, 0, 0, 0, id >= 256 ? 128 : 0, 17, 29]);
+    item.copy(bytes, 120);
+    const dropped = dropGroundItem(bytes, catalog, 12);
+    assert.equal(dropped.item, item.toString("hex"), `drop${id}`);
+    assert.equal(dropped.reserved, true);
+    const picked = pickupGroundItem(Buffer.alloc(760, 255), catalog, item);
+    assert.equal(picked.slot, 12);
+    assert.equal(picked.Inventory, bytes.toString("hex"));
+  }
+  for (const id of [384, 390, 399, 416, 417, 418, 419, 435, 459, 461, 462, 464, 471, 472, 473, 474]) {
+    const bytes = Buffer.alloc(760, 255);
+    Buffer.from([id & 255, 0, 2, 0, 0, 0, 0, id >= 256 ? 128 : 0, 17, 29]).copy(bytes, 120);
+    assert.throws(() => dropGroundItem(bytes, catalog, 12), Error, `protected/special${id}`);
+  }
+});

@@ -50,7 +50,7 @@ DataServer. The world caches immutable profiles, invalidates on relevant hero
 changes, and refuses stale actor identities. Missing/invalid item JSON fails
 startup. No new public database fields, protocol packets or rewards are introduced.
 Normal PvE admission, damage, resource costs and durable kill EXP are active below.
-Monster damage is opt-in; player death penalties, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
+Monster damage and ordinary death penalties are opt-in below; generated monster/event drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
 
 ## Normal-hit resolver and packet contract
@@ -157,7 +157,7 @@ HP, armor and receipt commit in one locked transaction. Replays compare both
 committed HP and full inventory; altered payloads, stale revisions/selections and
 external HP edits refuse. GM bit8, dead heroes, stale expected HP/hash and
 unsupported worn effects refuse without partial mutation. HP-only hits do not
-write Inventory. HP0 now dispatches source death17 in the opt-in path. Normal player respawn is active below; death penalties remain separate work.
+write Inventory. HP0 now dispatches source death17 in the opt-in path. Normal player respawn is active below; ordinary death penalties are integrated below.
 
 GameServer armor helpers follow UserAttack.cpp gObjArmorRandomDurDown and
 common/zzzitem.cpp CItem::ArmorDurabilityDown: one15-bit draw modulo7 without
@@ -220,8 +220,8 @@ Linux admission invariant, not proof of the complete source death-policy path.
 Vectors: monster512/dir7 attack c1071802000764; miss player4800 c1071512c02000;
 death player4800 c1051712c0. Existing native damage-width limits still apply.
 
-Normal player respawn is implemented below. Death EXP/Zen/item penalties,
-monster spells and remaining knockback/event reactions remain pending, so attacks stay opt-in. The source
+Normal player respawn and ordinary death EXP/Zen/item penalties are implemented below.
+Monster spells and remaining knockback/event reactions remain pending; attacks stay opt-in. The source
 user.cpp character-load floor of1 HP/MP is now persisted atomically on selection,
 so a dead hero can leave and reenter with matching SQL/actor/entry HP1; this is not
 the automatic full-heal respawn below. No new public schema or persistent fixture edits.
@@ -713,40 +713,69 @@ refuse a subsequent shot and reconnect with SQL-authoritative EXP/points/items.
 These checks use isolated temporary databases, not persistent accounts.
 
 Normal monster targeting/chase is active (MONSTERS.md). Remaining M6 work includes
-player death penalties and monster spells,
+monster spells,
 knockback and intrinsic weapon effects (including crystal-sword slow), skills,
-buffs, complete equipment effects and drops/pickup. Source parity for tested
+buffs, complete equipment effects and generated monster/event drops. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,
 physical client rendering or200–300-player stability.
 
-## Ground prerequisite for lethal penalties
+## Ordinary lethal transactions
 
-Ordinary manual ground drop/pickup now has an atomic durable owner and native
-20/21/22/23/25 packets (ITEMS.md). This supplies the physical destination required
-for source death item loss. It does not activate that producer: death EXP,
-carried/loaded-vault Zen and random item penalties remain pending together.
-MU_MONSTER_ATTACKS_ENABLED stays0 by default. Source UserPk.cpp gObjUserDie also
-shows that PKItemDrop0 does not globally disable monster-kill item loss; its
-killer-PK condition must not be used as a shortcut around the missing contract.
+Opt-in ordinary monster damage now commits HP/armor, EXP/carried Zen,
+previously loaded warehouse Zen and an optional ordinary item drop in one
+received-damage transaction/027 receipt. A lethal request requires owned world
+context and frozen15-bit draws; a bare HP-only lethal request refuses. The
+bounded selected-session queue enters the shared ground owner before private
+prepare-death, RNG and commit. Preparation locks/validates but changes no bytes,
+revision or receipt. Commit rechecks inventory/HP/revision, world owner/revision
+and the loaded warehouse balance; it replays the exact source RNG sequence and
+uses the same ground insertion rules as manual drop. No after-death debit occurs. The world holds a pending lethal route at its
+admitted tile through SQL waits; a refusal resumes its prior route without
+charging the paused time as movement progress.
 
-The prepared death contract now has ordinaryDeathPenalty in DataServer and
-ordinaryDeathItem in GameServer; neither is wired into live damage yet.
 UserPk.cpp's complete gObjUserDie body matches2000 compiled ordinary monster
-cases for EXP/Zen and item selection, including actual User.h signed char PK,
-signed32 Experience and source draw counts/order. The harness stubs logs,
-events, item presence and drop acceptance; it does not execute Windows gameplay.
-It preserves source level200's zero Zen loss, divide-before-multiply money loss,
-minimum EXP clamp (which can raise an inconsistent stored EXP), wrapped32-bit
-arithmetic, repeated slots,24 worn attempts for PK>=4 then64 bag attempts, and
-one probability draw even when can-touch suppresses drops. Normal monster
-killer PK is0; PvP/language/PKItemDrop branches and event deaths are outside
-these helpers. Source350 versus existing Linux400 curve extension remains
-explicit: the harness extends the same source polynomial for350..400 only.
+cases for both services' independent implementations. User.h signed char PK,
+signed32 EXP, source draw counts/order, repeated slots,24 worn attempts for PK>=4
+then64 bag attempts, divide-first Zen and level200's zero Zen loss are preserved.
+EXP clamps to the source previous-level threshold, including raising an
+inconsistent lower stored EXP. Source350 versus existing Linux400 curve extension
+remains explicit; the harness extends the same polynomial for350..400 only.
+Source PKItemDrop0 does not suppress ordinary monster-kill drops. No PvP/language,
+guild-war, summon or event-death policy is claimed.
 
-Integration still must freeze accepted randomness inside the world/session
-owner, distinguish previously loaded warehouse money from an unopened vault,
-and commit HP/armor, EXP/carried/loaded-vault Zen, optional ground ownership and
-one receipt together before source replies. An additional after-death debit
-would violate that boundary. The source wears armor before gObjLifeCheck invokes
-gObjUserDie, so any dropped item must retain its resulting durability. The
-prepared helpers do not change defaults or constitute a completed lethal task.
+Warehouse money is initially unloaded for every selected character. Successful
+Vault Keeper opening loads it; closing the UI preserves the loaded value, and
+subsequent warehouse replies refresh it. Unopened warehouse money remains
+untouched. Death debits the already loaded balance even with its UI closed;
+respawn preserves the new balance. All logical banks share legacy warehouse.Money.
+Missing/stale loaded rows refuse without creating a warehouse. No item bytes or
+public legacy fields are renamed, and no new migration or tuning flag is needed.
+
+Source UserAttack wears armor before gObjLifeCheck invokes gObjUserDie. A dropped
+piece therefore retains its decremented durability. After commit, owner2A
+precedes death-drop23 and worn25 to owner/peers, then death17 precedes fresh
+C2/20. Non-shop interfaces suppress drop success/23 while RNG and financial
+penalties still follow source; a full map or blocked tile keeps the item without
+cancelling other penalties. EXP/Zen are conveyed by the existing encrypted
+respawn F3/04, with no invented immediate currency/EXP packet. Ordinary item
+scope and protected/quest/event exclusions: ITEMS.md. Monster spells, full
+skills/effects and generated monster/event drops remain pending; attacks retain
+the existing opt-in0 default.
+
+Committed ground state is installed even after the socket leaves. Ambiguous
+RPC failure reconciles through a same-owner ground-snapshot, never another
+claim. A fenced/unavailable snapshot stops ground work and disconnects its
+actors. This also covers manual transfers. Reused actor IDs cannot receive the
+old actor's equipment publication. Unexpired ledger rows survive GS restart.
+
+Evidence: ten lethal audio checks cover read-only preparation, both SQL
+failure points, same/different-UUID races, exact replay, full/blocked maps,
+bag fallback/signed EXP400 and native TCP unopened/closed/open vaults, lost replies,
+post-commit disconnect, pending movement during SQL, legacy NULL balances, peer
+pickup and source respawn money/EXP. Three source
+checks retain2000 full-body comparisons. Ground, combat, respawn and warehouse
+adjacent checks also pass. The unfinished NativeSession rejects unsolicited23
+without a manual pendingDrop: the TCP observer records that source death packet
+without fabricating a pending operation or changing the client. Ordinary death
+packet order/SQL ownership are verified; complete headless UI and original
+Windows gameplay/rendering acceptance remain unverified.

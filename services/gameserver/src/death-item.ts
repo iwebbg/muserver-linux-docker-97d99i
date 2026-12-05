@@ -1,7 +1,7 @@
 import { legacyCombatRandom } from "./normal-combat.ts";
 /** Source UserPk gObjUserDie normal monster-kill selection. Empty/unsuccessful
  * slots still consume draws, repeats are allowed, and a successful worn drop
- * prevents the bag fallback. Prepared until the atomic lethal owner is wired. */
+ * prevents the bag fallback. The lethal owner freezes and replays its draws. */
 export function ordinaryDeathItem(
   pkLevel: number,
   canTouch: boolean,

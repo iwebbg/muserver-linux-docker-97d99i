@@ -78,6 +78,15 @@ export class GroundStore {
       return { revision, now, items: rows.map(groundRecord) };
     });
   }
+  async snapshot(input: { owner: string }) {
+    if (!uuid(input?.owner)) throw new GroundFailure(400);
+    return this.db.transaction(async (trx) => {
+      const world = await this.world(trx, input.owner),
+        rows = await trx.withSchema("mu_runtime").table("ground_items").orderBy(["map_id", "slot"]),
+        now = Number((await trx.raw("SELECT extract(epoch from clock_timestamp())*1000 AS now")).rows[0].now);
+      return { revision: world.revision, now, items: rows.map(groundRecord) };
+    });
+  }
   async expire(input: { owner: string }) {
     if (!uuid(input?.owner)) throw new GroundFailure(400);
     return this.db.transaction(async (trx) => {
@@ -93,6 +102,79 @@ export class GroundStore {
         await trx.withSchema("mu_runtime").table("ground_world").where("singleton", 0).update({ revision });
       return { revision, removed: rows.map(groundRecord) };
     });
+  }
+  /** Called after lease/Character/(loaded warehouse) locks, on the world queue. */
+  async deathState(trx: Knex.Transaction, owner: string, map: number, bytes: Buffer) {
+    const world = await this.world(trx, owner),
+      rows = await trx.withSchema("mu_runtime").table("ground_items").where("map_id", map).select("slot"),
+      occupied: number[] = [],
+      droppable: number[] = [];
+    for (let slot = 0; slot < 76; slot++) {
+      if (bytes[slot * 10] === 255 && bytes[slot * 10 + 7]! & 128) continue;
+      occupied.push(slot);
+      try {
+        dropGroundItem(bytes, this.catalog!, slot);
+        droppable.push(slot);
+      } catch {}
+    }
+    return { revision: world.revision, hasSpace: rows.length < 300, occupied, droppable };
+  }
+  async deathDrop(
+    trx: Knex.Transaction,
+    input: { owner: string; account: string; name: string; map: number; x: number; y: number },
+    bytes: Buffer,
+    slot: number,
+    revision: number,
+  ) {
+    const world = await this.world(trx, input.owner);
+    if (world.revision !== revision) throw new GroundFailure(409);
+    const delta = dropGroundItem(bytes, this.catalog!, slot),
+      dropped = await this.insertDrop(trx, input, delta, world);
+    if (!dropped) throw new GroundFailure(409);
+    await trx
+      .withSchema("mu_runtime")
+      .table("ground_world")
+      .where("singleton", 0)
+      .update({ revision: revision + 1, cursors: dropped.cursors });
+    return { Inventory: delta.Inventory, ground: dropped.ground };
+  }
+  private async insertDrop(
+    trx: Knex.Transaction,
+    input: { account: string; name: string; map: number; x: number; y: number },
+    delta: ReturnType<typeof dropGroundItem>,
+    world: any,
+  ) {
+    const used = new Set(
+        (await trx.withSchema("mu_runtime").table("ground_items").where("map_id", input.map).select("slot")).map(
+          (r) => r.slot,
+        ),
+      ),
+      cursor = Number(world.cursors[String(input.map)] ?? 0);
+    let free = -1;
+    for (let n = 0; n < 300; n++) {
+      const at = (cursor + n) % 300;
+      if (!used.has(at)) {
+        free = at;
+        break;
+      }
+    }
+    if (free < 0) return null;
+    const now = (await trx.raw("SELECT clock_timestamp() AS now")).rows[0].now as Date,
+      row = {
+        ground_id: randomUUID(),
+        map_id: input.map,
+        slot: free,
+        x: input.x,
+        y: input.y,
+        item: Buffer.from(delta.item, "hex"),
+        created_account: input.account,
+        owner_account: delta.reserved ? input.account : null,
+        owner_name: delta.reserved ? input.name : null,
+        loot_until: new Date(now.getTime() + this.settings.lootingTime * 1000),
+        expires_at: new Date(now.getTime() + 120000),
+      };
+    await trx.withSchema("mu_runtime").table("ground_items").insert(row);
+    return { ground: groundRecord(row), cursors: { ...world.cursors, [String(input.map)]: (cursor + 1) % 300 } };
   }
   async transfer(
     input: GroundRequest & { kind: "drop" | "pickup"; slot: number; key?: string },
@@ -171,41 +253,13 @@ export class GroundStore {
             reason = (error as Error).message;
           }
           if (delta) {
-            const used = new Set(
-                (
-                  await trx.withSchema("mu_runtime").table("ground_items").where("map_id", input.map).select("slot")
-                ).map((r) => r.slot),
-              ),
-              cursor = Number(world.cursors[String(input.map)] ?? 0);
-            let free = -1;
-            for (let n = 0; n < 300; n++) {
-              const at = (cursor + n) % 300;
-              if (!used.has(at)) {
-                free = at;
-                break;
-              }
-            }
-            if (free >= 0) {
-              const now = (await trx.raw("SELECT clock_timestamp() AS now")).rows[0].now as Date,
-                row = {
-                  ground_id: randomUUID(),
-                  map_id: input.map,
-                  slot: free,
-                  x: input.x,
-                  y: input.y,
-                  item: Buffer.from(delta.item, "hex"),
-                  created_account: input.account,
-                  owner_account: delta.reserved ? input.account : null,
-                  owner_name: delta.reserved ? input.name : null,
-                  loot_until: new Date(now.getTime() + this.settings.lootingTime * 1000),
-                  expires_at: new Date(now.getTime() + 120000),
-                };
-              await trx.withSchema("mu_runtime").table("ground_items").insert(row);
+            const dropped = await this.insertDrop(trx, input, delta, world);
+            if (dropped) {
               Inventory = delta.Inventory;
-              ground = groundRecord(row);
+              ground = dropped.ground;
               ok = true;
               reason = null;
-              cursors = { ...world.cursors, [String(input.map)]: (cursor + 1) % 300 };
+              cursors = dropped.cursors;
             } else reason = "ground_full";
           }
         } else {

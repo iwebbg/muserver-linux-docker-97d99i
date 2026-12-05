@@ -94,7 +94,19 @@ export class GroundWorld {
     if (this.post) throw Error("Ground owner already started");
     this.post = post;
     this.owner = owner;
-    const result = await post("ground-claim", { owner });
+    this.install(await post("ground-claim", { owner }));
+  }
+  async reconcile() {
+    try {
+      this.install(await this.post!("ground-snapshot", { owner: this.owner }));
+      this.refresh(this.world.actors);
+    } catch (error) {
+      this.ready = false;
+      for (const a of this.world.actors.values()) a.disconnect();
+      throw error;
+    }
+  }
+  private install(result: any) {
     if (
       !result ||
       !Array.isArray(result.items) ||
@@ -106,6 +118,7 @@ export class GroundWorld {
       throw Error("Invalid ground claim");
     this.revision = result.revision;
     this.offset = this.clock() - result.now;
+    this.maps.clear();
     for (const value of result.items) {
       const item = validateGround(value),
         rows = this.maps.get(item.map) ?? new Map<number, GroundItem>();
@@ -118,6 +131,9 @@ export class GroundWorld {
       this.maps.set(item.map, rows);
     }
     this.ready = true;
+  }
+  hasSpace(map: number) {
+    return (this.maps.get(map)?.size ?? 0) < 300;
   }
   get available() {
     return this.ready && !this.closed;

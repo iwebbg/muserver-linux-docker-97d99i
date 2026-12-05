@@ -4,8 +4,8 @@ GameServer now owns a normal monster population and real creature visibility.
 Normal roaming runs through bounded path workers and the authoritative world.
 Ordinary PvE attacks, monster death and durable contribution EXP are active; see
 COMBAT.md for their exact scope and acceptance. Normal target selection/chase and monster respawn are active below. Ordinary monster
-damage is opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default (COMBAT.md). Monster
-spells, skills/effects, player death penalties and drops remain pending. No persistent database or reference client is changed.
+damage is opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default (COMBAT.md). Ordinary death penalties are active under that opt-in (COMBAT.md); monster
+spells, skills/effects and generated monster/event drops remain pending. No persistent database or reference client is changed.
 
 ## Operator files and settings
 

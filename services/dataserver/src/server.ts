@@ -31,6 +31,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/mana-regeneration",
               "/characters/ground-claim",
               "/characters/ground-expire",
+              "/characters/ground-snapshot",
               "/characters/ground-transfer",
               "/characters/use-potion",
               "/characters/potion-recovery",
@@ -45,6 +46,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/repair",
               "/characters/respawn",
               "/characters/received-damage",
+              "/characters/prepare-death",
               "/characters/combat-cost",
               "/characters/experience",
             ].includes(req.url ?? "")
@@ -106,6 +108,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         "mana-regeneration": characters.regenerateMana.bind(characters),
         "ground-claim": characters.groundClaim.bind(characters),
         "ground-expire": characters.groundExpire.bind(characters),
+        "ground-snapshot": characters.groundSnapshot.bind(characters),
         "ground-transfer": characters.groundTransfer.bind(characters),
         "use-potion": characters.usePotion.bind(characters),
         "potion-recovery": characters.recoverPotion.bind(characters),
@@ -119,7 +122,8 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         commerce: characters.commerce.bind(characters),
         repair: characters.repair.bind(characters),
         respawn: characters.respawn.bind(characters),
-        "received-damage": characters.receivedDamage.bind(characters),
+        "received-damage": (input: any) => characters.receivedDamage(input),
+        "prepare-death": characters.prepareDeath.bind(characters),
         "combat-cost": characters.combatCost.bind(characters),
         experience: characters.experience.bind(characters),
       };

@@ -231,7 +231,21 @@ test(
       await f.db.raw(
         'CREATE TRIGGER reject_inventory_write BEFORE UPDATE OF "Inventory" ON "Character" FOR EACH ROW EXECUTE FUNCTION public.reject_injury()',
       );
-      const lethalRequest = { ...third, request: randomUUID(), damage: 1000 };
+      const ground = await store.groundClaim({ owner });
+      const lethalRequest = {
+        ...third,
+        request: randomUUID(),
+        damage: 1000,
+        death: {
+          map: 0,
+          x: 182,
+          y: 128,
+          worldRevision: ground.revision,
+          allowed: true,
+          warehouseMoney: null,
+          draws: [1],
+        },
+      };
       const lethal = await store.receivedDamage(lethalRequest);
       assert.equal(lethal.Life, 0);
       assert.equal(lethal.revision, 3);

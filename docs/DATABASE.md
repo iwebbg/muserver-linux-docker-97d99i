@@ -268,3 +268,12 @@ The read-only item audit now includes ground locations when034 exists, while
 remaining usable before031/034; map IDs appear in column_name and actual ground
 slots in examples. Raw item blobs are still excluded from reports. Ground API,
 source scope and restart semantics: ITEMS.md.
+
+Ordinary lethal received-damage now extends027's single receipt/revision to
+HP/armor, EXP/carried Zen, already loaded warehouse.Money and optional034 ground
+ownership. Lease/Character/loaded warehouse/world locks keep one atomic boundary.
+Read-only prepare-death performs no write; frozen draws and world revision guard
+its later commit. Unopened warehouse rows remain untouched. Retries validate the
+persisted financial/HP/item snapshot. A same-owner ground-snapshot reconciles an
+ambiguous reply/disconnect without reclaiming a newer world's ownership. No new
+migration or public schema change. Protocol and activation limits: COMBAT.md.

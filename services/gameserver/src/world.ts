@@ -73,6 +73,7 @@ export class World {
   private readonly restRecovery: RestRecovery;
   private readonly potionRecovery: PotionRecovery;
   private readonly manaRegeneration: ManaRegeneration | undefined;
+  private readonly lethalPending = new WeakSet<Actor>();
   private readonly playerDeaths = new WeakMap<Actor, number>();
   private readonly respawning = new WeakSet<Actor>();
   private readonly respawnRandom: () => number;
@@ -352,6 +353,7 @@ export class World {
     this.refresh();
   }
   playerDied(actor: Actor) {
+    if (this.playerDeaths.has(actor)) return;
     actor.rest = undefined;
     this.playerDeaths.set(actor, this.clock());
     this.sync(actor);
@@ -456,7 +458,23 @@ export class World {
     for (const other of this.actors.values()) if (other === actor || this.visible(other, actor)) other.send(packet);
   }
   /** user.cpp:400ms/cardinal,520ms/diagonal. ACK destination is not current XY. */
+  holdForLethal(actor: Actor) {
+    if (this.lethalPending.has(actor)) throw Error("Concurrent lethal owner");
+    this.sync(actor);
+    const at = this.clock(),
+      route = this.routes.get(actor);
+    this.lethalPending.add(actor);
+    return () => {
+      this.lethalPending.delete(actor);
+      if (route && this.routes.get(actor) === route) {
+        const paused = Math.max(0, this.clock() - at);
+        route.stepAt += paused;
+        route.virtualAt += paused;
+      }
+    };
+  }
   sync(actor: Actor) {
+    if (this.lethalPending.has(actor)) return;
     const route = this.routes.get(actor);
     if (!route) return;
     const now = this.clock();

@@ -229,3 +229,35 @@ for (const lost of ["drop", "pickup"] as const)
       }
     },
   );
+test("failed ground reconciliation refuses further work and never claims ownership again", async () => {
+  const world = new World(new Map([[0, Buffer.alloc(65536)]])),
+    owner = new GroundWorld(world, () => 0);
+  let claims = 0,
+    snapshots = 0,
+    disconnected = 0;
+  try {
+    await owner.start(async (path) => {
+      if (path === "ground-claim") {
+        claims++;
+        return { revision: 0, now: 0, items: [] };
+      }
+      snapshots++;
+      throw Error("owner fenced");
+    }, randomUUID());
+    world.actors.set(4800, {
+      disconnect() {
+        disconnected++;
+      },
+    } as any);
+    await assert.rejects(owner.reconcile(), /owner fenced/);
+    assert.equal(owner.available, false);
+    assert.equal(claims, 1);
+    assert.equal(snapshots, 1);
+    assert.equal(disconnected, 1);
+    await assert.rejects(owner.run(async () => {}));
+  } finally {
+    world.actors.clear();
+    await owner.close();
+    await world.close();
+  }
+});

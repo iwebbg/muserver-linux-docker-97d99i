@@ -142,3 +142,39 @@ test("changing routes cannot reset movement time debt; diagonal simulation takes
   assert.equal(actor.hero.MapPosX, x + 1);
   assert.equal(actor.hero.MapPosY, y + 1);
 });
+test("refused lethal intent resumes its held route without turning SQL wait time into movement credit", async () => {
+  let now = 0;
+  const world = new World(new Map([[0, Buffer.alloc(65536)]]), () => now),
+    actor: Actor = {
+      id: 4800,
+      hero: hero(),
+      account: "Audio",
+      epoch: "held",
+      revision: 0,
+      visible: new Set(),
+      send() {},
+      disconnect() {},
+    };
+  try {
+    world.add(actor);
+    world.move(actor, route(100, 100, 2));
+    now = 100;
+    const release = world.holdForLethal(actor);
+    assert.throws(() => world.holdForLethal(actor), /Concurrent lethal/);
+    now = 1000;
+    world.tick();
+    assert.equal(actor.hero.MapPosX, 100);
+    release();
+    now = 1299;
+    world.tick();
+    assert.equal(actor.hero.MapPosX, 100);
+    now = 1300;
+    world.tick();
+    assert.equal(actor.hero.MapPosX, 101);
+    now = 1700;
+    world.tick();
+    assert.equal(actor.hero.MapPosX, 102);
+  } finally {
+    await world.close();
+  }
+});
