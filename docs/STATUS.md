@@ -2,6 +2,18 @@
 
 - M0: independent service packages/containers, bounded audio checks and
   Husky/lint-staged/Prettier. Small local commits; references stay read-only.
+- Operator configuration: validated .env starting points/Zen and per-class
+  point rates8/8/8/10 follow DarksTeam Common.ini. New heroes persist configured
+  points/Zen; selected entry packets use authenticated point-policy metadata.
+  GameServer version/serial overrides participate in actual login checks.
+  MaxLevel400, EXP400 and drop70% are validated world settings prepared for M6;
+  progression/monster drops remain unimplemented. Basic stats stay in code.
+  config/shops, maps and eventitembags contain operator-owned copies; terrain
+  is ignored by Git. Safe bounded config:import never overwrites existing edits.
+  Compose mounts the corresponding folders read-only. Four game-config tests
+  cover limits, identity overrides, byte-exact import/no overwrite, active custom
+  shops/terrain, SQL creation and real encrypted admission/rejection. Details:
+  CONFIGURATION.md. No hot reload, persistent hero edits or deployment is claimed.
 - M1: ConnectServer hello/list/selection, bounded framing/socket lifecycle.
   Realm availability/load remains operator-configured.
 - M2: 23 per-table baseline migrations preserve 23 tables/199 public columns;
@@ -16,7 +28,7 @@
   actual Lorencia terrain admission, nearby two-player visibility, basic validated
   movement, periodic position checkpoints, switch/disconnect/reconnect. Old
   generations/revisions cannot overwrite a new selection. Creation supports Wizard/Knight/MG in Lorencia and Elf in Noria
-  (level1,0 Zen; Energy Ball only on Wizard).
+  (level1, configurable starting Zen; Energy Ball only on Wizard).
   Base stats and starter equipment follow the supplied DefaultClassType SQL.
 - Basic-class creation: native base selectors0/1/2/3 persist Class0/16/32/48.
   Knight starts with28/20/25/10 and110HP/20MP; Elf22/25/20/15 and80HP/30MP.

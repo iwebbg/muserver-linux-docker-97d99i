@@ -144,7 +144,17 @@ export function createResult(result: { result: number; name?: string; slot?: num
   return out;
 }
 /** Prodef/DSProtocol.cpp JGGetCharacterInfo, 52-byte 0.97d layout. */
-export function mapEntry(hero: Hero) {
+export function mapEntry(hero: Hero, levelRules: { startingLevelUpPoints: number; pointsPerLevel: number }) {
+  if (
+    !levelRules ||
+    !Number.isInteger(levelRules.startingLevelUpPoints) ||
+    levelRules.startingLevelUpPoints < 0 ||
+    levelRules.startingLevelUpPoints > 65535 ||
+    !Number.isInteger(levelRules.pointsPerLevel) ||
+    levelRules.pointsPerLevel < 0 ||
+    levelRules.pointsPerLevel > 255
+  )
+    throw Error("Invalid character level rules");
   validateHero(hero);
   const out = Buffer.alloc(52);
   out.set([0xc1, 52, 0xf3, 3, hero.MapPosX, hero.MapPosY, hero.MapNumber, hero.MapDir]);
@@ -191,7 +201,10 @@ export function mapEntry(hero: Hero) {
   out.writeUInt32LE(hero.Money >>> 0, 40);
   out[44] = hero.PkLevel & 255;
   out[45] = hero.CtlCode & 255;
-  let expected = stats.slice(0, 4).reduce((a, b) => a + b, 0) + (level - 1) * (base === 3 ? 7 : 5);
+  let expected =
+    stats.slice(0, 4).reduce((a, b) => a + b, 0) +
+    levelRules.startingLevelUpPoints +
+    (level - 1) * levelRules.pointsPerLevel;
   const quest = Buffer.from(hero.Quest, "hex");
   if ((quest[0]! & 3) === 2) expected += 10;
   if (((quest[0]! >> 2) & 3) === 2) expected += 10;

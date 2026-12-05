@@ -131,7 +131,15 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Set a local development database password in .env}
       AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
       MU_SERVER_DATA: /data/mu
+      MU_SHOPS_DIR: /config/shops
+      MU_STARTING_LEVEL_UP_POINTS: ${MU_STARTING_LEVEL_UP_POINTS-0}
+      MU_STARTING_ZEN: ${MU_STARTING_ZEN-0}
+      MU_WIZARD_POINTS_PER_LEVEL: ${MU_WIZARD_POINTS_PER_LEVEL-8}
+      MU_KNIGHT_POINTS_PER_LEVEL: ${MU_KNIGHT_POINTS_PER_LEVEL-8}
+      MU_ELF_POINTS_PER_LEVEL: ${MU_ELF_POINTS_PER_LEVEL-8}
+      MU_GLADIATOR_POINTS_PER_LEVEL: ${MU_GLADIATOR_POINTS_PER_LEVEL-10}
     volumes:
+      - ./config/shops:/config/shops:ro
       - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro
     networks: [mu]
     read_only: true
@@ -166,9 +174,18 @@ services:
       DATA_URL: http://data-server:55960
       AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
       MU_SERVER_DATA: /data/mu
+      MU_MAPS_DIR: /config/maps
+      MU_EVENT_ITEM_BAGS_DIR: /config/eventitembags
+      MU_MAX_LEVEL: ${MU_MAX_LEVEL-400}
+      MU_EXPERIENCE_RATE: ${MU_EXPERIENCE_RATE-400}
+      MU_ITEM_DROP_PERCENT: ${MU_ITEM_DROP_PERCENT-70}
+      MU_CLIENT_VERSION: ${MU_CLIENT_VERSION-}
+      MU_CLIENT_SERIAL: ${MU_CLIENT_SERIAL-}
     ports:
       - "${GAME_PUBLIC_BIND:-127.0.0.1}:${GAME_PUBLIC_PORT:-55901}:55901"
     volumes:
+      - ./config/maps:/config/maps:ro
+      - ./config/eventitembags:/config/eventitembags:ro
       - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro
     networks: [mu]
     read_only: true

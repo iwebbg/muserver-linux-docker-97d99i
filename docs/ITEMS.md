@@ -254,7 +254,8 @@ Equipment serial0 placeholders are replaced using028; each item gets its own
 reservation in the same transaction as Character insertion and roster assignment.
 All other bytes, including theFFFF reserved tail, are preserved. Arrows are
 nonserialized and retain their original255 quantity. No items are retroactively
-granted to existing heroes, and0 Zen creation is unchanged.
+granted to existing heroes. Starting Zen/free points are operator settings
+(default0), applied only at creation.
 
 The characters task compares all four template inventories byte-for-byte to the
 read-only SQL reference. It checks rollback leaves no item/serial reservation,

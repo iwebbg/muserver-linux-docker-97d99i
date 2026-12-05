@@ -1,0 +1,32 @@
+// www.DarksTeam.NET
+// Blacksmith (Lorencia) - Dark Knight / Blade Knight
+// type index level durability skill luck option excellent
+
+// Leather +9 with Luck
+7 5 9 0 0 1 0 0 // Leather Helm
+8 5 9 0 0 1 0 0 // Leather Armor
+9 5 9 0 0 1 0 0 // Leather Pants
+10 5 9 0 0 1 0 0 // Leather Gloves
+11 5 9 0 0 1 0 0 // Leather Boots
+
+// Swords and shields +9
+0 1 9 0 1 1 0 0 // Short Sword
+0 2 9 0 1 1 0 0 // Rapier
+0 4 9 0 1 1 0 0 // Scimitar
+0 5 9 0 1 1 0 0 // Blade
+0 6 9 0 1 1 0 0 // Gladius
+0 7 9 0 1 1 0 0 // Falchion
+0 11 9 0 1 1 0 0 // Legendary Sword
+6 0 9 0 1 1 0 0 // Round Shield
+6 1 9 0 1 1 0 0 // Horn Shield
+6 4 9 0 1 1 0 0 // Buckler
+6 6 9 0 1 1 0 0 // Skull Shield
+
+// Knight skill orbs
+12 7 0 0 0 0 0 0 // Twisting Slash
+12 13 0 0 0 0 0 0 // Fury of Light
+12 14 0 0 0 0 0 0 // Inner Strength
+12 12 0 0 0 0 0 0 // Hell Blast
+12 19 0 0 0 0 0 0 // Death Stab
+
+end

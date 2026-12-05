@@ -51,3 +51,8 @@ owns its pool/migrations/persistence. Each builds only its directory with its ow
 package-lock. services/authserver owns credential/session persistence; services/gameserver
 owns TCP login and the future world. Each has an independent package and Docker
 context. Simulation worker_threads remain future work; real DB-backed character entry and basic movement are implemented.
+
+Operator policy is externalized through .env; see docs/CONFIGURATION.md.
+MaxLevel/EXP/drop settings are prepared for M6, whose actual progression, award
+and drop paths must consume them. Resource tables use config/shops, maps and
+eventitembags. Hot reload remains separate future work.

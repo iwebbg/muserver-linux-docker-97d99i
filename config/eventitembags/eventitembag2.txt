@@ -1,0 +1,15 @@
+// www.DarksTeam.NET
+// type, index, level, skill, luck, option
+// Death King: first-level wings
+12	0	0	0	0	0
+12	0	2	0	0	1
+12	0	4	0	1	2
+12	0	6	0	1	3
+12	1	0	0	0	0
+12	1	2	0	0	1
+12	1	4	0	1	2
+12	1	6	0	1	3
+12	2	0	0	0	0
+12	2	2	0	0	1
+12	2	4	0	1	2
+12	2	6	0	1	3

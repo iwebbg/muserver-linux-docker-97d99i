@@ -96,6 +96,17 @@ Agent service tests run inside audio; daemon-launched containers do not inherit
 that cgroup. The compose task validates configuration without launching Docker.
 Image build/container runtime validation is still pending.
 
+## Gameplay configuration
+
+Operator settings are documented in [.env.example](.env.example) and
+[CONFIGURATION.md](docs/CONFIGURATION.md): starting points/Zen, per-class points,
+max level, EXP/drop rates and client version/serial. Base class stats stay in code.
+EXP/level progression and drops remain M6 work; their values are prepared settings.
+On a fresh checkout run `npm run config:import` before `npm run docker:up -- all`.
+This copies shops/maps/event item bags into separate editable config/ folders
+without replacing existing edits. Terrain stays local/ignored. Changes apply
+when services are recreated; live reload is not implemented.
+
 ## Character-entry development stack
 
 `docker compose --profile game up --build -d` adds AuthServer, DataServer and GameServer.
@@ -129,7 +140,7 @@ realm, log in, create a **Dark Wizard**, **Dark Knight**, **Fairy Elf** or an
 unlocked **Magic Gladiator**, click
 its roster entry, then Connect. Wizard/Knight/MG start in Lorencia(182,128);
 Elf starts in Noria(180,117), using the original terrain. All start at level1
-with0 Zen; only Wizard has Energy Ball. Knight starts with Small Axe, Elf with
+with configurable Zen (default0); only Wizard has Energy Ball. Knight starts with Small Axe, Elf with
 Short Bow/255 Arrows, and MG with Short Sword/Round Shield. Wizard starts without
 equipment. These starter entries follow the supplied DefaultClassType SQL. Ordinary
 inventory moves/equipment and Potion Girl plain-potion buy/sell are implemented.
@@ -209,7 +220,7 @@ stat changes are added to the owner's persistent account. Details: docs/ITEMS.md
 The browser-commerce task seeds position(127,85) and1000 Zen only in a temporary
 fixture DB, then exercises real Potion Girl/shop clicks, whole-batch merges
 to2 then3, a full-stack sale and checks committed Inventory/Money. Artifacts: .local/commerce-browser/. Persistent accounts are not
-seeded or modified; the normal new-hero template still starts with0 Zen.
+seeded or modified; new heroes use MU_STARTING_ZEN (default0).
 
 The browser-equipment task seeds only a temporary hero's position and Zen,
 clicks Blacksmith, compares the live price tooltip, purchases a skill sword and

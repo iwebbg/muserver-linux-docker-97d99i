@@ -1,3 +1,4 @@
+import { readCharacterSettings } from "./config/characters.ts";
 import { readItemCatalog } from "./items/catalog.ts";
 import { log } from "./logger.ts";
 import { createDatabase, connectionFromEnvironment } from "./database/client.ts";
@@ -7,15 +8,18 @@ const port = Number(process.env.DATA_PORT ?? 55960),
   secret = process.env.AUTH_SHARED_SECRET ?? "";
 if (!Number.isInteger(port) || port < 1 || port > 65535 || secret.length < 32)
   throw Error("Invalid DataServer configuration");
+const characterSettings = readCharacterSettings(process.env);
 const database = createDatabase({
   ...connectionFromEnvironment(),
   options: "-c statement_timeout=5000 -c lock_timeout=2000",
 });
 await database.raw("SELECT inventory_revision FROM mu_runtime.session_leases LIMIT 0");
 await database.raw("SELECT serial FROM mu_runtime.item_serials LIMIT 0");
-const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu");
+const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu", process.env.MU_SHOPS_DIR);
 log("info", "item_catalog_loaded", { count: catalog.definitions.size });
-const app = createDataServer(new Characters(database, catalog), secret, () => database.raw("SELECT 1"));
+const app = createDataServer(new Characters(database, catalog, characterSettings), secret, () =>
+  database.raw("SELECT 1"),
+);
 app.server.on("error", () => {
   log("error", "listener_failed");
   void database.destroy();

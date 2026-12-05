@@ -1,3 +1,4 @@
+import { readCharacterSettings, type CharacterSettings } from "./config/characters.ts";
 import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
@@ -65,7 +66,9 @@ function serialize(row: Record<string, unknown>) {
 export class Characters {
   private readonly db: Knex;
   private readonly catalog: ItemCatalog | undefined;
-  constructor(database: Knex, catalog?: ItemCatalog) {
+  private readonly settings: CharacterSettings;
+  constructor(database: Knex, catalog?: ItemCatalog, settings: CharacterSettings = readCharacterSettings()) {
+    this.settings = settings;
     this.catalog = catalog;
     this.db = database;
   }
@@ -152,9 +155,9 @@ export class Characters {
           Name: input.name,
           ...template,
           cLevel: 1,
-          LevelUpPoint: 0,
+          LevelUpPoint: this.settings.startingLevelUpPoints,
           Experience: 0,
-          Money: 0,
+          Money: this.settings.startingZen,
           MapDir: 0,
           PkCount: 0,
           PkLevel: 3,
@@ -202,6 +205,10 @@ export class Characters {
       const options = await trx("OptionData").where("Name", input.name).first();
       return {
         hero: serialize(hero),
+        levelRules: {
+          startingLevelUpPoints: this.settings.startingLevelUpPoints,
+          pointsPerLevel: this.settings.pointsPerLevel[hero.Class >> 4],
+        },
         epoch,
         inventoryRevision: 0,
         options: options

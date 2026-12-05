@@ -1,0 +1,43 @@
+// www.DarksTeam.NET
+// Liaman the Barmaid (Lorencia)
+// type index level durability skill luck option excellent
+
+// Health and mana potions and Antidote +9, stacks of 255
+14 1 9 255 0 0 0 0 // Small Heal Pot
+14 2 9 255 0 0 0 0 // Medium Heal Pot
+14 3 9 255 0 0 0 0 // Large Heal Pot
+14 4 9 255 0 0 0 0 // Small Mana Pot
+14 5 9 255 0 0 0 0 // Medium Mana Pot
+14 6 9 255 0 0 0 0 // Large Mana Pot
+14 8 9 255 0 0 0 0 // Antidote
+
+// Devil Square +1 to +4 and Blood Castle +1 to +6
+14 19 1 1 0 0 0 0 // Devil Square Invite
+14 19 2 1 0 0 0 0 // Devil Square Invite
+14 19 3 1 0 0 0 0 // Devil Square Invite
+14 19 4 1 0 0 0 0 // Devil Square Invite
+13 18 1 1 0 0 0 0 // Invisibility Cloak
+13 18 2 1 0 0 0 0 // Invisibility Cloak
+13 18 3 1 0 0 0 0 // Invisibility Cloak
+13 18 4 1 0 0 0 0 // Invisibility Cloak
+13 18 5 1 0 0 0 0 // Invisibility Cloak
+13 18 6 1 0 0 0 0 // Invisibility Cloak
+
+// First evolution quest items
+14 23 0 1 0 0 0 0 // Book of Kings
+14 24 0 1 0 0 0 0 // Quest Sword
+14 25 0 1 0 0 0 0 // Quest Tear
+14 26 0 1 0 0 0 0 // Quest Crystal
+
+// Travel and supplies
+14 9 0 0 0 0 0 0 // Alcohol
+14 10 0 0 0 0 0 0 // Town Scroll
+14 13 0 1 0 0 0 0 // Jewel of Bless
+14 16 0 0 0 0 0 0 // Jewel of Life
+12 15 0 0 0 0 0 0 // Jewel of Chaos
+13 0 0 255 0 0 0 0 // Guardian Angel
+13 1 0 255 0 0 0 0 // Satan
+13 2 0 255 0 0 0 0 // Horn of Unilia
+13 3 0 255 0 0 0 0 // Dinorant
+
+end

@@ -238,10 +238,10 @@ async function script(path: string) {
   if ((await stat(path)).size > 1048576) throw Error("Item script size limit");
   return new TextDecoder("euc-kr").decode(await readFile(path));
 }
-export async function readItemCatalog(directory: string): Promise<ItemCatalog> {
+export async function readItemCatalog(directory: string, shopsDirectory?: string): Promise<ItemCatalog> {
   const definitions = parseItems(await script(resolve(directory, "lang/kor/item(Kor).txt"))),
     shops = new Map<number, readonly ShopItem[]>();
   for (let id = 0; id <= 12; id++)
-    shops.set(id, parseShop(await script(resolve(directory, `shop${id}.txt`)), definitions));
+    shops.set(id, parseShop(await script(resolve(shopsDirectory ?? directory, `shop${id}.txt`)), definitions));
   return { definitions, shops };
 }

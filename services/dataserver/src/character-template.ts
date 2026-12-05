@@ -25,7 +25,7 @@ export function starterItems(classCode: number) {
 }
 /** Base stats: DataServer Source/WZ_CreateCharacter.sql DefaultClassType.
  * Starter item bytes follow that SQL fixture; serials are allocated at creation.
- * Zero-Zen creation remains the current rebuild policy. Noria spawn is
+ * Initial free points/Zen come from validated operator settings. Noria spawn is
  * deterministic inside MapClass.cpp gRegenRect[3], not its random login reset.
  * MG eligibility and serial allocation are transactional in Characters.create. */
 export function characterTemplate(classCode: number) {

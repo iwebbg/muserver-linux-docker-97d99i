@@ -4,3 +4,6 @@ node_modules/
 *.log
 coverage/
 dist/
+
+# Original/custom terrain binaries stay local; import into this editable folder.
+/config/maps/*.att

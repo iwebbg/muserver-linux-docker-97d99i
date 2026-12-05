@@ -72,3 +72,7 @@ not implemented yet. Protected fees add level*2 before min/rounding.
 Noria Craftsman243 at(195,124) opens shop9 with17 verified gear/ammo entries.
 The reference web UI currently excludes243; encrypted request/response codecs
 and reconnect verify TCP behavior without fabricated pending UI state.
+
+Operator .env settings override client version/serial and prepare MaxLevel/EXP/drop
+policy for M6. Progression/drop execution remains unimplemented. Terrain is read
+from config/maps in Compose; startup changes require recreation. See CONFIGURATION.md.

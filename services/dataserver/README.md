@@ -13,7 +13,7 @@ locks. Existing table/column names and website migration history are unchanged.
 
 Creation supports level1 Wizard/Knight/MG at Lorencia(182,128) and Elf at
 Noria(180,117), with source base stats and DefaultClassType starter items.
-Only Wizard has Energy Ball; all start with0 Zen. Serial-bearing starter gear
+Only Wizard has Energy Ball; starting Zen/free points use validated .env settings (default0). Serial-bearing starter gear
 uses the028 allocator in the same Character/AccountCharacter transaction.
 Existing heroes are not retroactively granted items. Randomized low-level
 login repositioning remains future work. MG requires a currently owned roster
@@ -62,3 +62,8 @@ values enter logs or replay responses. Details/identity mapping: docs/ITEMS.md.
 Commerce supports shops0/5/9. Plain level0 arrows/bolts use source quantity
 pricing and sale wear; ammo buys require a separate free bag cell and allocate
 no serial. Partial sale prices differ from the current client display (ITEMS.md).
+
+Character policy is loaded once from .env at startup (docs/CONFIGURATION.md).
+Per-class points8/8/8/10 follow DarksTeam Common.ini; selection includes the
+authenticated policy used by GameServer entry accounting. Compose reads shops
+from config/shops rather than modifying the original Data folder.

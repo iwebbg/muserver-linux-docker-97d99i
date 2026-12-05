@@ -44,3 +44,9 @@ Prettier uses the web client's rules. Keep the Husky pre-commit hook enabled;
 it runs lint-staged through the shared audio runner. Use npm run format or
 npm run format:check. Generated schema reference/locks remain formatter-ignored.
 The bounded install task sets up Husky explicitly despite --ignore-scripts.
+
+Operator-adjustable gameplay policy belongs in validated .env settings, forwarded
+explicitly by Compose and documented in .env.example/docs/CONFIGURATION.md.
+Keep large resource tables in config/shops, config/maps and config/eventitembags.
+New tuning options need tests and honest activation status; do not silently
+hardcode them in gameplay logic. Base class/reference constants may stay in code.

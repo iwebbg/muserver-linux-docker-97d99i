@@ -7,7 +7,19 @@ const out = spawnSync(
   ["compose", "--project-name", "mu97d-config-check", "--profile", "game", "config", "--format", "json"],
   {
     encoding: "utf8",
-    env: { ...process.env, POSTGRES_PASSWORD: "schema-check-only", DOZZLE_PORT: "18089" },
+    env: {
+      ...process.env,
+      POSTGRES_PASSWORD: "schema-check-only",
+      DOZZLE_PORT: "18089",
+      MU_STARTING_LEVEL_UP_POINTS: "123",
+      MU_STARTING_ZEN: "5432",
+      MU_WIZARD_POINTS_PER_LEVEL: "9",
+      MU_MAX_LEVEL: "350",
+      MU_EXPERIENCE_RATE: "800",
+      MU_ITEM_DROP_PERCENT: "45",
+      MU_CLIENT_VERSION: "0.97.05",
+      MU_CLIENT_SERIAL: "0123456789ABCDEF",
+    },
     timeout: 10000,
   },
 );
@@ -20,6 +32,25 @@ assert.equal(dozzle.environment.DOZZLE_BASE, "/dozzle");
 assert.equal(dozzle.ports[0].host_ip, "127.0.0.1");
 assert.equal(dozzle.ports[0].published, "18089");
 assert.equal(dozzle.volumes[0].read_only, true);
+const data = config.services["data-server"],
+  game = config.services["game-server"];
+assert.equal(data.environment.MU_STARTING_LEVEL_UP_POINTS, "123");
+assert.equal(data.environment.MU_STARTING_ZEN, "5432");
+assert.equal(data.environment.MU_WIZARD_POINTS_PER_LEVEL, "9");
+assert.equal(data.environment.MU_SHOPS_DIR, "/config/shops");
+for (const [key, value] of Object.entries({
+  MU_MAX_LEVEL: "350",
+  MU_EXPERIENCE_RATE: "800",
+  MU_ITEM_DROP_PERCENT: "45",
+  MU_CLIENT_VERSION: "0.97.05",
+  MU_CLIENT_SERIAL: "0123456789ABCDEF",
+}))
+  assert.equal(game.environment[key], value);
+for (const [service, targets] of [
+  [data, ["/config/shops"]],
+  [game, ["/config/maps", "/config/eventitembags"]],
+])
+  for (const target of targets) assert.ok(service.volumes.some((v) => v.target === target && v.read_only));
 for (const service of Object.values(config.services)) {
   assert.equal(service.logging.driver, "json-file");
   assert.equal(service.logging.options["max-size"], "10m");

@@ -1,3 +1,4 @@
+import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
 import { readMerchants, merchantPacket, type Merchant } from "./merchants.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
@@ -25,28 +26,30 @@ const directions = [
   [-1, 0],
 ] as const;
 export class World {
+  readonly gameplay: GameplaySettings;
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
   readonly merchants = new Map<number, Merchant>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
-  constructor(terrain: Map<number, Buffer>, clock = () => performance.now()) {
+  constructor(terrain: Map<number, Buffer>, clock = () => performance.now(), gameplay = readGameplaySettings()) {
+    this.gameplay = gameplay;
     this.clock = clock;
     this.terrain = terrain;
   }
-  static async load(directory: string) {
+  static async load(directory: string, mapsDirectory?: string, gameplay = readGameplaySettings()) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
       try {
-        const data = await readFile(resolve(directory, `Terrain${map + 1}.att`));
+        const data = await readFile(resolve(mapsDirectory ?? directory, `Terrain${map + 1}.att`));
         if (data.length !== 65539 || data[1] !== 255 || data[2] !== 255) throw Error("Invalid terrain");
         maps.set(map, Buffer.from(data.subarray(3)));
       } catch (error) {
         if (map === 0) throw error;
       }
     }
-    const world = new World(maps);
+    const world = new World(maps, undefined, gameplay);
     for (const merchant of await readMerchants(directory)) world.merchants.set(merchant.id, merchant);
     return world;
   }

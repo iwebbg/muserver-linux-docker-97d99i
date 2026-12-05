@@ -1,8 +1,10 @@
+import { readGameplaySettings } from "./config/gameplay.ts";
 import { log } from "./logger.ts";
 import { readGameProfile } from "./protocol.ts";
 import { World } from "./world.ts";
 import { createGameServer } from "./server.ts";
-const profile = await readGameProfile(process.env.MU_SERVER_DATA ?? "/data/mu");
+const gameplay = readGameplaySettings(process.env);
+const profile = await readGameProfile(process.env.MU_SERVER_DATA ?? "/data/mu", process.env);
 const port = Number(process.env.GAME_PORT ?? 55901);
 if (!Number.isInteger(port) || port < 1 || port > 65535) throw Error("Invalid GAME_PORT");
 const app = createGameServer(
@@ -12,7 +14,7 @@ const app = createGameServer(
   "MU97d",
   {
     url: process.env.DATA_URL ?? "http://data-server:55960",
-    world: await World.load(process.env.MU_SERVER_DATA ?? "/data/mu"),
+    world: await World.load(process.env.MU_SERVER_DATA ?? "/data/mu", process.env.MU_MAPS_DIR, gameplay),
   },
 );
 app.server.on("error", () => {

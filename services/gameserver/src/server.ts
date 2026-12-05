@@ -266,7 +266,7 @@ export function createGameServer(
             if (!listed.has(name)) throw Error("Character not in owned roster");
             const result = await data("select", { ...lease, name });
             const hero = validateHero(result.hero);
-            const packets = [mapEntry(hero), inventory(hero), skills(hero), options(result.options)];
+            const packets = [mapEntry(hero, result.levelRules), inventory(hero), skills(hero), options(result.options)];
             if (closed || closing) return;
             if (
               !characters ||

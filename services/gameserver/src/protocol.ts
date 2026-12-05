@@ -17,15 +17,22 @@ const rolling = Buffer.from([
   0x8d, 0xea, 0x7d, 0x2b, 0x5f, 0xc3, 0xb1, 0xe9, 0x83, 0x29, 0x51, 0xe8, 0x56,
 ]);
 const accountXor = [0xfc, 0xcf, 0xab];
-export async function readGameProfile(directory: string): Promise<GameProfile> {
+export async function readGameProfile(directory: string, env: NodeJS.ProcessEnv = {}): Promise<GameProfile> {
+  if (env.MU_CLIENT_VERSION && !/^\d\.\d{2}\.\d{2}$/.test(env.MU_CLIENT_VERSION))
+    throw Error("Invalid MU_CLIENT_VERSION");
+  if (env.MU_CLIENT_SERIAL && !/^[\x21-\x7e]{16}$/.test(env.MU_CLIENT_SERIAL)) throw Error("Invalid MU_CLIENT_SERIAL");
   const cfgPath = resolve(directory, "lang/kor/commonloc.cfg"),
     keyPath = resolve(directory, "Dec1.dat");
-  if ((await stat(cfgPath)).size > 16384 || (await stat(keyPath)).size !== 54)
-    throw Error("Unsupported protocol input size");
-  const cfg = await readFile(resolve(directory, "lang/kor/commonloc.cfg"), "utf8");
+  let cfg = "";
+  if (!env.MU_CLIENT_VERSION || !env.MU_CLIENT_SERIAL) {
+    if ((await stat(cfgPath)).size > 16384) throw Error("Unsupported protocol input size");
+    cfg = await readFile(cfgPath, "utf8");
+  }
   const version = /^\s*ClientExeVersion\s*=\s*(\d)\.(\d{2})\.(\d{2})\s*$/m.exec(cfg);
   const serial = /^\s*ClientExeSerial\s*=\s*([\x21-\x7e]{16})\s*$/m.exec(cfg);
-  if (!version || !serial) throw Error("Unsupported GameServer client version/serial configuration");
+  if ((!env.MU_CLIENT_VERSION && !version) || (!env.MU_CLIENT_SERIAL && !serial))
+    throw Error("Unsupported GameServer client version/serial configuration");
+  if ((await stat(keyPath)).size !== 54) throw Error("Unsupported Dec1 key size");
   const data = await readFile(resolve(directory, "Dec1.dat"));
   if (data.length !== 54 || data.readUInt16LE(0) !== 0x1112 || data.readUInt32LE(2) !== 54)
     throw Error("Unsupported Dec1 key file");
@@ -37,8 +44,11 @@ export async function readGameProfile(directory: string): Promise<GameProfile> {
   if (decrypt.modulus.some((v) => v < 65536 || v > 262144) || decrypt.factor.some((v) => !v))
     throw Error("Unsupported modulus key range");
   return {
-    version: Buffer.from(version.slice(1).join(""), "ascii"),
-    serial: Buffer.from(serial[1]!, "ascii"),
+    version: Buffer.from(
+      env.MU_CLIENT_VERSION ? env.MU_CLIENT_VERSION.replaceAll(".", "") : version!.slice(1).join(""),
+      "ascii",
+    ),
+    serial: Buffer.from(env.MU_CLIENT_SERIAL || serial![1]!, "ascii"),
     decrypt,
     encrypt: await readEncryptionKey(resolve(directory, "Enc2.dat")),
   };

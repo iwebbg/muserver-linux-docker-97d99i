@@ -1,0 +1,52 @@
+// www.DarksTeam.NET
+// type, index, level, skill, luck, option
+// Box of Kundun +5: Phoenix, Thunder, Red Phoenix, DaRK Side, Hurricane, Nature, Embroidered, Storm, Magus, Adamantine
+// Excellent only. Keep Kundun ItemDropRate and ExItemDropRate at 100 in commonserver.cfg.
+7	17	0	0	1	0
+8	17	0	0	1	0
+9	17	0	0	1	0
+10	17	0	0	1	0
+11	17	0	0	1	0
+8	20	0	0	1	0
+9	20	0	0	1	0
+10	20	0	0	1	0
+11	20	0	0	1	0
+7	21	0	0	1	0
+8	21	0	0	1	0
+9	21	0	0	1	0
+10	21	0	0	1	0
+11	21	0	0	1	0
+7	22	0	0	1	0
+8	22	0	0	1	0
+9	22	0	0	1	0
+10	22	0	0	1	0
+11	22	0	0	1	0
+8	23	0	0	1	0
+9	23	0	0	1	0
+10	23	0	0	1	0
+11	23	0	0	1	0
+7	24	0	0	1	0
+8	24	0	0	1	0
+9	24	0	0	1	0
+10	24	0	0	1	0
+11	24	0	0	1	0
+7	25	0	0	1	0
+8	25	0	0	1	0
+9	25	0	0	1	0
+10	25	0	0	1	0
+11	25	0	0	1	0
+7	26	0	0	1	0
+8	26	0	0	1	0
+9	26	0	0	1	0
+10	26	0	0	1	0
+11	26	0	0	1	0
+7	27	0	0	1	0
+8	27	0	0	1	0
+9	27	0	0	1	0
+10	27	0	0	1	0
+11	27	0	0	1	0
+7	28	0	0	1	0
+8	28	0	0	1	0
+9	28	0	0	1	0
+10	28	0	0	1	0
+11	28	0	0	1	0

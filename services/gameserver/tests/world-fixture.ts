@@ -1,3 +1,4 @@
+import type { CharacterSettings } from "../../dataserver/src/config/characters.ts";
 import { nativePostgres } from "../../../tools/testing/native-postgres.mjs";
 import { createDatabase } from "../../dataserver/src/database/client.ts";
 import { migrateDatabase } from "../../dataserver/src/database/migrations.ts";
@@ -39,6 +40,8 @@ export async function worldFixture(
     dropFirstVaultMoneyWithdrawalReply?: boolean;
     dropFirstVaultPasswordReply?: boolean;
     catalog?: ItemCatalog;
+    characterSettings?: CharacterSettings;
+    profileEnvironment?: NodeJS.ProcessEnv;
   } = {},
 ) {
   const pg = await nativePostgres(),
@@ -81,7 +84,11 @@ export async function worldFixture(
     );
     auth = createAuthServer(new Sessions(db, secret, 30000), secret, () => db.raw("SELECT 1"));
     data = createDataServer(
-      new Characters(db, options.catalog ?? (await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data"))),
+      new Characters(
+        db,
+        options.catalog ?? (await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data")),
+        options.characterSettings,
+      ),
       secret,
       () => db.raw("SELECT 1"),
     );
@@ -151,7 +158,7 @@ export async function worldFixture(
       dataUrl = `http://127.0.0.1:${await listen(proxy)}`;
     }
     game = createGameServer(
-      await readGameProfile("/home/zdev/Downloads/muserver 97d+99i/Data"),
+      await readGameProfile("/home/zdev/Downloads/muserver 97d+99i/Data", options.profileEnvironment),
       `http://127.0.0.1:${authPort}`,
       secret,
       "AudioTest",

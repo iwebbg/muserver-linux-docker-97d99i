@@ -1,0 +1,6 @@
+// www.DarksTeam.NET
+// type index level durability skill luck option excellent
+14 9 0 0 0 0 0 0
+14 16 0 0 0 0 0 0
+14 13 0 1 0 0 0 0
+end
