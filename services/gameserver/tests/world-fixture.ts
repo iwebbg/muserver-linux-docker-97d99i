@@ -44,6 +44,7 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 export async function worldFixture(
   options: {
     onLethalCommit?: () => Promise<void>;
+    dropItemAwardReplies?: number;
     dropFirstZenAwardReply?: boolean;
     dropZenAwardReplies?: number;
     groundSettings?: GroundSettings;
@@ -88,6 +89,8 @@ export async function worldFixture(
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
+  let itemDropped = 0;
+  const itemAwardAttempts: any[] = [];
   const zenAwardAttempts: unknown[] = [];
   const groundTransferAttempts: Record<string, unknown>[] = [];
   const restRecoveryAttempts: Record<string, unknown>[] = [];
@@ -198,6 +201,7 @@ export async function worldFixture(
       ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropItemAwardReplies ||
       options.dropZenAwardReplies ||
       options.dropFirstZenAwardReply ||
       options.onLethalCommit ||
@@ -226,6 +230,7 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/ground-award-items") itemAwardAttempts.push(JSON.parse(body));
         if (req.url === "/characters/ground-award-zen") zenAwardAttempts.push(JSON.parse(body));
         if (req.url === "/characters/ground-transfer") {
           const { request, revision, kind, map, slot, key, inventoryHash, x, y } = JSON.parse(body);
@@ -308,6 +313,15 @@ export async function worldFixture(
             body,
           });
           const result = await upstream.text();
+          if (
+            req.url === "/characters/ground-award-items" &&
+            upstream.ok &&
+            itemDropped < (options.dropItemAwardReplies ?? 0)
+          ) {
+            itemDropped++;
+            res.destroy();
+            return;
+          }
           if (
             req.url === "/characters/ground-award-zen" &&
             (options.dropFirstZenAwardReply || options.dropZenAwardReplies) &&
@@ -424,6 +438,7 @@ export async function worldFixture(
       },
       secret,
       dataUrl,
+      itemAwardAttempts,
       zenAwardAttempts,
       groundTransferAttempts,
       restRecoveryAttempts,

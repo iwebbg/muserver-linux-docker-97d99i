@@ -7,6 +7,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 import { readItemCatalog, type ShopItem } from "../src/items/catalog.ts";
+import { generatedItem as gameGeneratedItem } from "../../gameserver/src/items/generated.ts";
 import { generatedItem } from "../src/items/generated.ts";
 import { dropGroundItem, pickupGroundItem } from "../src/items/ground.ts";
 import { randomUUID } from "node:crypto";
@@ -82,6 +83,7 @@ test(
         run = spawnSync(binary, [], { input, encoding: "utf8", timeout: 15000, maxBuffer: 8 * 1024 * 1024 });
       assert.equal(run.status, 0, run.stderr || String(run.error));
       const lines = run.stdout.trim().split("\n");
+      assert.equal(cases.length, 10400);
       assert.equal(lines.length, cases.length);
       for (const [at, { d, q }] of cases.entries()) {
         const serial = d.serial ? 0x12345678 : 0,
@@ -101,6 +103,7 @@ test(
           ]);
         expected.writeUInt32BE(serial, 3);
         assert.deepEqual(b, expected, JSON.stringify(q));
+        assert.deepEqual(gameGeneratedItem(d, q, serial), expected, JSON.stringify(q));
       }
     } finally {
       await rm(temp, { recursive: true, force: true });

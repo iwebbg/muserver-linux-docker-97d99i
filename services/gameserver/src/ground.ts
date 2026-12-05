@@ -1,3 +1,4 @@
+import { generatedItem, type GeneratedItemRequest } from "./items/generated.ts";
 import type { World, Actor } from "./world.ts";
 import { sourceViewport } from "./monster-ai.ts";
 export interface GroundItem {
@@ -154,12 +155,13 @@ export class GroundWorld {
   }
   /** Future kill producers use this private owner operation; no socket packet
    * can mint currency. Frozen generation/UUID also cover ambiguous replies. */
-  awardZen(input: {
-    source: number;
-    generation: number;
-    request: string;
-    drops: readonly { map: number; x: number; y: number; money: number }[];
-  }) {
+  awardZen(input: ZenReward) {
+    return this.award(input, false);
+  }
+  awardItems(input: ItemReward) {
+    return this.award(input, true);
+  }
+  private award(input: ItemReward, mixed: boolean) {
     const valid = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
     if (
       !input ||
@@ -172,15 +174,39 @@ export class GroundWorld {
       input.drops.length > 16 ||
       input.drops.some(
         (d) =>
-          !d || !valid(d.map, 16) || !valid(d.x, 255) || !valid(d.y, 255) || !valid(d.money, 2147483647) || d.money < 1,
+          !d ||
+          !valid(d.map, 16) ||
+          !valid(d.x, 255) ||
+          !valid(d.y, 255) ||
+          !("money" in d
+            ? valid(d.money, 2147483647) && d.money >= 1 && !("item" in d) && !("looter" in d)
+            : mixed && this.validGeneratedDrop(d)),
       )
     )
-      return Promise.reject(Error("Invalid world Zen input"));
+      return Promise.reject(Error("Invalid world reward input"));
     const copy = {
         source: input.source,
         generation: input.generation,
         request: input.request,
-        drops: input.drops.map(({ map, x, y, money }) => ({ map, x, y, money })),
+        drops: input.drops.map((d) =>
+          "money" in d
+            ? { map: d.map, x: d.x, y: d.y, money: d.money }
+            : {
+                map: d.map,
+                x: d.x,
+                y: d.y,
+                item: {
+                  definition: d.item.definition,
+                  level: d.item.level,
+                  durability: d.item.durability,
+                  skill: d.item.skill,
+                  luck: d.item.luck,
+                  option: d.item.option,
+                  excellent: d.item.excellent,
+                },
+                looter: d.looter ? { account: d.looter.account, name: d.looter.name } : null,
+              },
+        ),
       },
       signature = JSON.stringify(copy);
     return this.run(async () => {
@@ -209,7 +235,7 @@ export class GroundWorld {
         let reply;
         for (let attempt = 0; attempt < 2; attempt++)
           try {
-            reply = await this.post!("ground-award-zen", pending.body);
+            reply = await this.post!(mixed ? "ground-award-items" : "ground-award-zen", pending.body);
             break;
           } catch (error) {
             if (attempt === 1) throw error;
@@ -220,7 +246,7 @@ export class GroundWorld {
           reply.results.length !== copy.drops.length ||
           !Number.isInteger(reply.revision)
         )
-          throw Error("Invalid world Zen reply");
+          throw Error("Invalid world reward reply");
         const rows = reply.results
           .map((g: any, i: number) => {
             if (g === null) return null;
@@ -228,16 +254,28 @@ export class GroundWorld {
               d = copy.drops[i];
             if (
               !d ||
-              item.money !== d.money ||
+              ("money" in d ? item.money !== d.money : !this.validGeneratedReply(item, d.item!)) ||
               item.map !== d.map ||
               item.x !== d.x ||
               item.y !== d.y ||
               !pending!.body.drops[i].allowed
             )
-              throw Error("Invalid awarded Zen");
+              throw Error("Invalid awarded ground reward");
             return item;
           })
           .filter((g: any) => g !== null) as GroundItem[];
+        const keys = new Set<string>(),
+          slots = new Set<string>(),
+          serials = new Set<number>();
+        for (const row of rows) {
+          const slot = `${row.map}:${row.slot}`,
+            serial = Buffer.from(row.item, "hex").readUInt32BE(3);
+          if (keys.has(row.key) || slots.has(slot) || (serial > 0 && serials.has(serial)))
+            throw Error("Duplicate awarded ground identity");
+          keys.add(row.key);
+          slots.add(slot);
+          if (serial > 0) serials.add(serial);
+        }
         if (reply.revision !== pending.body.revision + (rows.length ? 1 : 0)) throw Error("Invalid reward revision");
         if (this.revision === pending.body.revision) {
           for (const g of rows) {
@@ -256,6 +294,36 @@ export class GroundWorld {
         throw error;
       }
     });
+  }
+  private validGeneratedDrop(drop: ItemRewardDrop) {
+    if (!drop.item || !Object.hasOwn(drop, "looter")) return false;
+    if (
+      drop.looter !== null &&
+      (!drop.looter ||
+        typeof drop.looter.account !== "string" ||
+        typeof drop.looter.name !== "string" ||
+        !/^[\x21-\x7e]{1,10}$/.test(drop.looter.account) ||
+        !/^[\x21-\x7e]{4,10}$/.test(drop.looter.name))
+    )
+      return false;
+    const metadata = this.world.itemDefinition(drop.item.definition);
+    if (!metadata || [389, 435, 471, 472, 473, 474].includes(metadata.id)) return false;
+    try {
+      generatedItem(metadata, drop.item, metadata.serial ? 1 : 0);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+  private validGeneratedReply(row: GroundItem, request: GeneratedItemRequest) {
+    const metadata = this.world.itemDefinition(request.definition);
+    if (!metadata || row.money !== undefined) return false;
+    try {
+      const item = Buffer.from(row.item, "hex");
+      return generatedItem(metadata, request, item.readUInt32BE(3)).equals(item);
+    } catch {
+      return false;
+    }
   }
   hasSpace(map: number) {
     return (this.maps.get(map)?.size ?? 0) < 300;
@@ -351,4 +419,21 @@ export class GroundWorld {
     this.closed = true;
     await this.tail;
   }
+}
+
+interface ZenReward {
+  source: number;
+  generation: number;
+  request: string;
+  drops: readonly { map: number; x: number; y: number; money: number }[];
+}
+interface ItemRewardDrop {
+  map: number;
+  x: number;
+  y: number;
+  item: GeneratedItemRequest;
+  looter: { account: string; name: string } | null;
+}
+interface ItemReward extends Omit<ZenReward, "drops"> {
+  drops: readonly (ZenReward["drops"][number] | ItemRewardDrop)[];
 }

@@ -796,9 +796,8 @@ selection can drop float32(Money)+7 using moneyRate; an independent1-in400 draw
 can add four scattered piles after either item/Zen branch. Source UserCalc.cpp
 gObjMonsterExpDivision initializes Money0 and sums positive returned contribution
 EXP with signed32 arithmetic. It is not a fixed monster-level price. The producer
-still needs source list construction/eligibility/options, serial allocation,
-event/quest priorities and frozen dispatch-time RNG; a coin-only replacement
-would change that contract. No such replacement or generated item claim is made.
+still needs event/quest priorities, delayed owner integration and frozen
+dispatch-time RNG. Automatic kill drops await this integration.
 
 The common/excellent list builders and ordinary drop resolver are now prepared
 in monster-drop-lists.ts/monster-drop.ts. Four drop-core audio checks include
@@ -808,8 +807,8 @@ actual GetLevelItem/zzzItemLevel, ItemGetDurability, CMonsterItemMng InsertItem/
 GetItem/gObjGiveItemSearch, UserInventory warehouse insert/search, NewOptionRand
 and the complete gObjMonsterDieGiveItem body. Event/quest hooks and transport
 are inert dependencies; CItem conversion is stubbed only for the pool-observed
-fields, including the actual durability function. This does not claim complete
-generated item conversion, serial allocation, native pickup or live drops.
+fields, including the actual durability function. Item conversion, serial award
+and native pickup evidence is below.
 
 The verified behavior includes strict rare eligibility independent of MondownFlag,
 ring/summon-orb level RNG, fixed1000-row per-level capacity,256 warehouse attempts
@@ -827,23 +826,44 @@ Both Devil Square material enablement and eye/key rates are explicit builder
 inputs; no event switch or new .env tuning is activated by these helpers. The
 operator-owned Item.json/Monster.json snapshots supply named metadata; derived
 random pools are runtime state, not a new positional configuration table. The
-remaining producer must add source-normalized item10 construction/serials to
-the durable reward owner, allow protected-but-pickable generated items, and wire
-800ms message1 with generation/identity guards. Existing ground-award-zen and
-monster kill/EXP behavior are unchanged until that integration is verified.
+remaining producer must wire800ms message1 with generation/identity guards and
+source EXP-derived Money, consuming these lists and the durable mixed award.
+Ordinary monster kill/EXP behavior is unchanged until that integration is verified.
 
-Generated item10 preparation now compares10368 cases against the actual
-ItemSerialCreateSend and CItem::Convert bodies, across326 definitions (excluding
-empty255 and currency463), all16 levels and zero/nonzero durability. The harness
+Generated item10 preparation now compares10400 cases against the actual
+ItemSerialCreateSend and CItem::Convert bodies, using the326-definition catalog
+(excluding currency463; empty255 is absent), all16 levels and zero/nonzero durability. The harness
 keeps Value pricing inert except its sole durability assignment for Rena469.
 Serial creation fills zero durability using raw excellent flags before Convert
 masks them; nonserial creation keeps zero. OpenItemScript adds weapon magic
 durability. Skill requests follow weapon eligibility, Dinorant always has skill,
 and luck/additional/excellent fields retain their source item-type restrictions.
 New items have zero opaque tails; transfers preserve existing tails and serials.
-This helper still requires the pending atomic award/serial transaction; no live
-monster producer is activated. Native pickup now accepts protected valuables,
+The private atomic award/serial transaction now consumes this helper; live
+monster production still awaits800ms dispatch integration. Native pickup now accepts protected valuables,
 excellent and +5 bag items. Four focused checks include encrypted22 before21,
 lost-reply retry, SQL serial/location audits and reentry with all10 bytes intact.
 Fixture ground insertion proves pickup only; quest/Archangel items and the389
 footprint remain refused. Manual-drop/equip restrictions remain independent.
+
+The private ground-award-items API commits a mixed item/Zen batch on the same
+world FIFO, fence, revision and bounded per-source receipt as ground-award-zen.
+Both GS and DS normalize item10 independently from their Item.json snapshot.
+One serial is reserved per serial-bearing attempt before terrain/capacity refusal,
+matching ItemSerialCreateSend before MapClass placement. A committed failed
+placement retains that reservation; a retry uses the receipt, never mints again.
+SQL failure rolls back ledger rows, locations, ground state and receipt; PostgreSQL
+sequence gaps after rollback are allowed and never reused. Nonserial items use0.
+All ordinary generated items, including potions/ammo, use the supplied top-hit
+account/name grace when present, unlike the unreserved manual potion/ammo path.
+Zen stays unreserved. Source item lifetime120s and configured Zen lifetime remain
+independent. Event/quest/Archangel and389 item attempts are refused before minting.
+
+Six focused audio checks verify late SQL failure, concurrent replay, changed
+payload/generation/owner rejection, blocked/full serial reservations, one/two lost
+award replies, no resurrection after pickup, frozen nested requests and rejection
+of corrupted/duplicate RPC rows before publication. NativeSession picks the
+privately awarded excellent+5 item and Zen through actual encrypted22 before21,
+including a lost pickup reply and restart/reentry with location audits. These are
+private owner API fixtures; automatic kill drops and Windows rendering remain
+unverified. No new scalar setting, table format or migration is introduced.

@@ -6,6 +6,9 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "ground-award-items": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/ground-award-items.test.ts"],
+  ],
   "generated-items": [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/generated-items.test.ts"],
   ],
@@ -14,6 +17,13 @@ const tasks = {
       process.execPath,
       "node_modules/prettier/bin/prettier.cjs",
       "--write",
+      "services/dataserver/tests/ground-award-items.test.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "services/dataserver/src/ground.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/gameserver/src/ground.ts",
+      "services/gameserver/src/items/generated.ts",
       "services/dataserver/src/items/generated.ts",
       "services/dataserver/src/items/ground.ts",
       "services/dataserver/tests/generated-items.test.ts",
@@ -23,6 +33,8 @@ const tasks = {
       "tools/testing/limited-check.mjs",
       "docs/COMBAT.md",
       "docs/ITEMS.md",
+      "docs/CONFIGURATION.md",
+      "ROADMAP.md",
       "docs/STATUS.md",
     ],
   ],

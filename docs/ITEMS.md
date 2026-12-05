@@ -772,6 +772,18 @@ Generated valuables may now be picked into the bag independently of manual-drop
 eligibility: jewels, helpers, excellent and +5 items preserve all10 bytes and the
 existing serial. They do not gain unsupported equipment effects. Quest471..474,
 Archangel435 and unresolved389 geometry remain refused. Generated item10 has a
-source-verified preparation helper (COMBAT.md); its serial allocator/award and
-normal kill dispatcher remain pending. Native pickup evidence uses explicit
+source-verified helper and atomic serial award (COMBAT.md); the normal kill
+dispatcher remains pending. Native pickup evidence uses explicit
 fixture ground rows, including a lost reply and service restart/reentry.
+
+Private ground-award-items extends the same16-attempt world batch to generated
+item requests and Zen. Definitions/options/serial policy are revalidated on both
+services; item rows use the ordinary120s lifetime and optional top-hit account/
+name grace, including generated potions/ammo. Zen remains unreserved. The serial
+allocator, ground row, location index, cursor/revision and generation receipt
+commit together. Serial attempts on blocked/full maps keep one permanent
+reservation; replay does not reserve again. SQL rollback removes reservations
+but permits sequence gaps. The API has no public socket/command producer yet.
+Six focused audio checks include concurrent replay, late SQL failure, two lost
+award replies/reconciliation, batch identity validation and actual native pickup
+of privately awarded excellent+5 gear and currency with reconnect/audits.

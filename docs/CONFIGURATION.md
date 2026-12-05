@@ -394,8 +394,10 @@ Scope and protocol evidence: COMBAT.md.
 MU_LOOTING_TIME_SECONDS defaults3, accepts integer0..3600 and is forwarded only
 to DataServer. Blank/invalid values refuse startup. Edit .env and recreate
 DataServer to change the grace for newly dropped ordinary reserved items;0
-removes it. Existing absolute deadlines are preserved. Plain potions14/0..10 and
-ammo4/7,4/15 are unreserved. The source ordinary two-minute lifetime and300 map
+removes it. Existing absolute deadlines are preserved. Manually dropped plain potions14/0..10 and
+ammo4/7,4/15 are unreserved. The private generated-item award applies the
+provided top-hit owner grace to all ordinary item types, including potions/ammo;
+automatic monster production remains pending. The source ordinary two-minute lifetime and300 map
 slots are base mechanics. No new JSON table is needed; config/items/Item.json
 continues to supply item definitions/geometry independently to both services.
 Migration034 is required before service restart. Durable ordinary manual

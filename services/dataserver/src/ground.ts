@@ -1,5 +1,7 @@
 import type { Knex } from "knex";
 import { randomUUID, createHash } from "node:crypto";
+import { generatedItem } from "./items/generated.ts";
+import type { ShopItem } from "./items/catalog.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { GroundSettings } from "./config/ground.ts";
 import { dropGroundItem, pickupGroundItem } from "./items/ground.ts";
@@ -180,7 +182,13 @@ export class GroundStore {
   }
   /** Internal world producer only. One latest receipt per bounded monster slot;
    * old generations cannot be replayed after its next death or an owner change. */
-  async awardZen(input: ZenAward) {
+  awardZen(input: ZenAward) {
+    return this.award(input, false);
+  }
+  awardItems(input: GroundAward) {
+    return this.award(input, true);
+  }
+  private async award(input: GroundAward, mixed: boolean) {
     const valid = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
     if (
       !uuid(input?.owner) ||
@@ -197,9 +205,10 @@ export class GroundStore {
           !valid(d.map, 16) ||
           !valid(d.x, 255) ||
           !valid(d.y, 255) ||
-          !valid(d.money, 2147483647) ||
-          d.money < 1 ||
-          typeof d.allowed !== "boolean",
+          typeof d.allowed !== "boolean" ||
+          !("money" in d
+            ? valid(d.money, 2147483647) && d.money >= 1 && !("item" in d) && !("looter" in d)
+            : mixed && this.validGeneratedDrop(d)),
       )
     )
       throw new GroundFailure(400);
@@ -211,7 +220,28 @@ export class GroundStore {
           input.generation,
           input.request,
           input.revision,
-          input.drops.map((d) => [d.map, d.x, d.y, d.money, d.allowed]),
+          input.drops.map((d) =>
+            "money" in d
+              ? [d.map, d.x, d.y, d.money, d.allowed]
+              : [
+                  d.map,
+                  d.x,
+                  d.y,
+                  "item",
+                  d.allowed,
+                  ...[
+                    d.item.definition,
+                    d.item.level,
+                    d.item.durability,
+                    d.item.skill,
+                    d.item.luck,
+                    d.item.option,
+                    d.item.excellent,
+                  ],
+                  d.looter?.account ?? null,
+                  d.looter?.name ?? null,
+                ],
+          ),
         ]),
       )
       .digest();
@@ -229,6 +259,14 @@ export class GroundStore {
       let cursors = { ...world.cursors };
       const results: (ReturnType<typeof groundRecord> | null)[] = [];
       for (const drop of input.drops) {
+        let item: Buffer | null = null;
+        if (!("money" in drop)) {
+          const metadata = this.catalog!.definitions.get(drop.item.definition)!,
+            serial = metadata.serial
+              ? Number((await trx.raw("SELECT mu_runtime.reserve_item_serial() AS serial")).rows[0].serial)
+              : 0;
+          item = generatedItem(metadata, drop.item, serial);
+        }
         if (!drop.allowed) {
           results.push(null);
           continue;
@@ -258,13 +296,13 @@ export class GroundStore {
             slot: free,
             x: drop.x,
             y: drop.y,
-            item: null,
-            money: drop.money,
-            created_account: "",
-            owner_account: null,
-            owner_name: null,
-            loot_until: now,
-            expires_at: new Date(now.getTime() + this.settings.zenDuration * 1000),
+            item,
+            money: "money" in drop ? drop.money : null,
+            created_account: "money" in drop ? "" : (drop.looter?.account ?? ""),
+            owner_account: "money" in drop ? null : (drop.looter?.account ?? null),
+            owner_name: "money" in drop ? null : (drop.looter?.name ?? null),
+            loot_until: new Date(now.getTime() + ("money" in drop ? 0 : this.settings.lootingTime * 1000)),
+            expires_at: new Date(now.getTime() + ("money" in drop ? this.settings.zenDuration * 1000 : 120000)),
           };
         await trx.withSchema("mu_runtime").table("ground_items").insert(row);
         cursors[String(drop.map)] = (cursor + 1) % 300;
@@ -293,6 +331,26 @@ export class GroundStore {
         .merge();
       return reply;
     });
+  }
+  private validGeneratedDrop(drop: ItemAwardDrop) {
+    if (!drop.item || !this.catalog || !Object.hasOwn(drop, "looter")) return false;
+    if (
+      drop.looter !== null &&
+      (!drop.looter ||
+        typeof drop.looter.account !== "string" ||
+        typeof drop.looter.name !== "string" ||
+        !/^[\x21-\x7e]{1,10}$/.test(drop.looter.account) ||
+        !/^[\x21-\x7e]{4,10}$/.test(drop.looter.name))
+    )
+      return false;
+    const metadata = this.catalog.definitions.get(drop.item.definition);
+    if (!metadata || [389, 435, 471, 472, 473, 474].includes(metadata.id)) return false;
+    try {
+      generatedItem(metadata, drop.item, metadata.serial ? 1 : 0);
+      return true;
+    } catch {
+      return false;
+    }
   }
   async transfer(
     input: GroundRequest & { kind: "drop" | "pickup"; slot: number; key?: string },
@@ -466,4 +524,16 @@ export interface ZenAward {
   request: string;
   revision: number;
   drops: readonly { map: number; x: number; y: number; money: number; allowed: boolean }[];
+}
+
+interface ItemAwardDrop {
+  map: number;
+  x: number;
+  y: number;
+  allowed: boolean;
+  item: ShopItem;
+  looter: { account: string; name: string } | null;
+}
+export interface GroundAward extends Omit<ZenAward, "drops"> {
+  drops: readonly (ZenAward["drops"][number] | ItemAwardDrop)[];
 }

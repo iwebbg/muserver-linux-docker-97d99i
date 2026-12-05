@@ -1,16 +1,18 @@
 # Current status
 
-- M6 generated-item preparation: source serial sender/Convert match10368 item10
-  cases; protected valuables/excellent/+5 bag pickup now preserves serial/tail.
-  Four focused checks include actual encrypted native pickup, lost-reply retry,
-  restart/reentry and location audits. Atomic generation/serial award and800ms
-  message1 remain pending; preparation does not change task cadence5/10.
+- M6 durable generated-item award: private mixed item/Zen batches atomically
+  reserve serials, normalize item10, index ground ownership and cache one bounded
+  generation receipt. Six focused audio checks cover SQL rollback/replay/fencing,
+  blocked/full serial attempts, two lost replies, nested input freeze, malformed
+  reply reconciliation and native encrypted pickup/reentry. Both service codecs
+  match10400 compiled source cases; TypeScript and adjacent Zen checks pass.
+  The800ms message1/kill producer remains pending; cadence advances to6/10.
 
 - M6 monster-drop core preparation: common1000-row and excellent256-attempt/76-row
   lists plus ordinary/excellent/Zen resolution match1732 compiled source cases.
   Four focused audio checks include a bounded rejected RNG; TypeScript passes.
   COMBAT.md records zero durability, secondary-class rerolls and source scope.
-  Item10/serial award and message1 live integration remain pending; cadence stays5/10.
+  Item10/serial award is ready below; message1 live integration remains pending.
 
 - M6 durable ground Zen:035 adds currency payloads and bounded per-source
   generation receipts. Native9-byte20 and encrypted22/FE support atomic full-bag
@@ -662,7 +664,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:5/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties and durable ground Zen. The completed ten-task cycle covered normal
+Completed since baseline:6/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen and durable generated item awards. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -676,4 +678,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is5/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is6/10 after the clean289-test regression.
