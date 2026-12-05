@@ -53,14 +53,15 @@ and Money minus the exact fee. Exact-price money can become0. resetStats=1 resto
 the source level-one family attributes while retaining Class, evolution and
 GrandResets. resetStats=0 keeps attributes. Level-one unbuffed maxima use source
 class growth; current HP/MP are clamped down to those maxima without healing.
-The hero must be alive. Skills, quests, position, inventory, warehouse and item
-serial state are preserved. PK fields follow clearPlayerKills below. No item minting or inventory clearing occurs.
+The hero must be alive. Skills, quests, position, warehouse and serial reservations
+are preserved. PK fields follow clearPlayerKills below; inventory follows the
+selected tier's clearInventory mode.
 
 requireEmptyInventory0 skips the check,1 requires empty worn slots0..11 and2
-requires all76 slots empty, using the existing item10 empty marker. clearInventory
-and requireItem must be0 for execution; configured nonzero values refuse without
-changing character, money, credits or PK. Their destructive/item semantics remain
-future work. Unsupported formula IDs likewise refuse.
+requires all76 slots empty, using the existing item10 empty marker. These checks
+run before clearing: clearInventory cannot satisfy a prerequisite by deleting
+the required equipment itself. requireItem must still be0; item-requirement
+semantics and ambiguous formula IDs remain future work.
 
 Price must fit0..2000000000 and rewards must fit their real destinations. Free
 points and final maxima must fit the native F3/03 WORD fields (<=65535); attributes
@@ -133,14 +134,40 @@ atomic027 receipt as reset. Its digest includes the distinct operation name;
 reset and grandreset cannot reuse each other's UUID receipt. GrandResets, the
 reset deduction, fee, stat/point outcome and credit bonus commit or roll back
 together. Unique case-folded credit rows retain spelling; missing rows are created
-only for positive rewards. Inventory, skills, quests and position stay; PK follows
-the same clearPlayerKills rule below.
+only for positive rewards. Skills, quests and position stay; inventory and PK
+follow the same optional policies below.
 No migration or public schema change is needed.
 
 GameServer uses the same closed-NPC-window gate, one same-UUID retry after HTTP
 response loss, post-commit actor/selection cleanup and `c105f10201` roster/reentry
 sequence. A failed grandreset keeps the actor selected. No reward, close response
 or success notice precedes confirmed persistence.
+
+## Optional inventory clearing
+
+The selected normal/VIP tier's clearInventory0 preserves all760 bytes,1 clears
+worn slots0..11 (first120 bytes) and2 clears all76 slots. Cleared item10 slots are
+all FF bytes. The two checked-in JSON files retain their original0 defaults;
+operators enable this only by editing their rule and recreating DataServer.
+These mode meanings come directly from the29/31-column source table comments.
+No database or original resource file is rewritten merely by loading settings.
+
+DataServer requires a loaded item catalog before any destructive clear. It
+validates the original inventory and refuses unknown/malformed/overlapping data
+or the unresolved389 client footprint. Clearing, counters, fee, PK and rewards
+commit in one transaction. Inventory's existing031 location trigger removes live
+serial locations for deleted items; permanent028 serial reservations remain,
+including after an all-inventory clear. There is no serial recycling or item
+minting. SQL failure rolls every change back, including location-index changes.
+
+A successful receipt contains the resulting inventory and mode. Retrying the
+same request UUID compares that result against persisted bytes and returns the
+same outcome. GameServer independently checks that the returned bytes equal
+exactly the announced clear range and retain every byte outside it. A denial
+must report mode0 and the unmodified inventory. Confirmed success then uses the
+normal character-selection cleanup; real inventory packets on reentry expose the
+remaining bag/equipment. The current actor never receives a fabricated live
+multi-item deletion acknowledgement.
 
 ## Optional PK cleanup
 
@@ -201,6 +228,13 @@ fencing and worn-versus-bag inventory prerequisites. Native reset and grandreset
 flows start at PK6, lose the first committed HTTP reply, return through the real
 roster and decode PK3 from F3/03 offset44 after reentry. Checked-in JSON defaults
 and original reference resources remain unchanged.
+
+`node tools/testing/limited-check.mjs reset-inventory` runs24 focused checks:
+existing reset/grandreset behavior, both clear modes for both commands, SQL
+rollback and unchanged serial reservations, unknown/missing catalog refusal,
+prerequisites before clearing and eight-way same-ID retries. Native reset mode1
+and grandreset mode2 lose the first committed HTTP reply and reenter through the
+real roster with exact retained bag/all-empty inventory bytes. Defaults stay0.
 
 All database seeding and mutations occur in temporary PostgreSQL instances.
 Physical chat UI, upgraded Windows executable parity, deployment, full simulation

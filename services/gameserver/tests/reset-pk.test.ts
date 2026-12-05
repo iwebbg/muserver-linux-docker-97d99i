@@ -28,6 +28,7 @@ test("reset replies reject invalid/incomplete PK cleanup and refused PK changes"
       Quest: "ff".repeat(50),
       Inventory: base.Inventory.toString("hex"),
       MagicList: base.MagicList.toString("hex"),
+      inventoryClear: 0,
       PkLevel: 6,
       CtlCode: 0,
       DbVersion: 1,

@@ -13,7 +13,7 @@ import { readCharacterSettings, type CharacterSettings } from "./config/characte
 import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
-import { moveInventory, storedWarehouse } from "./items/inventory.ts";
+import { moveInventory, storedInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
 import { createHash, createHmac, timingSafeEqual, randomUUID } from "node:crypto";
@@ -495,15 +495,26 @@ export class Characters {
       } catch {
         throw new DataFailure(409);
       }
+      if (result.ok && result.inventoryClear) {
+        if (!this.catalog) throw new DataFailure(409);
+        try {
+          if (storedInventory(bytes, this.catalog).some((item) => item.definition === 389))
+            throw Error("unresolved_client_footprint");
+        } catch {
+          throw new DataFailure(409);
+        }
+      }
       const reply = {
         ...result,
-        Inventory: bytes.toString("hex"),
         revision: lease.inventory_revision + (result.ok ? 1 : 0),
       };
       if (result.ok) {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
-          .update(Object.fromEntries(resetStateFields.map((key) => [key, result[key]])));
+          .update({
+            ...Object.fromEntries(resetStateFields.map((key) => [key, result[key]])),
+            ...(result.inventoryClear ? { Inventory: Buffer.from(result.Inventory, "hex") } : {}),
+          });
         if (result.credits !== credits) {
           if (creditRow)
             await trx("MEMB_CREDITS").where("memb___id", creditRow.memb___id).update({ credits: result.credits });

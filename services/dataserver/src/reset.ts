@@ -86,7 +86,14 @@ function applyReset(
     ResetHero,
     (typeof resetStateFields)[number]
   >;
-  const refuse = (reason: string) => ({ ok: false, reason, ...state, credits });
+  const refuse = (reason: string) => ({
+    ok: false,
+    reason,
+    ...state,
+    credits,
+    Inventory: inventory.toString("hex"),
+    inventoryClear: 0,
+  });
   if (!policy.enabled) return refuse("disabled");
   if (hero.Life <= 0) return refuse("dead");
   const count = grand ? hero.GrandResets : hero.Resets;
@@ -109,8 +116,7 @@ function applyReset(
   if (nextCount > 2147483647 || (maximum(rule) !== -1 && nextCount > maximum(rule))) return refuse("reset_limit");
   if (grand && hero.Resets < requiredResets) return refuse("resets");
   if (hero.cLevel < tier.minLevel) return refuse("level");
-  if (tier.clearInventory || tier.requireItem || [5, 6].includes(tier.bonusPointsFormula))
-    return refuse("unsupported_policy");
+  if (tier.requireItem || [5, 6].includes(tier.bonusPointsFormula)) return refuse("unsupported_policy");
   const occupied = (first: number, end: number) => {
     for (let slot = first; slot < end; slot++)
       if ((inventory[slot * 10]! | ((inventory[slot * 10 + 7]! & 128) << 1)) !== 511) return true;
@@ -149,6 +155,8 @@ function applyReset(
     MaxLife = base.Life + (stats.Vitality - base.Vitality) * growth[0]!,
     MaxMana = base.Mana + (stats.Energy - base.Energy) * growth[1]!;
   if (MaxLife <= 0 || MaxMana < 0 || MaxLife > 65535 || MaxMana > 65535) return refuse("numeric_limit");
+  const nextInventory = Buffer.from(inventory);
+  if (tier.clearInventory) nextInventory.fill(255, 0, tier.clearInventory === 1 ? 120 : 760);
   return {
     ok: true,
     reason: grand ? "grand_reset" : "reset",
@@ -169,5 +177,7 @@ function applyReset(
     Life: Math.min(hero.Life, MaxLife),
     Mana: Math.min(hero.Mana, MaxMana),
     credits: credits + tier.bonusCredits,
+    Inventory: nextInventory.toString("hex"),
+    inventoryClear: tier.clearInventory,
   };
 }

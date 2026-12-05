@@ -245,3 +245,8 @@ The optional reset/grandreset clearPlayerKills flag updates the existing public
 PkLevel/PkCount/PkTime fields to3/0/0 in the same transaction and027 snapshot.
 Default0 preserves nullable/signed legacy values; changed PK invalidates replay.
 No new migration, serial operation or public schema change. Details: RESET.md.
+
+Reset/grandreset clearInventory1/2 writes the existing Inventory blob atomically
+with counters/rewards/027 receipt. Trigger031 removes deleted live locations;
+028 serial reservations remain permanent. Rollback restores both bytes and
+locations. Default0 preserves all bytes. No migration. Details: RESET.md.

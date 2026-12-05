@@ -61,10 +61,14 @@ export function validateResetReply(hero: Hero, result: any, revision: number, gr
   resetCommandMessage(result?.reason, grand);
   const integer = (n: unknown, max: number): n is number =>
     typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= max;
+  if (![0, 1, 2].includes(result?.inventoryClear) || (!result?.ok && result.inventoryClear !== 0))
+    throw Error("Invalid reset inventory policy");
+  const expectedInventory = Buffer.from(hero.Inventory, "hex");
+  if (result.inventoryClear) expectedInventory.fill(255, 0, result.inventoryClear === 1 ? 120 : 760);
   if (
     typeof result?.ok !== "boolean" ||
     result.ok !== (result.reason === (grand ? "grand_reset" : "reset")) ||
-    result.Inventory !== hero.Inventory ||
+    result.Inventory !== expectedInventory.toString("hex") ||
     result.revision !== revision + (result.ok ? 1 : 0) ||
     !integer(result.credits, 2147483647) ||
     !integer(result.PkLevel, 2147483647) ||

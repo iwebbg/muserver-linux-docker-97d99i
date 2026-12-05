@@ -169,7 +169,6 @@ test("unique class/current-range selection, prerequisites and unsupported policy
   for (const [field, value] of [
     ["bonusPointsFormula", 5],
     ["bonusPointsFormula", 6],
-    ["clearInventory", 1],
     ["requireItem", 1],
   ] as const) {
     const changed = editable(rules.reset);

@@ -34,6 +34,7 @@ test("grandreset syntax takes no arguments and snapshot validation rejects denia
       Quest: "ff".repeat(50),
       Inventory: base.Inventory.toString("hex"),
       MagicList: base.MagicList.toString("hex"),
+      inventoryClear: 0,
       PkLevel: 3,
       PkCount: 0,
       PkTime: null,

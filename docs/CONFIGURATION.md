@@ -262,8 +262,10 @@ shared item requirement; each tier's `requireItem` flag controls applicability.
 Reset/grandreset execution now consumes the respective table through the supported contract in
 [RESET.md](RESET.md): Enable/syntax, unique matching rule, active VIP tier,
 minimum level, formulas0..4/7, pricing, point/credit rewards, optional base-stat
-reset and empty-inventory checks. Ambiguous matches, formula5/6, item requirements
-and inventory clearing refuse before mutation. Optional clearPlayerKills1
+reset, empty-inventory prerequisites and clearInventory modes0/1/2. Mode1 clears
+worn slots0..11; mode2 clears all76 slots. Item validation and serial reservations
+remain enforced (RESET.md). Ambiguous matches, formula5/6 and item requirements
+refuse before mutation. Optional clearPlayerKills1
 clears PK to3/0/0 in the same transaction;0 preserves nullable/signed legacy PK.
 The finite maximum
 also caps the resulting reset count; this conservative boundary is documented.
