@@ -1,5 +1,9 @@
-import { resetCharacter, resetStateFields } from "./reset.ts";
-import { readResetCommandSettings, type ResetCommandSettings } from "./config/reset-command.ts";
+import { grandResetCharacter, resetCharacter, resetStateFields } from "./reset.ts";
+import {
+  readGrandResetCommandSettings,
+  readResetCommandSettings,
+  type ResetCommandSettings,
+} from "./config/reset-command.ts";
 import type { ResetRuleTables } from "./config/reset-rules.ts";
 import { addStats, statStateFields } from "./add-stats.ts";
 import { readAddCommandSettings, type AddCommandSettings } from "./config/add-command.ts";
@@ -78,6 +82,7 @@ export class Characters {
   private readonly addCommand: AddCommandSettings;
   private readonly resetRules: ResetRuleTables;
   private readonly resetCommand: ResetCommandSettings;
+  private readonly grandResetCommand: ResetCommandSettings;
   constructor(
     database: Knex,
     catalog?: ItemCatalog,
@@ -86,7 +91,9 @@ export class Characters {
     addCommand: AddCommandSettings = readAddCommandSettings(),
     resetRules: ResetRuleTables = Object.freeze({ reset: [], grandReset: [] }),
     resetCommand: ResetCommandSettings = readResetCommandSettings(),
+    grandResetCommand: ResetCommandSettings = readGrandResetCommandSettings(),
   ) {
+    this.grandResetCommand = grandResetCommand;
     this.resetRules = resetRules;
     this.resetCommand = resetCommand;
     this.vaultCommand = vaultCommand;
@@ -431,6 +438,15 @@ export class Characters {
   /** Authenticated reset persistence. GameServer must close the actor after success;
    * the existing position-only save path cannot overwrite these stats. */
   async reset(input: Lease & { name: string; epoch: string; request: string; revision: number }) {
+    return this.resetOperation(input, false);
+  }
+  async grandReset(input: Lease & { name: string; epoch: string; request: string; revision: number }) {
+    return this.resetOperation(input, true);
+  }
+  private async resetOperation(
+    input: Lease & { name: string; epoch: string; request: string; revision: number },
+    grand: boolean,
+  ) {
     if (
       !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
       !Number.isSafeInteger(input.revision) ||
@@ -438,7 +454,7 @@ export class Characters {
     )
       throw new DataFailure(400);
     const digest = createHash("sha256")
-      .update(JSON.stringify(["reset", input.name, input.epoch, input.revision]))
+      .update(JSON.stringify([grand ? "grand-reset" : "reset", input.name, input.epoch, input.revision]))
       .digest();
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
@@ -473,7 +489,9 @@ export class Characters {
       const now = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
       let result;
       try {
-        result = resetCharacter(hero, bytes, this.resetRules.reset, this.resetCommand, credits, now);
+        result = grand
+          ? grandResetCharacter(hero, bytes, this.resetRules.grandReset, this.grandResetCommand, credits, now)
+          : resetCharacter(hero, bytes, this.resetRules.reset, this.resetCommand, credits, now);
       } catch {
         throw new DataFailure(409);
       }

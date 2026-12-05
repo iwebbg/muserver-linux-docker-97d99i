@@ -6,7 +6,8 @@ to refuse the command. Compose forwards Enable only to DataServer. The
 GameServer-owned `MU_RESET_COMMAND_SYNTAX` keeps its existing blank/missing fallback
 to `/reset`, accepts a custom token and takes no arguments. Recreate the owning
 services after edits. Rule fields/paths: [CONFIGURATION.md](CONFIGURATION.md).
-Grandreset execution remains pending; its JSON is loaded/validated only.
+Grandreset execution is active through the supported contract below, with its own
+Enable/Syntax and JSON rule table.
 
 ## Supported rule contract
 
@@ -101,6 +102,45 @@ requests the roster without requiring a pending local close. This reuse is
 verified over native TCP; the customized Windows reset command's UI sequence
 itself has not been run.
 
+## Grandreset command
+
+`/grandreset` takes no arguments. DataServer reads
+`MU_GRAND_RESET_COMMAND_ENABLED=1`; GameServer reads
+`MU_GRAND_RESET_COMMAND_SYNTAX=/grandreset`. These source defaults are independent
+of the normal reset command. Blank/missing syntax falls back to `/grandreset`;
+case-insensitive collisions with any other command stop startup. The existing
+`GrandResetSystem.json` and read-only mount are authoritative for all31 fields.
+
+Match class/current GrandResets range uniquely, select the normal/active VIP tier
+and enforce its requiredResets and minLevel. The owner explicitly confirmed the
+consumption rule: subtract exactly that tier's requiredResets and preserve the
+surplus. With requirement50,51→1 and55→5;49 refuses. This also matches the website's
+ResetProfileSettings.resetsAfterGrandReset with consumeRequiredResets=true.
+The .dat comments alone do not describe consumption; this is the owner-approved
+server contract, not a claim about running the upgraded Windows executable.
+
+Increment GrandResets by1, set level/EXP to1/0 and apply price/point formulas using
+the **resulting GrandResets** as N. Source defaults require normal level350 or VIP
+level330,50 resets,5000000/4000000 Zen, base-stat reset, formula3 with0 free points,
+and1000 credits. Formula3 replaces existing free points with0; it does not retain
+or refund them. JSON edits can use other supported formulas0..4/7. Negative
+balances, ambiguous matches, unsupported clearing/item policies and overflow
+refuse without partial changes. A finite maxGrandResets caps the resulting count.
+All shared SQL/native limits and no-heal maxima rules above apply.
+
+POST /characters/grand-reset uses the same account/lease/hero/credit lock order and
+atomic027 receipt as reset. Its digest includes the distinct operation name;
+reset and grandreset cannot reuse each other's UUID receipt. GrandResets, the
+reset deduction, fee, stat/point outcome and credit bonus commit or roll back
+together. Unique case-folded credit rows retain spelling; missing rows are created
+only for positive rewards. Inventory, skills, quests, position and PK fields stay.
+No migration or public schema change is needed.
+
+GameServer uses the same closed-NPC-window gate, one same-UUID retry after HTTP
+response loss, post-commit actor/selection cleanup and `c105f10201` roster/reentry
+sequence. A failed grandreset keeps the actor selected. No reward, close response
+or success notice precedes confirmed persistence.
+
 ## Focused evidence
 
 `node tools/testing/limited-check.mjs reset` runs9 checks under audio: source-enable
@@ -112,6 +152,16 @@ post-commit HTTP response, native character switch and reentry with persisted
 points/money/base stats. The spoofed sender has no authority: the selected hero
 alone changes. Helpers do not edit the client or fabricate UI state.
 
+`node tools/testing/limited-check.mjs grand-reset` runs20 focused checks: the9
+reset checks above,9 grandreset checks and2 shared command-config checks. New
+coverage includes normal/VIP requirements/formulas, count consumption51→1/55→5,
+independent Enable/Compose forwarding, syntax fallback/collisions, SQL rollback,
+competing IDs, cross-operation receipt reuse and native Wizard/Elf TCP. The native
+flows keep reset disabled while grandreset succeeds, lose its first committed
+HTTP response, receive the real roster and reenter with confirmed level, points,
+base stats and money; SQL checks confirm the persisted reset/grandreset counters. This is native TCP acceptance; browser chat
+UI and Windows reset/grandreset execution remain unverified.
+
 All database seeding and mutations occur in temporary PostgreSQL instances.
 Physical chat UI, upgraded Windows executable parity, deployment, full simulation
-leveling and grandreset execution remain unverified/unimplemented as applicable.
+leveling remain unverified/unimplemented as applicable.

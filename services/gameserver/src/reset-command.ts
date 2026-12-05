@@ -2,32 +2,40 @@ import type { Hero } from "./character-packets.ts";
 export function resetCommand(text: string, syntax = "/reset"): "reset" | "usage" | "unsupported" {
   return text === syntax ? "reset" : text.startsWith(syntax + " ") ? "usage" : "unsupported";
 }
-export function resetCommandMessage(reason: string): string {
+export function resetCommandMessage(reason: string, grand = false): string {
+  const action = grand ? "grand reset" : "reset",
+    label = grand ? "Grand Reset" : "Reset";
   switch (reason) {
     case "reset":
+      if (grand) throw Error("Invalid reset mode");
       return "You have been successfully resetted."; // DTData Messages.ini MSG308
+    case "grand_reset":
+      if (!grand) throw Error("Invalid reset mode");
+      return "You have successfully completed a grand reset.";
+    case "resets":
+      return "You do not have enough resets for a grand reset.";
     case "disabled":
-      return "Reset command is currently disabled.";
+      return `${label} command is currently disabled.`;
     case "level":
-      return "Your level is too low to reset.";
+      return `Your level is too low to ${action}.`;
     case "money":
-      return "Not enough Zen to reset.";
+      return `Not enough Zen to ${action}.`;
     case "reset_limit":
-      return "You have reached the maximum possible resets.";
+      return `You have reached the maximum possible ${grand ? "grand resets" : "resets"}.`;
     case "equipment":
       return "Please remove your equipment first.";
     case "inventory":
       return "Please empty your inventory.";
     case "dead":
-      return "You cannot reset while dead.";
+      return `You cannot ${action} while dead.`;
     case "no_rule":
-      return "No reset rule applies to your character.";
+      return `No ${action} rule applies to your character.`;
     case "ambiguous_rule":
-      return "More than one reset rule applies to your character.";
+      return `More than one ${action} rule applies to your character.`;
     case "unsupported_policy":
-      return "This reset policy is not supported yet.";
+      return `This ${action} policy is not supported yet.`;
     case "numeric_limit":
-      return "Reset would exceed a supported character or account limit.";
+      return `${label} would exceed a supported character or account limit.`;
     default:
       throw Error("Invalid reset command reason");
   }
@@ -48,13 +56,13 @@ const stateFields = [
 ] as const;
 /** Successful reset closes the world actor; it must not fabricate a live stat refresh.
  * Validate the DataServer snapshot before acknowledging or clearing selection. */
-export function validateResetReply(hero: Hero, result: any, revision: number): void {
-  resetCommandMessage(result?.reason);
+export function validateResetReply(hero: Hero, result: any, revision: number, grand = false): void {
+  resetCommandMessage(result?.reason, grand);
   const integer = (n: unknown, max: number): n is number =>
     typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= max;
   if (
     typeof result?.ok !== "boolean" ||
-    result.ok !== (result.reason === "reset") ||
+    result.ok !== (result.reason === (grand ? "grand_reset" : "reset")) ||
     result.Inventory !== hero.Inventory ||
     result.revision !== revision + (result.ok ? 1 : 0) ||
     !integer(result.credits, 2147483647) ||
@@ -72,7 +80,7 @@ export function validateResetReply(hero: Hero, result: any, revision: number): v
     if (
       result.cLevel !== 1 ||
       result.Experience !== 0 ||
-      result.Resets < 1 ||
+      (grand ? result.GrandResets < 1 : result.Resets < 1) ||
       result.MaxLife <= 0 ||
       result.MaxLife > 65535 ||
       result.MaxMana > 65535 ||

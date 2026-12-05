@@ -13,8 +13,8 @@ source, set `MU_CONFIG_SOURCE` for that command. Original sources stay read-only
   here, including modified Stadium. Missing/invalid main terrain prevents start.
 - `commands/`: ResetSystem.json and GrandResetSystem.json contain named reset
   rules matching the original .dat defaults. DataServer loads/validates both at
-  startup via a read-only mount. Reset executes its supported subset (docs/RESET.md);
-  grandreset execution remains pending. Edit these
+  startup via a read-only mount. Reset/grandreset execute their supported subsets
+  (docs/RESET.md). Edit these
   JSON files directly; config:import does not generate or overwrite them. Field
   guide: docs/CONFIGURATION.md.
 - `eventitembags/`: original eventitembag*.txt, organized for M6/M7. Event rewards

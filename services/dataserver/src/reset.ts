@@ -1,6 +1,6 @@
 import { statFields, type StatHero } from "./add-stats.ts";
 import { characterTemplate } from "./character-template.ts";
-import type { ResetRule } from "./config/reset-rules.ts";
+import type { GrandResetRule, ResetRule } from "./config/reset-rules.ts";
 import type { ResetCommandSettings } from "./config/reset-command.ts";
 export const resetStateFields = [
   "cLevel",
@@ -31,6 +31,27 @@ export function resetCharacter(
   credits: number,
   now: number,
 ) {
+  return applyReset(hero, inventory, rules, policy, credits, now, false);
+}
+export function grandResetCharacter(
+  hero: ResetHero,
+  inventory: Buffer,
+  rules: readonly GrandResetRule[],
+  policy: ResetCommandSettings,
+  credits: number,
+  now: number,
+) {
+  return applyReset(hero, inventory, rules, policy, credits, now, true);
+}
+function applyReset(
+  hero: ResetHero,
+  inventory: Buffer,
+  rules: readonly (ResetRule | GrandResetRule)[],
+  policy: ResetCommandSettings,
+  credits: number,
+  now: number,
+  grand: boolean,
+) {
   const integer = (value: number, max: number) => Number.isInteger(value) && value >= 0 && value <= max;
   if (
     !integer(hero.cLevel, 400) ||
@@ -59,19 +80,25 @@ export function resetCharacter(
   const refuse = (reason: string) => ({ ok: false, reason, ...state, credits });
   if (!policy.enabled) return refuse("disabled");
   if (hero.Life <= 0) return refuse("dead");
+  const count = grand ? hero.GrandResets : hero.Resets;
+  const minimum = (r: ResetRule | GrandResetRule) => ("minGrandResets" in r ? r.minGrandResets : r.minResets);
+  const maximum = (r: ResetRule | GrandResetRule) => ("maxGrandResets" in r ? r.maxGrandResets : r.maxResets);
   const matches = rules.filter(
     (r) =>
       (r.classCode === -1 || r.classCode === hero.Class) &&
-      (r.minResets === -1 || hero.Resets >= r.minResets) &&
-      (r.maxResets === -1 || hero.Resets <= r.maxResets),
+      (minimum(r) === -1 || count >= minimum(r)) &&
+      (maximum(r) === -1 || count <= maximum(r)),
   );
   if (!matches.length) return refuse("no_rule");
   if (matches.length !== 1) return refuse("ambiguous_rule");
   const rule = matches[0]!,
-    nextResets = hero.Resets + 1,
-    tier = hero.IsVip === 1 && hero.VipExpirationTime > now ? rule.vip : rule.normal;
+    nextCount = count + 1,
+    vip = hero.IsVip === 1 && hero.VipExpirationTime > now,
+    tier = vip ? rule.vip : rule.normal,
+    requiredResets = grand && "minGrandResets" in rule ? (vip ? rule.vip : rule.normal).requiredResets : 0;
   // Conservative boundary: never advance beyond a configured finite maximum.
-  if (nextResets > 2147483647 || (rule.maxResets !== -1 && nextResets > rule.maxResets)) return refuse("reset_limit");
+  if (nextCount > 2147483647 || (maximum(rule) !== -1 && nextCount > maximum(rule))) return refuse("reset_limit");
+  if (grand && hero.Resets < requiredResets) return refuse("resets");
   if (hero.cLevel < tier.minLevel) return refuse("level");
   if (tier.clearInventory || tier.requireItem || rule.clearPlayerKills || [5, 6].includes(tier.bonusPointsFormula))
     return refuse("unsupported_policy");
@@ -82,15 +109,15 @@ export function resetCharacter(
   };
   if (tier.requireEmptyInventory === 1 && occupied(0, 12)) return refuse("equipment");
   if (tier.requireEmptyInventory === 2 && occupied(0, 76)) return refuse("inventory");
-  const price = tier.price * (tier.priceFormula === 1 ? nextResets : 1);
+  const price = tier.price * (tier.priceFormula === 1 ? nextCount : 1);
   if (!Number.isSafeInteger(price) || price > 2000000000) return refuse("numeric_limit");
   if (hero.Money < price) return refuse("money");
   const sum = statFields.reduce((total, key) => total + hero[key], 0),
     bonus = tier.bonusPoints,
     points = [
       hero.LevelUpPoint + bonus,
-      hero.LevelUpPoint + bonus * nextResets,
-      bonus * nextResets,
+      hero.LevelUpPoint + bonus * nextCount,
+      bonus * nextCount,
       bonus,
       sum + hero.LevelUpPoint + bonus,
       NaN,
@@ -115,12 +142,15 @@ export function resetCharacter(
   if (MaxLife <= 0 || MaxMana < 0 || MaxLife > 65535 || MaxMana > 65535) return refuse("numeric_limit");
   return {
     ok: true,
-    reason: "reset",
+    reason: grand ? "grand_reset" : "reset",
     ...state,
     ...stats,
     cLevel: 1,
     Experience: 0,
-    Resets: nextResets,
+    // Owner-confirmed contract, matching website resetsAfterGrandReset with
+    // grandResetConsumeRequiredResets=true: consume the requirement, preserve excess.
+    Resets: grand ? hero.Resets - requiredResets : nextCount,
+    GrandResets: grand ? nextCount : hero.GrandResets,
     LevelUpPoint: points,
     Money: hero.Money - price,
     MaxLife,

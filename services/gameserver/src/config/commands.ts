@@ -2,6 +2,7 @@ export interface CommandSyntax {
   readonly vault: string;
   readonly add: readonly [string, string, string, string];
   readonly reset: string;
+  readonly grandReset: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
  * numeric Enable fields remain validated by their owning DataServer policy. */
@@ -21,8 +22,9 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
       syntax("MU_ADD_ENE_SYNTAX", "/addene"),
     ] as const,
     reset: syntax("MU_RESET_COMMAND_SYNTAX", "/reset"),
+    grandReset: syntax("MU_GRAND_RESET_COMMAND_SYNTAX", "/grandreset"),
   };
-  const names = [result.vault, ...result.add, result.reset].map((name) => name.toLowerCase());
+  const names = [result.vault, ...result.add, result.reset, result.grandReset].map((name) => name.toLowerCase());
   if (new Set(names).size !== names.length) throw Error("Duplicate command syntax");
   return Object.freeze({ ...result, add: Object.freeze(result.add) });
 }

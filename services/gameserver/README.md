@@ -103,5 +103,7 @@ See CONFIGURATION.md for the exact DarksTeam field→env mapping and activation.
 a closed NPC window. Confirmed success removes the actor, flushes position, leaves
 the selection and sends final money, notice and native c105f10201 for real roster
 reentry in the same authenticated session. Lost HTTP responses retry the same UUID.
-Supported rules/limits and native TCP evidence: docs/RESET.md. Grandreset remains
-pending; no live bulk stat refresh or full Windows-binary parity is claimed.
+Grandreset uses its own configurable syntax and the same verified cleanup/reentry
+path, with independent Enable in DataServer. Supported rules/limits and native
+TCP evidence: docs/RESET.md. No live bulk stat refresh or full Windows-binary
+parity is claimed.

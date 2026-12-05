@@ -57,7 +57,8 @@ MaxLevel/EXP/drop settings are prepared for M6, whose actual progression, award
 and drop paths must consume them. Resource tables use config/shops, maps and
 eventitembags. Reset/grandreset JSON rules with named fields are loaded and
 validated by DataServer from config/commands; /reset executes the documented
-supported subset (docs/RESET.md). Grandreset execution remains pending.
+supported subset, and /grandreset adds owner-confirmed exact reset consumption
+with atomic rewards (docs/RESET.md). Remaining ambiguous/item policies are pending.
 Event and other text .dat configuration tables migrate to JSON as their systems
 are implemented. Command switches/syntax stay in .env. See CONFIGURATION.md for
 activation status. Hot reload remains separate future work.

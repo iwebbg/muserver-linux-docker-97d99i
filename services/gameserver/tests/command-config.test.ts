@@ -20,7 +20,12 @@ function plain(text: string) {
 }
 test("syntax fallback uses DarksTeam defaults; blanks/trailing source spaces work and invalid/colliding names fail", () => {
   const defaults = readCommandSyntax();
-  assert.deepEqual(defaults, { vault: "/vault", add: ["/addstr", "/addagi", "/addvit", "/addene"], reset: "/reset" });
+  assert.deepEqual(defaults, {
+    vault: "/vault",
+    add: ["/addstr", "/addagi", "/addvit", "/addene"],
+    reset: "/reset",
+    grandReset: "/grandreset",
+  });
   assert.deepEqual(readCommandSyntax({ MU_VAULT_COMMAND_SYNTAX: "", MU_ADD_STR_SYNTAX: "   " }), defaults);
   assert.equal(readCommandSyntax({ MU_ADD_STR_SYNTAX: "/strength " }).add[0], "/strength");
   for (const name of ["vault", "/bad name", "/bad\n", "/" + "a".repeat(25), "/bad;"])

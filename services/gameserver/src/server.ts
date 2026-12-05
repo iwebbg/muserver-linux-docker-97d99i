@@ -318,9 +318,13 @@ export function createGameServer(
           if (actor && characters) {
             if (plain[2] === 0x00) {
               const text = commandText(plain),
-                reset = resetCommand(text, commandSyntax.reset);
+                normalReset = resetCommand(text, commandSyntax.reset),
+                grandReset = resetCommand(text, commandSyntax.grandReset),
+                grand = grandReset !== "unsupported",
+                reset = grand ? grandReset : normalReset,
+                resetSyntax = grand ? commandSyntax.grandReset : commandSyntax.reset;
               if (reset === "usage") {
-                send(commandNotice(`Usage: ${commandSyntax.reset}.`));
+                send(commandNotice(`Usage: ${resetSyntax}.`));
                 return;
               }
               if (reset === "reset") {
@@ -339,14 +343,14 @@ export function createGameServer(
                 let result;
                 for (let attempt = 0; attempt < 2; attempt++) {
                   try {
-                    result = await data("reset", request);
+                    result = await data(grand ? "grand-reset" : "reset", request);
                     break;
                   } catch (error) {
                     if (attempt === 1 || closed || closing) throw error;
                   }
                 }
                 if (closed || closing || actor !== current) return;
-                validateResetReply(current.hero, result, inventoryRevision);
+                validateResetReply(current.hero, result, inventoryRevision, grand);
                 if (result.ok) {
                   clearInterval(saveTimer);
                   characters.world.remove(current);
@@ -360,14 +364,18 @@ export function createGameServer(
                 }
                 if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
                 inventoryRevision = result.revision;
-                send(commandNotice(resetCommandMessage(result.reason)));
+                send(commandNotice(resetCommandMessage(result.reason, grand)));
                 if (result.ok) send(Buffer.from([0xc1, 5, 0xf1, 2, 1]));
-                log(result.ok ? "info" : "debug", result.ok ? "character_reset" : "reset_refused", {
-                  connection,
-                  character: current.hero.Name,
-                  revision: inventoryRevision,
-                  reason: result.reason,
-                });
+                log(
+                  result.ok ? "info" : "debug",
+                  result.ok ? (grand ? "character_grand_reset" : "character_reset") : "reset_refused",
+                  {
+                    connection,
+                    character: current.hero.Name,
+                    revision: inventoryRevision,
+                    reason: result.reason,
+                  },
+                );
                 return;
               }
               const stat = statCommand(text, commandSyntax.add);

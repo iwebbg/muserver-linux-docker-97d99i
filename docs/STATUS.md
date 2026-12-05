@@ -197,8 +197,8 @@
   Strict types/unknown fields/ranges, bounded UTF-8 input and missing-file refusal
   have no .dat fallback. Six focused reset-config checks cover source-column value
   parity, operator edits, invalid rules/resources, startup ordering and Compose.
-  Reset execution now uses the supported subset below; grandreset execution and
-  ambiguous formula IDs5/6 remain pending. Other event/text
+  Both commands execute their supported subsets below; ambiguous formula IDs5/6
+  and destructive/item policies remain pending. Other event/text
   .dat tables migrate incrementally to JSON when their systems are implemented.
 - Reset command: native chat /reset (configurable syntax) invokes authenticated
   DataServer reset persistence. Validated .env Enable; JSON unique class/current
@@ -213,6 +213,17 @@
   rollback/concurrency/HTTP and actual Wizard/Knight TCP with lost-response retry,
   custom syntax, NPC refusal and persisted base stats/points/Zen after reentry.
   Details/limits: RESET.md. No physical UI, Windows-binary parity or deployment claim.
+- Grandreset command: independent .env Enable/Syntax with source defaults1 and
+  /grandreset; JSON normal/VIP level and requiredResets gates. Unique class/current
+  GrandResets range; prices/points use the resulting GrandResets. Owner-approved
+  deduction preserves excess resets (51−50=1,55−50=5). GrandResets, reset deduction,
+  fee, stat/point outcome, credit bonus and027 receipt commit atomically via the
+  shared reset implementation. Cross-operation receipt reuse refuses. Defaults
+  award1000 credits and replace points with0. Same native cleanup/roster/reentry;
+  lost HTTP response retries the same UUID. Twenty focused audio checks cover
+  grandreset, affected reset and shared command syntax; TypeScript passes. Native
+  Wizard/Elf flows verify custom syntax, NPC refusal, reset disabled/grandreset
+  enabled and persisted reentry after response loss. Supported limits: RESET.md.
 - Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
   points atomically with fixed Zen cost and027 receipt/revision. Validated .env
   enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
@@ -357,16 +368,17 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-remaining reset rule parity, grandreset execution and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
+remaining reset/grandreset rule parity and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:5/10 — vault command,
+baseline:9035e7d (80 checks). Completed since baseline:6/10 — vault command,
 stat-add commands, DarksTeam command configuration and reset/grandreset JSON
-configuration, plus the supported reset command. Current task evidence:9 reset
-tests and TypeScript under audio; no broad suite rerun.
-/reset executes its documented supported subset. Grandreset and remaining reset
-policies stay planned; JSON files/mounts/validation are active. Original .dat
-references stay read-only.
+configuration, supported reset and supported grandreset commands. Current task
+evidence:20 grand-reset target tests and TypeScript under audio; no broad suite
+rerun.
+/reset and /grandreset execute their documented supported subsets. Remaining
+ambiguous/destructive/item policies stay planned. Original .dat references stay
+read-only.

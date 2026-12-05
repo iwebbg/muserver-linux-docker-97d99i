@@ -55,6 +55,8 @@ export async function worldFixture(
     dropFirstResetReply?: boolean;
     resetRules?: ResetRuleTables;
     resetCommandSettings?: ResetCommandSettings;
+    grandResetCommandSettings?: ResetCommandSettings;
+    dropFirstGrandResetReply?: boolean;
     profileEnvironment?: NodeJS.ProcessEnv;
   } = {},
 ) {
@@ -63,6 +65,7 @@ export async function worldFixture(
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
   const moveAttempts: { request: string; revision: number }[] = [];
+  const grandResetAttempts: { request: string; revision: number }[] = [];
   const resetAttempts: { request: string; revision: number }[] = [];
   const addStatsAttempts: { request: string; revision: number }[] = [];
   const vaultSelectAttempts: { request: string; revision: number }[] = [];
@@ -110,6 +113,7 @@ export async function worldFixture(
         options.addCommandSettings,
         options.resetRules,
         options.resetCommandSettings,
+        options.grandResetCommandSettings,
       ),
       secret,
       () => db.raw("SELECT 1"),
@@ -125,6 +129,7 @@ export async function worldFixture(
       options.dropFirstVaultSelectReply ||
       options.dropFirstAddStatsReply ||
       options.dropFirstResetReply ||
+      options.dropFirstGrandResetReply ||
       options.dropFirstVaultWithdrawalReply ||
       options.dropFirstVaultMoneyWithdrawalReply ||
       options.dropFirstVaultPasswordReply
@@ -147,6 +152,10 @@ export async function worldFixture(
         if (req.url === "/characters/vault-move") {
           const input = JSON.parse(body);
           vaultAttempts.push({ request: input.request, revision: input.revision });
+        }
+        if (req.url === "/characters/grand-reset") {
+          const input = JSON.parse(body);
+          grandResetAttempts.push({ request: input.request, revision: input.revision });
         }
         if (req.url === "/characters/reset") {
           const input = JSON.parse(body);
@@ -182,6 +191,7 @@ export async function worldFixture(
               (req.url === "/characters/vault-select" && options.dropFirstVaultSelectReply) ||
               (req.url === "/characters/add-stats" && options.dropFirstAddStatsReply) ||
               (req.url === "/characters/reset" && options.dropFirstResetReply) ||
+              (req.url === "/characters/grand-reset" && options.dropFirstGrandResetReply) ||
               (req.url === "/characters/vault-move" &&
                 options.dropFirstVaultWithdrawalReply &&
                 JSON.parse(body).sourceLocation === 2 &&
@@ -223,6 +233,7 @@ export async function worldFixture(
       vaultSelectAttempts,
       addStatsAttempts,
       resetAttempts,
+      grandResetAttempts,
       vaultAttempts,
       vaultMoneyAttempts,
       vaultPasswordAttempts,

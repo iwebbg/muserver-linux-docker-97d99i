@@ -235,3 +235,8 @@ transaction. It preserves GrandResets and all item bytes/serials, requires the
 authenticated selected epoch, rejects duplicate case-variant credit rows and
 replays one UUID without double rewards. No migration/public schema change.
 Supported contract and SQL/native limits: RESET.md.
+
+Grandreset shares the same transaction/locks/027 receipt while using a distinct
+operation digest. It updates GrandResets and subtracts exactly the selected
+requiredResets from Resets (owner-confirmed51−50=1); fee/stats/points/credits commit
+or roll back with both counters. No public schema or migration changes.
