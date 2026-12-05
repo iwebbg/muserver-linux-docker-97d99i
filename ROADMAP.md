@@ -54,7 +54,8 @@ context. Bounded path worker_threads now support normal monster roaming; real DB
 
 Operator policy is externalized through .env; see docs/CONFIGURATION.md.
 MaxLevel and per-class point policy now feed the durable EXP/level-up API.
-Live kill/contribution awards and EXP/drop consumers remain M6 integration work. Item/shop/event bag tables use commented named JSON in config/items, shops and
+Normal PvE kill/contribution awards now use the durable EXP API; drops, skills and
+full combat remain M6 work. Item/shop/event bag tables use commented named JSON in config/items, shops and
 eventitembags; terrain stays binary in config/maps. config:validate checks all
 three JSON tables; event/drop activation remains separate. Reset/grandreset JSON rules with named fields are loaded and
 validated by DataServer from config/commands; /reset executes the documented
@@ -65,7 +66,8 @@ are implemented. Command switches/syntax stay in .env. See CONFIGURATION.md for
 activation status. Hot reload remains separate future work.
 
 M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
-workers are active; chase/attack AI, combat, respawn and progression/drop remain. Source/data boundaries: docs/MONSTERS.md.
+workers plus ordinary PvE damage/death/durable kill EXP are active. Chase/attack
+AI, skills/effects, respawn and drops remain. Source/data boundaries: docs/MONSTERS.md.
 
 M8 includes owner-requested load acceptance with200–300 simultaneous protocol
 players, realistic mixed actions, dense/distributed views, reconnect/restart cases,

@@ -41,6 +41,8 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    dropFirstCombatCostReply?: boolean;
+    dropFirstExperienceReply?: boolean;
     dropFirstMoveReply?: boolean;
     dropFirstCommerceReply?: boolean;
     dropFirstRepairReply?: boolean;
@@ -82,6 +84,8 @@ export async function worldFixture(
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
   const vaultPasswordAttempts: { request: string; revision: number }[] = [];
+  const combatCostAttempts: { request: string; revision: number }[] = [];
+  const experienceAttempts: { request: string; revision: number }[] = [];
   let dropped = false;
   let auth: ReturnType<typeof createAuthServer> | undefined,
     data: ReturnType<typeof createDataServer> | undefined,
@@ -140,6 +144,8 @@ export async function worldFixture(
         ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstCombatCostReply ||
+      options.dropFirstExperienceReply ||
       options.dropFirstMoveReply ||
       options.dropFirstCommerceReply ||
       options.dropFirstRepairReply ||
@@ -155,6 +161,13 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/combat-cost" || req.url === "/characters/experience") {
+          const input = JSON.parse(body);
+          (req.url.endsWith("combat-cost") ? combatCostAttempts : experienceAttempts).push({
+            request: input.request,
+            revision: input.revision,
+          });
+        }
         if (req.url === "/characters/move") {
           const input = JSON.parse(body);
           moveAttempts.push({ request: input.request, revision: input.revision });
@@ -207,7 +220,9 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/move" && options.dropFirstMoveReply) ||
+            ((req.url === "/characters/combat-cost" && options.dropFirstCombatCostReply) ||
+              (req.url === "/characters/experience" && options.dropFirstExperienceReply) ||
+              (req.url === "/characters/move" && options.dropFirstMoveReply) ||
               (req.url === "/characters/commerce" && options.dropFirstCommerceReply) ||
               (req.url === "/characters/repair" && options.dropFirstRepairReply) ||
               (req.url === "/characters/vault-select" && options.dropFirstVaultSelectReply) ||
@@ -250,6 +265,8 @@ export async function worldFixture(
       world,
       secret,
       dataUrl,
+      combatCostAttempts,
+      experienceAttempts,
       moveAttempts,
       commerceAttempts,
       repairAttempts,

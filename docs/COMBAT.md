@@ -25,7 +25,8 @@ MU_MINIMUM_ATTACK_SPEED_TIME=200 and MU_DEC_TIME_PER_ATTACK_SPEED=5.33. Integer
 fields allow1..60000ms; decrement0..1000 with up to4 decimal places is stored as
 float32. The source formula uses magic speed twice for Wizard, attack speed for
 other classes, with the configured floor. This prepares the detection threshold;
-the legacy penalty/count state machine and attack admission remain pending.
+the legacy penalty/count state machine remains pending. Normal PvE admission is
+active as described below; no new hard attack cooldown is invented.
 
 ## Evidence and limits
 
@@ -49,9 +50,8 @@ readers. Item edits require recreating both services; shop-only edits require
 DataServer. The world caches immutable profiles, invalidates on relevant hero
 changes, and refuses stale actor identities. Missing/invalid item JSON fails
 startup. No new public database fields, protocol packets or rewards are introduced.
-Attack admission, normal damage application, ammo/durability transactions,
-monster retaliation, death/respawn, EXP/drop and complete equipment effects remain
-required next work. Source parity for profiles does not prove a playable combat
+Normal PvE admission, damage, resource costs and durable kill EXP are active below.
+Monster retaliation, respawn, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
 
 ## Normal-hit resolver and packet contract
@@ -96,13 +96,13 @@ random draw counts; boundaries/invalid state, native request encode/server decod
 source packet vectors, original-client receipt decoding and actual C3 cipher/
 sequence round-trips are covered. Only Windows exception syntax is adapted for
 the Linux harness; validated cases do not enter those error branches. TypeScript
-passes. These are arithmetic/transport primitives; live attack admission, durable
-ammo/wear and kill awards must be connected before claiming a playable attack.
+passes. These arithmetic/transport primitives now feed the active ordinary PvE path below;
+they do not establish full combat/effect or Windows executable compatibility.
 
 ## Durable normal-attack resource costs
 
 The authenticated DataServer `/characters/combat-cost` operation is now available
-for the upcoming live attack handler. It binds the selected lease/epoch, shared
+for the live normal PvE attack handler. It binds the selected lease/epoch, shared
 inventory revision, request UUID and SHA256 of the entire760-byte inventory.
 It applies at most one ammo decrement and one worn-hand durability decrement,
 inside the locked Character/lease transaction. No arbitrary bytes, item transfer,
@@ -127,8 +127,11 @@ The GameServer wear helper ports normal/bow/staff counter arithmetic. The source
 WORD counter wraps, and exceeding564/780/1050 resets it to0 and decrements exactly1,
 discarding excess. Its inputs are the source original damage/magic and additional
 bonus after wear; normal staff attacks use the staff formula as well. The live
-world's item-identity counter lifecycle and dispatch integration remain next work;
-this helper alone does not consume player resources or acknowledge an attack.
+world tracks these counters by item identity across durability changes, repair
+and bag moves. Identical unnumbered legacy weapons conservatively share a counter;
+serialized weapons remain distinct. Counters are transient per selection, as
+there is no persisted CItem counter field. Removing an item from the inventory
+drops its counter on the next attack; vault/trade counter transfer is not claimed.
 
 The combat-cost target passes6 focused checks under audio:1000 deterministic
 cases against compiled actual CItem wear/state functions; strict thresholds,
@@ -137,8 +140,8 @@ HTTP authorization/body validation; eight identical concurrent retries; changed
 payload/stale/shared-revision rejection; SQL trigger failure rollback; different
 request races; unchanged Zen/serial ledger and single remaining ownership.
 TypeScript and the affected combat-profile reference checks also pass. No public
-schema or persistent account is changed. Ammo/wear is a prepared durable API;
-normal attack/kill EXP is not yet a complete active gameplay path.
+schema or persistent account is changed. The live ordinary attack path consumes this API; full skill/effect/PvP combat
+remains outside this slice.
 
 ## Durable experience and leveling
 
@@ -171,9 +174,8 @@ The Linux maxLevel setting already permits400; the existing entry curve is
 extended consistently to that range for the durable API. Tests distinguish the
 base function body from this configured range extension. This is not proof of
 the customized DarksTeam executable's high-level curve or reward behavior;
-that remains compatibility acceptance work. Monster award calculation, damage
-contribution distribution, party/event bonuses and the live kill dispatcher must
-still supply the correct award before this API is a gameplay progression loop.
+that remains compatibility acceptance work. Ordinary monster award/contribution
+calculation now supplies this API below. Party/event bonuses remain separate work.
 
 Legacy SQL Experience remains signed int, as do the original DataServer's Exp
 fields/SQL `%d` save and GetInt read. The character-entry packet exposes
@@ -194,4 +196,74 @@ failure rollback and unchanged inventory/Zen/serial ledger. A high-bit EXP award
 round-trips PostgreSQL int, source-style reset refusal/replay, and actual native
 character selection/switch/reentry. Affected reset/grandreset and configuration
 slices also pass; TypeScript passes. No persistent database or reference files
-are changed. Live kill/level-up packet dispatch is still the next integration.
+are changed. Live normal kill/level-up dispatch is active below.
+
+## Active ordinary PvE path
+
+Direct C1/15 requests now enter the authoritative world, with selected actor
+identity, living target, map/viewport, ordinary-equipment and safe/wall checks.
+NPC windows must be closed. PvP, traps100..110 and Devil Square targets refuse.
+No extra melee radius is invented: the supplied server checks the viewport.
+The safe/map/view checks always apply here, including when the original
+IsIgnorePacketHackDetect default0 would merely log an invalid-area request.
+That is an explicit server admission policy, not disabled-source-hack parity.
+The source speed-detection penalty/count state machine is still pending; default
+DarksTeam ignore/kick flags are0, so no artificial hard cooldown is added.
+
+Peers receive C1/18 attack animation; the attacker already animates locally.
+Elf ammunition is charged even on misses. Needed ammo/wear uses one immutable
+UUID/revision/hash request with one exact lost-response retry. Only a validated
+committed response changes the actor inventory or sends2A/28 acknowledgements.
+HP/death applies once on the world owner after the cost returns. A target killed
+or replaced during that wait cannot be hit twice or pass damage to a reused ID;
+committed ammunition stays spent. Accepted shots use their admission snapshot.
+Nonlethal/miss damage goes to the attacker; lethal damage broadcasts17 before EXP.
+Existing viewers retain the corpse until strict elapsed > regenTime*1000+1000,
+matching user.cpp gObjStateSetCreate. New viewers do not create dead monsters.
+Respawning that monster remains pending.
+
+The40-row contribution ledger follows gObjMonsterSetHitDamage/UserDel: first and
+subsequent contributions cap at max life per player, not remaining HP. At death
+it prunes disconnected/reselected actors, different maps, >20 seconds since the
+last hit and positions outside the inclusive20-tile square. A full table only
+admits another contributor if pruning frees a row; the unrecorded hit still hurts.
+Rows bind actor/selection identity, never just a reusable numeric socket ID.
+
+Ordinary solo-contributor awards follow gObjMonsterExpSingle's level penalty,
+level65 bonus, raw15-bit modulo bonus, signed32 damage multiplication/division,
+map11..16 reduction, signed level-table cap and float32 experience multiplier.
+Negative/zero or out-of-signed32 float rewards grant nothing. This explicit
+fail-closed overflow boundary does not claim portable behavior for undefined C++
+float-to-int overflow. The source350/Linux400 curve distinction above still
+applies: a high-bit signed cap can suppress an award; no unsigned reward fix or
+custom DarksTeam high-level behavior is inferred. Event/party formulas are pending.
+
+All eligible reward amounts are fixed before any DB await. Other participants
+receive bounded tasks on their own session queues; the killer awaits only its own
+award. No cross-session queue is awaited, avoiding simultaneous-kill deadlocks.
+The shared inventory revision serializes costs, awards, items and commands within
+each session. EXP/level/points/vitals commit before native F3/05 and encrypted16.
+A lost reply repeats the same request; a failed delivery disconnects without
+fabricating a successful reward. Only the final attacker receives final damage
+in16; other contributors receive damage0.
+
+F3/05 is18 bytes: level, points, maxHP, maxMP, maxBP and signed fruit limits.
+The source GCLevelUpMsgSend takes BYTE points before assigning its WORD field;
+this truncation is retained (264 stored points displays8 until a normal entry
+sends the WORD balance). Fractional vital values also use source WORD truncation.
+No upgraded high-stat display is claimed.
+
+Eleven focused PvE checks under audio cover800 comparisons with the actual compiled
+monster EXP function, contribution bounds/expiry, admissions, one death/corpse
+removal, target/selected-epoch reuse, wear debt across repair/bag moves, exact
+packet validation/native level decoding and two real encrypted TCP participants.
+Each participant damages the same monster and durably levels; separate runs
+lose a committed ammo or EXP reply, prove immutable replay, exhaust arrows,
+refuse a subsequent shot and reconnect with SQL-authoritative EXP/points/items.
+These checks use isolated temporary databases, not persistent accounts.
+
+Remaining M6 work includes retaliation/chase, death/respawn for players/monsters,
+knockback and intrinsic weapon effects (including crystal-sword slow), skills,
+buffs, complete equipment effects and drops/pickup. Source parity for tested
+ordinary arithmetic and TCP receipts does not prove full playable combat,
+physical client rendering or200–300-player stability.

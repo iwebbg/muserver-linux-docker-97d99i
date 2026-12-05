@@ -1,0 +1,83 @@
+import { validateHero, mapEntry, type Hero } from "./character-packets.ts";
+import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
+import { killExperiencePacket } from "./normal-combat.ts";
+export function combatCostReply(hero: Hero, result: any, revision: number, cost: CombatCost) {
+  if (
+    !result ||
+    typeof result.ok !== "boolean" ||
+    result.revision !== revision + (result.ok ? 1 : 0) ||
+    !Array.isArray(result.changes) ||
+    result.changes.length > 2
+  )
+    throw Error("Invalid combat cost reply");
+  const next = validateHero({ ...hero, Inventory: result.Inventory });
+  if (!result.ok) {
+    if (next.Inventory !== hero.Inventory || result.changes.length) throw Error("Uncommitted combat cost mutation");
+    return { next, packets: [] as Buffer[] };
+  }
+  const bytes = Buffer.from(hero.Inventory, "hex"),
+    expected = Buffer.from(bytes),
+    packets: Buffer[] = [];
+  const definition = (slot: number) => bytes[slot * 10]! | ((bytes[slot * 10 + 7]! & 128) << 1);
+  const r = definition(0),
+    ammoSlot = cost.ammo ? ((r >= 136 && r < 143) || r === 144 ? 1 : 0) : null;
+  const slots = [ammoSlot, cost.wear].filter((s): s is number => s !== null);
+  if (new Set(slots).size !== slots.length || result.changes.length !== slots.length)
+    throw Error("Invalid combat cost slots");
+  result.changes.forEach((change: any, i: number) => {
+    const slot = slots[i]!,
+      durability = bytes[slot * 10 + 2]! - 1,
+      removed = slot === ammoSlot && durability === 0;
+    if (change?.slot !== slot || durability < 0 || change.durability !== durability || change.removed !== removed)
+      throw Error("Invalid combat cost delta");
+    if (removed) expected.fill(255, slot * 10, slot * 10 + 10);
+    else expected[slot * 10 + 2] = durability;
+    packets.push(removed ? Buffer.from([0xc1, 5, 0x28, slot, 0]) : Buffer.from([0xc1, 6, 0x2a, slot, durability, 0]));
+  });
+  if (expected.toString("hex") !== next.Inventory) throw Error("Invalid combat inventory delta");
+  return { next, packets };
+}
+const progression = ["cLevel", "Experience", "LevelUpPoint", "Life", "MaxLife", "Mana", "MaxMana"] as const;
+export function experienceReply(hero: Hero, result: any, revision: number, award: ExperienceAward) {
+  if (
+    !result ||
+    typeof result.ok !== "boolean" ||
+    typeof result.leveled !== "boolean" ||
+    result.revision !== revision + (result.ok ? 1 : 0) ||
+    result.Inventory !== hero.Inventory
+  )
+    throw Error("Invalid experience reply");
+  const next = validateHero({ ...hero, ...Object.fromEntries(progression.map((key) => [key, result[key]])) });
+  if (!result.ok) {
+    if (result.gained !== 0 || result.leveled || progression.some((key) => next[key] !== hero[key]))
+      throw Error("Uncommitted experience mutation");
+    return { next, packets: [] as Buffer[] };
+  }
+  if (
+    result.gained !== award.experience ||
+    next.cLevel !== hero.cLevel + (result.leveled ? 1 : 0) ||
+    !Number.isInteger(next.LevelUpPoint)
+  )
+    throw Error("Invalid experience award");
+  // mapEntry already verifies authenticated point rules and derives BP/fruit
+  // limits. GCLevelUpMsgSend takes BYTE points before assigning its WORD field.
+  const entry = mapEntry(next, result.levelRules),
+    packets: Buffer[] = [];
+  if (result.leveled) {
+    const packet = Buffer.alloc(18);
+    packet.set([0xc1, 18, 0xf3, 5]);
+    packet.writeUInt16LE(next.cLevel, 4);
+    packet.writeUInt16LE(next.LevelUpPoint & 255, 6);
+    for (const [from, to] of [
+      [28, 8],
+      [32, 10],
+      [36, 12],
+      [46, 14],
+      [48, 16],
+    ])
+      entry.copy(packet, to!, from!, from! + 2);
+    packets.push(packet);
+  }
+  packets.push(killExperiencePacket(award.target, award.experience, award.damage));
+  return { next, packets };
+}

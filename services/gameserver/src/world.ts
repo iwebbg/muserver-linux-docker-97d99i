@@ -1,3 +1,4 @@
+import { PveCombat, type CombatCost, type ExperienceAward } from "./pve-combat.ts";
 import { deriveCombatProfile, type CombatProfile } from "./combat-profile.ts";
 import { readCombatSettings, type CombatSettings } from "./config/combat.ts";
 import { readItemDefinitions, type ItemDefinition } from "./items/definitions.ts";
@@ -20,6 +21,8 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  combatCost?: (cost: CombatCost) => Promise<boolean>;
+  awardExperience?: (award: ExperienceAward, immediate: boolean) => Promise<void> | void;
 }
 type Cell = { x: number; y: number; direction: number };
 type Route = { nodes: Cell[]; virtualAt: number; stepAt: number; index: number };
@@ -35,6 +38,7 @@ const directions = [
 ] as const;
 export class World {
   readonly gameplay: GameplaySettings;
+  readonly combat: PveCombat;
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
   readonly monsters = new Map<number, Monster>();
@@ -56,7 +60,9 @@ export class World {
     random = Math.random,
     items: ReadonlyMap<number, Readonly<ItemDefinition>> = new Map(),
     combatSettings = readCombatSettings(),
+    combatRandom?: () => number,
   ) {
+    this.combat = new PveCombat(this, clock, combatRandom);
     this.itemDefinitions = items;
     this.combatSettings = combatSettings;
     this.gameplay = gameplay;
@@ -172,6 +178,28 @@ export class World {
       Math.abs(a.hero.MapPosY - b.hero.MapPosY) <= 15
     );
   }
+  combatTarget(actor: Actor, id: number) {
+    const monster = this.monsters.get(id),
+      h = actor.hero;
+    if (
+      !monster ||
+      monster.life <= 0 ||
+      !this.monsterViews.get(actor)?.has(id) ||
+      monster.map !== h.MapNumber ||
+      monster.map === 9 ||
+      (monster.definition >= 100 && monster.definition <= 110)
+    )
+      return null;
+    const terrain = this.terrain.get(monster.map);
+    // Authoritative safe/wall checks apply even when source hack detection was
+    // configured to merely log invalid-area packets. No invented melee radius.
+    if (!terrain || terrain[h.MapPosY * 256 + h.MapPosX]! & 13 || terrain[monster.y * 256 + monster.x]! & 13)
+      return null;
+    return monster;
+  }
+  monsterEvent(monster: Monster, packet: Buffer) {
+    for (const actor of this.actors.values()) if (this.monsterViews.get(actor)?.has(monster.id)) actor.send(packet);
+  }
   merchant(actor: Actor, id: number) {
     this.sync(actor);
     const m = this.merchants.get(id),
@@ -200,7 +228,9 @@ export class World {
       const monsters = [...this.monsters.values()]
           .filter(
             (m) =>
-              m.life > 0 &&
+              (m.life > 0 ||
+                (this.monsterViews.get(actor)?.has(m.id) &&
+                  this.clock() - (this.combat.deaths.get(m) ?? -Infinity) <= m.attributes.regenTime * 1000 + 1000)) &&
               m.map === actor.hero.MapNumber &&
               Math.abs(m.x - actor.hero.MapPosX) <= 15 &&
               Math.abs(m.y - actor.hero.MapPosY) <= 15,

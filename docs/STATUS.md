@@ -6,9 +6,8 @@
   point rates8/8/8/10 follow DarksTeam Common.ini. New heroes persist configured
   points/Zen; selected entry packets use authenticated point-policy metadata.
   GameServer version/serial overrides participate in actual login checks.
-  MaxLevel400, EXP400 and drop70% are validated world settings prepared for M6;
-  live kill awards/monster drops remain pending; the durable EXP API is described
-  below. Basic stats stay in code.
+  MaxLevel400 and EXP400 feed active normal PvE awards; drop70% remains prepared
+  for future drops. The ordinary combat and durable EXP scopes are described below. Basic stats stay in code.
   config/shops, maps and eventitembags contain operator-owned copies; terrain
   is ignored by Git. Safe bounded config:import never overwrites existing edits.
   Compose mounts the corresponding folders read-only. Four game-config tests
@@ -49,7 +48,8 @@
   roster/orphan-level exclusion, concurrent creation and revocation after a
   qualifying level drops. NativeSession sees a fixture level220 roster, unlocks
   MG, creates it and enters Lorencia with matching stats, starter gear and empty skills.
-  Gameplay leveling remains pending; qualifying levels are seeded only in temporary tests.
+  The MG creation acceptance seeds its qualifying levels only in temporary tests;
+  ordinary PvE leveling is active separately below.
   No migration, persistent account changes or reference client edits.
 - Starter equipment: Knight Small Axe(slot0,dur18); Elf Arrows(slot0,qty255)
   and Short Bow(slot1,dur20); MG Short Sword(slot0,dur22) and Round Shield
@@ -193,7 +193,8 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  Chase/attack AI, combat/death/respawn/EXP/drop remain pending; no browser/deployment claim.
+  Chase/attack AI, skills/effects, respawn and drops remain pending; ordinary PvE
+  damage/death/EXP is active below. No browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
   exact viewport bytes. Operator relocation is active even with monsters off;
@@ -218,6 +219,17 @@
   converts source text while retaining existing JSON. Twenty-three focused audio
   checks include NativeSession commerce/ammo, complete source parity and error
   cases. TypeScript/config preflight pass. Original files stay read-only.
+- M6 ordinary PvE is active: direct native C1/15 admission, peer animation,
+  atomic ammo/wear before HP/death, per-item transient wear debt,40-row damage
+  contributions and durable EXP/level/points/vitals before native F3/05+C3/16.
+  Shared revisions/exact retries prevent double charging/rewards; target and
+  selected-epoch identity fences prevent reuse. Other contributors use their own
+  bounded session queues without cross-await. Corpse removal follows source
+  regenTime*1000+1000; respawn remains pending. Eleven focused audio checks include
+  800 compiled source EXP comparisons, lifecycle/race/refusal boundaries and two
+  actual native TCP participants both damaging/leveling, lost ammo/EXP replies,
+  arrow exhaustion and durable reconnect. Source signed cap, BYTE level-point
+  display and unsupported skill/effect/knockback limits remain in COMBAT.md.
 - M6 durable experience API: selected/locked/shared027 awards now atomically
   update EXP, at most one level, configured points and base vital refill. Source
   surplus discard, zero/cap behavior and DWORD wrap are retained. MaxLevel is
@@ -227,8 +239,8 @@
   concurrent retries/shared-revision races, HTTP, SQL rollback, high-bit EXP
   NativeSession reentry and affected reset/grandreset/configuration. TypeScript
   passes. The source350/Linux400 curve extension is labeled, not DarksTeam binary
-  acceptance. Monster award/contribution calculation and live dispatch remain
-  next integration work. Details: COMBAT.md.
+  acceptance. Ordinary monster contribution calculation/live dispatch now consumes
+  this API below. Details: COMBAT.md.
 - M6 durable combat costs: authenticated combat-cost now atomically applies
   at most1 ammo and1 hand-durability decrement with selected lease/epoch,
   inventory SHA256, shared027 revision/receipt and exact retry behavior. Last
@@ -236,16 +248,16 @@
   Pure source hand/counter helpers preserve strict564/780/1050 thresholds and
   WORD wrap. Six focused audio checks include1000 compiled CItem comparisons,
   HTTP, eight retries, stale/reused requests, races and SQL rollback without
-  Zen/serial minting. TypeScript/reference checks pass. Live dispatch/counter
-  lifecycle and EXP remain integration work; details in COMBAT.md.
+  Zen/serial minting. TypeScript/reference checks pass. Live ordinary dispatch and
+  item-identity counters are active below; details in COMBAT.md.
 - M6 normal-hit arithmetic and packet contracts are source-verified: accuracy,
   rare low-accuracy hits, critical hand maxima, dual-wield sum, wear eligibility
   and literal level/10 minimum. Six focused audio checks compare1200 cases/RNG
   counts to compiled read-only source, plus native request/receipt vectors and
   C3 EXP sequence/cipher round-trips; TypeScript passes. The outgoing sender now
   encrypts kill EXP16. Source12-bit client damage display/16-bit EXP receipt
-  limits are recorded in COMBAT.md. Live normal-attack handling, durable ammo/wear
-  and awards remain the next integration work; no playable-combat claim yet.
+  limits are recorded in COMBAT.md. The ordinary attack path below now consumes
+  these primitives; full combat remains partial.
 - M6 ordinary combat profiles now use a service-owned GameServer Item.json
   snapshot. Source class/hand/level/luck/additional/wear, shields, complete sets,
   dual wield, speed and ammo bonuses are derived/cached by the world; hero changes
@@ -272,7 +284,7 @@
   token. AddCommand has one shared Enable. Vault adds OnlyForGM/OnlyForVIPs/MinResets/
   RequiredCredits; credits are minimum eligibility only and stay unchanged. MaxVaults
   is canonical, with MAX_BANK retained as a fallback alias. No runtime INI files.
-  Ten focused audio command-config tests cover custom/fallback names, disabled groups,
+  Eleven focused audio command-config tests cover custom/fallback names, disabled groups,
   native TCP, all Vault eligibility fields, Compose forwarding and legacy max alias.
   /reset syntax is active through the supported reset contract below.
 - Reset/grandreset JSON configuration: operator-owned config/commands files retain
@@ -335,7 +347,7 @@
   World actor stays selected; source c107f308<ID>03 is sent to owner/visible peers
   after commit, final money and notice. Server PK restrictions change immediately.
   Current NativeSession treats F3/08 as opaque: visual PK needs normal reentry,
-  whose F3/03 confirms3. No client edits/fake UI state. Ten focused audio checks
+  whose F3/03 confirms3. No client edits/fake UI state. Eleven focused audio checks
   include formulas/gates/limits, HTTP auth, concurrency/rollback, two-player TCP,
   lost committed response, peer packet and real vault access/reentry. TypeScript
   passes; details and source trace: PK-CLEAR.md. No deployment claim.
@@ -492,11 +504,12 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:9/10 — unified JSON merchant/NPC spawn activation,
+Completed since baseline:10/10 — unified JSON merchant/NPC spawn activation,
 normal monster roaming with bounded path workers, named item JSON activation,
 JSON shop activation, event bag resource migration, ordinary combat profiles,
-normal-hit arithmetic/wire contracts, durable combat costs and EXP persistence.
-Current evidence:21 progression target checks and TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
+normal-hit arithmetic/wire contracts, durable combat costs, EXP persistence and
+ordinary live PvE admission/damage/contribution awards.
+Current evidence:11 focused PvE checks under audio; broad regression is due now. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.
@@ -507,4 +520,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence remains9/10.
+harness or a verified capacity result. Task cadence is10/10; the broad regression is due.

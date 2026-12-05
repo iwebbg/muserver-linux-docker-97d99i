@@ -1,3 +1,6 @@
+import { normalAttack } from "./normal-combat.ts";
+import { combatCostReply, experienceReply } from "./combat-replies.ts";
+import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
 import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
@@ -19,7 +22,7 @@ import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult, quantityR
 import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
 import { log } from "./logger.ts";
 import { createServer, type Socket } from "node:net";
-import { randomUUID } from "node:crypto";
+import { randomUUID, createHash } from "node:crypto";
 import {
   GameFramer,
   encodeServerC3,
@@ -191,6 +194,81 @@ export function createGameServer(
       await releasing;
     };
     const state = { tail: Promise.resolve(), release };
+    const combatCost = async (current: Actor, cost: CombatCost) => {
+      if (closed || closing || !lease || actor !== current) return false;
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        ...cost,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("combat-cost", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return false;
+      const { next, packets } = combatCostReply(current.hero, result, inventoryRevision, cost);
+      current.hero.Inventory = next.Inventory;
+      inventoryRevision = result.revision;
+      for (const packet of packets) send(packet);
+      return result.ok;
+    };
+    const grantExperience = async (current: Actor, award: ExperienceAward) => {
+      if (closed || closing || !lease || actor !== current) return;
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        experience: award.experience,
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("experience", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return;
+      const { next, packets } = experienceReply(current.hero, result, inventoryRevision, award);
+      current.hero = next;
+      inventoryRevision = result.revision;
+      for (const packet of packets) send(packet);
+      if (!result.ok)
+        log("warn", "experience_refused", { connection, character: current.hero.Name, reason: result.reason });
+    };
+    const awardExperience = (current: Actor, award: ExperienceAward, immediate: boolean) => {
+      if (immediate) return grantExperience(current, award);
+      if (closed || closing || actor !== current) return;
+      if (pending >= 16) {
+        socket.destroy();
+        return;
+      }
+      pending++;
+      state.tail = state.tail
+        .then(async () => {
+          try {
+            await grantExperience(current, award);
+          } finally {
+            pending--;
+          }
+        })
+        .catch(() => {
+          log("error", "experience_delivery_failed", { connection, character: current.hero.Name });
+          socket.destroy();
+        });
+    };
     clients.set(socket, state);
     const deadline = setTimeout(() => socket.destroy(), 15000);
     deadline.unref();
@@ -294,6 +372,9 @@ export function createGameServer(
               send,
               disconnect: () => socket.destroy(),
             };
+            const selected = actor;
+            selected.combatCost = (cost) => combatCost(selected, cost);
+            selected.awardExperience = (award, immediate) => awardExperience(selected, award, immediate);
             scheduledRevision = 0;
             saving = Promise.resolve();
             for (const packet of packets) send(packet);
@@ -890,6 +971,12 @@ export function createGameServer(
               return;
             }
 
+            if (plain[2] === 0x15) {
+              const attack = normalAttack(plain, wire[0]!);
+              if (conversation !== null) return;
+              await characters.world.combat.attack(actor, attack.target, attack.direction);
+              return;
+            }
             if (plain[2] === 0x10) {
               characters.world.move(actor, plain);
               log("debug", "movement_processed", {

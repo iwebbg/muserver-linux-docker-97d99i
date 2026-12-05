@@ -7,46 +7,46 @@ Settings are immutable for one process lifetime: recreate the relevant services
 after editing. Hot reload and online administrative changes are future work.
 No database/table/column rename or rewrite of existing heroes is involved.
 
-| Variable                          | Default | Range / effect                                            |
-| --------------------------------- | ------- | --------------------------------------------------------- |
-| MU_STARTING_LEVEL_UP_POINTS       | 0       | 0..65535; free points on NEW heroes                       |
-| MU_STARTING_ZEN                   | 0       | 0..2000000000; Zen on NEW heroes                          |
-| MU_WIZARD_POINTS_PER_LEVEL        | 8       | 0..255                                                    |
-| MU_KNIGHT_POINTS_PER_LEVEL        | 8       | 0..255                                                    |
-| MU_ELF_POINTS_PER_LEVEL           | 8       | 0..255                                                    |
-| MU_GLADIATOR_POINTS_PER_LEVEL     | 10      | 0..255                                                    |
-| MU_MAX_LEVEL                      | 400     | 1..400; prepared progression cap                          |
-| MU_EXPERIENCE_RATE                | 400     | 0..100000; prepared AddExperience multiplier, not percent |
-| MU_ITEM_DROP_PERCENT              | 70      | 0..100; prepared ItemDropPer percent                      |
-| MU_VAULT_COMMAND_ENABLED          | 1       | 0/1; enable `/vault N`                                    |
-| MU_VAULT_COMMAND_MIN_LEVEL        | 1       | 1..400; command minimum level                             |
-| MU_VAULT_COMMAND_PRICE            | 100000  | 0..2000000000; Zen per actual bank change                 |
-| MU_VAULT_COMMAND_MAX_VAULTS       | 3       | 1..10; highest selectable bank                            |
-| MU_VAULT_COMMAND_ONLY_GM          | 0       | 0/1; DarksTeam OnlyForGM                                  |
-| MU_VAULT_COMMAND_ONLY_VIP         | 0       | 0/1; DarksTeam OnlyForVIPs                                |
-| MU_VAULT_COMMAND_MIN_RESETS       | 0       | 0..2147483647; DarksTeam MinResets                        |
-| MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       | 0..2147483647; minimum credits, preserved                 |
-| MU_GRAND_RESET_COMMAND_ENABLED    | 1       | 0/1; enable the supported `/grandreset` command           |
-| MU_RESET_COMMAND_ENABLED          | 1       | 0/1; enable the supported `/reset` command                |
-| MU_ADD_COMMAND_ENABLED            | 1       | 0/1; enable the four `/add*` commands                     |
-| MU_ADD_COMMAND_MIN_LEVEL          | 50      | 1..400; allocation command minimum level                  |
-| MU_ADD_COMMAND_PRICE              | 100000  | 0..2000000000; Zen per successful command                 |
-| MU_ADD_COMMAND_MAX_POINTS         | 1000    | 1..32767; maximum points consumed per command             |
-| MU_MAX_STAT                       | 32767   | 1..32767; current `/add*` target-stat cap                 |
-| MU_ADD_COMMAND_ONLY_GM            | 0       | 0/1; require Character.CtlCode bit8                       |
-| MU_ADD_COMMAND_ONLY_VIP           | 0       | 0/1; require active, unexpired character VIP              |
-| MU_CLIENT_VERSION                 | empty   | d.dd.dd; e.g. 0.97.04                                     |
-| MU_CLIENT_SERIAL                  | empty   | exactly16 printable ASCII bytes, no spaces                |
+| Variable                          | Default | Range / effect                                     |
+| --------------------------------- | ------- | -------------------------------------------------- |
+| MU_STARTING_LEVEL_UP_POINTS       | 0       | 0..65535; free points on NEW heroes                |
+| MU_STARTING_ZEN                   | 0       | 0..2000000000; Zen on NEW heroes                   |
+| MU_WIZARD_POINTS_PER_LEVEL        | 8       | 0..255                                             |
+| MU_KNIGHT_POINTS_PER_LEVEL        | 8       | 0..255                                             |
+| MU_ELF_POINTS_PER_LEVEL           | 8       | 0..255                                             |
+| MU_GLADIATOR_POINTS_PER_LEVEL     | 10      | 0..255                                             |
+| MU_MAX_LEVEL                      | 400     | 1..400; active progression cap                     |
+| MU_EXPERIENCE_RATE                | 400     | 0..100000; normal kill EXP multiplier, not percent |
+| MU_ITEM_DROP_PERCENT              | 70      | 0..100; prepared ItemDropPer percent               |
+| MU_VAULT_COMMAND_ENABLED          | 1       | 0/1; enable `/vault N`                             |
+| MU_VAULT_COMMAND_MIN_LEVEL        | 1       | 1..400; command minimum level                      |
+| MU_VAULT_COMMAND_PRICE            | 100000  | 0..2000000000; Zen per actual bank change          |
+| MU_VAULT_COMMAND_MAX_VAULTS       | 3       | 1..10; highest selectable bank                     |
+| MU_VAULT_COMMAND_ONLY_GM          | 0       | 0/1; DarksTeam OnlyForGM                           |
+| MU_VAULT_COMMAND_ONLY_VIP         | 0       | 0/1; DarksTeam OnlyForVIPs                         |
+| MU_VAULT_COMMAND_MIN_RESETS       | 0       | 0..2147483647; DarksTeam MinResets                 |
+| MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       | 0..2147483647; minimum credits, preserved          |
+| MU_GRAND_RESET_COMMAND_ENABLED    | 1       | 0/1; enable the supported `/grandreset` command    |
+| MU_RESET_COMMAND_ENABLED          | 1       | 0/1; enable the supported `/reset` command         |
+| MU_ADD_COMMAND_ENABLED            | 1       | 0/1; enable the four `/add*` commands              |
+| MU_ADD_COMMAND_MIN_LEVEL          | 50      | 1..400; allocation command minimum level           |
+| MU_ADD_COMMAND_PRICE              | 100000  | 0..2000000000; Zen per successful command          |
+| MU_ADD_COMMAND_MAX_POINTS         | 1000    | 1..32767; maximum points consumed per command      |
+| MU_MAX_STAT                       | 32767   | 1..32767; current `/add*` target-stat cap          |
+| MU_ADD_COMMAND_ONLY_GM            | 0       | 0/1; require Character.CtlCode bit8                |
+| MU_ADD_COMMAND_ONLY_VIP           | 0       | 0/1; require active, unexpired character VIP       |
+| MU_CLIENT_VERSION                 | empty   | d.dd.dd; e.g. 0.97.04                              |
+| MU_CLIENT_SERIAL                  | empty   | exactly16 printable ASCII bytes, no spaces         |
 
 Defaults come from the supplied DTData/Common.ini Character/Level/PointsPerLevel
 and Data/commonserver.cfg AddExperience/ItemDropPer. They are configuration
 references, not evidence that the upgraded Windows binary was executed.
 The durable EXP/level-up API now consumes MaxLevel and the configured point rates.
-Live kill awards and monster/event drops are not connected yet. Their
-settings are parsed/stored in GameServer's world configuration for M6, but do
-not create level-ups or drops. Per-class points currently feed the entry packet's
-expected point baseline via authenticated DataServer selection metadata; the
-future award path must use the same policy. Quest bonuses remain source-defined.
+Normal PvE kill awards consume MU_EXPERIENCE_RATE and persist through this API.
+Monster/event drops remain pending; MU_ITEM_DROP_PERCENT does not enable them.
+Per-class points feed both durable awards and the entry packet's expected point
+baseline via authenticated DataServer metadata. Source signed/high-level and
+wire display limits are documented in COMBAT.md. Quest bonuses remain source-defined.
 The base protocol still supports levels1..400. A lower configured progression
 cap does not lock existing higher-level heroes out of the game.
 
@@ -119,7 +119,8 @@ are active. MU_MONSTER_AI_ENABLED=1 enables roaming; workers2 (1..4), queue128
 (1..1024) and round-robin actor budget64 per tick (1..1024) use
 MU_SIMULATION_WORKERS, MU_SIMULATION_QUEUE_LIMIT and
 MU_MONSTER_AI_DECISIONS_PER_TICK. Blank/invalid values refuse startup. Chase/attack
-AI, combat/progression/drop remain pending. The same Spawns.json also owns active
+AI, skills/effects, respawn and drops remain pending; ordinary PvE attacks and
+durable kill progression are active (COMBAT.md). The same Spawns.json also owns active
 merchant NPCs even with monsters disabled; no legacy spawn-file fallback. All
 fields, source parity, event gates,
 unplaced spawn reporting and activation limits: [MONSTERS.md](MONSTERS.md).
@@ -167,8 +168,8 @@ Editing .env alone does not rewrite warehouse selectors or existing item bytes.
 from Character.LevelUpPoint, with a fixed Zen charge per successful command.
 Defaults match the supported DTData/Commands.ini AddCommand fields. DataServer
 validates all seven settings before startup; Compose forwards them explicitly
-only there. Recreate DataServer after edits. Gameplay level-ups remain pending;
-these commands do not grant new points or bypass ownership. NPC windows must be
+only there. Recreate DataServer after edits. Gameplay level-ups use the ordinary PvE path; these commands consume existing
+points and do not bypass ownership. NPC windows must be
 closed. N must be a positive decimal integer without leading zeros. Insufficient
 points/funds or cap violations refuse the entire request, without partial adds.
 Exact-price funds may reach zero; zero price is supported.
@@ -330,15 +331,14 @@ commonserver.cfg threshold fields use MU_ATTACK_SPEED_TIME_LIMIT=800ms,
 MU_MINIMUM_ATTACK_SPEED_TIME=200ms and MU_DEC_TIME_PER_ATTACK_SPEED=5.33.
 Integer fields accept1..60000; the decrement accepts0..1000 with up to4 decimal
 places and uses float32. Blank/invalid values refuse startup. These configure the
-computed speed-hack detection threshold; attacks and the source penalty state
-machine are not activated by this step. Scope/evidence: [COMBAT.md](COMBAT.md).
+computed speed-hack detection threshold; normal PvE attacks are active, while the source penalty/count state
+machine remains pending. Scope/evidence: [COMBAT.md](COMBAT.md).
 
 ## Durable EXP policy
 
 MU_MAX_LEVEL is also forwarded to DataServer and validated1..400 there. Its
 private experience-award API grants at most one level per award, discards surplus
 to the old threshold, applies the configured per-class points and refills base
-vitals on a level-up. It does not activate monster kill awards or drops on its
-own. The same32 EXP bits round-trip the legacy signed SQL int and unsigned game
+vitals on a level-up. Normal PvE kill awards now call this API; drops remain pending. The same32 EXP bits round-trip the legacy signed SQL int and unsigned game
 wire representation. Base-source350/current Linux400 range distinction and
 compatibility limits are documented in [COMBAT.md](COMBAT.md).
