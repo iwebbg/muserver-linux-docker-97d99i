@@ -1,6 +1,6 @@
 import { resolve } from "node:path";
 import { readdir } from "node:fs/promises";
-import { readJsonResource } from "./json-resource.ts";
+import { readJsonResource } from "../config/json-resource.ts";
 export interface EventBagItem {
   readonly group: number;
   readonly index: number;

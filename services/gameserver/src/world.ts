@@ -1,3 +1,6 @@
+import { deriveCombatProfile, type CombatProfile } from "./combat-profile.ts";
+import { readCombatSettings, type CombatSettings } from "./config/combat.ts";
+import { readItemDefinitions, type ItemDefinition } from "./items/definitions.ts";
 import { readSimulationSettings } from "./config/simulation.ts";
 import { MonsterMotion } from "./monster-motion.ts";
 import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts";
@@ -42,13 +45,20 @@ export class World {
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
   private readonly monsterMotion: MonsterMotion;
+  private readonly itemDefinitions: ReadonlyMap<number, Readonly<ItemDefinition>>;
+  private readonly combatSettings: CombatSettings;
+  private readonly combatProfiles = new WeakMap<Actor, { signature: string; profile: CombatProfile | null }>();
   constructor(
     terrain: Map<number, Buffer>,
     clock = () => performance.now(),
     gameplay = readGameplaySettings(),
     simulation = readSimulationSettings(),
     random = Math.random,
+    items: ReadonlyMap<number, Readonly<ItemDefinition>> = new Map(),
+    combatSettings = readCombatSettings(),
   ) {
+    this.itemDefinitions = items;
+    this.combatSettings = combatSettings;
     this.gameplay = gameplay;
     this.clock = clock;
     this.terrain = terrain;
@@ -65,6 +75,8 @@ export class World {
     monsterSettings = readMonsterSettings(),
     monstersDirectory = "/config/monsters",
     simulation = readSimulationSettings(),
+    itemsDirectory = "config/items",
+    combatSettings = readCombatSettings(),
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -76,7 +88,15 @@ export class World {
         if (map === 0) throw error;
       }
     }
-    const world = new World(maps, undefined, gameplay, simulation);
+    const world = new World(
+      maps,
+      undefined,
+      gameplay,
+      simulation,
+      undefined,
+      await readItemDefinitions(itemsDirectory),
+      combatSettings,
+    );
     const resources = await readMonsterResources(monstersDirectory);
     for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);
     if (monsterSettings.enabled) {
@@ -91,6 +111,16 @@ export class World {
         world.monsters.set(monster.id, monster);
     }
     return world;
+  }
+  combatProfile(actor: Actor): CombatProfile | null {
+    if (this.actors.get(actor.id) !== actor) throw Error("Stale combat actor");
+    const h = actor.hero,
+      signature = [h.Class, h.cLevel, h.Strength, h.Dexterity, h.Energy, h.Inventory].join(":");
+    const cached = this.combatProfiles.get(actor);
+    if (cached?.signature === signature) return cached.profile;
+    const profile = deriveCombatProfile(h, this.itemDefinitions, this.combatSettings);
+    this.combatProfiles.set(actor, { signature, profile });
+    return profile;
   }
   valid(map: number, x: number, y: number) {
     const terrain = this.terrain.get(map);
@@ -114,6 +144,7 @@ export class World {
         this.remove(other);
       }
     this.actors.set(actor.id, actor);
+    this.combatProfile(actor);
     this.routes.set(actor, {
       nodes: [{ x: actor.hero.MapPosX, y: actor.hero.MapPosY, direction: actor.hero.MapDir }],
       virtualAt: this.clock(),
@@ -126,6 +157,7 @@ export class World {
     if (this.actors.get(actor.id) === actor) {
       this.sync(actor);
       this.routes.delete(actor);
+      this.combatProfiles.delete(actor);
       this.merchantViews.delete(actor);
       this.monsterViews.delete(actor);
       this.actors.delete(actor.id);

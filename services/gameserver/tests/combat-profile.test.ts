@@ -1,0 +1,357 @@
+import { requireBudget } from "../../../tools/testing/budget.mjs";
+await requireBudget();
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { join, resolve } from "node:path";
+import { tmpdir } from "node:os";
+import { spawnSync } from "node:child_process";
+import { characterTemplate } from "../../dataserver/src/character-template.ts";
+import { readItemDefinitions, parseItemDefinitions } from "../src/items/definitions.ts";
+import { readItemDefinitions as dataDefinitions } from "../../dataserver/src/items/definition-json.ts";
+import { readCombatSettings } from "../src/config/combat.ts";
+import { combatItem, deriveCombatProfile } from "../src/combat-profile.ts";
+import type { Hero } from "../src/character-packets.ts";
+import { World, type Actor } from "../src/world.ts";
+import { buildCombatReference } from "./combat-reference.ts";
+const definitions = await readItemDefinitions("config/items"),
+  settings = readCombatSettings();
+function hero(Class = 0): Hero {
+  const base = characterTemplate(Class)!;
+  return {
+    ...base,
+    Class,
+    Name: "HitHero",
+    cLevel: 1,
+    LevelUpPoint: 0,
+    Experience: 0,
+    Money: 100,
+    PkLevel: 3,
+    CtlCode: 0,
+    DbVersion: 1,
+    MapNumber: 0,
+    MapDir: 0,
+    MapPosX: 100,
+    MapPosY: 100,
+    Inventory: Buffer.alloc(760, 255).toString("hex"),
+    MagicList: base.MagicList.toString("hex"),
+    Quest: "ff".repeat(50),
+  };
+}
+function equip(h: Hero, slot: number, id: number, level = 0, durability = 50, luck = 0, additional = 0) {
+  const bytes = Buffer.from(h.Inventory, "hex"),
+    at = slot * 10;
+  bytes.fill(0, at, at + 10);
+  bytes[at] = id & 255;
+  bytes[at + 1] = (level << 3) | (luck << 2) | (additional & 3);
+  bytes[at + 2] = durability;
+  bytes[at + 7] = (id >= 256 ? 128 : 0) | (additional >= 4 ? 64 : 0);
+  h.Inventory = bytes.toString("hex");
+  return h;
+}
+function actor(h = hero()): Actor {
+  return {
+    id: 4800,
+    hero: h,
+    account: "Audio",
+    epoch: "epoch",
+    revision: 0,
+    visible: new Set(),
+    send() {},
+    disconnect() {},
+  };
+}
+test("GameServer reads the same326 frozen named definitions and comment-neutral projection as DataServer", async () => {
+  assert.deepEqual([...definitions], [...(await dataDefinitions("config/items"))]);
+  const document = JSON.parse(await readFile("config/items/Item.json", "utf8"));
+  document._comment = "Changed";
+  document.items[0]._comment = "Only a label";
+  assert.deepEqual([...parseItemDefinitions(document)], [...definitions]);
+  for (const bad of [
+    { ...document, typo: 1 },
+    { ...document, items: [{ ...document.items[0], typo: 1 }] },
+    { ...document, items: [document.items[0], document.items[0]] },
+  ])
+    assert.throws(() => parseItemDefinitions(bad), /Item.json/);
+});
+test("source combat env defaults, numeric bounds and float32 decrement are validated", () => {
+  assert.deepEqual(settings, {
+    attackSpeedTimeLimit: 800,
+    minimumAttackSpeedTime: 200,
+    decTimePerAttackSpeed: Math.fround(5.33),
+  });
+  for (const [key, values] of Object.entries({
+    MU_ATTACK_SPEED_TIME_LIMIT: ["", "0", "60001", "1.5"],
+    MU_MINIMUM_ATTACK_SPEED_TIME: ["0", "-1", "60001"],
+    MU_DEC_TIME_PER_ATTACK_SPEED: ["", "-1", "NaN", "1e2", "1001", "5.33333"],
+  }))
+    for (const value of values) assert.throws(() => readCombatSettings({ [key]: value }), new RegExp(key));
+  const fast = hero(16);
+  fast.Dexterity = 10000;
+  assert.equal(deriveCombatProfile(fast, definitions, settings)!.detectionIntervalMs, 200);
+});
+test("ordinary profile preserves class bases, additional/luck, broken gear, shields and separate hand rolls", () => {
+  const knight = hero(16),
+    plain = deriveCombatProfile(knight, definitions, settings)!;
+  assert.deepEqual([plain.rightMin, plain.rightMax, plain.defense, plain.blocking, plain.attackRate], [4, 7, 3, 6, 42]);
+  assert.equal(plain.weaponInHand, false);
+  equip(knight, 0, 0, 0, 50, 1, 4);
+  const withKris = deriveCombatProfile(knight, definitions, settings)!;
+  assert.equal(withKris.criticalPercent, 4);
+  assert.equal(withKris.rightMin, 4 + definitions.get(0)!.damageMin + 16);
+  assert.equal(withKris.attackHand, "right");
+  equip(knight, 1, 32, 0, 50);
+  const dual = deriveCombatProfile(knight, definitions, settings)!;
+  assert.equal(dual.attackHand, "both");
+  assert.equal(dual.rightMin, Math.trunc((withKris.rightMin * 55) / 100));
+  equip(knight, 1, 192, 0, 50, 0, 2);
+  const shield = deriveCombatProfile(knight, definitions, settings)!;
+  assert.ok(shield.blocking > plain.blocking);
+  assert.equal(shield.attackHand, "right");
+  equip(knight, 0, 0, 0, 0, 1, 4);
+  const broken = deriveCombatProfile(knight, definitions, settings)!;
+  assert.equal(broken.rightMin, plain.rightMin);
+  assert.equal(broken.criticalPercent, 0);
+  assert.ok(Object.isFrozen(shield));
+  assert.ok(Object.isFrozen(shield.items));
+  assert.ok(shield.items.filter(Boolean).every(Object.isFrozen));
+});
+test("combat profiles refuse unsupported worn effects, unknown definitions and out-of-width stats", () => {
+  for (const mode of ["skill", "excellent", "accessory", "unknown", "stat", "additional", "slot"]) {
+    const h = hero(16);
+    equip(h, 0, 0);
+    const data = Buffer.from(h.Inventory, "hex");
+    if (mode === "skill") data[1]! |= 128;
+    if (mode === "excellent") data[7]! |= 1;
+    if (mode === "accessory") equip(h, 8, 416);
+    if (mode === "unknown") data[0] = Array.from({ length: 224 }, (_, id) => id).find((id) => !definitions.has(id))!;
+    if (mode === "stat") h.Strength = 32768;
+    if (mode === "additional") {
+      data[1]! |= 3;
+      data[7]! |= 64;
+    }
+    if (mode === "slot") equip(h, 2, 0);
+    if (!["accessory", "slot"].includes(mode)) h.Inventory = data.toString("hex");
+    assert.equal(deriveCombatProfile(h, definitions, settings), null, mode);
+  }
+});
+test(
+  "all ordinary combat fields match actual CItem and UserCalc source bodies across deterministic loadouts",
+  { timeout: 30000 },
+  async () => {
+    const temp = await mkdtemp(join(tmpdir(), "mu-combat-reference-"));
+    try {
+      const { binary, attributeFields } = await buildCombatReference(temp);
+      const attributes = [...definitions.values()].map((item) => {
+        const p: Record<string, number> = {
+          Durability: item.durability + (item.group <= 5 ? item.magicDurability : 0),
+          Serial: Number(item.serial),
+          OptionFlag: Number(item.option),
+          TwoHand: Number(item.twoHanded),
+          Value: item.value,
+          AttackSpeed: item.speed,
+          DamageMin: item.damageMin,
+          DamageMax: item.damageMax,
+          SuccessfulBlocking: item.blocking,
+          Defense: item.defense,
+          MagicDefense: item.magicDefense,
+          WalkSpeed: item.walkSpeed,
+          Level: item.level,
+          RequireStrength: item.strength,
+          RequireDexterity: item.agility,
+          RequireEnergy: item.energy,
+          RequireLevel: item.requiredLevel,
+        };
+        return [
+          item.id,
+          ...attributeFields.map((f) => p[f] ?? 0),
+          ...Array.from({ length: 4 }, (_, i) => item.classes[i] ?? 0),
+          ...Array.from({ length: 4 }, (_, i) => item.resistances[i] ?? 0),
+        ].join(" ");
+      });
+      let seed = 341297;
+      const random = () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed / 4294967296;
+        },
+        roll = (n: number) => Math.floor(random() * n),
+        cases: Hero[] = [];
+      for (let i = 0; i < 500; i++) {
+        const h = hero([0, 16, 32, 48][roll(4)]!);
+        h.cLevel = 1 + roll(400);
+        h.Strength = 18 + roll(20000);
+        h.Dexterity = 18 + roll(20000);
+        h.Energy = 18 + roll(20000);
+        for (let slot = 0; slot < 7; slot++)
+          if (random() < 0.8) {
+            const group = slot < 2 ? roll(7) : slot + 5,
+              pool = [...definitions.values()].filter((item) => item.group === group && item.id !== 255);
+            const item = pool[roll(pool.length)]!;
+            equip(h, slot, item.id, roll(12), roll(80), roll(2), roll(5));
+          }
+        cases.push(h);
+      }
+      for (const Class of [0, 16, 32, 48])
+        for (const index of [0, 15, 20])
+          for (const level of [0, 10, 11]) {
+            const h = hero(Class);
+            for (let slot = Class === 48 ? 3 : 2; slot < 7; slot++) {
+              const id = (slot + 5) * 32 + index;
+              if (definitions.has(id)) equip(h, slot, id, level, 0, 1, 4);
+            }
+            cases.push(h);
+          }
+      for (const [Class, left, right] of [
+        [32, 128, 143],
+        [32, 145, 143],
+        [32, 135, 136],
+        [32, 135, 144],
+        [16, 0, 32],
+      ] as const)
+        for (const level of [0, 1, 2]) {
+          const h = hero(Class);
+          h.Dexterity = 10001;
+          equip(h, 0, right, level);
+          equip(h, 1, left, level);
+          cases.push(h);
+        }
+      const expected = cases.map((h) => {
+        const p = deriveCombatProfile(h, definitions, settings);
+        assert.ok(p);
+        return [
+          p.rightMin,
+          p.rightMax,
+          p.leftMin,
+          p.leftMax,
+          p.magicMin,
+          p.magicMax,
+          p.defense,
+          p.blocking,
+          p.attackSpeed,
+          p.magicSpeed,
+          p.criticalPercent,
+          p.legacyAttackRating,
+          p.detectionIntervalMs,
+          Number(p.weaponInHand),
+        ].join(" ");
+      });
+      const input =
+        [
+          attributes.length,
+          ...attributes,
+          cases.length,
+          ...cases.map((h) => {
+            const values = [h.Class >> 4, h.cLevel, h.Strength, h.Dexterity, h.Energy, 800, 200, 5.33],
+              data = Buffer.from(h.Inventory, "hex");
+            for (let slot = 0; slot < 12; slot++) {
+              const b = data.subarray(slot * 10, slot * 10 + 10),
+                id = b[0]! | ((b[7]! & 128) << 1);
+              values.push(
+                id === 511 ? -1 : id,
+                (b[1]! >> 3) & 15,
+                b[2]!,
+                (b[1]! >> 2) & 1,
+                (b[1]! & 3) + (b[7]! & 64 ? 4 : 0),
+              );
+            }
+            return values.join(" ");
+          }),
+        ].join("\n") + "\n";
+      const run = spawnSync(binary, [], { input, encoding: "utf8", timeout: 10000, maxBuffer: 1048576 });
+      assert.ifError(run.error);
+      assert.equal(run.status, 0, run.stderr);
+      const lines = run.stdout.trim().split("\n");
+      assert.equal(lines.length, cases.length);
+      lines.forEach((line, i) =>
+        assert.equal(expected[i], line, `fixture${i} class${cases[i]!.Class}: ${cases[i]!.Inventory.slice(0, 140)}`),
+      );
+    } finally {
+      await rm(temp, { recursive: true, force: true });
+    }
+  },
+);
+test("world caches the immutable profile and refreshes it after actual hero/inventory changes, fencing stale actors", async () => {
+  const world = new World(new Map([[0, Buffer.alloc(65536)]]), undefined, undefined, undefined, undefined, definitions),
+    a = actor(hero(16));
+  try {
+    world.add(a);
+    const before = world.combatProfile(a)!;
+    assert.equal(world.combatProfile(a), before);
+    equip(a.hero, 0, 0);
+    const armed = world.combatProfile(a)!;
+    assert.notEqual(armed, before);
+    assert.ok(armed.rightMax > before.rightMax);
+    a.hero.Strength += 7;
+    assert.notEqual(world.combatProfile(a)!.rightMax, armed.rightMax);
+    const old = world.combatProfile(a);
+    a.hero.Inventory = "ff".repeat(760);
+    assert.notEqual(world.combatProfile(a), old);
+    world.remove(a);
+    assert.throws(() => world.combatProfile(a), /Stale combat actor/);
+  } finally {
+    await world.close();
+  }
+});
+test("GameServer item JSON snapshot and source threshold env are explicitly mounted/forwarded", async () => {
+  const result = spawnSync(
+    "docker",
+    ["compose", "--env-file", "/dev/null", "--profile", "game", "config", "--format", "json"],
+    {
+      encoding: "utf8",
+      timeout: 10000,
+      env: {
+        ...process.env,
+        POSTGRES_PASSWORD: "combat-config",
+        MU_ATTACK_SPEED_TIME_LIMIT: "900",
+        MU_MINIMUM_ATTACK_SPEED_TIME: "250",
+        MU_DEC_TIME_PER_ATTACK_SPEED: "4.25",
+      },
+    },
+  );
+  assert.ifError(result.error);
+  assert.equal(result.status, 0, result.stderr);
+  const config = JSON.parse(result.stdout),
+    game = config.services["game-server"];
+  assert.equal(game.environment.MU_ITEMS_DIR, "/config/items");
+  assert.ok(
+    game.volumes.some((v: any) => v.target === "/config/items" && v.source === resolve("config/items") && v.read_only),
+  );
+  for (const [key, value] of Object.entries({
+    MU_ATTACK_SPEED_TIME_LIMIT: "900",
+    MU_MINIMUM_ATTACK_SPEED_TIME: "250",
+    MU_DEC_TIME_PER_ATTACK_SPEED: "4.25",
+  })) {
+    assert.equal(game.environment[key], value);
+    assert.equal(config.services["data-server"].environment[key], undefined);
+  }
+  const temp = await mkdtemp(join(tmpdir(), "mu-game-item-"));
+  try {
+    await assert.rejects(
+      World.load(
+        "/home/zdev/Downloads/muserver 97d+99i/Data",
+        undefined,
+        undefined,
+        undefined,
+        "config/monsters",
+        undefined,
+        temp,
+      ),
+      /ENOENT/,
+    );
+    await writeFile(join(temp, "Item.json"), "{}");
+    await assert.rejects(
+      World.load(
+        "/home/zdev/Downloads/muserver 97d+99i/Data",
+        undefined,
+        undefined,
+        undefined,
+        "config/monsters",
+        undefined,
+        temp,
+      ),
+      /Item.json/,
+    );
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+});

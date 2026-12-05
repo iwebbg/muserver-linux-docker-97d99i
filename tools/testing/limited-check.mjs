@@ -6,6 +6,42 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "combat-core": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/combat-profile.test.ts"],
+  ],
+  "combat-profile": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/combat-profile.test.ts",
+      "services/gameserver/tests/characters.test.ts",
+      "services/gameserver/tests/commerce.test.ts",
+      "services/gameserver/tests/monster-motion.test.ts",
+    ],
+  ],
+  "combat-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/combat-profile.ts",
+      "services/gameserver/src/config/combat.ts",
+      "services/gameserver/src/config/json-resource.ts",
+      "services/gameserver/src/items/definitions.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/src/events/item-bags.ts",
+      "services/gameserver/tests/combat-profile.test.ts",
+      "services/gameserver/tests/combat-reference.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/ITEMS.md",
+      "docs/STATUS.md",
+    ],
+  ],
   "config-validate": [[process.execPath, "tools/development/validate-config.mjs"]],
   "resource-json": [
     [

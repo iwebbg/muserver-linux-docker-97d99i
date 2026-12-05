@@ -80,12 +80,13 @@ operator files; original text files are read-only import/reference inputs.
 
 | Host files                              | Consumer and activation                                                       |
 | --------------------------------------- | ----------------------------------------------------------------------------- |
-| config/items/Item.json                  | DataServer /config/items, active item definitions                             |
+| config/items/Item.json                  | DataServer/GameServer /config/items, item definitions/combat profiles         |
 | config/shops/shop0..12.json             | DataServer /config/shops, active stock for implemented merchants              |
 | config/eventitembags/eventitembag*.json | GameServer /config/eventitembags mount; validated tables, event drops pending |
 | config/maps/Terrain*.att                | GameServer /config/maps, active terrain                                       |
 
-Compose mounts these folders read-only. Recreate DataServer after item/shop edits.
+Compose mounts these folders read-only. Recreate DataServer and GameServer after
+item edits; recreate DataServer after shop-only edits.
 Each JSON document starts with a descriptive `_comment` and an `items` array;
 every supplied item has a name annotation in `_comment`. These optional comments
 are validated strings and have no gameplay effect. Use named fields, not numeric
@@ -320,3 +321,13 @@ and Syntax are independent for the two commands. No hot reload is implemented.
 Event and other text `.dat` configuration tables will likewise move to named JSON
 objects when their systems are implemented. Their existing resource formats
 remain in place until the consuming feature and its validation are added.
+
+## Combat profile settings
+
+GameServer derives ordinary-equipment combat attributes from Item.json. Source
+commonserver.cfg threshold fields use MU_ATTACK_SPEED_TIME_LIMIT=800ms,
+MU_MINIMUM_ATTACK_SPEED_TIME=200ms and MU_DEC_TIME_PER_ATTACK_SPEED=5.33.
+Integer fields accept1..60000; the decrement accepts0..1000 with up to4 decimal
+places and uses float32. Blank/invalid values refuse startup. These configure the
+computed speed-hack detection threshold; attacks and the source penalty state
+machine are not activated by this step. Scope/evidence: [COMBAT.md](COMBAT.md).

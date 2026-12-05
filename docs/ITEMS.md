@@ -606,7 +606,9 @@ introduced and no /reset rule implementation is claimed by reserving its Syntax.
 
 ## Active named item definitions
 
-DataServer now loads `config/items/Item.json` instead of the original item script.
+DataServer and GameServer load `config/items/Item.json` instead of the original
+item script. GameServer uses it for the ordinary combat profile described in
+[COMBAT.md](COMBAT.md).
 The document has a descriptive `_comment` header and an `items` array; every
 item has its name in `_comment`. These optional strings are ignored by gameplay,
 validated as text and removed from the runtime projection. The326 ordered named objects retain every parsed source value: id/group/index,
@@ -616,7 +618,7 @@ strength/agility/energy/requiredLevel, price/value, classes/resistances and
 source-derived twoHanded. Arrays retain class/resistance order. No source rule,
 price or stat formula is changed by converting the table.
 
-Edit the host JSON and recreate DataServer. Compose mounts the directory
+Edit the host JSON and recreate DataServer and GameServer. Compose mounts the directory
 read-only at /config/items with internal MU_ITEMS_DIR. Direct launches must
 provide that directory explicitly if running outside the repository. The
 readItemCatalog API's third argument chooses the JSON folder; its default is
