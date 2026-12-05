@@ -34,6 +34,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/stock",
               "/characters/commerce",
               "/characters/repair",
+              "/characters/combat-cost",
             ].includes(req.url ?? "")
           ? req.url!.slice(12)
           : "unknown";
@@ -97,6 +98,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         stock: characters.stock.bind(characters),
         commerce: characters.commerce.bind(characters),
         repair: characters.repair.bind(characters),
+        "combat-cost": characters.combatCost.bind(characters),
       };
       const operation = req.url?.startsWith("/characters/") ? req.url.slice(12) : "";
       if (req.method !== "POST" || !Object.hasOwn(operations, operation)) {

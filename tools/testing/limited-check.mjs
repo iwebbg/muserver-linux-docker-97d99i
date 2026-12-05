@@ -6,6 +6,32 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "combat-cost": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/combat-cost.test.ts",
+      "services/gameserver/tests/combat-wear.test.ts",
+    ],
+  ],
+  "combat-cost-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/items/combat-cost.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/gameserver/src/combat-wear.ts",
+      "services/dataserver/tests/combat-cost.test.ts",
+      "services/gameserver/tests/combat-wear.test.ts",
+      "services/gameserver/tests/combat-reference.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+    ],
+  ],
   "normal-combat": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/normal-combat.test.ts"],
   ],

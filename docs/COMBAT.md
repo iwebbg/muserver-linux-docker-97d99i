@@ -98,3 +98,44 @@ sequence round-trips are covered. Only Windows exception syntax is adapted for
 the Linux harness; validated cases do not enter those error branches. TypeScript
 passes. These are arithmetic/transport primitives; live attack admission, durable
 ammo/wear and kill awards must be connected before claiming a playable attack.
+
+## Durable normal-attack resource costs
+
+The authenticated DataServer `/characters/combat-cost` operation is now available
+for the upcoming live attack handler. It binds the selected lease/epoch, shared
+inventory revision, request UUID and SHA256 of the entire760-byte inventory.
+It applies at most one ammo decrement and one worn-hand durability decrement,
+inside the locked Character/lease transaction. No arbitrary bytes, item transfer,
+Zen, skill, HP or reward mutation is accepted by this operation.
+
+Elf crossbows4/8..14 and4/16 require bolts4/7 in the left hand; bows4/0..6 and4/17
+require arrows4/15 in the right. Missing/zero/wrong ammo refuses both changes.
+The last ammo clears its complete10-byte record; a broken weapon remains stored
+at durability0. Other item bytes, serials and opaque bytes8/9 stay unchanged.
+Wear-only requests must select the source's physical hand; dual-wield Knight/MG
+can wear either hand. Source gObjWeaponDurDown omits left4/17 from the wear branch,
+so that bow consumes ammo but is not assigned invented weapon wear. Unsupported
+skill/excellent/accessory effects remain refused consistently with the profile.
+
+Success increments the existing027 revision and caches the committed inventory/
+changes; exact retries return the same JSON outcome. Reused UUID with a different
+payload, stale revision, wrong account/token or selected epoch refuses. SQL
+failure rolls back inventory, serial locations and receipt together. No serial
+is allocated or recycled. Position checkpoints cannot overwrite these changes.
+
+The GameServer wear helper ports normal/bow/staff counter arithmetic. The source
+WORD counter wraps, and exceeding564/780/1050 resets it to0 and decrements exactly1,
+discarding excess. Its inputs are the source original damage/magic and additional
+bonus after wear; normal staff attacks use the staff formula as well. The live
+world's item-identity counter lifecycle and dispatch integration remain next work;
+this helper alone does not consume player resources or acknowledge an attack.
+
+The combat-cost target passes6 focused checks under audio:1000 deterministic
+cases against compiled actual CItem wear/state functions; strict thresholds,
+WORD wrap and hand selection; exact byte conservation/removal/refusals; real
+HTTP authorization/body validation; eight identical concurrent retries; changed
+payload/stale/shared-revision rejection; SQL trigger failure rollback; different
+request races; unchanged Zen/serial ledger and single remaining ownership.
+TypeScript and the affected combat-profile reference checks also pass. No public
+schema or persistent account is changed. Ammo/wear is a prepared durable API;
+normal attack/kill EXP is not yet a complete active gameplay path.

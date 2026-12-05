@@ -1,3 +1,4 @@
+import { consumeCombatCost, type CombatCost } from "./items/combat-cost.ts";
 import { clearPk, pkClearFields } from "./pk-clear.ts";
 import { readPkClearSettings, type PkClearSettings } from "./config/pk-clear.ts";
 import { grandResetCharacter, resetCharacter, resetStateFields } from "./reset.ts";
@@ -1269,6 +1270,70 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({ Inventory: Buffer.from(result.Inventory, "hex"), Money: result.Money });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async combatCost(input: Lease & CombatCost & { name: string; epoch: string; request: string; revision: number }) {
+    if (
+      !this.catalog ||
+      typeof input.ammo !== "boolean" ||
+      (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||
+      (!input.ammo && input.wear === null) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "combat-cost",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.inventoryHash,
+          input.ammo,
+          input.wear,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (lease.item_operation_id === input.request) {
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          lease.item_operation_result?.Inventory !== bytes.toString("hex")
+        )
+          throw new DataFailure(409);
+        return lease.item_operation_result;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const result = consumeCombatCost(bytes, hero.Class, this.catalog!, input),
+        revision = lease.inventory_revision + (result.ok ? 1 : 0),
+        reply = { ...result, revision };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Inventory: Buffer.from(result.Inventory, "hex") });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

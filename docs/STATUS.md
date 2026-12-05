@@ -217,6 +217,15 @@
   converts source text while retaining existing JSON. Twenty-three focused audio
   checks include NativeSession commerce/ammo, complete source parity and error
   cases. TypeScript/config preflight pass. Original files stay read-only.
+- M6 durable combat costs: authenticated combat-cost now atomically applies
+  at most1 ammo and1 hand-durability decrement with selected lease/epoch,
+  inventory SHA256, shared027 revision/receipt and exact retry behavior. Last
+  ammo clears its complete record; weapons/serial/opaque bytes remain conserved.
+  Pure source hand/counter helpers preserve strict564/780/1050 thresholds and
+  WORD wrap. Six focused audio checks include1000 compiled CItem comparisons,
+  HTTP, eight retries, stale/reused requests, races and SQL rollback without
+  Zen/serial minting. TypeScript/reference checks pass. Live dispatch/counter
+  lifecycle and EXP remain integration work; details in COMBAT.md.
 - M6 normal-hit arithmetic and packet contracts are source-verified: accuracy,
   rare low-accuracy hits, critical hand maxima, dual-wield sum, wear eligibility
   and literal level/10 minimum. Six focused audio checks compare1200 cases/RNG
@@ -471,12 +480,12 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:7/10 — unified JSON merchant/NPC spawn activation,
+Completed since baseline:8/10 — unified JSON merchant/NPC spawn activation,
 normal monster roaming with bounded path workers, named item JSON activation,
-JSON shop activation, event bag resource migration, ordinary combat profiles
-and normal-hit arithmetic/wire contracts.
-Current evidence:6 normal-combat target checks and TypeScript under audio;
-no broad rerun. The preceding ten-task cycle included vault/stat
+JSON shop activation, event bag resource migration, ordinary combat profiles,
+normal-hit arithmetic/wire contracts and durable combat costs.
+Current evidence:6 combat-cost target checks, combat profile references and
+TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.
@@ -487,4 +496,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence remains7/10.
+harness or a verified capacity result. Task cadence remains8/10.
