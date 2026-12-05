@@ -68,3 +68,7 @@ the fifth failed credential sends its response then ends the socket. Read-only
 client references are unchanged. Browser acceptance covers the original PIN
 keypad; set/remove are verified over original C3 packets because that web UI is
 not implemented yet. Protected fees add level*2 before min/rounding.
+
+Noria Craftsman243 at(195,124) opens shop9 with17 verified gear/ammo entries.
+The reference web UI currently excludes243; encrypted request/response codecs
+and reconnect verify TCP behavior without fabricated pending UI state.

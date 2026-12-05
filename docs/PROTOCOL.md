@@ -105,6 +105,15 @@ Scimitar+9/Skill/Luck/additional4/excellent63/durability53 is `04 cc 35 7f`;
 buy into bag12 is `c1 08 32 0c 04 cc 35 7f`. Inventory persistence retains all10
 bytes including serial. This is a trade receipt, not a learned/combat skill grant.
 
+Noria Craftsman243 uses the existing shop30/31/32/33 protocol and shop9.
+Viewport at(195,124), direction2, fixture index1:
+`c2 00 11 13 01 80 01 f3 00 00 00 c3 7c c3 7c 20 00`.
+Purchase255 arrows into bag13: `c1 08 22 fe 00 00 03 a2` (1000→930),
+then `c1 08 32 0d 8f 00 ff 00`. Sale gives953:
+`c1 08 33 01 b9 03 00 00`. Bolts purchase gives900, sale933.
+Ammo purchases do not emit2a or merge into existing stacks. Real request packets
+use the shared C3 rolling/encryption sequence; these examples are decoded replies.
+
 Bag potion/ammo merges follow UserInventory.cpp gObjInventoryMoveItem and
 ProtocolItem.cpp CGInventoryItemMove. Example Small Healing Potion449, source12
 and target13:2+2 becomes1+3 and commits with these ordered packets:

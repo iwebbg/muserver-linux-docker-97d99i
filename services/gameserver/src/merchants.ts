@@ -9,8 +9,8 @@ export interface Merchant {
   direction: number;
   shop: number;
 }
-/** MonsterSetBase.txt section0 static NPCs. Supported merchants: Lorencia Potion Girl/Blacksmith and source Vault Keepers.
- * user.cpp gObjSetMonster maps253 to shop5 and251 to shop0. No monster AI/event NPC placeholders. */
+/** MonsterSetBase.txt section0 static NPCs. Supported merchants: Lorencia Potion Girl/Blacksmith, Noria Craftsman and source Vault Keepers.
+ * user.cpp gObjSetMonster maps253 to shop5,251 to shop0 and243 to shop9. No monster AI/event NPC placeholders. */
 export function parseMerchants(text: string): Merchant[] {
   const result: Merchant[] = [];
   let section: number | null = null;
@@ -30,7 +30,17 @@ export function parseMerchants(text: string): Merchant[] {
     const fields = line.split(/\s+/);
     if (fields.length !== 6 || !fields.every((v) => /^-?\d+$/.test(v))) throw Error("Invalid static spawn");
     const [definition, map, radius, x, y, direction] = fields.map(Number);
-    if (definition === 240 ? ![0, 2, 3, 4].includes(map!) : ![253, 251].includes(definition!) || map !== 0) continue;
+    const shop =
+      definition === 240 && [0, 2, 3, 4].includes(map!)
+        ? 11
+        : definition === 243 && map === 3
+          ? 9
+          : definition === 253 && map === 0
+            ? 5
+            : definition === 251 && map === 0
+              ? 0
+              : null;
+    if (shop === null) continue;
     if (
       radius !== 0 ||
       ![x, y].every((n) => n! >= 0 && n! <= 255) ||
@@ -46,7 +56,7 @@ export function parseMerchants(text: string): Merchant[] {
       x: x!,
       y: y!,
       direction: direction!,
-      shop: definition === 240 ? 11 : definition === 253 ? 5 : 0,
+      shop,
     });
   }
   if (section !== null) throw Error("Incomplete spawn script");

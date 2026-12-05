@@ -169,6 +169,20 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M5 Noria Craftsman: source NPC243 at(195,124), shop9, offers17 supported
+  entries (Silk armor, bows/crossbows, Fairy Shield, plain arrows/bolts).
+  Orb use/casts remain pending; unsupported stock retains its grid footprints.
+  Plain level0 ammo buys allocate a separate bag cell, never auto-merge; manual
+  bag merges retain their255 cap. Full arrows cost70/sell23, bolts100/sell33.
+  Partial sales follow source quantity pricing AND sale wear; arrows127 sell8
+  versus client display11. Prices for all17 full-quantity/durability entries
+  match Windows resource-backed display. No serials are allocated for ammo.
+  Seven ammo-commerce tests cover510 quantity prices, flags/limits, full bags,
+  row-lock/revision races, replay/rollback, exact packets and Noria reconnect
+  after buy and sale. The unfinished web client's NPC guard excludes243:
+  TCP acceptance uses real public encoders/decoders without fabricated pending
+  UI state; browser Craftsman interaction remains unverified. No migration,
+  reference edits, persistent account changes or deployment is claimed.
 - M5 equipment slice: Lorencia Blacksmith251 at(116,141), shop0's16 entries:
   five Leather+9/Luck armor pieces, seven swords and four shields. Plain/skill/luck
   pricing/max durability follows CItem::Value/ItemGetDurability, with original

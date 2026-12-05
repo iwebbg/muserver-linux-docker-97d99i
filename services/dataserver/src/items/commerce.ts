@@ -25,13 +25,37 @@ export function potionPrice(metadata: Readonly<ItemDefinition>, flags: number, o
   const gold = Math.trunc((metadata.value * metadata.value * 10) / 12) * quantity;
   return { buy: round(gold), sell: round(Math.trunc(gold / 3)) };
 }
+/** zzzitem.cpp CItem::Value: plain level0 arrows/bolts. Quantity sets the
+ * initial value, then source sale wear applies against base durability255. */
+export function ammoPrice(metadata: Readonly<ItemDefinition>, flags: number, options: number, quantity: number) {
+  if (
+    ![135, 143].includes(metadata.id) ||
+    metadata.group !== 4 ||
+    metadata.width !== 1 ||
+    metadata.height !== 1 ||
+    metadata.serial ||
+    metadata.price !== 0 ||
+    metadata.durability !== 255 ||
+    flags !== 0 ||
+    options !== 0 ||
+    !Number.isInteger(quantity) ||
+    quantity < 1 ||
+    quantity > 255
+  )
+    return null;
+  const gold = Math.trunc(Math.fround(Math.fround((metadata.id === 143 ? 70 : 100) * quantity) / metadata.durability));
+  let sell = Math.trunc(gold / 3);
+  const wear = Math.fround(1 - Math.fround(quantity / metadata.durability));
+  sell -= Math.trunc(sell * 0.6 * wear);
+  return { buy: round(gold), sell: round(sell) };
+}
 export interface Stock {
   slot: number;
   bytes: Buffer;
   buy: number;
 }
 /** Shop.cpp CShop::InsertItem:8x15 row-major anchors, including unsupported rows.
- * Only verified plain potions and ordinary plain/skill/luck equipment are offered. */
+ * Verified plain potions/ammo and ordinary plain/skill/luck equipment are offered. */
 export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
   const occupied = new Set<number>(),
     result: Stock[] = [];
@@ -60,7 +84,10 @@ export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
         (item.option & 3),
       options = (item.definition >= 256 ? 128 : 0) | (item.option & 4 ? 64 : 0) | item.excellent,
       quantity = item.durability || equipmentDurability(metadata, item.level, item.excellent) || metadata.durability,
-      price = potionPrice(metadata, flags, options, quantity) ?? equipmentPrice(metadata, flags, options, quantity);
+      price =
+        potionPrice(metadata, flags, options, quantity) ??
+        ammoPrice(metadata, flags, options, quantity) ??
+        equipmentPrice(metadata, flags, options, quantity);
     // Base Shop.cpp has no excellent column. Require explicit durability for
     // customized excellent stock until the upgraded loader's default is verified.
     if (!price || (item.excellent !== 0 && item.durability === 0)) continue;
@@ -90,7 +117,7 @@ export function commerce(
     quantityUpdate: null,
   });
   if (!Number.isSafeInteger(money) || money < 0 || money > MAX_ZEN) throw Error("invalid_money");
-  if (shop !== 5 && shop !== 0) return refuse("unsupported_shop");
+  if (![0, 5, 9].includes(shop)) return refuse("unsupported_shop");
   let items;
   try {
     items = storedInventory(bytes, catalog);
@@ -104,6 +131,7 @@ export function commerce(
     if (!item) return refuse("missing_item");
     const price =
       potionPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) ??
+      ammoPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) ??
       equipmentPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!);
     if (item.metadata.serial && [0, 0xffffffff].includes(item.bytes.readUInt32BE(3))) return refuse("invalid_serial");
     if (!price) return refuse("unsupported_price");

@@ -141,7 +141,7 @@ milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
 `database`, `auth`, `login`, `characters`, `world`, `browser-world`, `items`, `inventory`,
-`browser-inventory`, `inventory-stacks`, `vault`, `vault-money`, `vault-password`, `browser-vault`, `browser-vault-password`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
+`browser-inventory`, `inventory-stacks`, `ammo-commerce`, `vault`, `vault-money`, `vault-password`, `browser-vault`, `browser-vault-password`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist
 build, real gateway, Chromium and UI clicks; screenshots/report go to
@@ -187,6 +187,8 @@ inventory moves plus ordinary equipment0..6, and Potion Girl plain-potion
 buy/sell with whole-batch shop merges and Blacksmith armor/sword/shield
 buy/sell with reserved serials, native skill conversion and additional/excellent
 trade prices. Potion Girl also offers its four original additional armor pieces.
+Noria Craftsman offers17 verified entries, including plain arrows/bolts. Ammo
+purchases use separate bag cells; partial sales follow source wear pricing.
 Plain potion bag stacks can merge partially or fully up to3; arrows/bolts up to255.
 The inventory-stacks task verifies real TCP receipts and reconnect. The current web client preflight
 still blocks occupied destinations, so browser drag/drop merging is pending.

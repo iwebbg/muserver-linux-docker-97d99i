@@ -58,3 +58,7 @@ Five wrong PIN/personal attempts block for 5 minutes and return a disconnect fla
 the threshold also revokes a current grant before GameServer disconnect cleanup.
 Sensitive request digests use HMAC keyed by the lease token. No PIN/personal
 values enter logs or replay responses. Details/identity mapping: docs/ITEMS.md.
+
+Commerce supports shops0/5/9. Plain level0 arrows/bolts use source quantity
+pricing and sale wear; ammo buys require a separate free bag cell and allocate
+no serial. Partial sale prices differ from the current client display (ITEMS.md).

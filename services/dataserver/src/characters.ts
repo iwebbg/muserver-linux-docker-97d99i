@@ -721,7 +721,7 @@ export class Characters {
     });
   }
   async stock(input: Lease & { name: string; epoch: string; shop: number }) {
-    if (!this.catalog || ![0, 5].includes(input.shop)) throw new DataFailure(400);
+    if (!this.catalog || ![0, 5, 9].includes(input.shop)) throw new DataFailure(400);
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
       if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
@@ -757,7 +757,7 @@ export class Characters {
       !Number.isInteger(input.slot) ||
       input.slot < (input.kind === "buy" ? 0 : 12) ||
       input.slot >= (input.kind === "buy" ? 120 : 76) ||
-      ![0, 5].includes(input.shop)
+      ![0, 5, 9].includes(input.shop)
     )
       throw new DataFailure(400);
     const digest = createHash("sha256")

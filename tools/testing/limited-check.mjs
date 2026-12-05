@@ -75,6 +75,15 @@ const tasks = {
     ],
   ],
   equipment: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/equipment.test.ts"]],
+  "ammo-commerce": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/ammo-commerce.test.ts",
+      "services/gameserver/tests/ammo-commerce.test.ts",
+    ],
+  ],
   commerce: [
     [
       process.execPath,

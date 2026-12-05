@@ -111,7 +111,7 @@ Equipment slice: Lorencia Blacksmith (definition251, shop0) at(116,141) offers
 16 source entries: five Leather+9/Luck armor pieces, seven swords and four
 shields. Source slots are preserved; skill orbs remain omitted. Plain/skill/luck
 equipment groups0..11 at levels0..11 uses CItem::Value and ItemGetDurability.
-Ammo has a separate pricing rule and remains refused. Additional1..4 and all six
+Plain level0 ammo now uses the separate pricing rule below. Additional1..4 and all six
 excellent bits now have source-derived trade prices; additional5..7 are refused. For all16 offered entries, buy/sell values match the original Windows
 metadata-backed display at full/half/zero durability. Rectangular bag placement
 checks the whole footprint. This does not claim parity for unoffered custom gear.
@@ -186,6 +186,37 @@ entry and checked PostgreSQL money/items/retained serial, with no page errors.
 Artifacts: .local/options-browser/report.json, purchased.png and lorencia.png.
 The browser acceptance is additional armor; excellent acceptance is NativeSession
 plus isolated PostgreSQL, not a claim about a browser excellent tooltip.
+
+## Noria Craftsman and ammo commerce
+
+user.cpp gObjSetMonster maps NPC243 to shop9. MonsterSetBase.txt places Craftsman
+on map3 at(195,124), direction2. Its17 admitted entries retain source anchors:
+five Silk armor pieces, nine bows/crossbows, Fairy Shield, arrows143 and bolts135.
+The existing equipment rules price/serialize the15 gear entries. Orbs remain
+omitted until their use/skill effects are implemented. The current web client's
+ordinaryNpcShop guard excludes243, so this is native TCP acceptance; no browser
+Craftsman interaction or Windows executable execution is claimed.
+
+zzzitem.cpp CItem::Value prices arrows/bolts by quantity/255, starting at70/100
+for level0. Values use float32 quantity division, then truncate; sell starts at
+one third and applies the source60% wear discount before normal rounding.
+The client display exempts ammo from sale wear:127 arrows buy34/sell8 on the
+server, display sale11. Full stacks match70/23 and100/33. This records a source
+versus client difference, not a reason to silently change authorization prices.
+Only plain level0,1..255 quantity, nonserialized1x1 ammo with source durability255
+and no fixed-price override is admitted. Upgraded/modified ammo stays refused.
+
+ProtocolNpc.cpp CGItemBuyRequest only auto-merges potions14/0..8: every ammo
+purchase needs its own free bag cell, even if a partial stack exists. It uses
+ordinary32 plus22FE; full bags refuse without debit. Sale removes the whole
+bag stack and returns33 with final money. Source-worn ammo prices are accepted
+by the supported ordinary shops0/5/9. Purchase/sale retains027 revision/replay
+and SQL transactions; ammo never allocates a serial. The ammo-commerce task
+checks all510 positive quantity prices, full-stock Windows metadata parity,
+flags, full bags, preserved bytes, rollback/races/replay and actual encrypted
+Craftsman requests with lost commit replies. NativeSession reconnect loads the
+committed items/money; public packet codecs verify30/31/32/33 without pretending
+that unsupported UI actions ran. Reference files are unchanged.
 
 ## Bag potion/ammo merges
 
