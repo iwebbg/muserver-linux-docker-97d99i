@@ -297,6 +297,17 @@
   actual NativeSession movement without durable hero changes. TypeScript passes.
   The reference's undefined backtracking read is bounded explicitly; no Windows/
   browser animation or load acceptance is claimed. Details: MONSTERS.md.
+- M6 received-damage foundation: authenticated internal API atomically persists
+  source float32 HP subtraction and optional ordinary shield/armor durability
+  with selected lease/epoch, expected HP/hash, shared027 revision and UUID receipt.
+  Replay, lost committed response, races, GM/stale/effect refusal, SQL rollback,
+  exact bytes and unchanged serial ownership are checked. Armor helpers retain
+  source seven-slot selection, class factors, WORD wrap and strict69 threshold;
+  1000 compiled armor cases pass. The C++ harness class array now uses source BYTE
+  storage. Nine focused received-damage/armor/weapon tests, seven affected profile
+  tests and TypeScript pass under shared audio. No new schema/config switch.
+  This is an internal foundation: live monster damage/armor wear, player death/
+  respawn and native damage dispatch remain pending. Details: COMBAT.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
   Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
@@ -526,7 +537,8 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:2/10 — normal monster respawn and targeting/chase. The completed cycle covered unified JSON NPC
+Completed since baseline:3/10 — normal monster respawn, targeting/chase and
+received-damage/armor-wear foundation. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -539,4 +551,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is2/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is3/10 after the clean227-test regression.

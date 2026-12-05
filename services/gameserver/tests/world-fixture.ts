@@ -41,6 +41,7 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    dropFirstReceivedDamageReply?: boolean;
     dropFirstCombatCostReply?: boolean;
     dropFirstExperienceReply?: boolean;
     dropFirstMoveReply?: boolean;
@@ -144,6 +145,7 @@ export async function worldFixture(
         ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstReceivedDamageReply ||
       options.dropFirstCombatCostReply ||
       options.dropFirstExperienceReply ||
       options.dropFirstMoveReply ||
@@ -220,7 +222,11 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/combat-cost" && options.dropFirstCombatCostReply) ||
+            ((req.url === "/characters/received-damage" &&
+              options.dropFirstReceivedDamageReply &&
+              upstream.ok &&
+              JSON.parse(result).ok) ||
+              (req.url === "/characters/combat-cost" && options.dropFirstCombatCostReply) ||
               (req.url === "/characters/experience" && options.dropFirstExperienceReply) ||
               (req.url === "/characters/move" && options.dropFirstMoveReply) ||
               (req.url === "/characters/commerce" && options.dropFirstCommerceReply) ||

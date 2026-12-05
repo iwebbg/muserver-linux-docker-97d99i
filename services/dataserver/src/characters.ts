@@ -1,3 +1,4 @@
+import { receiveDamage, type ReceivedDamage } from "./items/received-damage.ts";
 import { unsignedExperience, storedExperience } from "./experience.ts";
 import { grantExperience, progressionFields } from "./progression.ts";
 import { consumeCombatCost, type CombatCost } from "./items/combat-cost.ts";
@@ -1342,6 +1343,84 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({ Inventory: Buffer.from(result.Inventory, "hex") });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async receivedDamage(
+    input: Lease & ReceivedDamage & { name: string; epoch: string; request: string; revision: number },
+  ) {
+    if (
+      !this.catalog ||
+      !Number.isInteger(input.damage) ||
+      input.damage < 1 ||
+      input.damage > 2147483647 ||
+      !Number.isFinite(input.life) ||
+      input.life <= 0 ||
+      input.life > 2147483647 ||
+      (input.wear !== null && (!Number.isInteger(input.wear) || input.wear < 0 || input.wear > 6)) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "received-damage",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.inventoryHash,
+          input.life,
+          input.damage,
+          input.wear,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Number.isFinite(hero.Life) || hero.Life < 0 || hero.Life > 2147483647)
+        throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (!Buffer.isBuffer(bytes) || bytes.length !== 760) throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          cached?.Life !== hero.Life
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const result = receiveDamage(bytes, hero, this.catalog!, input),
+        revision = lease.inventory_revision + (result.ok ? 1 : 0),
+        reply = { ...result, revision };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({
+            Life: result.Life,
+            ...(result.changes.length ? { Inventory: Buffer.from(result.Inventory, "hex") } : {}),
+          });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

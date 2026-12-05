@@ -34,6 +34,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/stock",
               "/characters/commerce",
               "/characters/repair",
+              "/characters/received-damage",
               "/characters/combat-cost",
               "/characters/experience",
             ].includes(req.url ?? "")
@@ -99,6 +100,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         stock: characters.stock.bind(characters),
         commerce: characters.commerce.bind(characters),
         repair: characters.repair.bind(characters),
+        "received-damage": characters.receivedDamage.bind(characters),
         "combat-cost": characters.combatCost.bind(characters),
         experience: characters.experience.bind(characters),
       };

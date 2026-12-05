@@ -144,6 +144,42 @@ TypeScript and the affected combat-profile reference checks also pass. No public
 schema or persistent account is changed. The live ordinary attack path consumes this API; full skill/effect/PvP combat
 remains outside this slice.
 
+## Received damage and armor wear foundation
+
+Authenticated `/characters/received-damage` is an internal DataServer operation;
+the live monster attack handler does not call it yet. It accepts trusted positive
+integer damage, expected current Life, inventory SHA256, optional wear slot0..6,
+selected lease/epoch, shared027 revision and request UUID. It subtracts using
+source float32 arithmetic, floors HP at0 and optionally decrements exactly one
+ordinary shield/armor durability byte. Broken gear stays stored. It never accepts
+replacement inventory/HP, moves items or changes Zen, EXP or serial ownership.
+
+HP, armor and receipt commit in one locked transaction. Replays compare both
+committed HP and full inventory; altered payloads, stale revisions/selections and
+external HP edits refuse. GM bit8, dead heroes, stale expected HP/hash and
+unsupported worn effects refuse without partial mutation. HP-only hits do not
+write Inventory. This API can persist HP0, but player death/respawn, EXP penalties,
+protocol dispatch and monster damage admission remain integration work.
+
+GameServer armor helpers follow UserAttack.cpp gObjArmorRandomDurDown and
+common/zzzitem.cpp CItem::ArmorDurabilityDown: one15-bit draw modulo7 without
+rerolling empty positions, hands restricted to shields, attacker minimum damage
+divided by original item defense times the first allowed class factor (shield5,
+Wizard/Knight3, Elf2, MG7), plus the current additional bonus. The transient WORD
+counter wraps; strictly exceeding69 resets it and wears exactly1. It uses the
+item's allowed classes rather than the wearing hero's class. These helpers are
+prepared for integration; no live armor wear or durable counter is claimed.
+
+The received-damage target passes9 focused audio tests:1000 compiled original
+armor cases plus1000 existing weapon cases, selection/threshold/WORD boundaries,
+float32 HP and exact item bytes, HTTP auth/input checks, lost committed response,
+eight identical concurrent retries, competing IDs, shared-operation UUID refusal,
+SQL rollback of HP/armor/receipt, unchanged Zen/serial ledger/locations, HP-only
+writes, GM refusal replay and external HP edits. The shared reference harness now
+uses the source BYTE class array, avoiding a truncated memcpy from int storage.
+All7 affected combat-profile tests and TypeScript also pass under audio. No
+schema migration, persistent database, client or Windows-runtime acceptance.
+
 ## Durable experience and leveling
 
 The authenticated DataServer `/characters/experience` operation now persists a

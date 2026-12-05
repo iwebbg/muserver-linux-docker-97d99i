@@ -336,6 +336,10 @@ places and uses float32. Blank/invalid values refuse startup. These configure th
 computed speed-hack detection threshold; normal PvE attacks are active, while the source penalty/count state
 machine remains pending. Scope/evidence: [COMBAT.md](COMBAT.md).
 
+The internal received-damage API and armor wear helpers use the same Item.json
+snapshot and source constants; no new operator switch is introduced. Live monster
+damage and armor wear remain pending integration (COMBAT.md).
+
 ## Durable EXP policy
 
 MU_MAX_LEVEL is also forwarded to DataServer and validated1..400 there. Its

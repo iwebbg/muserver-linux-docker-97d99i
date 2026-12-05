@@ -6,6 +6,36 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "received-damage": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/received-damage.test.ts",
+      "services/gameserver/tests/armor-wear.test.ts",
+      "services/gameserver/tests/combat-wear.test.ts",
+    ],
+  ],
+  "injury-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/items/received-damage.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/tests/received-damage.test.ts",
+      "services/gameserver/src/combat-wear.ts",
+      "services/gameserver/tests/armor-wear.test.ts",
+      "services/gameserver/tests/combat-reference.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "docs/CONFIGURATION.md",
+      "ROADMAP.md",
+    ],
+  ],
   "monster-ai": [
     [
       process.execPath,
