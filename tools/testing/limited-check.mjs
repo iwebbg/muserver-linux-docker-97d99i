@@ -6,6 +6,56 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-combat-adjacent": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/pve-combat.test.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+      "services/gameserver/tests/characters.test.ts",
+    ],
+  ],
+  "monster-combat": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/monster-combat.test.ts",
+      "services/gameserver/tests/normal-combat.test.ts",
+      "services/gameserver/tests/armor-wear.test.ts",
+      "services/dataserver/tests/received-damage.test.ts",
+    ],
+  ],
+  "monster-combat-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-combat.ts",
+      "services/gameserver/src/config/monster-combat.ts",
+      "services/gameserver/src/combat-wear.ts",
+      "services/gameserver/src/combat-replies.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/monster-ai.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "services/gameserver/tests/normal-hit-reference.ts",
+      "services/gameserver/tests/monster-combat.test.ts",
+      "services/gameserver/tests/armor-wear.test.ts",
+      "services/dataserver/src/characters.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "docs/CONFIGURATION.md",
+      "docs/MONSTERS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "received-damage": [
     [
       process.execPath,

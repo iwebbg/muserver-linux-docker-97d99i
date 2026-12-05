@@ -1,5 +1,7 @@
 import { normalAttack } from "./normal-combat.ts";
-import { combatCostReply, experienceReply } from "./combat-replies.ts";
+import type { Monster } from "./monsters.ts";
+import type { ReceivedHit } from "./monster-combat.ts";
+import { combatCostReply, experienceReply, receivedDamageReply } from "./combat-replies.ts";
 import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
 import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
@@ -221,8 +223,51 @@ export function createGameServer(
       for (const packet of packets) send(packet);
       return result.ok;
     };
+    const receiveDamage = async (current: Actor, hit: ReceivedHit) => {
+      if (closed || closing || !lease || actor !== current) return false;
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        ...hit,
+        life: current.hero.Life,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++)
+        try {
+          result = await data("received-damage", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      if (closed || closing || actor !== current) return false;
+      const { next, packets } = receivedDamageReply(current.hero, result, inventoryRevision, hit);
+      current.hero = next;
+      inventoryRevision = result.revision;
+      for (const packet of packets) send(packet);
+      return result.ok;
+    };
+    const queueMonsterAttack = (current: Actor, monster: Monster) => {
+      if (closed || closing || actor !== current || pending >= 16) return;
+      pending++;
+      const queued = state.tail.then(async () => {
+        try {
+          if (!closed && !closing && actor === current) await characters!.world.combat.monsterAttack(monster, current);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = queued.catch(() => {
+        log("error", "monster_attack_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return state.tail;
+    };
     const grantExperience = async (current: Actor, award: ExperienceAward) => {
-      if (closed || closing || !lease || actor !== current) return;
+      if (closed || closing || !lease || actor !== current || current.hero.Life <= 0) return;
       const request = {
         ...lease,
         name: current.hero.Name,
@@ -373,6 +418,8 @@ export function createGameServer(
               disconnect: () => socket.destroy(),
             };
             const selected = actor;
+            selected.receivedDamage = (hit) => receiveDamage(selected, hit);
+            selected.monsterAttack = (monster) => queueMonsterAttack(selected, monster);
             selected.combatCost = (cost) => combatCost(selected, cost);
             selected.awardExperience = (award, immediate) => awardExperience(selected, award, immediate);
             scheduledRevision = 0;
@@ -398,6 +445,7 @@ export function createGameServer(
             return;
           }
           if (actor && characters) {
+            if (actor.hero.Life <= 0) return; // Only heartbeat and normal close/switch above remain valid.
             if (plain[2] === 0x00) {
               const text = commandText(plain),
                 normalReset = resetCommand(text, commandSyntax.reset),

@@ -1,6 +1,8 @@
 import type { World, Actor } from "./world.ts";
 import type { Monster } from "./monsters.ts";
-import { normalWearSlot, weaponWearStep } from "./combat-wear.ts";
+import { resolveMonsterHit, ordinaryMonsterAttack } from "./monster-combat.ts";
+import { monsterDirection } from "./monster-ai.ts";
+import { armorWearSlot, armorWearStep, normalWearSlot, weaponWearStep } from "./combat-wear.ts";
 import { MonsterContributions, monsterExperience } from "./monster-experience.ts";
 import {
   resolveNormalHit,
@@ -24,6 +26,7 @@ export interface CombatCost {
 export class PveCombat {
   private readonly hits = new WeakMap<Monster, MonsterContributions>();
   private readonly counters = new WeakMap<Actor, Map<string, number>>();
+  private readonly incoming = new WeakSet<Monster>();
   readonly deaths = new WeakMap<Monster, number>();
   private readonly world: World;
   private readonly clock: () => number;
@@ -32,6 +35,72 @@ export class PveCombat {
     this.world = world;
     this.clock = clock;
     this.random = random;
+  }
+  scheduleMonsterAttack(monster: Monster, target: Actor) {
+    if (
+      !this.world.monsterCombat.enabled ||
+      !ordinaryMonsterAttack(monster) ||
+      this.incoming.has(monster) ||
+      !target.monsterAttack
+    )
+      return;
+    this.incoming.add(monster);
+    try {
+      const queued = target.monsterAttack(monster);
+      if (queued) void queued.catch(() => target.disconnect()).finally(() => this.incoming.delete(monster));
+      else this.incoming.delete(monster);
+    } catch {
+      this.incoming.delete(monster);
+      target.disconnect();
+    }
+  }
+  /** Runs on the target's bounded session queue, sharing its inventory revision.
+   * Admission and RNG happen after queued inventory/stat/movement operations. */
+  async monsterAttack(monster: Monster, actor: Actor) {
+    const world = this.world;
+    if (!world.monsterCombat.enabled || !ordinaryMonsterAttack(monster)) return;
+    world.sync(actor);
+    if (!world.monsterAttackTarget(monster, actor) || !actor.receivedDamage) return;
+    const profile = world.combatProfile(actor);
+    if (!profile || monster.attributes.attackRating < 1 || (monster.attributes.level << 16) >> 16 < 1) return;
+    const direction = monsterDirection(actor.hero.MapPosX - monster.x, actor.hero.MapPosY - monster.y);
+    monster.direction = direction;
+    world.monsterEvent(monster, attackActionPacket(monster.id, direction));
+    const hit = resolveMonsterHit(monster.attributes, profile, this.random);
+    if (hit.damage < 1) {
+      actor.send(damagePacket(actor.id, 0, hit.flags));
+      return;
+    }
+    const bytes = Buffer.from(actor.hero.Inventory, "hex"),
+      slot = armorWearSlot(profile, this.random),
+      item = slot === null ? null : profile.items[slot];
+    let counters = this.counters.get(actor);
+    if (!counters) {
+      counters = new Map();
+      this.counters.set(actor, counters);
+    }
+    const keyAt = (at: number) =>
+      bytes.subarray(at * 10, at * 10 + 2).toString("hex") + bytes.subarray(at * 10 + 3, at * 10 + 10).toString("hex");
+    const present = new Set(Array.from({ length: 76 }, (_, at) => keyAt(at)));
+    for (const key of counters.keys()) if (!present.has(key)) counters.delete(key);
+    const key = slot === null ? null : keyAt(slot),
+      definition = item ? world.itemDefinition(item.definition) : undefined;
+    const step =
+      item && slot !== null && key && definition
+        ? armorWearStep(item, definition, bytes[slot * 10 + 2]!, counters.get(key) ?? 0, monster.attributes.damageMin)
+        : null;
+    // gObjAttack rolls the target reaction only at damage>=5, after armor RNG.
+    let reaction = false;
+    if (hit.damage >= 5) {
+      const value = this.random();
+      if (!Number.isInteger(value) || value < 0 || value > 32767) throw Error("Invalid reaction random source");
+      reaction = value % 4 === 0;
+    }
+    if (!(await actor.receivedDamage({ damage: hit.damage, wear: step?.wear ? slot : null }))) return;
+    if (world.actors.get(actor.id) !== actor) return;
+    if (key && step) counters.set(key, step.counter);
+    if (actor.hero.Life <= 0) world.playerDied(actor);
+    else actor.send(damagePacket(actor.id, hit.damage, hit.flags, reaction));
   }
   async attack(actor: Actor, target: number, direction: number) {
     const world = this.world;

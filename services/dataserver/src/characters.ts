@@ -230,6 +230,16 @@ export class Characters {
         .first(columns);
       if (!hero || hero.CtlCode & 1 || ![0, 1, 16, 17, 32, 33, 48].includes(hero.Class) || hero.DbVersion !== 1)
         throw new DataFailure(409);
+      // user.cpp character load floors Life/Mana to1. Persist the admitted
+      // values so received-damage expected HP remains SQL-authoritative.
+      if (!Number.isFinite(hero.Life) || !Number.isFinite(hero.Mana)) throw new DataFailure(409);
+      if (hero.Life < 1 || hero.Mana < 1) {
+        hero.Life = Math.max(1, hero.Life);
+        hero.Mana = Math.max(1, hero.Mana);
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Life: hero.Life, Mana: hero.Mana });
+      }
       const epoch = randomUUID();
       await trx.withSchema("mu_runtime").table("session_leases").where("account_id", input.account).update({
         character_name: input.name,

@@ -128,8 +128,8 @@ export interface MonsterDecision {
   ready?: Actor;
   direction?: number;
 }
-/** Normal BaseAct branches0/1/3. Readiness is an internal intent only; damaging
- * monster attacks require the subsequent durable player-combat integration. */
+/** Normal BaseAct branches0/1/3. Readiness is an intent; the owner optionally
+ * queues the ordinary durable monster-combat path on the target session. */
 export function decideMonster(
   monster: Monster,
   mind: MonsterMind,

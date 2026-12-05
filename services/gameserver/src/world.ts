@@ -1,3 +1,6 @@
+import { readMonsterCombatSettings, type MonsterCombatSettings } from "./config/monster-combat.ts";
+import { monsterAttackRange, monsterLineClear } from "./monster-ai.ts";
+import type { ReceivedHit } from "./monster-combat.ts";
 import { MonsterRespawn, monsterRespawnDue } from "./monster-respawn.ts";
 import { PveCombat, type CombatCost, type ExperienceAward } from "./pve-combat.ts";
 import { deriveCombatProfile, type CombatProfile } from "./combat-profile.ts";
@@ -22,6 +25,8 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  monsterAttack?: (monster: Monster) => Promise<void> | void;
+  receivedDamage?: (hit: ReceivedHit) => Promise<boolean>;
   combatCost?: (cost: CombatCost) => Promise<boolean>;
   awardExperience?: (award: ExperienceAward, immediate: boolean) => Promise<void> | void;
 }
@@ -38,6 +43,7 @@ const directions = [
   [-1, 0],
 ] as const;
 export class World {
+  readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
   readonly combat: PveCombat;
   readonly actors = new Map<number, Actor>();
@@ -64,7 +70,9 @@ export class World {
     combatSettings = readCombatSettings(),
     combatRandom?: () => number,
     respawnRandom?: () => number,
+    monsterCombat: MonsterCombatSettings = readMonsterCombatSettings(),
   ) {
+    this.monsterCombat = monsterCombat;
     this.combat = new PveCombat(this, clock, combatRandom);
     this.itemDefinitions = items;
     this.combatSettings = combatSettings;
@@ -91,6 +99,7 @@ export class World {
             return (cell?.x ?? a.hero.MapPosX) + (cell?.y ?? a.hero.MapPosY) * 256;
           }),
       (m) => this.monsterEvent(m, Buffer.from([0xc1, 7, 0x11, m.id >>> 8, m.id & 255, m.x, m.y])),
+      (m, target) => this.combat.scheduleMonsterAttack(m, target),
     );
     this.monsterRespawn = new MonsterRespawn(
       {
@@ -118,6 +127,7 @@ export class World {
     simulation = readSimulationSettings(),
     itemsDirectory = "config/items",
     combatSettings = readCombatSettings(),
+    monsterCombat = readMonsterCombatSettings(),
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -137,6 +147,9 @@ export class World {
       undefined,
       await readItemDefinitions(itemsDirectory),
       combatSettings,
+      undefined,
+      undefined,
+      monsterCombat,
     );
     const resources = await readMonsterResources(monstersDirectory);
     for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);
@@ -232,6 +245,32 @@ export class World {
       return null;
     return monster;
   }
+  monsterAttackTarget(monster: Monster, actor: Actor) {
+    if (
+      this.actors.get(actor.id) !== actor ||
+      this.monsters.get(monster.id) !== monster ||
+      actor.hero.Life <= 0 ||
+      actor.hero.CtlCode & 8 ||
+      this.combatTarget(actor, monster.id) !== monster
+    )
+      return false;
+    const h = actor.hero,
+      terrain = this.terrain.get(monster.map)!;
+    return (
+      Math.floor(Math.hypot(monster.x - h.MapPosX, monster.y - h.MapPosY)) <= monsterAttackRange(monster) &&
+      monsterLineClear(terrain, monster, { x: h.MapPosX, y: h.MapPosY })
+    );
+  }
+  itemDefinition(id: number) {
+    return this.itemDefinitions.get(id);
+  }
+  playerDied(actor: Actor) {
+    this.sync(actor);
+    this.routes.delete(actor);
+    const packet = Buffer.from([0xc1, 5, 0x17, actor.id >>> 8, actor.id & 255]);
+    actor.send(packet);
+    this.equipmentChanged(actor, packet);
+  }
   monsterEvent(monster: Monster, packet: Buffer) {
     for (const actor of this.actors.values()) if (this.monsterViews.get(actor)?.has(monster.id)) actor.send(packet);
   }
@@ -285,7 +324,9 @@ export class World {
         actor.send(monsterPacket(createdMonsters.slice(i, i + 255), (m) => this.monsterMotion.target(m)));
       this.monsterViews.set(actor, nextMonsters);
       const visible = new Set(
-        [...this.actors.values()].filter((other) => this.visible(actor, other)).map((other) => other.id),
+        [...this.actors.values()]
+          .filter((other) => this.visible(actor, other) && (other.hero.Life > 0 || actor.visible.has(other.id)))
+          .map((other) => other.id),
       );
       for (const id of actor.visible)
         if (!visible.has(id)) actor.send(Buffer.from([0xc1, 6, 0x14, 1, id >>> 8, id & 255]));
@@ -391,6 +432,7 @@ export class World {
     actor.send(Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, actor.hero.MapPosX, actor.hero.MapPosY]));
   }
   setPosition(actor: Actor, packet: Buffer) {
+    if (actor.hero.Life <= 0) return;
     this.sync(actor);
     const x = packet[3]!,
       y = packet[4]!,
@@ -412,6 +454,7 @@ export class World {
     this.broadcast(actor, Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, x, y]));
   }
   move(actor: Actor, packet: Buffer) {
+    if (actor.hero.Life <= 0) return;
     if (packet.length < 6) throw Error("Invalid movement packet");
     const count = packet[5]! & 15,
       dir = packet[5]! >> 4;

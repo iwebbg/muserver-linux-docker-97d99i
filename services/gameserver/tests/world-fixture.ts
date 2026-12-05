@@ -85,6 +85,14 @@ export async function worldFixture(
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
   const vaultPasswordAttempts: { request: string; revision: number }[] = [];
+  const receivedDamageAttempts: {
+    request: string;
+    revision: number;
+    life: number;
+    damage: number;
+    wear: number | null;
+    inventoryHash: string;
+  }[] = [];
   const combatCostAttempts: { request: string; revision: number }[] = [];
   const experienceAttempts: { request: string; revision: number }[] = [];
   let dropped = false;
@@ -163,6 +171,10 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/received-damage") {
+          const { request, revision, life, damage, wear, inventoryHash } = JSON.parse(body);
+          receivedDamageAttempts.push({ request, revision, life, damage, wear, inventoryHash });
+        }
         if (req.url === "/characters/combat-cost" || req.url === "/characters/experience") {
           const input = JSON.parse(body);
           (req.url.endsWith("combat-cost") ? combatCostAttempts : experienceAttempts).push({
@@ -271,6 +283,7 @@ export async function worldFixture(
       world,
       secret,
       dataUrl,
+      receivedDamageAttempts,
       combatCostAttempts,
       experienceAttempts,
       moveAttempts,

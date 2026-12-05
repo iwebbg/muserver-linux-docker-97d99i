@@ -1,3 +1,4 @@
+import { readMonsterCombatSettings } from "./config/monster-combat.ts";
 import { readCombatSettings } from "./config/combat.ts";
 import { readSimulationSettings } from "./config/simulation.ts";
 import { readMonsterSettings } from "./config/monsters.ts";
@@ -22,6 +23,7 @@ const world = await World.load(
   readSimulationSettings(process.env),
   process.env.MU_ITEMS_DIR ?? "/config/items",
   readCombatSettings(process.env),
+  readMonsterCombatSettings(process.env),
 );
 log("info", "monster_population_loaded", { count: world.monsters.size });
 if (world.unplacedMonsterSpawns.length)

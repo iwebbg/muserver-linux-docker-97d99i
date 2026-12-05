@@ -193,7 +193,7 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  Damaging monster attacks, skills/effects, player respawn and drops remain pending; ordinary PvE
+  Monster damage is opt-in below; skills/effects, automatic player respawn/death penalties and drops remain pending; ordinary PvE
   damage/death/EXP is active below. No browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
@@ -226,8 +226,8 @@
   cancels a route with native11. Player stand endpoints now join reservations.
   Thirty focused audio checks include600 actual C++ decision comparisons,
   1089 source polygon cells, queue/identity boundaries and a real native TCP chase;
-  TypeScript passes. Internal attack readiness does not yet damage players.
-  Retaliation, hit reactions, armor/HP persistence and player death/respawn remain.
+  TypeScript passes. Attack readiness now feeds the separate ordinary-damage opt-in
+  below; monster spells, full reactions and automatic player respawn remain.
   Exact scope and source/runtime limitations: MONSTERS.md.
 - M6 normal monster respawn is active: strict DWORD regenTime*1000+1000,
   stored source spawn placement, full HP,14-before13 and new object identities
@@ -237,7 +237,7 @@
   5000ms AI gate retains the last decision clock instead of restarting at birth.
   Thirty-one focused audio checks include300 compiled source placement/RNG cases,
   actual respawn races/cleanup and native TCP repeated kills with durable levels;
-  TypeScript passes. Details/limits: MONSTERS.md. Player death/respawn, retaliation,
+  TypeScript passes. Details/limits: MONSTERS.md. Automatic player respawn/death penalties, monster spells,
   skills/effects and drops remain M6 work.
 - M6 ordinary PvE is active: direct native C1/15 admission, peer animation,
   atomic ammo/wear before HP/death, per-item transient wear debt,40-row damage
@@ -306,8 +306,22 @@
   1000 compiled armor cases pass. The C++ harness class array now uses source BYTE
   storage. Nine focused received-damage/armor/weapon tests, seven affected profile
   tests and TypeScript pass under shared audio. No new schema/config switch.
-  This is an internal foundation: live monster damage/armor wear, player death/
-  respawn and native damage dispatch remain pending. Details: COMBAT.md.
+  The ordinary monster attack opt-in below now consumes this foundation.
+  Automatic player respawn/death penalties remain pending. Details: COMBAT.md.
+- M6 ordinary monster attacks: MU_MONSTER_ATTACKS_ENABLED defaults0;1 with AI
+  enabled activates attackType0, excluding source always-casting classes. Intents
+  use bounded target session queues, one in-flight attack per monster, current
+  identity/life/GM/map/view/safe/wall/range checks and the shared inventory revision.
+  Source monster accuracy/minimum/signed-short level casts, armor RNG/wear and
+  target reaction flag feed atomic HP/armor persistence. Exact reply validation
+  and immutable lost-response retry precede2A/damage15 or death17. Dead routes/
+  gameplay stop; new observers do not create dying players. Character selection
+  atomically applies source1HP/MP floors, including SQL rollback. Twenty-two
+  focused combat checks plus20 adjacent PvE/chase/entry checks and TypeScript pass
+  under audio;1200 cases use actual compiled monster-hit source. Two-player native
+  TCP verifies breaking armor, private damage/public death, replay and SQL1HP
+  reconnect. Auto-respawn/death penalties and monster spells are pending, so damage
+  remains opt-in. No persistent DB/reference edits or deployment. COMBAT.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
   Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
@@ -537,8 +551,8 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:3/10 — normal monster respawn, targeting/chase and
-received-damage/armor-wear foundation. The completed cycle covered unified JSON NPC
+Completed since baseline:4/10 — normal monster respawn, targeting/chase and
+received-damage/armor-wear foundation and opt-in ordinary monster attacks. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -551,4 +565,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is3/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is4/10 after the clean227-test regression.

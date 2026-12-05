@@ -35,6 +35,7 @@ export class MonsterMotion {
   private readonly perception = new MonsterPerception();
   private readonly actors: ReadonlyMap<number, Actor>;
   private readonly playerStand: (map: number) => readonly number[];
+  private readonly attack: (monster: Monster, target: Actor) => void;
   private readonly stopped: (monster: Monster) => void;
   private readonly actionTimes = new WeakMap<Monster, number>();
   private pool: PathExecutor | undefined;
@@ -56,7 +57,9 @@ export class MonsterMotion {
     actors: ReadonlyMap<number, Actor> = new Map(),
     playerStand: (map: number) => readonly number[] = () => [],
     stopped: (monster: Monster) => void = () => {},
+    attack: (monster: Monster, target: Actor) => void = () => {},
   ) {
+    this.attack = attack;
     this.stopped = stopped;
     this.actors = actors;
     this.playerStand = playerStand;
@@ -195,6 +198,7 @@ export class MonsterMotion {
       );
       state.due = now + state.mind.delay;
       if (decision.direction !== undefined) m.direction = decision.direction;
+      if (decision.ready) this.attack(m, decision.ready);
       const destination = decision.destination;
       if (!destination) continue;
       const x = destination.x,

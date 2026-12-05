@@ -119,8 +119,13 @@ are active. Monster.json regenTime now controls normal respawn; details in
 MONSTERS.md. MU_MONSTER_AI_ENABLED=1 enables roaming and normal chase; workers2 (1..4), queue128
 (1..1024) and round-robin actor budget64 per tick (1..1024) use
 MU_SIMULATION_WORKERS, MU_SIMULATION_QUEUE_LIMIT and
-MU_MONSTER_AI_DECISIONS_PER_TICK. Blank/invalid values refuse startup. Damaging
-monster attacks, skills/effects, player respawn and drops remain pending; ordinary PvE attacks,
+MU_MONSTER_AI_DECISIONS_PER_TICK. Blank/invalid values refuse startup.
+MU_MONSTER_ATTACKS_ENABLED=0 is a strict0/1 opt-in forwarded only to GameServer.
+Set1 and recreate GameServer to activate ordinary attackType0 monster damage,
+HP/armor persistence and native death packets. AI must also be enabled. It defaults
+off while automatic player respawn and death penalties remain unimplemented;
+a dead player may leave/reenter with the source character-load HP1 floor.
+Monster spells/nonzero attackType, skills/effects and drops remain pending. Ordinary PvE attacks,
 normal monster respawn and
 durable kill progression are active (COMBAT.md). The same Spawns.json also owns active
 merchant NPCs even with monsters disabled; no legacy spawn-file fallback. All
@@ -337,8 +342,8 @@ computed speed-hack detection threshold; normal PvE attacks are active, while th
 machine remains pending. Scope/evidence: [COMBAT.md](COMBAT.md).
 
 The internal received-damage API and armor wear helpers use the same Item.json
-snapshot and source constants; no new operator switch is introduced. Live monster
-damage and armor wear remain pending integration (COMBAT.md).
+snapshot and source constants. The opt-in monster attack path consumes both;
+activation and exact limitations are documented above and in COMBAT.md.
 
 ## Durable EXP policy
 

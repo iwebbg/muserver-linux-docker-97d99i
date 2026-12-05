@@ -3,8 +3,9 @@
 GameServer now owns a normal monster population and real creature visibility.
 Normal roaming runs through bounded path workers and the authoritative world.
 Ordinary PvE attacks, monster death and durable contribution EXP are active; see
-COMBAT.md for their exact scope and acceptance. Normal target selection/chase and monster respawn are active below. Damaging
-monster attacks, skills/effects, player respawn and drops remain pending. No persistent database or reference client is changed.
+COMBAT.md for their exact scope and acceptance. Normal target selection/chase and monster respawn are active below. Ordinary monster
+damage is opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default (COMBAT.md). Monster
+spells, skills/effects, automatic player respawn/death penalties and drops remain pending. No persistent database or reference client is changed.
 
 ## Operator files and settings
 
@@ -245,10 +246,11 @@ another hero reusing the numeric ID. Stand snapshots now include live players'
 reserved movement endpoints as well as other monsters' endpoints. Player current
 positions are advanced before monster decisions; there is no movement SQL.
 
-Attack readiness is currently an internal decision result. Damaging retaliation,
-armor/HP persistence, hit reaction/escape, spells and player death/respawn still
-require integration. Pursuit does not send an attack/damage/death success packet
-or alter player HP. This intermediate activation is not full combat acceptance.
+Attack readiness now queues ordinary monster damage when the separate
+MU_MONSTER_ATTACKS_ENABLED opt-in is1. HP/armor commit before damage/death packets;
+source reaction flags are supported. It defaults0 until player auto-respawn/death
+penalties exist. Monster spells, full reaction/escape and complete player lifecycle
+remain pending. Exact admission/queue/source evidence: COMBAT.md.
 
 Thirty targeted audio checks pass, including seven new AI checks:600 cases
 against actual compiled BaseAct/SearchEnemy/GetTargetPos/MoveAction/CheckWall,

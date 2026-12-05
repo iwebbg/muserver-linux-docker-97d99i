@@ -67,6 +67,10 @@ test("armor counters preserve strict69, broken items and WORD wrap", () => {
   assert.deepEqual(armorWearStep(gear, row, 50, 69, divisor), { counter: 0, wear: true });
   assert.deepEqual(armorWearStep(gear, row, 0, 69, divisor), { counter: 69, wear: false });
   assert.deepEqual(armorWearStep(gear, row, 50, 65535, divisor), { counter: 0, wear: false });
+  assert.deepEqual(armorWearStep({ ...gear, level: 11 }, { ...row, defense: 0 }, 50, 69, 10000), {
+    counter: 69,
+    wear: false,
+  });
   assert.throws(() => armorWearStep(gear, row, 256, 0, 1));
   assert.throws(() => armorWearStep(gear, row, 50, 65536, 1));
 });

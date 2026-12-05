@@ -79,7 +79,7 @@ export function armorWearStep(
     throw Error("Invalid armor wear state");
   const shield = definition.group === 6,
     bonus = item.level * 3 + (item.level >= 10 ? (item.level - 9) * 2 - 1 : 0),
-    defense = (definition.defense + (shield ? item.level : bonus)) & 65535;
+    defense = definition.defense ? (definition.defense + (shield ? item.level : bonus)) & 65535 : 0;
   if (durability === 0 || defense === 0) return Object.freeze({ counter, wear: false });
   const classes = definition.classes,
     factor = shield ? 5 : classes[0] || classes[1] ? 3 : classes[2] ? 2 : classes[3] ? 7 : 0,

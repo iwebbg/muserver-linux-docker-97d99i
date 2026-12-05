@@ -3,8 +3,7 @@
 GameServer derives source combat profiles from its own validated snapshot of
 config/items/Item.json, mounted read-only. The world owns profile caching and
 invalidation on level/stat/inventory changes. No runtime source is imported from
-DataServer. This is the ordinary-equipment foundation for combat, not an active
-attack, damage, death or reward path yet.
+DataServer. Ordinary PvE is active; opt-in ordinary monster damage is described below.
 
 The supported projection follows common/zzzitem.cpp CItem::Convert/PlusSpecial/
 ItemDefense and Source/UserCalc.cpp gObjCalCharacter: ordinary worn slots0..6,
@@ -51,7 +50,7 @@ DataServer. The world caches immutable profiles, invalidates on relevant hero
 changes, and refuses stale actor identities. Missing/invalid item JSON fails
 startup. No new public database fields, protocol packets or rewards are introduced.
 Normal PvE admission, damage, resource costs and durable kill EXP are active below.
-Monster retaliation, player respawn, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
+Monster damage is opt-in; automatic player respawn, death penalties, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
 
 ## Normal-hit resolver and packet contract
@@ -147,7 +146,7 @@ remains outside this slice.
 ## Received damage and armor wear foundation
 
 Authenticated `/characters/received-damage` is an internal DataServer operation;
-the live monster attack handler does not call it yet. It accepts trusted positive
+the opt-in ordinary monster attack handler now calls it. It accepts trusted positive
 integer damage, expected current Life, inventory SHA256, optional wear slot0..6,
 selected lease/epoch, shared027 revision and request UUID. It subtracts using
 source float32 arithmetic, floors HP at0 and optionally decrements exactly one
@@ -158,8 +157,8 @@ HP, armor and receipt commit in one locked transaction. Replays compare both
 committed HP and full inventory; altered payloads, stale revisions/selections and
 external HP edits refuse. GM bit8, dead heroes, stale expected HP/hash and
 unsupported worn effects refuse without partial mutation. HP-only hits do not
-write Inventory. This API can persist HP0, but player death/respawn, EXP penalties,
-protocol dispatch and monster damage admission remain integration work.
+write Inventory. HP0 now dispatches source death17 in the opt-in path. Automatic
+player respawn and death penalties remain separate work.
 
 GameServer armor helpers follow UserAttack.cpp gObjArmorRandomDurDown and
 common/zzzitem.cpp CItem::ArmorDurabilityDown: one15-bit draw modulo7 without
@@ -167,8 +166,8 @@ rerolling empty positions, hands restricted to shields, attacker minimum damage
 divided by original item defense times the first allowed class factor (shield5,
 Wizard/Knight3, Elf2, MG7), plus the current additional bonus. The transient WORD
 counter wraps; strictly exceeding69 resets it and wears exactly1. It uses the
-item's allowed classes rather than the wearing hero's class. These helpers are
-prepared for integration; no live armor wear or durable counter is claimed.
+item's allowed classes rather than the wearing hero's class. The opt-in monster path consumes these helpers with item-identity counters.
+Counters are transient per selection, as in the weapon-wear scope above.
 
 The received-damage target passes9 focused audio tests:1000 compiled original
 armor cases plus1000 existing weapon cases, selection/threshold/WORD boundaries,
@@ -179,6 +178,64 @@ writes, GM refusal replay and external HP edits. The shared reference harness no
 uses the source BYTE class array, avoiding a truncated memcpy from int storage.
 All7 affected combat-profile tests and TypeScript also pass under audio. No
 schema migration, persistent database, client or Windows-runtime acceptance.
+
+## Opt-in ordinary monster attacks
+
+MU_MONSTER_ATTACKS_ENABLED defaults0, is validated as0/1 and is forwarded only to
+GameServer. With1 and AI enabled, BaseAct readiness enters the target's existing
+bounded session queue. At most one attack per monster is in flight; a full queue
+skips the new intent rather than accumulating catch-up attacks. No session queue
+awaits another. The decision clock retains source attackSpeed; no extra rate is
+invented. Source HP/damage settings remain in Monster.json, equipment in Item.json.
+
+Only attackType0 is supported. Classes66/73/77/89/95/112/118/124/130 always cast in
+gObjMonsterAttack and remain excluded, as do nonzero/mixed attack types. Existing
+population/event/trap gates still apply. The queued action rechecks actual actor
+and monster identities, living state, loaded map/viewport, safe/wall cells, current
+source attack range and line of sight. GM bit8 and unsupported equipment refuse.
+The range recheck after queueing is an explicit admission fence. Once the durable
+request starts, its admitted hit remains spent even if the monster then dies;
+it cannot alter a replacement player selection.
+
+UserAttack.cpp gObjGetAttackDamage's monster branch rolls accuracy, then one
+inclusive min/max draw on hit. Monsters have no critical/dual-hand rolls. Low
+accuracy retains the3% exception and signed32 multiply20/divide100; the literal
+signed-short level/10 minimum is retained. Nonpositive signed-short levels and
+zero attack rating refuse. Positive hits roll one armor position, then a25%
+target reaction when damage>=5. No physical push packet is invented.
+
+The immutable received-damage request binds current HP, inventory hash, shared
+revision, UUID and selected epoch. One lost-response retry repeats all fields.
+GameServer independently checks the exact float32 HP subtraction and at most one
+durability byte before installing the reply. Item counters advance only after a
+confirmed commit. Source Convert leaves zero base defense at0 even at+level;
+armor wear now retains this boundary.
+
+Attack18 broadcasts to monster viewers. Successful armor change sends owner2A
+before nonlethal owner15; a miss sends15/flag20 with no DB operation. Lethal HP0
+sends owner and current peers17 instead of15, freezes the route and refuses further
+gameplay actions while still allowing heartbeat/normal close/switch. New viewers
+do not create an already dying player. Delayed contribution EXP is not delivered
+to a dead actor, preventing a queued level-up from reviving a corpse. This is a
+Linux admission invariant, not proof of the complete source death-policy path.
+Vectors: monster512/dir7 attack c1071802000764; miss player4800 c1071512c02000;
+death player4800 c1051712c0. Existing native damage-width limits still apply.
+
+Automatic respawn, death EXP/Zen/item penalties, monster spells and full reaction/
+escape behavior are not implemented. Attacks therefore remain opt-in. The source
+user.cpp character-load floor of1 HP/MP is now persisted atomically on selection,
+so a dead hero can leave and reenter with matching SQL/actor/entry HP1; this is not
+auto-respawn or full healing. No new public schema or persistent fixture edits.
+
+The monster-combat target passes22 focused audio checks, including1200 actual
+compiled monster-hit comparisons with signed-short level casts and RNG counts,
+existing normal-hit/armor/received-damage checks, strict config/Compose wiring,
+reply corruption, stale/GM/safe/wall/range/magic admission, in-flight coalescing,
+reaction order, late identity changes, dead viewports and SQL floor rollback.
+Real NativeSession TCP with two participants covers lost committed response, exact
+replay, armor breaking, private damage/public action/death and SQL1HP reconnect.
+Twenty adjacent PvE/chase/character tests also pass; TypeScript passes. Evidence
+is isolated TCP/source acceptance, not physical UI or Windows executable parity.
 
 ## Durable experience and leveling
 
@@ -301,7 +358,7 @@ refuse a subsequent shot and reconnect with SQL-authoritative EXP/points/items.
 These checks use isolated temporary databases, not persistent accounts.
 
 Normal monster targeting/chase is active (MONSTERS.md). Remaining M6 work includes
-damaging retaliation and death/respawn for players,
+automatic player respawn/death penalties and monster spells,
 knockback and intrinsic weapon effects (including crystal-sword slow), skills,
 buffs, complete equipment effects and drops/pickup. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,
