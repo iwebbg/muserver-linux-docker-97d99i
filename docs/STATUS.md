@@ -1,5 +1,12 @@
 # Current status
 
+- M6 mana potions452..454: source immediate MP math and one quantity decrement
+  commit atomically via use-potion; selected queues validate replies before
+  native27 then2A/28 with release flag1. Five focused audio checks include603
+  compiled source states, SQL rollback/races/replay and actual encrypted native
+  partial/last/refused use plus lost-reply recovery/reconnect. HP potions remain
+  pending. Activation and boundaries: COMBAT.md.
+
 - M0: independent service packages/containers, bounded audio checks and
   Husky/lint-staged/Prettier. Small local commits; references stay read-only.
 - Operator configuration: validated .env starting points/Zen and per-class
@@ -598,10 +605,10 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:8/10 — normal monster respawn, targeting/chase,
+Completed since baseline:9/10 — normal monster respawn, targeting/chase,
 received-damage/armor-wear foundation, opt-in ordinary monster attacks, normal
 player respawn, delayed physical monster hit-stagger, native one-point stats and
-natural MP/AG recovery. The completed cycle covered unified JSON NPC
+natural MP/AG recovery and mana potion consumption. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -614,4 +621,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is8/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is9/10 after the clean227-test regression.

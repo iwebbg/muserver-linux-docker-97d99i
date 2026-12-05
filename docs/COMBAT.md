@@ -402,6 +402,44 @@ damage/progression/profile tests and TypeScript pass. Resting/passive HP, item o
 buff bonuses, AG-consuming skills and physical browser/Windows acceptance remain
 work. No persistent database or reference files are changed.
 
+## Mana potions
+
+Plain level0 Small/Medium/Large Mana Potions452..454 in bag12..75 are active
+through native encrypted C3/26 (five decoded bytes, target0). Source
+ProtocolUseItem.cpp CGUseItemRecv uses Item.json value*10 minus level, floored
+at zero, plus20/30/40 percent of integer-truncated unbuffed maxMP. The addition
+uses float32; a result strictly above float32(maxMP−1) becomes maxMP. Full MP
+still consumes one unit, matching source. Operator values come from the mounted
+config/items/Item.json, with no new environment setting. Configurations causing
+signed-int overflow refuse. HP potions and other consumables remain separate work.
+
+Authenticated `/characters/use-potion` binds selected lease/epoch, UUID, shared
+inventory revision, full inventory SHA and expected HP/MP. DataServer independently
+computes recovery and atomically writes Mana, one quantity decrement/last-item
+clear and the receipt. Same-request retries replay once; competing revisions,
+changed vitals/items and cross-operation UUID reuse refuse. Life, Zen and serial
+reservations are unchanged. Partial stacks preserve all opaque item bytes; the
+last unit clears all10. Plain nonserialized1x1 potion stacks can contain up to255,
+including existing shop batches; consumption does not impose merge's cap3.
+
+GameServer uses the selected session queue and installs only an exact validated
+reply. Source GCManaSend emits plain27/FF before GCItemDurSend2A quantity/flag1,
+or GCInventoryItemDeleteSend28 slot/flag1 for the last unit. There is no last-unit
+zero2A. Example Small Mana at slot12, remaining1, MP60/AG9:
+c10827ff003c0009 then c1062a0c0101; last unit uses c105280c01.
+Refusal follows GCReFillSend's actual ignored-flag behavior: c10726fd000a00 for
+HP10. Vault/expired interfaces, dead actors, unsupported worn effects, potion
+options and unresolved389 geometry are outside admission; valid shop windows
+remain permitted. Unsupported/malformed requests never consume an item.
+
+Five focused audio checks compare603 compiled source arithmetic states and both
+service copies, exact packet order/flags, opaque bytes, full-MP consumption,
+HTTP auth/validation, SQL rollback, identical replays and competing IDs. Actual
+NativeSession encrypted requests survive a lost committed HTTP response, release
+the item latch on partial/removal/refusal packets, reject unsupported HP potions
+and reconnect with durable MP/items. This is native TCP/source acceptance;
+physical browser and upgraded Windows executable acceptance remain pending.
+
 ## Durable experience and leveling
 
 The authenticated DataServer `/characters/experience` operation now persists a

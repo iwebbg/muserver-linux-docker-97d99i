@@ -1,3 +1,4 @@
+import { potionReply, potionRefused } from "./potion.ts";
 import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { statAllocation, statAllocationReply } from "./stat-allocation.ts";
 import { normalAttack } from "./normal-combat.ts";
@@ -852,6 +853,60 @@ export function createGameServer(
               send(shopTalk());
               send(packet);
               log("debug", "shop_opened", { connection, character: current.hero.Name });
+              return;
+            }
+            if (plain[2] === 0x26) {
+              if (wire[0] !== 0xc3 || plain.length !== 5) throw Error("Potion use requires encrypted26");
+              const current = actor,
+                slot = plain[3]!,
+                merchant =
+                  conversation && conversation.expires > performance.now()
+                    ? characters.world.merchant(current, conversation.merchant)
+                    : null;
+              if (
+                slot < 12 ||
+                slot >= 76 ||
+                plain[4] !== 0 ||
+                (conversation !== null && (!merchant || merchant.shop === 11)) ||
+                !characters.world.combatProfile(current)
+              ) {
+                send(potionRefused(current.hero.Life));
+                return;
+              }
+              const bytes = Buffer.from(current.hero.Inventory, "hex"),
+                definition = bytes[slot * 10]! | ((bytes[slot * 10 + 7]! & 128) << 1),
+                request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  slot,
+                  life: current.hero.Life,
+                  mana: current.hero.Mana,
+                  inventoryHash: createHash("sha256").update(bytes).digest("hex"),
+                };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("use-potion", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              const reply = potionReply(
+                current.hero,
+                result,
+                inventoryRevision,
+                slot,
+                current.ability!,
+                characters.world.itemDefinition(definition),
+              );
+              current.hero = reply.next;
+              inventoryRevision = result.revision;
+              for (const packet of reply.packets) send(packet);
               return;
             }
             if (plain[2] === 0x34 && plain.length === 5) {

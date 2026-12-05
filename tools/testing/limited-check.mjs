@@ -6,6 +6,35 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "mana-potion": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/potion.test.ts",
+      "services/gameserver/tests/potion.test.ts",
+    ],
+  ],
+  "mana-potion-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/items/potion.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/tests/potion.test.ts",
+      "services/gameserver/src/potion.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/tests/potion.test.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "mana-regeneration-adjacent": [
     [
       process.execPath,

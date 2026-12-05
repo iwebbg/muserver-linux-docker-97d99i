@@ -369,3 +369,8 @@ to the old threshold, applies the configured per-class points and refills base
 vitals on a level-up. Normal PvE kill awards now call this API; drops remain pending. The same32 EXP bits round-trip the legacy signed SQL int and unsigned game
 wire representation. Base-source350/current Linux400 range distinction and
 compatibility limits are documented in [COMBAT.md](COMBAT.md).
+
+Ordinary mana potions452..454 consume the active config/items/Item.json value
+field through source recovery math, with no extra environment toggle. The
+source20/30/40 rates are base mechanics. Plain level0 bag stacks are supported;
+HP/other consumables remain inactive. Scope and protocol evidence: COMBAT.md.

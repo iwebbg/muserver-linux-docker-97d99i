@@ -1,3 +1,4 @@
+import { usePotion } from "./items/potion.ts";
 import { regenerateMana } from "./mana-regeneration.ts";
 import { allocateStat } from "./stat-allocation.ts";
 import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./respawn.ts";
@@ -609,6 +610,91 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update(Object.fromEntries(pkClearFields.map((field) => [field, result[field]])));
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async usePotion(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      slot: number;
+      life: number;
+      mana: number;
+      inventoryHash: string;
+    },
+  ) {
+    if (
+      !this.catalog ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isInteger(input.slot) ||
+      input.slot < 12 ||
+      input.slot >= 76 ||
+      ![input.life, input.mana].every((n) => Number.isFinite(n) && n >= 0 && n <= 2147483647) ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "use-potion",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.slot,
+          input.life,
+          input.mana,
+          input.inventoryHash,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== hero.Inventory.toString("hex") ||
+          cached?.Life !== hero.Life ||
+          cached?.Mana !== hero.Mana
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        hero.Life !== input.life ||
+        hero.Mana !== input.mana ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      const result = usePotion(hero.Inventory, hero, this.catalog!, input.slot),
+        reply = { ...result, revision: lease.inventory_revision + (result.ok ? 1 : 0) };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Mana: result.Mana, Inventory: Buffer.from(result.Inventory, "hex") });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")
