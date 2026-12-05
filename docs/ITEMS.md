@@ -8,8 +8,8 @@ definitions exist in the client. A dimension mismatch remains at definition389
 (12/5, Satan Wings2); changing reference files is outside this repository's scope.
 
 The bounded items task checks real files, validates the eighth shop field and
-compares dimensions with the actual client resource reader. Catalogs remain
-external read-only inputs; no original binary or account is imported into Git.
+compares dimensions with the actual client resource reader. Item definitions now use operator-owned JSON as described below; no original
+binary or account is imported into Git.
 
 The original Windows reference is /home/zdev/Downloads/DarksTeam 97d99i Client.
 Its Data/Local/item.bmd contains377 entries and is byte-identical to the web
@@ -603,3 +603,37 @@ change its amount. Ambiguous rows fail closed. MaxVaults replaces the earlier
 MAX_BANK spelling while preserving it as a fallback alias. The command-config
 suite adds actual custom-name TCP and disabled-group checks; no runtime INI is
 introduced and no /reset rule implementation is claimed by reserving its Syntax.
+
+## Active named item definitions
+
+DataServer now loads `config/items/Item.json` instead of the original item script.
+The document has a descriptive `_comment` header and an `items` array; every
+item has its name in `_comment`. These optional strings are ignored by gameplay,
+validated as text and removed from the runtime projection. The326 ordered named objects retain every parsed source value: id/group/index,
+width/height, serial/option/drop, name, level, damageMin/damageMax, speed,
+durability/magicDurability, defense/magicDefense, blocking/walkSpeed,
+strength/agility/energy/requiredLevel, price/value, classes/resistances and
+source-derived twoHanded. Arrays retain class/resistance order. No source rule,
+price or stat formula is changed by converting the table.
+
+Edit the host JSON and recreate DataServer. Compose mounts the directory
+read-only at /config/items with internal MU_ITEMS_DIR. Direct launches must
+provide that directory explicitly if running outside the repository. The
+readItemCatalog API's third argument chooses the JSON folder; its default is
+config/items. There is no runtime item-script fallback. Missing JSON, unknown
+fields, duplicate/inconsistent IDs, malformed types/arrays or unreadable/bounded
+UTF-8 fail startup. Files must be regular and <=1MiB; objects/arrays are copied
+and frozen. Shop references still must resolve against this loaded snapshot.
+
+`npm run config:import` can create Item.json from the original text when the
+JSON is missing, preserving any existing operator file. The legacy parseItems
+function is retained only for this explicit import and reference tests. Original
+files remain read-only. Source names use the existing EUC-KR decode when importing;
+JSON itself is UTF-8. Runtime reads no original item text. Client item.bmd remains
+an independent reference; changing footprints does not imply client acceptance.
+
+The items-json target checks exact326-row/all-field source parity, malformed
+schemas/UTF-8/size/FIFO rejection, active operator price changes, snapshot isolation,
+missing-path failure, import preservation and Compose mounting. Existing equipment,
+repair/ammo, client metadata and configuration slices verify affected behavior.
+This prepares the shared combat resource; it does not activate damage or skills.

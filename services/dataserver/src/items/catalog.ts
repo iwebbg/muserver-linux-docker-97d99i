@@ -1,3 +1,4 @@
+import { readItemDefinitions } from "./definition-json.ts";
 import { readFile, stat } from "node:fs/promises";
 import { resolve } from "node:path";
 export interface ItemDefinition {
@@ -238,8 +239,12 @@ async function script(path: string) {
   if ((await stat(path)).size > 1048576) throw Error("Item script size limit");
   return new TextDecoder("euc-kr").decode(await readFile(path));
 }
-export async function readItemCatalog(directory: string, shopsDirectory?: string): Promise<ItemCatalog> {
-  const definitions = parseItems(await script(resolve(directory, "lang/kor/item(Kor).txt"))),
+export async function readItemCatalog(
+  directory: string,
+  shopsDirectory?: string,
+  itemsDirectory = "config/items",
+): Promise<ItemCatalog> {
+  const definitions = await readItemDefinitions(itemsDirectory),
     shops = new Map<number, readonly ShopItem[]>();
   for (let id = 0; id <= 12; id++)
     shops.set(id, parseShop(await script(resolve(shopsDirectory ?? directory, `shop${id}.txt`)), definitions));

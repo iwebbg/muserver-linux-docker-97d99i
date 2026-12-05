@@ -6,6 +6,38 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "items-json": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/item-json.test.ts",
+      "services/dataserver/tests/items.test.ts",
+      "services/dataserver/tests/equipment.test.ts",
+      "services/dataserver/tests/ammo-commerce.test.ts",
+      "services/dataserver/tests/repair.test.ts",
+      "services/gameserver/tests/game-config.test.ts",
+    ],
+  ],
+  "items-json-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "config/items/Item.json",
+      "services/dataserver/src/items/definition-json.ts",
+      "services/dataserver/src/items/catalog.ts",
+      "services/dataserver/src/main.ts",
+      "services/dataserver/tests/item-json.test.ts",
+      "services/gameserver/tests/game-config.test.ts",
+      "tools/development/import-config.mjs",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/ITEMS.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+    ],
+  ],
   "monster-motion": [
     [
       process.execPath,

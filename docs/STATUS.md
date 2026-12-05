@@ -201,6 +201,13 @@
   duplicate rows, snapshot semantics, JSON-only relocation with real native shop
   purchase and affected monster/config/commerce/ammo/vault paths; TypeScript passes.
   Unsupported NPC/event roles remain pending. Guide: MONSTERS.md.
+- Item definitions now load from operator-owned config/items/Item.json with all
+  326 rows/all parsed source fields preserved. DataServer uses an explicit read-only
+  mount and never falls back to original item text. config:import creates missing
+  JSON and retains operator edits. Strict regular-file/UTF-8/size/schema validation,
+  active changed shop prices and source parity are covered by focused item-json
+  checks, with equipment/repair/ammo/configuration slices and TypeScript. This
+  resource conversion prepares combat data; combat is not activated by the table.
 - M6 normal roaming now uses bounded worker_threads for source greedy/backtracking
   paths. The owner revalidates async routes and advances current coordinates at
   active-source400/520ms strict boundaries, one step per tick; endpoint packets
@@ -438,9 +445,9 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:2/10 — unified JSON merchant/NPC spawn activation,
-normal monster roaming with bounded path workers. Current evidence:17 monster-motion
-target checks and TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
+Completed since baseline:3/10 — unified JSON merchant/NPC spawn activation,
+normal monster roaming with bounded path workers, named item JSON activation.
+Current evidence:25 focused items-json checks and TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.

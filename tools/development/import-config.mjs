@@ -1,6 +1,7 @@
 import { requireBudget } from "../testing/budget.mjs";
 await requireBudget();
-import { readdir, mkdir, copyFile, stat } from "node:fs/promises";
+import { readdir, mkdir, copyFile, stat, readFile, writeFile } from "node:fs/promises";
+import { parseItems } from "../../services/dataserver/src/items/catalog.ts";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -22,6 +23,37 @@ export async function importConfiguration(source, destination) {
     await mkdir(resolve(destination, folder), { recursive: true });
     try {
       await copyFile(from, resolve(destination, folder, name), constants.COPYFILE_EXCL);
+      counts.copied++;
+    } catch (error) {
+      if (error.code !== "EEXIST") throw error;
+      counts.retained++;
+    }
+  }
+  // Text item tables become named JSON; preserve every existing operator edit.
+  const itemSource = resolve(source, "lang/kor/item(Kor).txt");
+  let itemInfo;
+  try {
+    itemInfo = await stat(itemSource);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (itemInfo) {
+    if (!itemInfo.isFile() || itemInfo.size > 1048576) throw Error("Invalid item source");
+    const definitions = parseItems(new TextDecoder("euc-kr").decode(await readFile(itemSource)));
+    await mkdir(resolve(destination, "items"), { recursive: true });
+    try {
+      await writeFile(
+        resolve(destination, "items/Item.json"),
+        JSON.stringify(
+          {
+            _comment: "Item definitions — DarksTeam 97d+99i. Edit named attributes; _comment is descriptive only.",
+            items: [...definitions.values()].map((item) => ({ _comment: item.name, ...item })),
+          },
+          null,
+          2,
+        ) + "\n",
+        { flag: "wx" },
+      );
       counts.copied++;
     } catch (error) {
       if (error.code !== "EEXIST") throw error;

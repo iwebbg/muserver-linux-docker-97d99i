@@ -73,14 +73,17 @@ npm run config:import
 npm run docker:up -- all
 ```
 
-The importer copies shops, terrain and event item bags to config/ subfolders
+The importer copies shops, terrain and event item bags and converts the item
+definition text to named items/Item.json in config/ subfolders
 without replacing existing edits. Terrain stays ignored by Git; shops and bags
 are reviewable text configuration. Compose mounts the folders read-only:
-DataServer reads `/config/shops`, GameServer reads `/config/maps`. Event bags are
+DataServer reads `/config/shops` and `/config/items`, GameServer reads `/config/maps`. Event bags are
 mounted at `/config/eventitembags` for later implementation. The external source
-folder still supplies item definitions, protocol identity and cryptographic keys.
-Direct readers/tests retain legacy flat-directory support by omitting the new
-explicit directory arguments. There is no silent fallback from a configured
+folder still supplies protocol identity and cryptographic keys. Item definitions
+are active in `config/items/Item.json`; edit that JSON and recreate DataServer.
+See [ITEMS.md](ITEMS.md) for all fields/validation and client resource limits.
+Direct readers/tests retain legacy flat-directory shops/terrain support by
+omitting those explicit directory arguments. Item definitions always use JSON. There is no silent fallback from a configured
 resource folder to an old copy: missing shop/main terrain files fail closed.
 
 Add new operator-adjustable gameplay rules through validated `.env` settings,
