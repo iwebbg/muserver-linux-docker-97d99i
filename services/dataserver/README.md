@@ -73,3 +73,9 @@ vault columns, with deferred uniqueness for atomic multi-container transfers.
 Ordinary SQL imports reserve valid serials; committed clones refuse. Existing
 clones/unsupported encodings stop migration without changing data. Details and
 privileged-maintenance limits: docs/ITEMS.md and docs/DATABASE.md.
+
+Read-only operator preflight: root `npm run items:audit` (audio), with explicit
+PGHOST plus PG* settings in .env; PGPASSWORD falls back to POSTGRES_PASSWORD.
+It works before031, reports duplicate locations/invalid encodings, caps examples
+and never migrates or repairs. Exit0 clean,2 conflicts,1 unavailable. Tests use
+only temporary PostgreSQL; no persistent audit/deployment is claimed.

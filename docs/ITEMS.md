@@ -467,3 +467,13 @@ private tables; arbitrary privileged maintenance is outside this guarantee.
 Four item-locations tests cover migration rollback/backfill, all banks, both
 transfer write orders, rename/deletion, permanent reservations, unchanged position
 writes, concurrent clone rollback and unsigned serial encoding.
+
+`npm run items:audit` provides a read-only preflight before031: it counts every
+serial clone/invalid blob and reports up to20 examples per list. It queries only
+the legacy blobs and does not apply migrations or fix items. Explicit connection
+settings live in .env; see CONFIGURATION.md. Two audit tests cover pre031 clones,
+malformed/old encodings, inactive-bank locations, complete counts with capped
+output and the CLI's exit2, preserving item bytes/history/reservations. Native
+shop/vault acceptance also checks exact private locations after purchase, bag
+move, deposit/rearrangement/withdrawal, reconnect and sale; sold serials retain
+reservations with no live location. The audit was tested only on temporary DBs.

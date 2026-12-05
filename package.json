@@ -18,6 +18,7 @@
     "docker:up": "bash docker/up.sh",
     "docker:down": "bash docker/down.sh",
     "docker:build": "bash docker/build.sh",
+    "items:audit": "node tools/testing/limited-check.mjs item-audit",
     "config:import": "node tools/testing/limited-check.mjs config-import",
     "dev:account": "node tools/development/create-account.mjs"
   },

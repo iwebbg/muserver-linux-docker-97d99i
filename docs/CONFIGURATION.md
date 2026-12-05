@@ -70,3 +70,22 @@ Add new operator-adjustable gameplay rules through validated `.env` settings,
 with Compose forwarding, `.env.example`, tests and documented activation status.
 Keep large item/terrain/shop/event tables in their corresponding folders. Do not
 advertise unimplemented systems as enabled configuration switches.
+
+## Item serial preflight
+
+`npm run items:audit` runs a read-only scan through the shared audio runner.
+Set an explicit reachable `PGHOST` in `.env`; there is no audit host fallback.
+Optional `PGPORT=5432`, `PGDATABASE=MuOnline`, `PGUSER=mu_owner` use those defaults.
+`PGPASSWORD` overrides the existing `POSTGRES_PASSWORD`. These are connection
+settings for the audit command; Compose continues to supply service connections.
+The command does not start PostgreSQL or run migrations/repairs. Its queries use
+one read-only repeatable snapshot with a10-second statement timeout.
+
+The report counts duplicate valid serials and invalid item encodings/sizes across
+all Character inventories and all12 warehouse banks, including inactive banks.
+Each example list caps at20 records; aggregate counts cover the complete scan.
+Locations include account/character, column and slot, with no raw blobs/passwords.
+Exit0 means no detected issues,2 means data needs review,1 means the audit could
+not complete. It works before migration031; reported conflicts stop031 without
+modifying their item bytes. A clean snapshot does not lock out later writers;
+031 performs its own locked validation. Privileged index drift is not audited.

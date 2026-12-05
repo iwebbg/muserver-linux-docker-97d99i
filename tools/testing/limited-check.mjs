@@ -6,6 +6,7 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "item-audit": [[process.execPath, "--env-file-if-exists=.env", "tools/development/audit-items.mjs"]],
   "config-import": [[process.execPath, "--env-file-if-exists=.env", "tools/development/import-config.mjs"]],
   "game-config": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/game-config.test.ts"],

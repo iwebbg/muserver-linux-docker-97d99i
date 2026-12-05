@@ -245,6 +245,13 @@ for (const selectedDefinition of [229, 4, 1])
         const bought = (await f.db("Character").where("Name", "ArmorHero").first()).Inventory.subarray(120, 130),
           serial = bought.readUInt32BE(3);
         assert.ok(serial > 0);
+        const location = () =>
+          f.db
+            .withSchema("mu_runtime")
+            .table("item_locations")
+            .where("serial", serial)
+            .select("container", "owner", "bank", "slot");
+        assert.deepEqual(await location(), [{ container: "Character", owner: "ArmorHero", bank: -1, slot: 12 }]);
         assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "1");
         client.closeNpcConversation();
         client.moveInventoryItem(12, 14, dimensions);
@@ -259,14 +266,17 @@ for (const selectedDefinition of [229, 4, 1])
           async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
           "Armor disconnect cleanup",
         );
+        assert.deepEqual(await location(), [{ container: "Character", owner: "ArmorHero", bank: -1, slot: 14 }]);
         client = await connect();
         assert.equal(client.snapshot().inventory[0].slot, 14);
+        assert.deepEqual(await location(), [{ container: "Character", owner: "ArmorHero", bank: -1, slot: 14 }]);
         client.talkToShop(npc.id);
         await until(() => client.snapshot().npcConversation?.items?.length === 16, "Armor shop reopen");
         client.sellInventoryPotion(14);
         await until(() => client.snapshot().shopSale?.pending === false, "Armor sale missing");
         assert.equal(client.snapshot().shopSale.result, "sold");
         assert.equal(client.snapshot().inventory.length, 0);
+        assert.deepEqual(await location(), []);
         assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").where("serial", serial)).length, 1);
       } finally {
         for (const client of clients) client.disconnect();

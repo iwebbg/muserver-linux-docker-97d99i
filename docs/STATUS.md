@@ -186,10 +186,13 @@
   atomic with blobs; deferred uniqueness permits transfers and refuses clones
   at commit. Ordinary SQL imports reserve serials permanently. Migration rejects
   existing duplicates/unsupported encodings without changing their bytes/history.
-  Four audio location tests cover migration rollback/backfill, both transfer write
-  orders, all banks, concurrent SQL clones, money/blob rollback, rename/delete and
-  unsigned serials. Public199-column schema remains unchanged. Position/money-only
-  writes do not rebuild locations. Privileged trigger bypass/TRUNCATE requires
+  Six audio location/audit tests cover migration rollback/backfill, both transfer
+  write orders, all banks, concurrent SQL clones, money/blob rollback, rename/delete,
+  unsigned serials and read-only preflight before031. npm run items:audit uses
+  explicit PGHOST/.env connections, bounded examples and no migrations/repairs.
+  All69 item-persistence regressions pass; native shop/vault flows assert exact
+  ownership after purchase/moves/transfers/reconnect/sale. Public199-column schema
+  remains unchanged. Position/money-only writes do not rebuild locations. Privileged trigger bypass/TRUNCATE requires
   explicit reconciliation. No persistent migration/deployment is claimed.
 - M5 equipment repair: native34 single/all at Blacksmith or inventory mode at
   level50; source price/wear/rounding and positive Zen remainder. DataServer

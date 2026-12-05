@@ -229,3 +229,97 @@ test(
     }
   },
 );
+
+test(
+  "read-only preflight diagnoses legacy duplicates/encoding before031 and CLI exits2 without migration or repair",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(true),
+      { db } = f;
+    try {
+      const { auditItemLocations } = await import("../src/items/audit.ts"),
+        { execFile } = await import("node:child_process"),
+        { promisify } = await import("node:util");
+      await db("Character").insert([
+        { AccountID: "Owner", Name: "First", DbVersion: 1, Inventory: blob(42) },
+        { AccountID: "Owner", Name: "Second", DbVersion: 1, Inventory: blob(42) },
+        { AccountID: "Owner", Name: "BadSize", DbVersion: 1, Inventory: Buffer.alloc(10) },
+        { AccountID: "Owner", Name: "OldEncoding", DbVersion: 0, Inventory: blob(43) },
+      ]);
+      await db("warehouse").insert({ AccountID: "Owner", DbVersion: 1, Items10: blob(42, 120, 119) });
+      const before = await db("Character").orderBy("Name"),
+        history = await db.withSchema("mu_runtime").table("knex_migrations").count("* as n"),
+        report = await auditItemLocations(db);
+      assert.equal(report.ok, false);
+      assert.equal(report.duplicate_serials, "1");
+      assert.equal(report.invalid_containers, "2");
+      assert.equal(report.locations, "3");
+      assert.equal(report.containers, "16");
+      assert.deepEqual(report.duplicates, [{ serial: "42", copies: "3" }]);
+      assert.equal(report.duplicate_locations.find((l: any) => l.container === "warehouse").column_name, "Items10");
+      assert.deepEqual(report.invalid_examples.map((e: any) => e.problem).sort(), [
+        "unsupported_encoding",
+        "unsupported_size",
+      ]);
+      const config = db.client.config.connection as Record<string, any>;
+      await assert.rejects(
+        promisify(execFile)(
+          process.execPath,
+          [new URL("../../../tools/development/audit-items.mjs", import.meta.url).pathname],
+          {
+            env: {
+              ...process.env,
+              PGHOST: config.host,
+              PGPORT: String(config.port),
+              PGUSER: config.user,
+              PGDATABASE: config.database,
+              PGPASSWORD: "unused-local-test",
+            },
+            timeout: 10000,
+          },
+        ),
+        (error: any) => {
+          assert.equal(error.code, 2);
+          assert.equal(error.stderr, "");
+          assert.deepEqual(JSON.parse(error.stdout), report);
+          return true;
+        },
+      );
+      assert.deepEqual(await db("Character").orderBy("Name"), before);
+      assert.deepEqual(await db.withSchema("mu_runtime").table("knex_migrations").count("* as n"), history);
+      assert.equal(await db.schema.withSchema("mu_runtime").hasTable("item_locations"), false);
+      assert.equal((await db.withSchema("mu_runtime").table("item_serials")).length, 0);
+    } finally {
+      await f.close();
+    }
+  },
+);
+test(
+  "preflight counts every duplicate but caps examples and clean migrated data passes",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(true),
+      { db } = f;
+    try {
+      const { auditItemLocations } = await import("../src/items/audit.ts"),
+        bytes = Buffer.alloc(760, 255);
+      for (let i = 0; i < 25; i++) testItem(0, 100 + i).copy(bytes, i * 10);
+      for (const name of ["First", "Second"])
+        await db("Character").insert({ AccountID: "Owner", Name: name, DbVersion: 1, Inventory: bytes });
+      const report = await auditItemLocations(db);
+      assert.equal(report.duplicate_serials, "25");
+      assert.equal(report.locations, "50");
+      assert.equal(report.duplicates.length, 20);
+      assert.equal(report.duplicate_locations.length, 20);
+      await db("Character").where("Name", "Second").delete();
+      await migrateDatabase(db);
+      const clean = await auditItemLocations(db);
+      assert.equal(clean.ok, true);
+      assert.equal(clean.duplicate_serials, "0");
+      assert.equal(clean.invalid_containers, "0");
+      assert.equal(clean.locations, "25");
+    } finally {
+      await f.close();
+    }
+  },
+);

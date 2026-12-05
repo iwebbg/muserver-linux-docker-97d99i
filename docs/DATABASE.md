@@ -157,3 +157,12 @@ Table owners who disable triggers, use TRUNCATE, or edit private state must
 explicitly reconcile the index before normal writes; this is not protection
 against a privileged database administrator. Native bank selection and escrow/
 trade remain separate work. See ITEMS.md for exact serial/bank bounds.
+
+Before031, `npm run items:audit` can report conflicting serials and their
+Character/warehouse column+slot locations without migrating or changing data.
+It also reports unsupported encoding/size, uses a read-only repeatable snapshot,
+returns complete counts with at most20 examples per list and prints no raw blobs
+or credentials. Connection/exit-code details: CONFIGURATION.md. This scan detects
+current blob conflicts; it does not certify private-index consistency after
+privileged maintenance. A later write can invalidate a clean snapshot, so031
+always validates again under its own table locks.
