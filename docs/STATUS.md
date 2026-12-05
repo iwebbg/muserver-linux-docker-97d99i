@@ -345,7 +345,9 @@ baseline:9035e7d (80 checks). Completed since baseline:3/10 — vault command,
 stat-add commands and DarksTeam command configuration. Current task evidence:
 10 command-config tests and TypeScript under audio; no broad suite rerun.
 /reset and /grandreset remain planned and require verified rules, validated .env
-switches/syntax, file-based .dat rule tables and durable writes. Owner-approved
-configuration split: planned config/commands operator copies retain the DarksTeam
-table format; original references stay read-only. Import/mount/parsers are pending.
+switches/syntax, JSON rule tables and durable writes. Owner-approved configuration
+split: planned config/commands/ResetSystem.json and GrandResetSystem.json use
+arrays of named objects preserving source values and semantics; original .dat
+references stay read-only. Files/mount/validation are pending; no runtime .dat
+parser is planned for these rules.
 This documentation clarification does not increment the gameplay task counter.

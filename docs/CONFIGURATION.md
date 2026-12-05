@@ -203,19 +203,22 @@ parity. ResetSystem.dat/GrandResetSystem.dat rules remain separate pending work.
 ## Reset/grandreset rule tables (planned)
 
 Command Enable/Syntax and simple scalar settings use `.env`. Multi-row DarksTeam
-rules retain their existing `.dat` format; they are not flattened into environment
-variables. An environment variable can contain a JSON array, but these wide rows
-are easier to edit and review in their existing commented table format.
+reset/grandreset rules use separate JSON files containing arrays of objects with
+named fields. Preserve source values, rule order and verified semantics when
+mapping the original columns. Positional numeric arrays would retain the same
+column-counting problem as the original tables. Do not embed these tables in
+`.env`; Docker Compose and shell quoting would make editing harder.
 
-The planned editable host copies are `config/commands/ResetSystem.dat` and
-`config/commands/GrandResetSystem.dat`, mounted read-only into the consuming
+The planned editable host files are `config/commands/ResetSystem.json` and
+`config/commands/GrandResetSystem.json`, mounted read-only into the consuming
 container at `/config/commands`. Original `DTData/ResetSystem.dat` and
-`DTData/GrandResetSystem.dat` under the external server data folder remain
-read-only references. Linux can read these text formats directly; their filename
-extensions do not require Windows.
+`DTData/GrandResetSystem.dat` remain read-only references. Runtime will read JSON
+directly and validate field names, types, ranges and rule consistency before
+startup; a runtime `.dat` parser is not part of this design. JSON has no comments,
+so document every field and supported formula in this guide alongside examples.
 
-This records the configuration contract for upcoming implementation. The copies,
-importer support, container mount, parser/validation and reset/grandreset command
-execution are not implemented yet. Editing a reference file or adding a table
-now does not activate either command. When implemented, the operator instructions
-must describe columns, validation and which services to recreate after edits.
+This records the configuration contract for upcoming implementation. The JSON
+files, container mount, validation and reset/grandreset command execution are
+not implemented yet. Editing a reference file or adding a JSON file now does not
+activate either command. Operator instructions must identify the consuming
+services to recreate after edits. Hot reload remains future work.

@@ -55,7 +55,7 @@ context. Simulation worker_threads remain future work; real DB-backed character 
 Operator policy is externalized through .env; see docs/CONFIGURATION.md.
 MaxLevel/EXP/drop settings are prepared for M6, whose actual progression, award
 and drop paths must consume them. Resource tables use config/shops, maps and
-eventitembags. Multi-row ResetSystem.dat/GrandResetSystem.dat rules retain their
-file formats in planned operator-owned config/commands copies; command switches
+eventitembags. Multi-row ResetSystem.dat/GrandResetSystem.dat rules will use
+operator-owned JSON files with named fields in config/commands; command switches
 and syntax stay in .env. See CONFIGURATION.md for activation status. Hot reload
 remains separate future work.
