@@ -4,8 +4,11 @@
   commit atomically via use-potion; selected queues validate replies before
   native27 then2A/28 with release flag1. Five focused audio checks include603
   compiled source states, SQL rollback/races/replay and actual encrypted native
-  partial/last/refused use plus lost-reply recovery/reconnect. HP potions remain
-  pending. Activation and boundaries: COMBAT.md.
+  partial/last/refused use plus lost-reply recovery/reconnect. HP potions448..451
+  add transient FillLife and durable once-per-second recovery. Ten combined
+  potion checks cover800 HP/603 MP compiled source states, SQL-only-HP writes,
+  replacement/reentry/death boundaries and real native deferred healing.
+  Activation and explicit corpse-vital limitation: COMBAT.md.
 
 - M0: independent service packages/containers, bounded audio checks and
   Husky/lint-staged/Prettier. Small local commits; references stay read-only.
@@ -362,7 +365,7 @@
   MP replay without schema/data changes. Thirteen focused checks include800 actual
   C++ float-bit cases, SQL rollback/replay/races and native lost-response MP,
   AG-only/full suppression and reconnect. Fifteen received-damage/progression/
-  profile checks and TypeScript pass under shared audio. No passive HP, potions,
+  profile checks and TypeScript pass under shared audio. No passive HP, other consumables,
   bonus/buff effects or AG-consuming skills yet. Source/scope: COMBAT.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
@@ -605,14 +608,15 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:9/10 — normal monster respawn, targeting/chase,
+Completed since baseline:10/10 — normal monster respawn, targeting/chase,
 received-damage/armor-wear foundation, opt-in ordinary monster attacks, normal
 player respawn, delayed physical monster hit-stagger, native one-point stats and
-natural MP/AG recovery and mana potion consumption. The completed cycle covered unified JSON NPC
+natural MP/AG recovery, mana potions and deferred HP potions. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
 PvE checks also passed. Future work uses focused checks until the next boundary.
+Full regression is due at this10/10 boundary.
 Full command: npm run test:regression.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
@@ -621,4 +625,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is9/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is10/10 after the clean227-test regression.

@@ -56,8 +56,9 @@ Operator policy is externalized through .env; see docs/CONFIGURATION.md.
 Native one-point stat allocation is active alongside bulk /add* commands, using
 the same owned points and MU_MAX_STAT cap without command eligibility/Zen fees.
 Source natural MP/AG recovery is active through MU_MANA_REGEN_ENABLED=1; resting
-HP, HP/other consumables, buff effects and AG-consuming skills remain separate work.
-Ordinary mana potions452..454 now consume and recover MP atomically.
+HP, other consumables, buff effects and AG-consuming skills remain separate work.
+Ordinary mana potions452..454 recover MP atomically; HP potions448..451 consume
+into transient FillLife with durable one-second recovery.
 MaxLevel and per-class point policy now feed the durable EXP/level-up API.
 Normal PvE kill/contribution awards now use the durable EXP API; drops, skills and
 full combat remain M6 work. Item/shop/event bag tables use commented named JSON in config/items, shops and

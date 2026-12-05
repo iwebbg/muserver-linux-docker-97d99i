@@ -1,3 +1,5 @@
+import { PotionRecovery } from "./potion-recovery.ts";
+import type { PotionFill } from "./potion.ts";
 import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
 import { readManaRegenerationSettings, type ManaRegenerationSettings } from "./config/mana-regeneration.ts";
 import { playerRespawnDue, playerRespawnPosition, type RespawnPosition } from "./player-respawn.ts";
@@ -28,6 +30,8 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  potionFill?: PotionFill;
+  recoverPotion?: () => Promise<void> | void;
   ability?: number;
   regenerateMana?: () => Promise<void> | void;
   respawn?: () => Promise<void> | void;
@@ -59,6 +63,7 @@ export class World {
   readonly merchants = new Map<number, Merchant>();
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
+  private readonly potionRecovery: PotionRecovery;
   private readonly manaRegeneration: ManaRegeneration | undefined;
   private readonly playerDeaths = new WeakMap<Actor, number>();
   private readonly respawning = new WeakSet<Actor>();
@@ -85,7 +90,9 @@ export class World {
   ) {
     // World.load supplies validated runtime settings; raw simulation worlds
     // can omit this independent lifecycle component.
-    this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, clock()) : undefined;
+    const lifecycleAt = clock();
+    this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, lifecycleAt) : undefined;
+    this.potionRecovery = new PotionRecovery(lifecycleAt);
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom);
@@ -451,7 +458,9 @@ export class World {
     await this.monsterMotion.close();
   }
   tick() {
-    this.manaRegeneration?.tick(this.actors, this.clock());
+    const lifecycleAt = this.clock();
+    this.manaRegeneration?.tick(this.actors, lifecycleAt);
+    this.potionRecovery.tick(this.actors, lifecycleAt);
     for (const actor of this.actors.values()) {
       const at = this.playerDeaths.get(actor);
       if (

@@ -1,4 +1,4 @@
-import { usePotion } from "./items/potion.ts";
+import { usePotion, recoverPotion, type PotionFill } from "./items/potion.ts";
 import { regenerateMana } from "./mana-regeneration.ts";
 import { allocateStat } from "./stat-allocation.ts";
 import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./respawn.ts";
@@ -694,7 +694,99 @@ export class Characters {
       if (result.ok)
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
-          .update({ Mana: result.Mana, Inventory: Buffer.from(result.Inventory, "hex") });
+          .update({
+            ...(result.Mana !== hero.Mana ? { Mana: result.Mana } : {}),
+            Inventory: Buffer.from(result.Inventory, "hex"),
+          });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async recoverPotion(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      life: number;
+      fill: PotionFill;
+      inventoryHash: string;
+    },
+  ) {
+    if (
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !input.fill ||
+      typeof input.fill !== "object" ||
+      ![input.life, input.fill.maximum, input.fill.remaining].every(
+        (n) => Number.isFinite(n) && n >= 0 && n <= 2147483647 && n === Math.fround(n),
+      ) ||
+      input.life <= 0 ||
+      input.fill.remaining <= 0 ||
+      input.fill.remaining > input.fill.maximum ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "potion-recovery",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.life,
+          input.fill.maximum,
+          input.fill.remaining,
+          input.inventoryHash,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      const inventory = hero.Inventory.toString("hex");
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Life !== hero.Life ||
+          cached?.Inventory !== inventory
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        hero.Life !== input.life ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      let step;
+      try {
+        step = recoverPotion(hero.Life, hero.MaxLife, input.fill);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = { ok: true, ...step, Inventory: inventory, revision: lease.inventory_revision + 1 };
+      if (step.Life !== hero.Life)
+        await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Life: step.Life });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

@@ -411,7 +411,8 @@ at zero, plus20/30/40 percent of integer-truncated unbuffed maxMP. The addition
 uses float32; a result strictly above float32(maxMP−1) becomes maxMP. Full MP
 still consumes one unit, matching source. Operator values come from the mounted
 config/items/Item.json, with no new environment setting. Configurations causing
-signed-int overflow refuse. HP potions and other consumables remain separate work.
+signed-int overflow refuse. HP potions use the deferred contract below; other
+consumables remain separate work.
 
 Authenticated `/characters/use-potion` binds selected lease/epoch, UUID, shared
 inventory revision, full inventory SHA and expected HP/MP. DataServer independently
@@ -436,9 +437,58 @@ Five focused audio checks compare603 compiled source arithmetic states and both
 service copies, exact packet order/flags, opaque bytes, full-MP consumption,
 HTTP auth/validation, SQL rollback, identical replays and competing IDs. Actual
 NativeSession encrypted requests survive a lost committed HTTP response, release
-the item latch on partial/removal/refusal packets, reject unsupported HP potions
+the item latch on partial/removal/refusal packets, reject option-bearing HP potions
 and reconnect with durable MP/items. This is native TCP/source acceptance;
 physical browser and upgraded Windows executable acceptance remain pending.
+
+## HP potions and deferred recovery
+
+Plain level0 Apple/Small/Medium/Large Healing Potions448..451 now share the
+use-potion lease/revision/UUID transaction above. ProtocolUseItem.cpp
+CGUseItemRecv computes max(0,value*10−level*2) plus15/30/40/50 percent of
+integer-truncated unbuffed maxHP. It consumes one unit without changing HP/MP;
+only2A/flag1 or last-item28/flag1 acknowledges use. Exact reply validation creates
+transient source FillLifeMax/FillLife on the selected world actor. A later HP
+dose replaces the remaining dose; mana potion use preserves it. A zero dose
+still consumes the item. Item.json value supplies the editable base value.
+
+World's second clock queues one coalesced selected-session recovery task,
+independently of MU_MANA_REGEN_ENABLED. On a shared third-second pulse, natural
+MP/AG is queued first, as in user.cpp gObjSecondProc. No missed seconds are
+replayed as a burst. UserUseItem.cpp gObjRestPotionFill's potion branch drains
+float32(float32(FillLifeMax*30)/100) per second, with the smaller last remainder.
+Every subtraction and HP addition uses float32. HP strictly above maxHP caps
+and clears the remaining dose; equality alone does not clear it. Apple57 from
+HP1 yields18.100000381,35.200000763,52.300003052,58.000003815 over four pulses;
+the final native WORD displays58. Resting/passive HP and accessory regeneration
+branches are not enabled.
+
+Authenticated `/characters/potion-recovery` receives the trusted owner's transient
+dose, expected HP, full inventory SHA and the selected lease/epoch/shared
+revision/UUID. DataServer independently calculates the step and commits only
+Life plus its receipt, without writing Mana/Inventory/Zen/serials. An exact
+lost-response retry cannot heal twice. GameServer validates HP, remaining dose,
+unchanged item bytes and revision before installing state and sending plain
+GCReFillSend26/FF/flag0. Example HP18: c10726ff001200. Per-actor pending tracking
+and the16-task session queue bound background work; queued recovery calculates
+from current state after earlier mutations rather than a captured obsolete dose.
+
+The dose is intentionally not persisted across selection/disconnect/process
+restart, matching transient source fields. Successful lethal received-damage
+clears it; a dead actor never queues/heals from it. This is an explicit Linux
+scope boundary: source tracks Live separately from Life and can tick corpse
+vitals; Linux currently uses Life0 as its death marker and does not implement
+that corpse-vital behavior. Automatic normal respawn and source1HP reentry keep
+their existing contracts. No potion may revive a corpse through this API.
+
+Ten focused potion checks pass under audio:800 compiled source HP-dose/four-tick
+states plus603 MP states compare float bits in both independent service copies.
+Coverage includes SQL-only-HP writes, injected rollback/receipt rollback, replay,
+races, malformed requests/replies, source packet order, one pending clock task,
+replacement/selection/death boundaries and actual NativeSession encrypted HP
+consumption, four unsolicited heals, a lost committed heal reply and durable
+reentry. Natural MP is disabled in this HP fixture; its setting does not disable
+potion recovery. Physical browser/Windows execution remains unverified.
 
 ## Durable experience and leveling
 

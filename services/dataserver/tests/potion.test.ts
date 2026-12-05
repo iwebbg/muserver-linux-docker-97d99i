@@ -82,7 +82,7 @@ test(
 );
 test("potion consumption preserves opaque bytes/serials and refuses unsupported or corrupt items", async () => {
   const catalog = await readItemCatalog(""),
-    hero = { Class: 0, Life: 10, Mana: 10, MaxMana: 60, cLevel: 1 };
+    hero = { Class: 0, Life: 10, Mana: 10, MaxMana: 60, MaxLife: 60, cLevel: 1 };
   for (const id of [452, 453, 454]) {
     const b = inventory(id, 20),
       expected = Buffer.from(b);
@@ -95,7 +95,7 @@ test("potion consumption preserves opaque bytes/serials and refuses unsupported 
     assert.equal(b[122], 20);
     assert.equal(usePotion(inventory(id, 1), hero, catalog, 12).Inventory, "ff".repeat(760));
   }
-  for (const b of [inventory(448), inventory(455), inventory(452, 0), inventory(511)])
+  for (const b of [inventory(447), inventory(455), inventory(452, 0), inventory(511)])
     assert.equal(usePotion(b, hero, catalog, 12).ok, false);
   for (const offset of [121, 127]) {
     const b = inventory();

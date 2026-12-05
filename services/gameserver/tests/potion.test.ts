@@ -37,7 +37,7 @@ test("potion reply validates exact MP/inventory delta and emits source27-before2
       Quest: "ff".repeat(50),
     } as Hero;
   bytes[122] = 1;
-  const result = { ok: true, Life: 10, Mana: 60, Inventory: bytes.toString("hex"), revision: 1 },
+  const result = { ok: true, fillLife: null, Life: 10, Mana: 60, Inventory: bytes.toString("hex"), revision: 1 },
     reply = potionReply(h, result, 0, 12, 9, items.get(452));
   assert.deepEqual(
     reply.packets.map((p) => p.toString("hex")),
@@ -87,7 +87,7 @@ test(
           c.createCharacter("BlueMage", 0);
           await until(() => c.snapshot().characters.length === 1, "create missing");
           const bytes = inventory();
-          Buffer.from([192, 0, 1, 0, 0, 0, 0, 128, 3, 7]).copy(bytes, 130);
+          Buffer.from([192, 1, 1, 0, 0, 0, 0, 128, 3, 7]).copy(bytes, 130);
           await f.db("Character").where("Name", "BlueMage").update({ Life: 10, Mana: 10, Inventory: bytes });
         }
         c.chooseCharacter(0);
@@ -125,7 +125,7 @@ test(
       assert.equal(first.Mana, 60);
       assert.equal(first.Inventory[128], 17);
       assert.equal(first.Inventory[129], 29);
-      // HP consumables remain refused until their deferred FillLife owner is implemented.
+      // An option-bearing HP potion refuses without changing MP or quantity.
       packets.length = 0;
       c.useInventoryPotion(13);
       await until(() => c.snapshot().itemUse?.pending === false, "refusal missing");

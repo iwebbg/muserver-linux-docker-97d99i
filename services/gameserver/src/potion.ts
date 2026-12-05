@@ -1,6 +1,54 @@
 import { validateHero, type Hero } from "./character-packets.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import type { ItemDefinition } from "./items/definitions.ts";
+/** ProtocolUseItem14/0..3 creates transient FillLife; UserUseItem drains it. */
+export function potionLife(maximum: number, level: number, definition: number, value: number) {
+  const rate = [15, 30, 40, 50][definition - 448];
+  if (
+    rate === undefined ||
+    !Number.isFinite(maximum) ||
+    maximum < 0 ||
+    !Number.isInteger(level) ||
+    level < 1 ||
+    level > 400 ||
+    !Number.isInteger(value) ||
+    value < 0 ||
+    value * 10 > 2147483647 ||
+    Math.trunc(Math.fround(maximum)) * rate > 2147483647
+  )
+    throw Error("Unsupported life potion state");
+  const gain = Math.max(0, value * 10 - level * 2) + Math.trunc((Math.trunc(Math.fround(maximum)) * rate) / 100);
+  if (Math.fround(gain) > 2147483647) throw Error("Unsupported life potion gain");
+  return Math.fround(gain);
+}
+export interface PotionFill {
+  maximum: number;
+  remaining: number;
+}
+export function recoverPotion(life: number, maximum: number, fill: PotionFill) {
+  if (
+    ![life, maximum, fill.maximum, fill.remaining].every(
+      (n) => Number.isFinite(n) && n >= 0 && n <= 2147483647 && n === Math.fround(n),
+    ) ||
+    fill.remaining > fill.maximum ||
+    life <= 0 ||
+    fill.remaining <= 0
+  )
+    throw Error("Unsupported potion recovery state");
+  let cur = Math.fround(Math.fround(fill.maximum * 30) / 100),
+    remaining: number;
+  if (fill.remaining < cur) {
+    cur = fill.remaining;
+    remaining = 0;
+  } else remaining = Math.fround(fill.remaining - cur);
+  let Life = Math.fround(life + cur);
+  if (Life > maximum) {
+    Life = maximum;
+    remaining = 0;
+  }
+  return { Life, maximum: fill.maximum, remaining };
+}
+
 /** ProtocolUseItem.cpp CGUseItemRecv14/4..6. AddMana is zero in this slice. */
 export function potionMana(mana: number, maximum: number, level: number, definition: number, value: number) {
   const rate = [20, 30, 40][definition - 452];
@@ -45,8 +93,9 @@ export function potionReply(
     throw Error("Invalid potion reply");
   const next = validateHero({ ...hero, Mana: result.Mana, Inventory: result.Inventory });
   if (!result.ok) {
-    if (next.Mana !== hero.Mana || next.Inventory !== hero.Inventory) throw Error("Uncommitted potion mutation");
-    return { next, packets: [potionRefused(hero.Life)] };
+    if (result.fillLife !== null || next.Mana !== hero.Mana || next.Inventory !== hero.Inventory)
+      throw Error("Uncommitted potion mutation");
+    return { next, packets: [potionRefused(hero.Life)], fillLife: null };
   }
   const bytes = Buffer.from(hero.Inventory, "hex"),
     offset = slot * 10,
@@ -65,7 +114,9 @@ export function potionReply(
     bytes[offset + 1] !== 0 ||
     (bytes[offset + 7]! & 127) !== 0 ||
     quantity < 0 ||
-    next.Mana !== potionMana(hero.Mana, hero.MaxMana, hero.cLevel, definition, item.value)
+    next.Mana !==
+      (definition < 452 ? hero.Mana : potionMana(hero.Mana, hero.MaxMana, hero.cLevel, definition, item.value)) ||
+    result.fillLife !== (definition < 452 ? potionLife(hero.MaxLife, hero.cLevel, definition, item.value) : null)
   )
     throw Error("Invalid potion delta");
   if (quantity) bytes[offset + 2] = quantity;
@@ -73,9 +124,29 @@ export function potionReply(
   if (bytes.toString("hex") !== next.Inventory) throw Error("Invalid potion inventory delta");
   return {
     next,
+    fillLife:
+      result.fillLife === null ? null : ({ maximum: result.fillLife, remaining: result.fillLife } as PotionFill),
     packets: [
-      manaRegenerationPacket(next.Mana, ability),
+      ...(definition >= 452 ? [manaRegenerationPacket(next.Mana, ability)] : []),
       quantity ? Buffer.from([0xc1, 6, 0x2a, slot, quantity, 1]) : Buffer.from([0xc1, 5, 0x28, slot, 1]),
     ],
   };
+}
+
+export function potionRecoveryReply(hero: Hero, result: any, revision: number, fill: PotionFill) {
+  const expected = recoverPotion(hero.Life, hero.MaxLife, fill);
+  if (
+    !result ||
+    result.ok !== true ||
+    result.revision !== revision + 1 ||
+    result.Life !== expected.Life ||
+    result.maximum !== expected.maximum ||
+    result.remaining !== expected.remaining ||
+    result.Inventory !== hero.Inventory
+  )
+    throw Error("Invalid potion recovery reply");
+  const next = validateHero({ ...hero, Life: result.Life }),
+    packet = Buffer.from([0xc1, 7, 0x26, 0xff, 0, 0, 0]);
+  packet.writeUInt16BE(Math.trunc(next.Life) & 65535, 4);
+  return { next, fillLife: { maximum: expected.maximum, remaining: expected.remaining }, packet };
 }

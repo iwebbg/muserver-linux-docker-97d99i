@@ -370,7 +370,9 @@ vitals on a level-up. Normal PvE kill awards now call this API; drops remain pen
 wire representation. Base-source350/current Linux400 range distinction and
 compatibility limits are documented in [COMBAT.md](COMBAT.md).
 
-Ordinary mana potions452..454 consume the active config/items/Item.json value
+Ordinary HP/mana potions448..454 consume the active config/items/Item.json value
 field through source recovery math, with no extra environment toggle. The
-source20/30/40 rates are base mechanics. Plain level0 bag stacks are supported;
-HP/other consumables remain inactive. Scope and protocol evidence: COMBAT.md.
+source HP15/30/40/50 and MP20/30/40 rates are base mechanics. Plain level0 bag
+stacks are supported; other consumables remain inactive. HP FillLife recovery
+runs independently of MU_MANA_REGEN_ENABLED, with no additional toggle.
+Scope and protocol evidence: COMBAT.md.
