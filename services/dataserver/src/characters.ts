@@ -1,3 +1,4 @@
+import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./respawn.ts";
 import { receiveDamage, type ReceivedDamage } from "./items/received-damage.ts";
 import { unsignedExperience, storedExperience } from "./experience.ts";
 import { grantExperience, progressionFields } from "./progression.ts";
@@ -1362,6 +1363,119 @@ export class Characters {
           item_operation_id: input.request,
           item_operation_hash: digest,
           item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async respawn(input: Lease & RespawnRequest & { name: string; epoch: string; request: string; revision: number }) {
+    if (
+      !this.catalog ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isSafeInteger(input.positionRevision) ||
+      input.positionRevision < 1 ||
+      input.positionRevision > 2147483647 ||
+      ![input.sourceMap, input.map, input.x, input.y].every((n) => Number.isInteger(n) && n >= 0 && n <= 255) ||
+      !Number.isInteger(input.direction) ||
+      input.direction < 0 ||
+      input.direction > 7 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "respawn",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.positionRevision,
+          input.sourceMap,
+          input.map,
+          input.x,
+          input.y,
+          input.direction,
+          input.inventoryHash,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      const state = respawnState(hero),
+        inventory = hero.Inventory.toString("hex");
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== inventory ||
+          respawnFields.some((f) => cached?.[f] !== state[f]) ||
+          cached?.positionRevision !== lease.position_revision
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        lease.position_revision >= input.positionRevision
+      )
+        throw new DataFailure(409);
+      const valid =
+        hero.Life === 0 &&
+        [0, 1, 16, 17, 32, 33, 48].includes(hero.Class) &&
+        hero.MapNumber === input.sourceMap &&
+        respawnMap(input.sourceMap) === input.map &&
+        createHash("sha256").update(hero.Inventory).digest("hex") === input.inventoryHash &&
+        Number.isFinite(hero.MaxLife) &&
+        hero.MaxLife >= 1 &&
+        hero.MaxLife <= 2147483647 &&
+        Number.isFinite(hero.MaxMana) &&
+        hero.MaxMana >= 0 &&
+        hero.MaxMana <= 2147483647;
+      const values = valid
+        ? {
+            Life: Math.fround(hero.MaxLife),
+            Mana: Math.fround(hero.MaxMana),
+            MapNumber: input.map,
+            MapPosX: input.x,
+            MapPosY: input.y,
+            MapDir: input.direction,
+          }
+        : {};
+      if (valid && (values.Life! > 2147483647 || values.Mana! > 2147483647)) throw new DataFailure(409);
+      const reply = {
+        ok: valid,
+        reason: valid ? null : "respawn_state",
+        ...state,
+        ...values,
+        Inventory: inventory,
+        revision: lease.inventory_revision + (valid ? 1 : 0),
+        positionRevision: valid ? input.positionRevision : lease.position_revision,
+        levelRules: {
+          startingLevelUpPoints: this.settings.startingLevelUpPoints,
+          pointsPerLevel: this.settings.pointsPerLevel[hero.Class >> 4],
+        },
+      };
+      if (valid) await trx("Character").where({ AccountID: input.account, Name: input.name }).update(values);
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          position_revision: reply.positionRevision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+          ...(valid ? { vault_authorization: null } : {}),
         });
       return reply;
     });

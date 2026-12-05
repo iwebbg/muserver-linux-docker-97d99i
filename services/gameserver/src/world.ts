@@ -1,3 +1,4 @@
+import { playerRespawnDue, playerRespawnPosition, type RespawnPosition } from "./player-respawn.ts";
 import { readMonsterCombatSettings, type MonsterCombatSettings } from "./config/monster-combat.ts";
 import { monsterAttackRange, monsterLineClear } from "./monster-ai.ts";
 import type { ReceivedHit } from "./monster-combat.ts";
@@ -25,6 +26,7 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  respawn?: () => Promise<void> | void;
   monsterAttack?: (monster: Monster) => Promise<void> | void;
   receivedDamage?: (hit: ReceivedHit) => Promise<boolean>;
   combatCost?: (cost: CombatCost) => Promise<boolean>;
@@ -53,6 +55,9 @@ export class World {
   readonly merchants = new Map<number, Merchant>();
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
+  private readonly playerDeaths = new WeakMap<Actor, number>();
+  private readonly respawning = new WeakSet<Actor>();
+  private readonly respawnRandom: () => number;
   private readonly routes = new Map<Actor, Route>();
   private readonly clock: () => number;
   private readonly monsterMotion: MonsterMotion;
@@ -73,6 +78,7 @@ export class World {
     monsterCombat: MonsterCombatSettings = readMonsterCombatSettings(),
   ) {
     this.monsterCombat = monsterCombat;
+    this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom);
     this.itemDefinitions = items;
     this.combatSettings = combatSettings;
@@ -264,7 +270,45 @@ export class World {
   itemDefinition(id: number) {
     return this.itemDefinitions.get(id);
   }
+  respawnPosition(actor: Actor): RespawnPosition | null {
+    const at = this.playerDeaths.get(actor);
+    if (
+      this.actors.get(actor.id) !== actor ||
+      actor.hero.Life !== 0 ||
+      at === undefined ||
+      !playerRespawnDue(this.clock(), at)
+    )
+      return null;
+    const h = actor.hero;
+    return playerRespawnPosition(h.MapNumber, h.MapPosX, h.MapPosY, h.MapDir, this.terrain, this.respawnRandom);
+  }
+  playerRevived(actor: Actor, hero: Hero, revision: number, packet: Buffer) {
+    if (
+      this.actors.get(actor.id) !== actor ||
+      hero.Life <= 0 ||
+      !this.valid(hero.MapNumber, hero.MapPosX, hero.MapPosY)
+    )
+      throw Error("Invalid player revival");
+    for (const other of this.actors.values())
+      if (other.visible.delete(actor.id)) other.send(Buffer.from([0xc1, 6, 0x14, 1, actor.id >>> 8, actor.id & 255]));
+    actor.hero = hero;
+    actor.revision = revision;
+    actor.visible.clear();
+    this.monsterViews.delete(actor);
+    this.merchantViews.delete(actor);
+    this.combatProfiles.delete(actor);
+    this.playerDeaths.delete(actor);
+    this.routes.set(actor, {
+      nodes: [{ x: hero.MapPosX, y: hero.MapPosY, direction: hero.MapDir }],
+      virtualAt: this.clock(),
+      stepAt: this.clock(),
+      index: 0,
+    });
+    actor.send(packet);
+    this.refresh();
+  }
   playerDied(actor: Actor) {
+    this.playerDeaths.set(actor, this.clock());
     this.sync(actor);
     this.routes.delete(actor);
     const packet = Buffer.from([0xc1, 5, 0x17, actor.id >>> 8, actor.id & 255]);
@@ -388,6 +432,26 @@ export class World {
     await this.monsterMotion.close();
   }
   tick() {
+    for (const actor of this.actors.values()) {
+      const at = this.playerDeaths.get(actor);
+      if (
+        at === undefined ||
+        actor.hero.Life !== 0 ||
+        !playerRespawnDue(this.clock(), at) ||
+        !actor.respawn ||
+        this.respawning.has(actor)
+      )
+        continue;
+      this.respawning.add(actor);
+      try {
+        const task = actor.respawn();
+        if (task) void task.catch(() => actor.disconnect()).finally(() => this.respawning.delete(actor));
+        else this.respawning.delete(actor);
+      } catch {
+        this.respawning.delete(actor);
+        actor.disconnect();
+      }
+    }
     this.monsterRespawn.tick();
     for (const actor of this.actors.values()) this.sync(actor);
     this.monsterMotion.tick(this.monsters);

@@ -6,6 +6,40 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "player-respawn": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/respawn.test.ts",
+      "services/gameserver/tests/player-respawn.test.ts",
+      "services/gameserver/tests/monster-combat.test.ts",
+    ],
+  ],
+  "player-respawn-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/respawn.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/tests/respawn.test.ts",
+      "services/gameserver/src/player-respawn.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/src/combat-replies.ts",
+      "services/gameserver/tests/player-respawn.test.ts",
+      "services/gameserver/tests/player-respawn-reference.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "docs/CONFIGURATION.md",
+      "docs/MONSTERS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "monster-combat-adjacent": [
     [
       process.execPath,

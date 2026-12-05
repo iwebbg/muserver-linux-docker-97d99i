@@ -1,7 +1,7 @@
 import { normalAttack } from "./normal-combat.ts";
 import type { Monster } from "./monsters.ts";
 import type { ReceivedHit } from "./monster-combat.ts";
-import { combatCostReply, experienceReply, receivedDamageReply } from "./combat-replies.ts";
+import { combatCostReply, experienceReply, receivedDamageReply, respawnReply } from "./combat-replies.ts";
 import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
 import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
@@ -124,7 +124,10 @@ export function createGameServer(
     let saveTimer: ReturnType<typeof setInterval> | undefined;
     const send = (packet: Buffer) => {
       if (!socket.destroyed) {
-        if (packet[0] === 0xc1 && (packet[2] === 0x16 || packet[2] === 0x24 || packet[2] === 0x30)) {
+        if (
+          packet[0] === 0xc1 &&
+          (packet[2] === 0x16 || packet[2] === 0x24 || packet[2] === 0x30 || (packet[2] === 0xf3 && packet[3] === 4))
+        ) {
           packet = encodeServerC3(packet, outgoingSequence, profile);
           outgoingSequence = (outgoingSequence + 1) & 255;
         }
@@ -262,6 +265,56 @@ export function createGameServer(
       });
       state.tail = queued.catch(() => {
         log("error", "monster_attack_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return state.tail;
+    };
+    const revive = async (current: Actor) => {
+      if (closed || closing || !lease || actor !== current) return;
+      const position = characters!.world.respawnPosition(current);
+      if (!position) return;
+      await flush();
+      if (closed || closing || actor !== current) return;
+      const positionRevision = current.revision + 1,
+        request = {
+          ...lease,
+          name: current.hero.Name,
+          epoch: current.epoch,
+          request: randomUUID(),
+          revision: inventoryRevision,
+          positionRevision,
+          sourceMap: current.hero.MapNumber,
+          ...position,
+          inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+        };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++)
+        try {
+          result = await data("respawn", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      if (closed || closing || actor !== current) return;
+      const { next, packet } = respawnReply(current.hero, result, inventoryRevision, position, positionRevision);
+      inventoryRevision = result.revision;
+      scheduledRevision = positionRevision;
+      conversation = null;
+      vault = null;
+      characters!.world.playerRevived(current, next, positionRevision, packet);
+    };
+    const queueRespawn = (current: Actor) => {
+      if (closed || closing || actor !== current || pending >= 16) return;
+      pending++;
+      const queued = state.tail.then(async () => {
+        try {
+          await revive(current);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = queued.catch(() => {
+        log("error", "respawn_failed", { connection, character: current.hero.Name });
         socket.destroy();
       });
       return state.tail;
@@ -418,6 +471,7 @@ export function createGameServer(
               disconnect: () => socket.destroy(),
             };
             const selected = actor;
+            selected.respawn = () => queueRespawn(selected);
             selected.receivedDamage = (hit) => receiveDamage(selected, hit);
             selected.monsterAttack = (monster) => queueMonsterAttack(selected, monster);
             selected.combatCost = (cost) => combatCost(selected, cost);

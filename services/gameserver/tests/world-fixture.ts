@@ -41,6 +41,7 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    dropFirstRespawnReply?: boolean;
     dropFirstReceivedDamageReply?: boolean;
     dropFirstCombatCostReply?: boolean;
     dropFirstExperienceReply?: boolean;
@@ -85,6 +86,14 @@ export async function worldFixture(
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
   const vaultPasswordAttempts: { request: string; revision: number }[] = [];
+  const respawnAttempts: {
+    request: string;
+    revision: number;
+    positionRevision: number;
+    map: number;
+    x: number;
+    y: number;
+  }[] = [];
   const receivedDamageAttempts: {
     request: string;
     revision: number;
@@ -153,6 +162,7 @@ export async function worldFixture(
         ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstRespawnReply ||
       options.dropFirstReceivedDamageReply ||
       options.dropFirstCombatCostReply ||
       options.dropFirstExperienceReply ||
@@ -171,6 +181,10 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/respawn") {
+          const { request, revision, positionRevision, map, x, y } = JSON.parse(body);
+          respawnAttempts.push({ request, revision, positionRevision, map, x, y });
+        }
         if (req.url === "/characters/received-damage") {
           const { request, revision, life, damage, wear, inventoryHash } = JSON.parse(body);
           receivedDamageAttempts.push({ request, revision, life, damage, wear, inventoryHash });
@@ -234,10 +248,14 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/received-damage" &&
-              options.dropFirstReceivedDamageReply &&
+            ((req.url === "/characters/respawn" &&
+              options.dropFirstRespawnReply &&
               upstream.ok &&
               JSON.parse(result).ok) ||
+              (req.url === "/characters/received-damage" &&
+                options.dropFirstReceivedDamageReply &&
+                upstream.ok &&
+                JSON.parse(result).ok) ||
               (req.url === "/characters/combat-cost" && options.dropFirstCombatCostReply) ||
               (req.url === "/characters/experience" && options.dropFirstExperienceReply) ||
               (req.url === "/characters/move" && options.dropFirstMoveReply) ||
@@ -283,6 +301,7 @@ export async function worldFixture(
       world,
       secret,
       dataUrl,
+      respawnAttempts,
       receivedDamageAttempts,
       combatCostAttempts,
       experienceAttempts,

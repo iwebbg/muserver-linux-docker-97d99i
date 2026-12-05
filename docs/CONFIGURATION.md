@@ -123,8 +123,9 @@ MU_MONSTER_AI_DECISIONS_PER_TICK. Blank/invalid values refuse startup.
 MU_MONSTER_ATTACKS_ENABLED=0 is a strict0/1 opt-in forwarded only to GameServer.
 Set1 and recreate GameServer to activate ordinary attackType0 monster damage,
 HP/armor persistence and native death packets. AI must also be enabled. It defaults
-off while automatic player respawn and death penalties remain unimplemented;
-a dead player may leave/reenter with the source character-load HP1 floor.
+off while death EXP/Zen/item penalties remain unimplemented; normal automatic
+player respawn is now active for ordinary deaths on supported non-event maps.
+A dead player may also leave/reenter with the source character-load HP1 floor.
 Monster spells/nonzero attackType, skills/effects and drops remain pending. Ordinary PvE attacks,
 normal monster respawn and
 durable kill progression are active (COMBAT.md). The same Spawns.json also owns active

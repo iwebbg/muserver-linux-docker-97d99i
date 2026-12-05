@@ -50,7 +50,7 @@ DataServer. The world caches immutable profiles, invalidates on relevant hero
 changes, and refuses stale actor identities. Missing/invalid item JSON fails
 startup. No new public database fields, protocol packets or rewards are introduced.
 Normal PvE admission, damage, resource costs and durable kill EXP are active below.
-Monster damage is opt-in; automatic player respawn, death penalties, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
+Monster damage is opt-in; player death penalties, drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
 
 ## Normal-hit resolver and packet contract
@@ -157,8 +157,7 @@ HP, armor and receipt commit in one locked transaction. Replays compare both
 committed HP and full inventory; altered payloads, stale revisions/selections and
 external HP edits refuse. GM bit8, dead heroes, stale expected HP/hash and
 unsupported worn effects refuse without partial mutation. HP-only hits do not
-write Inventory. HP0 now dispatches source death17 in the opt-in path. Automatic
-player respawn and death penalties remain separate work.
+write Inventory. HP0 now dispatches source death17 in the opt-in path. Normal player respawn is active below; death penalties remain separate work.
 
 GameServer armor helpers follow UserAttack.cpp gObjArmorRandomDurDown and
 common/zzzitem.cpp CItem::ArmorDurabilityDown: one15-bit draw modulo7 without
@@ -221,11 +220,11 @@ Linux admission invariant, not proof of the complete source death-policy path.
 Vectors: monster512/dir7 attack c1071802000764; miss player4800 c1071512c02000;
 death player4800 c1051712c0. Existing native damage-width limits still apply.
 
-Automatic respawn, death EXP/Zen/item penalties, monster spells and full reaction/
-escape behavior are not implemented. Attacks therefore remain opt-in. The source
+Normal player respawn is implemented below. Death EXP/Zen/item penalties,
+monster spells and full reaction/escape behavior remain pending, so attacks stay opt-in. The source
 user.cpp character-load floor of1 HP/MP is now persisted atomically on selection,
 so a dead hero can leave and reenter with matching SQL/actor/entry HP1; this is not
-auto-respawn or full healing. No new public schema or persistent fixture edits.
+the automatic full-heal respawn below. No new public schema or persistent fixture edits.
 
 The monster-combat target passes22 focused audio checks, including1200 actual
 compiled monster-hit comparisons with signed-short level casts and RNG counts,
@@ -236,6 +235,58 @@ Real NativeSession TCP with two participants covers lost committed response, exa
 replay, armor breaking, private damage/public action/death and SQL1HP reconnect.
 Twenty adjacent PvE/chase/character tests also pass; TypeScript passes. Evidence
 is isolated TCP/source acceptance, not physical UI or Windows executable parity.
+
+## Durable normal player respawn
+
+A committed ordinary-monster death now records a transient world-owned death
+clock. Source user.cpp MaxRegenTime4000 plus1000 gives strict DWORD elapsed>5000.
+The world queues one due respawn on the same bounded target session queue. Lost/
+replaced actors and living selections cannot inherit the old death timer. Closing
+or switching before it fires retains the source character-load HP1 behavior;
+reconnect does not restore a persisted timer.
+
+Normal non-event maps0..8/10 use the actual MapClass GetMapPos rectangles:
+Lorencia/Dungeon return to map0, Icarus to Devias2, others retain their map. The
+source internal coordinate selector uses Lorencia's rectangle on maps5/6 without
+changing the actual map. Each of at most50 attempts draws X then Y modulo the
+rectangle's exclusive right/bottom and accepts cells without terrain bits4/8.
+Safe/occupied bits1/2 do not block source town placement. GetMapPos leaves the old
+XY outputs unchanged on failure; Linux accepts that fallback only if unblocked
+on the loaded destination map. Otherwise it stays dead and retries on a later
+bounded tick. No blocked/missing destination is announced as a successful revival.
+Guild-war and event-map revival remain outside this normal lifecycle.
+
+Authenticated `/characters/respawn` requires selected lease/epoch, dead SQL Life0,
+inventory SHA256, UUID, shared inventory revision and a newer position revision.
+It restores float32 persisted maxima for HP/MP and writes the source town position
+in one transaction with the receipt/revisions and vault-proof revocation. No
+replacement HP/MP, EXP, Zen or items are supplied by the caller. Inventory/serials,
+level/stats, EXP/Zen and maxima remain unchanged. Living heroes refuse; concurrent
+requests race once. Replays bind the resulting vitals/position/inventory, so later
+edits cannot replay an old heal. SQL failures roll back every affected field.
+
+GameServer drains older position checkpoints before requesting respawn and uses
+the newer position revision to fence late old saves. It repeats one immutable
+request on a lost response and checks every permitted reply field before applying
+it. It clears old NPC/vault UI state, removes the corpse from old peer views,
+then sends encrypted F3/04 and refreshes owner/peer viewports. The native24-byte
+packet keeps X/Y/map/direction at4..7, LE WORD HP/MP/BP at8/10/12, opaque zero
+alignment14..15, LE unsigned EXP bits16 and Zen20. Example prefix at(130,116),
+map0/dir7,HP110/MP20: c118f304827400076e001400. BP is the existing unspent base
+projection; ability consumption/buffs and extended high-stat display remain work.
+No skill/item/equipment state is fabricated by the revival packet.
+
+The player-respawn target passes16 focused audio checks, including400 actual
+compiled GetMapPos comparisons/RNG counts, DWORD boundaries, source map selection,
+50-attempt failure, packet/native decoder/reply corruption, in-flight coalescing,
+corpse removal before recreation and the existing monster-combat core. Isolated
+PostgreSQL covers HTTP/body/epoch auth, SQL rollback, eight identical retries,
+competing IDs, living-heal refusal, signed EXP bits, unchanged serial locations
+and rejection of an old checkpoint. Real two-player NativeSession TCP receives
+one encrypted revival after a lost committed response, resumes timed movement
+and reconnects at the durable revived position with full vitals. Twenty adjacent
+PvE/chase/entry checks and TypeScript pass under shared audio. No persistent DB,
+client/site/source changes, physical browser or Windows-runtime claim.
 
 ## Durable experience and leveling
 
@@ -358,7 +409,7 @@ refuse a subsequent shot and reconnect with SQL-authoritative EXP/points/items.
 These checks use isolated temporary databases, not persistent accounts.
 
 Normal monster targeting/chase is active (MONSTERS.md). Remaining M6 work includes
-automatic player respawn/death penalties and monster spells,
+player death penalties and monster spells,
 knockback and intrinsic weapon effects (including crystal-sword slow), skills,
 buffs, complete equipment effects and drops/pickup. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,

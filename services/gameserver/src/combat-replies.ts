@@ -125,3 +125,49 @@ export function receivedDamageReply(
   if (bytes.toString("hex") !== next.Inventory) throw Error("Invalid received damage inventory");
   return { next, packets };
 }
+
+export function respawnReply(
+  hero: Hero,
+  result: any,
+  revision: number,
+  position: { map: number; x: number; y: number; direction: number },
+  positionRevision: number,
+) {
+  if (
+    hero.Life !== 0 ||
+    !result ||
+    result.ok !== true ||
+    result.revision !== revision + 1 ||
+    result.positionRevision !== positionRevision ||
+    result.Inventory !== hero.Inventory ||
+    result.Experience !== hero.Experience ||
+    result.Money !== hero.Money ||
+    result.Life !== Math.fround(hero.MaxLife) ||
+    result.Mana !== Math.fround(hero.MaxMana) ||
+    result.MaxLife !== hero.MaxLife ||
+    result.MaxMana !== hero.MaxMana ||
+    result.MapNumber !== position.map ||
+    result.MapPosX !== position.x ||
+    result.MapPosY !== position.y ||
+    result.MapDir !== position.direction
+  )
+    throw Error("Invalid respawn reply");
+  const next = validateHero({
+      ...hero,
+      Life: result.Life,
+      Mana: result.Mana,
+      MapNumber: result.MapNumber,
+      MapPosX: result.MapPosX,
+      MapPosY: result.MapPosY,
+      MapDir: result.MapDir,
+    }),
+    entry = mapEntry(next, result.levelRules),
+    packet = Buffer.alloc(24);
+  packet.set([0xc1, 24, 0xf3, 4, position.x, position.y, position.map, position.direction]);
+  packet.writeUInt16LE(Math.trunc(next.Life) & 65535, 8);
+  packet.writeUInt16LE(Math.trunc(next.Mana) & 65535, 10);
+  entry.copy(packet, 12, 36, 38);
+  packet.writeUInt32LE(next.Experience, 16);
+  packet.writeUInt32LE(next.Money, 20);
+  return { next, packet };
+}

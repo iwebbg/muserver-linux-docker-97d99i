@@ -5,7 +5,7 @@ Normal roaming runs through bounded path workers and the authoritative world.
 Ordinary PvE attacks, monster death and durable contribution EXP are active; see
 COMBAT.md for their exact scope and acceptance. Normal target selection/chase and monster respawn are active below. Ordinary monster
 damage is opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default (COMBAT.md). Monster
-spells, skills/effects, automatic player respawn/death penalties and drops remain pending. No persistent database or reference client is changed.
+spells, skills/effects, player death penalties and drops remain pending. No persistent database or reference client is changed.
 
 ## Operator files and settings
 
@@ -248,8 +248,8 @@ positions are advanced before monster decisions; there is no movement SQL.
 
 Attack readiness now queues ordinary monster damage when the separate
 MU_MONSTER_ATTACKS_ENABLED opt-in is1. HP/armor commit before damage/death packets;
-source reaction flags are supported. It defaults0 until player auto-respawn/death
-penalties exist. Monster spells, full reaction/escape and complete player lifecycle
+source reaction flags are supported. Normal automatic player respawn is active; it defaults0 until death
+penalties exist. Monster spells, full reaction/escape and event/guild player lifecycle
 remain pending. Exact admission/queue/source evidence: COMBAT.md.
 
 Thirty targeted audio checks pass, including seven new AI checks:600 cases
