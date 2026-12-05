@@ -403,3 +403,15 @@ The web client currently implements unlock only: browser-vault-password clicks
 its original keypad and then transfers items/Zen, with matching PostgreSQL
 state and no page errors. Builde52bea42c5125d3c artifacts are under
 .local/vault-password-browser/ (pin-keypad.png, deposited.png, lorencia.png, report.json).
+
+## Equipment repair
+
+The repair helper follows ProtocolNpc.cpp GetNeedMoneyItemDurRepaire and
+zzzitem.cpp CalRepairRate: rounded buy/3, float32 square-root wear formula,
+broken-item factor0.4, inventory-mode surcharge5%, then source rounding.
+The ordinary equipment0..11 slice excludes ammo and unimplemented worn effects.
+Inventory mode requires level50; each repaired item must leave positive Zen.
+Repair-all processes ascending slots and skips unaffordable/unsupported items.
+Only durability bytes change; serials and opaque bytes are retained. The repair
+check covers golden Kris prices70/80/broken30, fee boundaries and partial batches.
+Persistence/native packet activation is pending.

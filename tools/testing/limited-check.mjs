@@ -78,6 +78,7 @@ const tasks = {
       "services/gameserver/tests/vault.test.ts",
     ],
   ],
+  repair: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/repair.test.ts"]],
   equipment: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/equipment.test.ts"]],
   "ammo-commerce": [
     [
