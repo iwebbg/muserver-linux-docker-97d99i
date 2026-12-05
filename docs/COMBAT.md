@@ -264,7 +264,8 @@ lose a committed ammo or EXP reply, prove immutable replay, exhaust arrows,
 refuse a subsequent shot and reconnect with SQL-authoritative EXP/points/items.
 These checks use isolated temporary databases, not persistent accounts.
 
-Remaining M6 work includes retaliation/chase and death/respawn for players,
+Normal monster targeting/chase is active (MONSTERS.md). Remaining M6 work includes
+damaging retaliation and death/respawn for players,
 knockback and intrinsic weapon effects (including crystal-sword slow), skills,
 buffs, complete equipment effects and drops/pickup. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,

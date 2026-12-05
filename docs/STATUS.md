@@ -193,7 +193,7 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  Chase/attack AI, skills/effects, player respawn and drops remain pending; ordinary PvE
+  Damaging monster attacks, skills/effects, player respawn and drops remain pending; ordinary PvE
   damage/death/EXP is active below. No browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
@@ -219,6 +219,16 @@
   converts source text while retaining existing JSON. Twenty-three focused audio
   checks include NativeSession commerce/ammo, complete source parity and error
   cases. TypeScript/config preflight pass. Original files stay read-only.
+- M6 normal monster targeting/chase is active under the existing AI switch:
+  source-derived polygon, stable20 selected-actor slots, strict nearest range,
+  ordinary idle/angry/delay decisions and source chase positions/delays. Bounded
+  path workers recheck target coordinates/identity/life/GM status; selection loss
+  cancels a route with native11. Player stand endpoints now join reservations.
+  Thirty focused audio checks include600 actual C++ decision comparisons,
+  1089 source polygon cells, queue/identity boundaries and a real native TCP chase;
+  TypeScript passes. Internal attack readiness does not yet damage players.
+  Retaliation, hit reactions, armor/HP persistence and player death/respawn remain.
+  Exact scope and source/runtime limitations: MONSTERS.md.
 - M6 normal monster respawn is active: strict DWORD regenTime*1000+1000,
   stored source spawn placement, full HP,14-before13 and new object identities
   fencing old paths/attacks/contributions. Failed placement retries after the
@@ -516,7 +526,7 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:1/10 — normal monster respawn. The completed cycle covered unified JSON NPC
+Completed since baseline:2/10 — normal monster respawn and targeting/chase. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -529,4 +539,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is1/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is2/10 after the clean227-test regression.

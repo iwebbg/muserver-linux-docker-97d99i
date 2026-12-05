@@ -67,7 +67,7 @@ function harness(options: { decisions?: number; random?: () => number } = {}) {
     new Map([[0, terrain]]),
     readSimulationSettings({ MU_MONSTER_AI_DECISIONS_PER_TICK: String(options.decisions ?? 64) }),
     () => now,
-    options.random ?? (() => 0.99),
+    options.random ?? (() => 9 / 32768),
     (m, end, direction) => packets.push({ id: m.id, end, direction }),
     () => ({
       failed: false,
@@ -264,7 +264,7 @@ test("owner refuses malformed, blocked or newly reserved paths and preserves sou
 });
 test("safe/blocked target cells, distance leash, rest, dormant attribute and disabled AI never dispatch", async () => {
   for (const mode of ["safe", "blocked", "distance", "attribute", "rest", "disabled"]) {
-    const h = harness({ random: mode === "rest" ? () => 0 : () => 0.99 });
+    const h = harness({ random: mode === "rest" ? () => 0 : () => 9 / 32768 });
     try {
       if (mode === "safe") h.terrain.fill(1);
       if (mode === "blocked") h.terrain.fill(8);
@@ -301,7 +301,7 @@ test(
         () => now,
         undefined,
         readSimulationSettings({ MU_SIMULATION_WORKERS: "1" }),
-        () => 0.99,
+        () => 9 / 32768,
       ),
       m = monster(),
       owner = actor(4800, 100),
@@ -358,7 +358,7 @@ test(
       () => now,
       undefined,
       readSimulationSettings({ MU_SIMULATION_WORKERS: "1" }),
-      () => 0.99,
+      () => 9 / 32768,
     );
     let f: Awaited<ReturnType<typeof worldFixture>> | undefined, client: any;
     try {

@@ -71,11 +71,27 @@ export class World {
     this.gameplay = gameplay;
     this.clock = clock;
     this.terrain = terrain;
-    this.monsterMotion = new MonsterMotion(terrain, simulation, clock, random, (m, target, direction) => {
-      this.refresh();
-      const packet = Buffer.from([0xc1, 8, 0x10, m.id >>> 8, m.id & 255, target.x, target.y, direction << 4]);
-      for (const actor of this.actors.values()) if (this.monsterViews.get(actor)?.has(m.id)) actor.send(packet);
-    });
+    this.monsterMotion = new MonsterMotion(
+      terrain,
+      simulation,
+      clock,
+      random,
+      (m, target, direction) => {
+        this.refresh();
+        const packet = Buffer.from([0xc1, 8, 0x10, m.id >>> 8, m.id & 255, target.x, target.y, direction << 4]);
+        for (const actor of this.actors.values()) if (this.monsterViews.get(actor)?.has(m.id)) actor.send(packet);
+      },
+      undefined,
+      this.actors,
+      (map) =>
+        [...this.actors.values()]
+          .filter((a) => a.hero.MapNumber === map && a.hero.Life > 0)
+          .map((a) => {
+            const cell = this.routes.get(a)?.nodes.at(-1);
+            return (cell?.x ?? a.hero.MapPosX) + (cell?.y ?? a.hero.MapPosY) * 256;
+          }),
+      (m) => this.monsterEvent(m, Buffer.from([0xc1, 7, 0x11, m.id >>> 8, m.id & 255, m.x, m.y])),
+    );
     this.monsterRespawn = new MonsterRespawn(
       {
         monsters: this.monsters,
@@ -332,8 +348,8 @@ export class World {
   }
   tick() {
     this.monsterRespawn.tick();
-    this.monsterMotion.tick(this.monsters);
     for (const actor of this.actors.values()) this.sync(actor);
+    this.monsterMotion.tick(this.monsters);
     if (this.monsters.size || [...this.monsterViews.values()].some((view) => view.size)) this.refresh();
   }
   /** ProtocolMove.cpp MoveCheckClientPos: bounded reachability and carried time debt.

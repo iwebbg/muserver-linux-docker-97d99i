@@ -1,3 +1,13 @@
+import {
+  MonsterPerception,
+  monsterSees,
+  monsterMind,
+  monsterAttribute,
+  decideMonster,
+  type MonsterMind,
+} from "./monster-ai.ts";
+import type { Actor } from "./world.ts";
+import { monsterLineClear } from "./monster-ai.ts";
 import { MonsterPathPool, type MonsterPathRequest } from "./monster-path-pool.ts";
 import { monsterDirections, type PathCell } from "./monster-path.ts";
 import type { Monster } from "./monsters.ts";
@@ -16,10 +26,16 @@ interface State {
   route: readonly PathCell[] | null;
   index: number;
   stepAt: number;
+  mind: MonsterMind;
+  pursuit: Actor | null;
 }
 /** One owner mutates actor state. Workers receive only terrain/stand snapshots. */
 export class MonsterMotion {
   private readonly states = new Map<number, State>();
+  private readonly perception = new MonsterPerception();
+  private readonly actors: ReadonlyMap<number, Actor>;
+  private readonly playerStand: (map: number) => readonly number[];
+  private readonly stopped: (monster: Monster) => void;
   private readonly actionTimes = new WeakMap<Monster, number>();
   private pool: PathExecutor | undefined;
   private cursor = 0;
@@ -37,7 +53,13 @@ export class MonsterMotion {
     random: () => number,
     moved: (monster: Monster, target: PathCell, direction: number) => void,
     createPool: () => PathExecutor = () => new MonsterPathPool(terrain, settings.workers, settings.queueLimit),
+    actors: ReadonlyMap<number, Actor> = new Map(),
+    playerStand: (map: number) => readonly number[] = () => [],
+    stopped: (monster: Monster) => void = () => {},
   ) {
+    this.stopped = stopped;
+    this.actors = actors;
+    this.playerStand = playerStand;
     this.terrain = terrain;
     this.settings = settings;
     this.clock = clock;
@@ -48,10 +70,10 @@ export class MonsterMotion {
   private roll(size: number) {
     const value = this.random();
     if (!Number.isFinite(value) || value < 0 || value >= 1) throw Error("Invalid AI random source");
-    return Math.floor(value * size);
+    return Math.floor(value * 32768) % size;
   }
   private occupied(map: number, except: State) {
-    const cells = new Set<number>();
+    const cells = new Set<number>(this.playerStand(map));
     for (const state of this.states.values())
       if (state !== except && state.monster.life > 0 && state.monster.map === map) {
         const end = state.route?.at(-1) ?? state.monster;
@@ -78,6 +100,8 @@ export class MonsterMotion {
       route: null,
       index: 0,
       stepAt: this.clock(),
+      mind: monsterMind(),
+      pursuit: null,
     });
   }
   tick(monsters: ReadonlyMap<number, Monster>) {
@@ -97,8 +121,26 @@ export class MonsterMotion {
           route: null,
           index: 0,
           stepAt: now,
+          mind: monsterMind(),
+          pursuit: null,
         });
     for (const state of this.states.values()) {
+      const enemy = state.mind.enemy;
+      if (
+        enemy &&
+        (this.actors.get(enemy.id) !== enemy ||
+          enemy.hero.Life <= 0 ||
+          enemy.hero.CtlCode & 8 ||
+          !monsterSees(state.monster, enemy))
+      ) {
+        state.mind = monsterMind();
+        state.pending = null;
+        if (state.pursuit) {
+          if (state.route) this.stopped(state.monster);
+          state.route = null;
+          state.pursuit = null;
+        }
+      }
       if (!state.route) continue;
       const current = state.route[state.index]!,
         next = state.route[state.index + 1],
@@ -131,28 +173,36 @@ export class MonsterMotion {
         state.pending ||
         state.route ||
         now < state.due ||
-        m.attributes.attribute === 0 ||
-        m.attributes.attribute === 100 ||
+        monsterAttribute(m) === 0 ||
+        monsterAttribute(m) === 100 ||
         (m.definition >= 100 && m.definition <= 110)
       )
         continue;
       this.actionTimes.set(m, now);
-      state.due = now + 500;
-      if (this.roll(2) === 0 || m.attributes.moveRange === 0 || m.spawn.distance < 1) continue;
-      state.due = now + 1000;
       const occupied = this.occupied(m.map, state),
         terrain = this.terrain.get(m.map);
       if (!terrain) continue;
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const x = (m.x - m.attributes.moveRange + this.roll(2 * m.attributes.moveRange + 1)) & 255,
-          y = (m.y - m.attributes.moveRange + this.roll(2 * m.attributes.moveRange + 1)) & 255;
-        if (
-          Math.floor(Math.hypot(x - state.homeX, y - state.homeY)) > m.spawn.distance ||
-          (terrain[x + y * 256]! & 15) !== 0 ||
-          occupied.has(x + y * 256)
-        )
-          continue;
-        state.due = now + 500;
+      const attr = (x: number, y: number) =>
+        x < 0 || y < 0 || x > 255 || y > 255 ? 4 : terrain[x + y * 256]! | (occupied.has(x + y * 256) ? 2 : 0);
+      const decision = decideMonster(
+        m,
+        state.mind,
+        this.perception.refresh(m, this.actors),
+        { x: state.homeX, y: state.homeY },
+        attr,
+        (to) => monsterLineClear(terrain, m, to),
+        (size) => this.roll(size),
+      );
+      state.due = now + state.mind.delay;
+      if (decision.direction !== undefined) m.direction = decision.direction;
+      const destination = decision.destination;
+      if (!destination) continue;
+      const x = destination.x,
+        y = destination.y,
+        enemy = state.mind.enemy;
+      const targetX = enemy?.hero.MapPosX,
+        targetY = enemy?.hero.MapPosY;
+      {
         const token = {},
           sx = m.x,
           sy = m.y;
@@ -172,6 +222,17 @@ export class MonsterMotion {
             path.length > 14
           )
             return;
+          if (
+            enemy &&
+            (state.mind.enemy !== enemy ||
+              this.actors.get(enemy.id) !== enemy ||
+              enemy.hero.Life <= 0 ||
+              enemy.hero.CtlCode & 8 ||
+              !monsterSees(m, enemy) ||
+              enemy.hero.MapPosX !== targetX ||
+              enemy.hero.MapPosY !== targetY)
+          )
+            return;
           const reserved = this.occupied(m.map, state);
           if (path[0]?.x !== sx || path[0]?.y !== sy) return;
           for (let i = 0; i < path.length; i++) {
@@ -188,6 +249,7 @@ export class MonsterMotion {
                 return;
             }
           }
+          state.pursuit = enemy;
           state.route = path.map((p) => Object.freeze({ x: p.x, y: p.y }));
           state.index = 0;
           state.stepAt = this.clock();
@@ -199,7 +261,6 @@ export class MonsterMotion {
           m.direction = direction;
           this.moved(m, end, direction);
         });
-        break;
       }
     }
     if (states.length) this.cursor %= states.length;

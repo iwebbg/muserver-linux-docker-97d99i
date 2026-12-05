@@ -3,8 +3,8 @@
 GameServer now owns a normal monster population and real creature visibility.
 Normal roaming runs through bounded path workers and the authoritative world.
 Ordinary PvE attacks, monster death and durable contribution EXP are active; see
-COMBAT.md for their exact scope and acceptance. Chase/attack AI, skills/effects,
-player respawn and drops remain pending. Normal monster respawn is active below. No persistent database or reference client is changed.
+COMBAT.md for their exact scope and acceptance. Normal target selection/chase and monster respawn are active below. Damaging
+monster attacks, skills/effects, player respawn and drops remain pending. No persistent database or reference client is changed.
 
 ## Operator files and settings
 
@@ -125,8 +125,7 @@ Normal monsters with nonzero attribute/moveRange and positive spawn distance
 alternate rest/roam decisions, following gObjMonsterBaseAct/MoveAction. Targets
 use BYTE coordinate wrapping, up to10 draws, low terrain bits1/2/4/8 rejection,
 and floor Euclidean distance from the initial actual position <= spawn distance.
-Failed target search waits1000ms; rest/accepted target waits500ms. No player
-targeting/chase or summons/trap AI is implemented in this slice.
+Failed target search waits1000ms; rest/accepted target waits500ms. Normal player targeting/chase is active below; summons/trap AI remains pending.
 
 The path algorithm follows common/ZzzPath.h and MapClass::PathFinding2, with
 backtracking, a second partial-route fallback and at most14 nodes. Path terrain
@@ -145,12 +144,12 @@ direction and C1/10 endpoint are announced when accepting a route; current XY
 advances gradually. A new viewport contains current XY and the pending endpoint.
 Delay/freeze effects and summoned movement speed need their future effect systems.
 
-| .env                             | Default | Active effect                                            |
-| -------------------------------- | ------- | -------------------------------------------------------- |
-| MU_MONSTER_AI_ENABLED            | 1       | 0 stops normal roaming, retaining population/visibility  |
-| MU_SIMULATION_WORKERS            | 2       | 1..4 actual path worker_threads in the single GameServer |
-| MU_SIMULATION_QUEUE_LIMIT        | 128     | 1..1024 total queued/in-flight jobs; overflow refuses    |
-| MU_MONSTER_AI_DECISIONS_PER_TICK | 64      | 1..1024 actors examined per50ms tick, round robin        |
+| .env                             | Default | Active effect                                                |
+| -------------------------------- | ------- | ------------------------------------------------------------ |
+| MU_MONSTER_AI_ENABLED            | 1       | 0 stops normal roaming/chase; population/respawn stay active |
+| MU_SIMULATION_WORKERS            | 2       | 1..4 actual path worker_threads in the single GameServer     |
+| MU_SIMULATION_QUEUE_LIMIT        | 128     | 1..1024 total queued/in-flight jobs; overflow refuses        |
+| MU_MONSTER_AI_DECISIONS_PER_TICK | 64      | 1..1024 actors examined per50ms tick, round robin            |
 
 These are validated runtime controls, explicitly forwarded only to GameServer;
 they are not claimed as DarksTeam INI fields. Workers start lazily, share bounded
@@ -196,7 +195,7 @@ map change. Event maps/templates, dormant44/53..56/76/78..83, NPCs and summons
 remain outside normal respawn. Event-specific lifecycle and boss/shield links
 remain separate work. No extra scalar setting or runtime legacy table is added;
 edit the per-monster `regenTime` in Monster.json and recreate GameServer.
-Respawn stays active with roaming disabled; the AI switch only controls roaming.
+Respawn stays active with roaming disabled; the AI switch controls roaming/chase.
 
 The source resets NextActionTime to5000 while retaining CurActionTime. The
 roaming owner carries its last decision clock into the new identity. A long
@@ -211,3 +210,53 @@ cleanup and real native TCP kill →14/13→ second kill with durable leveling.
 Existing monster spawn/roaming and ordinary PvE acceptance also pass. No broad
 regression is repeated for this first task after the227-test baseline; full
 client rendering and representative load remain M8 acceptance work.
+
+## Normal target selection and pursuit
+
+MU_MONSTER_AI_ENABLED now activates normal player targeting and pursuit alongside
+roaming. Each monster maintains20 stable perception slots. Candidates use the
+source InitFrustrum/CheckViewport polygon clipped to the15-tile square, same map
+and selected actor identity. Ascending actor IDs fill free slots; departing or
+reselected actors free their slots. The nearest living non-GM target wins only
+when floor Euclidean distance is strictly less than Monster.json viewRange.
+Equal distances retain the first viewport slot. CtlCode bit8 maps the source GM
+immunity. Teleport, summons, guards and event targeting need their own systems.
+The source polygon currently governs monster AI; player/NPC wire visibility
+still uses the existing rectangular viewport.
+
+Ordinary BaseAct idle/angry/delay decisions retain the rest/roam draw,30-decision
+aggression window, seven-neighbor pursuit fallback and prior delay when a wall
+blocks an in-range target. AttackType>=100 adds2 to attackRange. In pursuit,
+moveRange0 alone does not prevent movement and the spawn roaming leash is
+bypassed while angry. Safe in-range targets clear readiness. Source CheckWall
+raster checks bit4, including both endpoints; candidate/path traversability has
+its separate terrain/stand checks. Runtime short range/type fields retain the
+source signed16 projection; operator JSON source values remain unchanged.
+Roaming/pursuit randomness uses15-bit raw modulo draws rather than scaling a
+floating draw directly to each range.
+
+The existing bounded path workers and round-robin decision budget carry pursuit
+routes. The owner validates path cells, current monster/target identities and
+target coordinates again after the worker returns; moved/reselected/disconnected/
+dead/GM targets reject stale replies. Accepted paths advance with the existing
+strict400/520ms movement. A disappearing selection cancels its active pursuit
+and sends native11 with the current position. It cannot transfer a route to
+another hero reusing the numeric ID. Stand snapshots now include live players'
+reserved movement endpoints as well as other monsters' endpoints. Player current
+positions are advanced before monster decisions; there is no movement SQL.
+
+Attack readiness is currently an internal decision result. Damaging retaliation,
+armor/HP persistence, hit reaction/escape, spells and player death/respawn still
+require integration. Pursuit does not send an attack/damage/death success packet
+or alter player HP. This intermediate activation is not full combat acceptance.
+
+Thirty targeted audio checks pass, including seven new AI checks:600 cases
+against actual compiled BaseAct/SearchEnemy/GetTargetPos/MoveAction/CheckWall,
+source-derived frustum vertices and1089 polygon cells, strict nearest/cap/tie
+rules, worker pursuit beyond a zero spawn leash, stale selection/coordinate/
+life/GM fences, native TCP chase endpoint and a second observer receiving the
+stop correction on disconnect, with unchanged durable HP/EXP. Vectors: monster512
+to(104,100)/dir3 is c108100200686430; stop at(101,100) is c1071102006564. The
+comparison stubs unrelated guard/summon/event hooks and bounds terrain reads;
+it is not execution of the customized Windows binary. Existing movement/respawn
+checks and TypeScript also pass. Full regression remains at the ten-task cadence.

@@ -67,7 +67,8 @@ activation status. Hot reload remains separate future work.
 
 M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
 workers plus ordinary PvE damage/death/durable kill EXP and normal monster
-respawn are active. Chase/attack AI, skills/effects, player respawn and drops remain. Source/data boundaries: docs/MONSTERS.md.
+respawn are active. Normal targeting/chase is active; damaging monster attacks,
+skills/effects, player respawn and drops remain. Source/data boundaries: docs/MONSTERS.md.
 
 M8 includes owner-requested load acceptance with200–300 simultaneous protocol
 players, realistic mixed actions, dense/distributed views, reconnect/restart cases,

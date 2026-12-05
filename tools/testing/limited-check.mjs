@@ -6,6 +6,35 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-ai": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/pve-combat.test.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+      "services/gameserver/tests/monster-motion.test.ts",
+      "services/gameserver/tests/monster-respawn.test.ts",
+    ],
+  ],
+  "ai-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-ai.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+      "services/gameserver/tests/monster-ai-reference.ts",
+      "services/gameserver/tests/monster-motion.test.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/STATUS.md",
+      "docs/MONSTERS.md",
+      "docs/CONFIGURATION.md",
+      "ROADMAP.md",
+    ],
+  ],
   "monster-respawn": [
     [
       process.execPath,
