@@ -217,6 +217,14 @@
   converts source text while retaining existing JSON. Twenty-three focused audio
   checks include NativeSession commerce/ammo, complete source parity and error
   cases. TypeScript/config preflight pass. Original files stay read-only.
+- M6 normal-hit arithmetic and packet contracts are source-verified: accuracy,
+  rare low-accuracy hits, critical hand maxima, dual-wield sum, wear eligibility
+  and literal level/10 minimum. Six focused audio checks compare1200 cases/RNG
+  counts to compiled read-only source, plus native request/receipt vectors and
+  C3 EXP sequence/cipher round-trips; TypeScript passes. The outgoing sender now
+  encrypts kill EXP16. Source12-bit client damage display/16-bit EXP receipt
+  limits are recorded in COMBAT.md. Live normal-attack handling, durable ammo/wear
+  and awards remain the next integration work; no playable-combat claim yet.
 - M6 ordinary combat profiles now use a service-owned GameServer Item.json
   snapshot. Source class/hand/level/luck/additional/wear, shields, complete sets,
   dual wield, speed and ammo bonuses are derived/cached by the world; hero changes
@@ -463,10 +471,11 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:6/10 — unified JSON merchant/NPC spawn activation,
+Completed since baseline:7/10 — unified JSON merchant/NPC spawn activation,
 normal monster roaming with bounded path workers, named item JSON activation,
-JSON shop activation, event bag resource migration and ordinary combat profiles.
-Current evidence:20 combat-profile target checks and TypeScript under audio;
+JSON shop activation, event bag resource migration, ordinary combat profiles
+and normal-hit arithmetic/wire contracts.
+Current evidence:6 normal-combat target checks and TypeScript under audio;
 no broad rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
@@ -478,4 +487,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence remains6/10.
+harness or a verified capacity result. Task cadence remains7/10.

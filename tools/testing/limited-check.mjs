@@ -6,6 +6,23 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "normal-combat": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/normal-combat.test.ts"],
+  ],
+  "normal-combat-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/normal-combat.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/tests/normal-combat.test.ts",
+      "services/gameserver/tests/normal-hit-reference.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+    ],
+  ],
   "combat-core": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/combat-profile.test.ts"],
   ],

@@ -53,3 +53,48 @@ Attack admission, normal damage application, ammo/durability transactions,
 monster retaliation, death/respawn, EXP/drop and complete equipment effects remain
 required next work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
+
+## Normal-hit resolver and packet contract
+
+The player normal-hit resolver now follows the gObjAttack accuracy/defense/minimum
+block and gObjGetAttackDamage. It preserves source15-bit raw random draws,
+modulo sampling and draw order: hit check, optional critical check, then both hand
+draws. Below target blocking, only raw%100 values0..2 hit, and resulting damage
+is reduced to20%. Critical uses each hand's maximum; dual-wield hands are summed
+before subtracting defense once. The existing profile already applies each
+hand's55% factor. Wear eligibility is recorded before accuracy reduction/minimum
+clamping, exactly where the source calls weapon wear.
+
+The minimum check is literal: level/10 truncation with the source conditional.
+At levels1..9 an exactly zero result remains zero; a negative result becomes1.
+Miss sends zero damage with flag0x20. A critical supplies0x80 even when defense
+reduces the final result. Unsupported buff/excellent/wing/pet effects are still
+outside this resolver's ordinary-equipment scope.
+
+Normal requests are direct C1/7/15/targetBE16/action100/direction, rolling XOR
+only. The parser also requires the original wire marker to prevent accepting an
+encrypted request merely because decryption restored C1. Source vectors:
+
+- Request Spider512/dir3: c1071502006403.
+- Critical damage200 on512: c10715020080c8.
+- Actor4800 attacking/dir3: c1071812c00364 (peers receive this action).
+- Death512: c105170200.
+- Kill experience template: c109160200345600c8 for EXP0x123456/damage200;
+  its EXP field is the source low16 bits. Actual egress encrypts opcode16 as C3,
+  using the same sequenced sender as shop/vault replies.
+
+GCDamageSend stores low16 damage bits and masks the upper three only when a
+source damage flag is supplied. The supplied original-client decoder uses12
+amount bits. For example server damage5000 (0x1388) decodes to amount904/flag1.
+The server arithmetic is not silently capped to match that display. This records
+the source/native-format limit; high-stat UI compatibility remains acceptance
+work, not a proven full-width damage display.
+
+Six normal-combat checks pass under audio:1200 deterministic cases match the
+compiled read-only source damage function and accuracy/minimum block, including
+random draw counts; boundaries/invalid state, native request encode/server decode,
+source packet vectors, original-client receipt decoding and actual C3 cipher/
+sequence round-trips are covered. Only Windows exception syntax is adapted for
+the Linux harness; validated cases do not enter those error branches. TypeScript
+passes. These are arithmetic/transport primitives; live attack admission, durable
+ammo/wear and kill awards must be connected before claiming a playable attack.

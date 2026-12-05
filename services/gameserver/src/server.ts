@@ -119,7 +119,7 @@ export function createGameServer(
     let saveTimer: ReturnType<typeof setInterval> | undefined;
     const send = (packet: Buffer) => {
       if (!socket.destroyed) {
-        if (packet[0] === 0xc1 && (packet[2] === 0x24 || packet[2] === 0x30)) {
+        if (packet[0] === 0xc1 && (packet[2] === 0x16 || packet[2] === 0x24 || packet[2] === 0x30)) {
           packet = encodeServerC3(packet, outgoingSequence, profile);
           outgoingSequence = (outgoingSequence + 1) & 255;
         }
