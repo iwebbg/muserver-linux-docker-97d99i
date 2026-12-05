@@ -1,3 +1,4 @@
+import { readVaultCommandSettings } from "./config/vault-command.ts";
 import { readCharacterSettings } from "./config/characters.ts";
 import { readItemCatalog } from "./items/catalog.ts";
 import { log } from "./logger.ts";
@@ -8,7 +9,8 @@ const port = Number(process.env.DATA_PORT ?? 55960),
   secret = process.env.AUTH_SHARED_SECRET ?? "";
 if (!Number.isInteger(port) || port < 1 || port > 65535 || secret.length < 32)
   throw Error("Invalid DataServer configuration");
-const characterSettings = readCharacterSettings(process.env);
+const characterSettings = readCharacterSettings(process.env),
+  vaultCommand = readVaultCommandSettings(process.env);
 const database = createDatabase({
   ...connectionFromEnvironment(),
   options: "-c statement_timeout=5000 -c lock_timeout=2000",
@@ -20,7 +22,7 @@ await database.raw("SELECT epoch FROM mu_runtime.warehouse_bank_epochs LIMIT 0")
 await database.raw("SELECT bank_number FROM mu_runtime.warehouse_item_banks(NULL::public.warehouse) LIMIT 0");
 const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu", process.env.MU_SHOPS_DIR);
 log("info", "item_catalog_loaded", { count: catalog.definitions.size });
-const app = createDataServer(new Characters(database, catalog, characterSettings), secret, () =>
+const app = createDataServer(new Characters(database, catalog, characterSettings, vaultCommand), secret, () =>
   database.raw("SELECT 1"),
 );
 app.server.on("error", () => {

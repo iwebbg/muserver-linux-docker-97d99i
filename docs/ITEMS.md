@@ -517,3 +517,21 @@ and reconnect. Logical serial ownership follows the selected bank; all snapshot
 bytes remain unchanged. The epoch test covers old grant/receipt refusal after
 change-and-back, fresh unlock, no-op/rollback preservation and warehouse recreation.
 These are temporary-DB/native tests, without physical multi-vault UI acceptance.
+
+## Vault selection command
+
+Authenticated vault-select persistence validates selection/revision/UUID and its
+own parsed command policy: enabled1, minimum level1, Zen price100000, banks1..3
+(defaults from the supported DTData/Commands.ini VaultCommand subset).
+The website's active-storage contract defines the transfer: snapshot current
+Items to ItemsNN for the old bank, load the destination ItemsNN into Items, and
+change MultiVault. The destination snapshot and unrelated columns remain intact;
+null/zero-length target means an empty bank. Money/pw remain shared across banks.
+Logical items and serials are conserved; discarded stale snapshot reservations
+remain permanent. All writes, fee,033 epoch, cleared PIN grant and027 receipt
+commit together. Same-ID HTTP retries pay once; same-bank selection is free and
+does not rotate the epoch/revision. Exact-price balances may reach zero.
+Four focused tests cover policy, complete bytes, fees/replay, stale requests,
+SQL rollback and competing revisions. Native dispatch/Compose forwarding remains
+pending in this step. GM/VIP/reset/credit command restrictions are not implemented;
+no upgraded Windows command execution/parity is claimed.

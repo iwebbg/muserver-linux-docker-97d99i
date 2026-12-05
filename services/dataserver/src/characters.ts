@@ -1,3 +1,4 @@
+import { readVaultCommandSettings, type VaultCommandSettings } from "./config/vault-command.ts";
 import { repairInventory } from "./items/repair.ts";
 import { readCharacterSettings, type CharacterSettings } from "./config/characters.ts";
 import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
@@ -68,7 +69,14 @@ export class Characters {
   private readonly db: Knex;
   private readonly catalog: ItemCatalog | undefined;
   private readonly settings: CharacterSettings;
-  constructor(database: Knex, catalog?: ItemCatalog, settings: CharacterSettings = readCharacterSettings()) {
+  private readonly vaultCommand: VaultCommandSettings;
+  constructor(
+    database: Knex,
+    catalog?: ItemCatalog,
+    settings: CharacterSettings = readCharacterSettings(),
+    vaultCommand: VaultCommandSettings = readVaultCommandSettings(),
+  ) {
+    this.vaultCommand = vaultCommand;
     this.settings = settings;
     this.catalog = catalog;
     this.db = database;
@@ -404,6 +412,105 @@ export class Characters {
         .where("account_id", input.account)
         .update({ vault_authorization: null });
       return { ...state, Authorized: !state.Protected, Money: hero.Money, revision: lease.inventory_revision };
+    });
+  }
+  /** GameServer must require a closed NPC interface. Policy and all balances,
+   * grids, snapshots, epochs and replay fences are checked here independently. */
+  async vaultSelect(input: Lease & { name: string; epoch: string; request: string; revision: number; bank: number }) {
+    if (
+      !this.catalog ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isInteger(input.bank) ||
+      input.bank < 1 ||
+      input.bank > 10
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["vault-select", input.name, input.epoch, input.revision, input.bank]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Number.isInteger(hero.Money) || hero.Money < 0 || hero.Money > 2000000000)
+        throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255),
+        { row, state } = await this.warehouse(trx, input.account);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          cached.Money !== hero.Money ||
+          cached.vaultHash !== state.vaultHash
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const policy = this.vaultCommand;
+      let reason = !policy.enabled
+        ? "disabled"
+        : input.bank > policy.maxBank
+          ? "bank_limit"
+          : !Number.isInteger(hero.cLevel) || hero.cLevel < policy.minLevel
+            ? "level"
+            : row.MultiVault === input.bank
+              ? "already_selected"
+              : hero.Money < policy.price
+                ? "money"
+                : "selected";
+      const ok = reason === "selected" || reason === "already_selected",
+        changed = reason === "selected";
+      let nextState = state;
+      if (changed) {
+        const targetColumn = `Items${String(input.bank).padStart(2, "0")}`,
+          target =
+            row[targetColumn] == null || row[targetColumn].length === 0 ? Buffer.alloc(1200, 255) : row[targetColumn];
+        try {
+          for (const data of [Buffer.from(state.Items, "hex"), target])
+            if (storedWarehouse(data, this.catalog!).some((item) => item.definition === 389))
+              throw Error("unresolved_client_footprint");
+        } catch {
+          throw new DataFailure(409);
+        }
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Money: hero.Money - policy.price });
+        await trx("warehouse")
+          .where("AccountID", row.AccountID)
+          .update({
+            [`Items${String(row.MultiVault).padStart(2, "0")}`]: Buffer.from(state.Items, "hex"),
+            Items: target,
+            MultiVault: input.bank,
+          });
+        nextState = (await this.warehouse(trx, input.account)).state;
+      }
+      const reply = {
+        ok,
+        reason,
+        Inventory: bytes.toString("hex"),
+        Money: hero.Money - (changed ? policy.price : 0),
+        bank: changed ? input.bank : row.MultiVault,
+        vaultHash: nextState.vaultHash,
+        revision: lease.inventory_revision + (changed ? 1 : 0),
+      };
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+          ...(ok ? { vault_authorization: null } : {}),
+        });
+      return reply;
     });
   }
   private validateVaultRequest(input: VaultOperation) {

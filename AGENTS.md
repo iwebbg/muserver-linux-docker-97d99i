@@ -21,6 +21,9 @@ Tests, compilers, benchmarks and service test processes must run through
 cgroup limits and live shared lease before launching work. Fail closed; do not
 use Docker daemon-launched containers as a way around the test-process budget.
 Do not change another project's runner or remove another owner's lock.
+Run only focused task tests during implementation. Run the full regression after
+roughly ten completed roadmap tasks (not ten commits); track the count in
+docs/STATUS.md. This cadence is the owner's instruction from the current session.
 
 The web client is unfinished; missing features there are not server limitations.
 Use the supplied C++ source and original Windows client at
