@@ -6,6 +6,21 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "drop-core": [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-drop.test.ts"]],
+  "drop-core-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "services/gameserver/src/monster-drop-lists.ts",
+      "services/gameserver/tests/monster-drop.test.ts",
+      "services/gameserver/tests/monster-drop-reference.ts",
+      "services/gameserver/src/monster-drop.ts",
+      "tools/testing/limited-check.mjs",
+    ],
+  ],
   "ground-zen": [
     [
       process.execPath,

@@ -799,3 +799,35 @@ EXP with signed32 arithmetic. It is not a fixed monster-level price. The produce
 still needs source list construction/eligibility/options, serial allocation,
 event/quest priorities and frozen dispatch-time RNG; a coin-only replacement
 would change that contract. No such replacement or generated item claim is made.
+
+The common/excellent list builders and ordinary drop resolver are now prepared
+in monster-drop-lists.ts/monster-drop.ts. Four drop-core audio checks include
+1732 compiled source comparisons:26 common-list cases plus two shared/full
+lists,22 warehouse lists and1682 ordinary death-drop cases. Comparisons use
+actual GetLevelItem/zzzItemLevel, ItemGetDurability, CMonsterItemMng InsertItem/
+GetItem/gObjGiveItemSearch, UserInventory warehouse insert/search, NewOptionRand
+and the complete gObjMonsterDieGiveItem body. Event/quest hooks and transport
+are inert dependencies; CItem conversion is stubbed only for the pool-observed
+fields, including the actual durability function. This does not claim complete
+generated item conversion, serial allocation, native pickup or live drops.
+
+The verified behavior includes strict rare eligibility independent of MondownFlag,
+ring/summon-orb level RNG, fixed1000-row per-level capacity,256 warehouse attempts
+up to76 records, and one iteration even for a prefilled common list. Level0 can
+include rings/orbs; common levels>=150 return no item. Zero base durability stays
+zero even at positive item levels; most warehouse candidates keep constructor
+current durability0. Excellent second-class rerolls can switch back to ordinary
+option rates. An empty excellent list returns before money/burst. Jewel option
+clearing, float32 Zen/+7 and independent four-pile rolls preserve source order.
+Source's3000000 outer-attempt bound is retained; an additional inner Dinorant-
+rejection bound refuses a non-progressing injected RNG. Positive Zen outside
+signed32 refuses because the source float-to-int overflow has no portable result.
+
+Both Devil Square material enablement and eye/key rates are explicit builder
+inputs; no event switch or new .env tuning is activated by these helpers. The
+operator-owned Item.json/Monster.json snapshots supply named metadata; derived
+random pools are runtime state, not a new positional configuration table. The
+remaining producer must add source-normalized item10 construction/serials to
+the durable reward owner, allow protected-but-pickable generated items, and wire
+800ms message1 with generation/identity guards. Existing ground-award-zen and
+monster kill/EXP behavior are unchanged until that integration is verified.

@@ -1,5 +1,11 @@
 # Current status
 
+- M6 monster-drop core preparation: common1000-row and excellent256-attempt/76-row
+  lists plus ordinary/excellent/Zen resolution match1732 compiled source cases.
+  Four focused audio checks include a bounded rejected RNG; TypeScript passes.
+  COMBAT.md records zero durability, secondary-class rerolls and source scope.
+  Item10/serial award and message1 live integration remain pending; cadence stays5/10.
+
 - M6 durable ground Zen:035 adds currency payloads and bounded per-source
   generation receipts. Native9-byte20 and encrypted22/FE support atomic full-bag
   capped pickup; creation/pickup retries, restart and expiry preserve ownership.
