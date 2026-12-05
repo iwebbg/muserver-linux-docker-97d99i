@@ -249,7 +249,7 @@ positions are advanced before monster decisions; there is no movement SQL.
 Attack readiness now queues ordinary monster damage when the separate
 MU_MONSTER_ATTACKS_ENABLED opt-in is1. HP/armor commit before damage/death packets;
 source reaction flags are supported. Normal automatic player respawn is active; it defaults0 until death
-penalties exist. Monster spells, full reaction/escape and event/guild player lifecycle
+penalties exist. Delayed physical hit-stagger is active (COMBAT.md). Monster spells, full retarget/escape and event/guild player lifecycle
 remain pending. Exact admission/queue/source evidence: COMBAT.md.
 
 Thirty targeted audio checks pass, including seven new AI checks:600 cases

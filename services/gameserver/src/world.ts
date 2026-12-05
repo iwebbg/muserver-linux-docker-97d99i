@@ -251,6 +251,9 @@ export class World {
       return null;
     return monster;
   }
+  monsterStagger(monster: Monster) {
+    if (this.monsters.get(monster.id) === monster) this.monsterMotion.stagger(monster);
+  }
   monsterAttackTarget(monster: Monster, actor: Actor) {
     if (
       this.actors.get(actor.id) !== actor ||

@@ -1,3 +1,4 @@
+import { MonsterStaggers } from "./monster-stagger.ts";
 import {
   MonsterPerception,
   monsterSees,
@@ -31,6 +32,7 @@ interface State {
 }
 /** One owner mutates actor state. Workers receive only terrain/stand snapshots. */
 export class MonsterMotion {
+  private readonly staggers = new MonsterStaggers();
   private readonly states = new Map<number, State>();
   private readonly perception = new MonsterPerception();
   private readonly actors: ReadonlyMap<number, Actor>;
@@ -69,6 +71,10 @@ export class MonsterMotion {
     this.random = random;
     this.moved = moved;
     this.createPool = createPool;
+  }
+  stagger(monster: Monster) {
+    if (this.closed || !this.settings.enabled || monster.life <= 0) return;
+    this.staggers.add(monster, this.clock());
   }
   private roll(size: number) {
     const value = this.random();
@@ -128,6 +134,10 @@ export class MonsterMotion {
           pursuit: null,
         });
     for (const state of this.states.values()) {
+      this.staggers.drain(state.monster, now, () => {
+        state.mind.emotion = 3;
+        state.mind.count = 1;
+      });
       const enemy = state.mind.enemy;
       if (
         enemy &&

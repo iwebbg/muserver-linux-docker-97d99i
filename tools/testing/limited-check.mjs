@@ -6,6 +6,35 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-stagger": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/monster-stagger.test.ts",
+      "services/gameserver/tests/monster-ai.test.ts",
+      "services/gameserver/tests/pve-combat.test.ts",
+      "services/gameserver/tests/monster-combat.test.ts",
+    ],
+  ],
+  "monster-stagger-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-stagger.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/tests/monster-stagger.test.ts",
+      "services/gameserver/tests/monster-stagger-reference.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "docs/MONSTERS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "player-respawn": [
     [
       process.execPath,

@@ -236,6 +236,36 @@ replay, armor breaking, private damage/public action/death and SQL1HP reconnect.
 Twenty adjacent PvE/chase/character tests also pass; TypeScript passes. Evidence
 is isolated TCP/source acceptance, not physical UI or Windows executable parity.
 
+## Delayed physical monster hit-stagger
+
+Ordinary player hits of at least5 damage now consume the source raw15-bit
+rand()%26 reaction draw after weapon-wear arithmetic. A successful draw queues
+monster message4 only after durable costs and the final living-monster identity
+check. Failed costs, misses/minimum hits below5, kills and replaced IDs cannot
+stagger a new monster. The admitted RNG result remains fixed across a DB wait.
+
+The queue follows user.h MAXMESSAGE10 and user.cpp gObjAddMsgSendDelay/MsgProc:
+first free entry, deadline DWORD(now+100), strict literal DWORD now>deadline,
+stable slot dispatch order. A full queue containing only message4 drops the new
+one; it has no replaceable2/6/7 slot. The literal comparison retains the source's
+wrap behavior rather than adding an undocumented timer correction. Queue keys
+are monster object identities, so death/respawn/ID reuse cannot inherit messages.
+Disabled simulation does not queue or execute this AI work.
+
+The actual gObjMonsterStateProc case4 sets emotion3/count1. Existing BaseAct
+stagger decisions decrement that count and keep NextActionTime400, then return
+to ordinary behavior. They preserve the source reset to idle when no target is
+held. No new teleport, damage packet, physical push or forced route cancellation
+is introduced. Full attacked-message retargeting/escape, spells and intrinsic
+weapon effects remain separate work; this is the physical stagger branch only.
+
+Thirty-one focused audio tests pass, including all32768 modulo draw outcomes,
+600 operations against compiled actual add/dispatch/message4 functions, strict
+100ms/400ms clocks, old-object fencing, cost refusal and a target replaced during
+a cost wait. Affected source AI/PvE/monster-combat tests, their existing native TCP
+flows and TypeScript pass. Hit-stagger itself has world/source acceptance;
+physical client animation and Windows executable behavior are not claimed.
+
 ## Durable normal player respawn
 
 A committed ordinary-monster death now records a transient world-owned death

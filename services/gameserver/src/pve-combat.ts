@@ -1,5 +1,6 @@
 import type { World, Actor } from "./world.ts";
 import type { Monster } from "./monsters.ts";
+import { monsterStaggerRoll } from "./monster-stagger.ts";
 import { resolveMonsterHit, ordinaryMonsterAttack } from "./monster-combat.ts";
 import { monsterDirection } from "./monster-ai.ts";
 import { armorWearSlot, armorWearStep, normalWearSlot, weaponWearStep } from "./combat-wear.ts";
@@ -140,6 +141,7 @@ export class PveCombat {
         ? weaponWearStep(item, bytes[slot * 10 + 2]!, counters.get(key) ?? 0, monster.attributes.defense)
         : null;
     const wear = step?.wear ? (slot as 0 | 1) : null;
+    const stagger = monsterStaggerRoll(hit.damage, this.random);
     if ((ammo || wear !== null) && !(await actor.combatCost({ ammo, wear }))) return;
     if (key && step) counters.set(key, step.counter);
     // A shot accepted before a DB wait may find its target already killed.
@@ -156,6 +158,7 @@ export class PveCombat {
     }
     ledger.hit(actor, hit.damage, this.clock());
     monster.life = Math.max(0, monster.life - hit.damage);
+    if (stagger) world.monsterStagger(monster);
     if (monster.life > 0) {
       actor.send(damagePacket(target, hit.damage, hit.flags));
       return;

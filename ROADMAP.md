@@ -70,7 +70,7 @@ workers plus ordinary PvE damage/death/durable kill EXP and normal monster
 respawn are active. Normal targeting/chase is active. Ordinary monster attacks
 are opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default: durable HP/armor wear,
 source damage/reaction/death packets, durable normal player respawn and source1HP
-reentry are implemented. Player death penalties, monster spells, skills/effects and drops
+reentry and delayed physical monster hit-stagger are implemented. Player death penalties, monster spells, skills/effects and drops
 remain. Scope and source/data boundaries: docs/COMBAT.md and docs/MONSTERS.md.
 
 M8 includes owner-requested load acceptance with200–300 simultaneous protocol
