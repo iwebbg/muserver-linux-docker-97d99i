@@ -193,6 +193,14 @@
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
   AI/combat/death/respawn/EXP/drop/workers remain pending; no browser/deployment claim.
+- Unified spawn configuration: active merchant/vault NPCs now consume validated
+  section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
+  exact viewport bytes. Operator relocation is active even with monsters off;
+  missing/invalid JSON refuses and original MonsterSetBase.txt is never a runtime
+  fallback. Twenty-five focused npc-json checks verify source parity, malformed/
+  duplicate rows, snapshot semantics, JSON-only relocation with real native shop
+  purchase and affected monster/config/commerce/ammo/vault paths; TypeScript passes.
+  Unsupported NPC/event roles remain pending. Guide: MONSTERS.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
   Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
@@ -420,7 +428,9 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:0/10. The preceding ten-task cycle included vault/stat
+Completed since baseline:1/10 — unified JSON merchant/NPC spawn activation.
+Current evidence:25 npc-json target checks and TypeScript under audio; no broad
+rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.

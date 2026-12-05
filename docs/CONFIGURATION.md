@@ -78,7 +78,7 @@ without replacing existing edits. Terrain stays ignored by Git; shops and bags
 are reviewable text configuration. Compose mounts the folders read-only:
 DataServer reads `/config/shops`, GameServer reads `/config/maps`. Event bags are
 mounted at `/config/eventitembags` for later implementation. The external source
-folder still supplies item definitions, spawn scripts and cryptographic keys.
+folder still supplies item definitions, protocol identity and cryptographic keys.
 Direct readers/tests retain legacy flat-directory support by omitting the new
 explicit directory arguments. There is no silent fallback from a configured
 resource folder to an old copy: missing shop/main terrain files fail closed.
@@ -95,7 +95,9 @@ GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`
 through a read-only `/config/monsters` mount. MU_MONSTERS_ENABLED defaults1 and
 MU_MONSTER_HP_REDUCTION_PERCENT defaults0 (source MonsterHp reduction0..100).
 Recreate GameServer after edits. Normal spawn/viewport visibility is active;
-AI/combat/progression/drop remain pending. All fields, source parity, event gates,
+AI/combat/progression/drop remain pending. The same Spawns.json also owns active
+merchant NPCs even with monsters disabled; no legacy spawn-file fallback. All
+fields, source parity, event gates,
 unplaced spawn reporting and activation limits: [MONSTERS.md](MONSTERS.md).
 
 ## Item serial preflight

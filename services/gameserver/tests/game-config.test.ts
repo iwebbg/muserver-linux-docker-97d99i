@@ -103,6 +103,7 @@ test("organized resource directories are active, imported byte-exact and never o
       join(temp, "maps"),
       readGameplaySettings({ MU_MAX_LEVEL: "350" }),
       readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
+      "config/monsters",
     );
     assert.equal(world.gameplay.maxLevel, 350);
     assert.ok(world.valid(3, 180, 117));
@@ -118,7 +119,13 @@ test("organized resource directories are active, imported byte-exact and never o
     await writeFile(join(temp, "maps/Terrain1.att"), terrain);
     assert.equal(
       (
-        await World.load(dataRoot, join(temp, "maps"), undefined, readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }))
+        await World.load(
+          dataRoot,
+          join(temp, "maps"),
+          undefined,
+          readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
+          "config/monsters",
+        )
       ).valid(0, 182, 128),
       false,
     );

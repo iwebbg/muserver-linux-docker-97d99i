@@ -215,7 +215,7 @@ test("actual terrain population excludes safe/blocked random cells, retains sour
     assert.ok(m.map < 11);
   }
   assert.equal(
-    (await World.load(root, undefined, undefined, { ...defaults, enabled: false }, "/missing")).monsters.size,
+    (await World.load(root, undefined, undefined, { ...defaults, enabled: false }, directory)).monsters.size,
     0,
   );
   console.log(`normal monsters on loaded maps: ${world.monsters.size}; unplaced:${world.unplacedMonsterSpawns.length}`);

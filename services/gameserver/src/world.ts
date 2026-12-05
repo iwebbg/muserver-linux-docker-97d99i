@@ -2,7 +2,7 @@ import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts"
 import { readMonsterResources, spawnMonsters, monsterPacket, type Monster, type MonsterSpawn } from "./monsters.ts";
 import { pkLevelPacket } from "./pk-clear.ts";
 import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
-import { readMerchants, merchantPacket, type Merchant } from "./merchants.ts";
+import { merchantsFromSpawns, merchantPacket, type Merchant } from "./merchants.ts";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { appearance, type Hero } from "./character-packets.ts";
@@ -62,10 +62,11 @@ export class World {
       }
     }
     const world = new World(maps, undefined, gameplay);
-    for (const merchant of await readMerchants(directory)) world.merchants.set(merchant.id, merchant);
+    const resources = await readMonsterResources(monstersDirectory);
+    for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);
     if (monsterSettings.enabled) {
       for (const monster of spawnMonsters(
-        await readMonsterResources(monstersDirectory),
+        resources,
         monsterSettings,
         (map, x, y, fixed) => world.valid(map, x, y) && (fixed || (maps.get(map)![y * 256 + x]! & 1) === 0),
         (map) => maps.has(map),

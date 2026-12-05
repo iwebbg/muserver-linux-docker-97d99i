@@ -14,10 +14,10 @@ path explicitly when the container default is unavailable. Neither file is
 rewritten by config:import. The original Monster.txt/MonsterSetBase.txt remain
 read-only references; no runtime legacy-text parser is introduced.
 
-| .env                            | Default | Active effect                                      |
-| ------------------------------- | ------- | -------------------------------------------------- |
-| MU_MONSTERS_ENABLED             | 1       | 0 disables population loading; 1 loads JSON/spawns |
-| MU_MONSTER_HP_REDUCTION_PERCENT | 0       | 0..100; source MonsterHp reduction                 |
+| .env                            | Default | Active effect                                                        |
+| ------------------------------- | ------- | -------------------------------------------------------------------- |
+| MU_MONSTERS_ENABLED             | 1       | 0 disables normal monsters; NPC JSON stays active; 1 spawns monsters |
+| MU_MONSTER_HP_REDUCTION_PERCENT | 0       | 0..100; source MonsterHp reduction                                   |
 
 Both values are validated before startup; blank/invalid values refuse. Source
 commonserver.cfg MonsterHp defaults0. Reduction uses the float32 arithmetic in
@@ -37,9 +37,8 @@ Spawns.json contains2156 ordered rows. section is the original0..4 arrangement;
 each row has definition, map, distance, x/y and direction. Sections1/3 additionally
 have endX/endY/count. Static0, radius2 and ranged1 normal spawns are active on
 loaded maps below11 except Devil Square9. Sections3/4, NPC/event actors>=200 and
-the source dormant classes44/53..56/76/78..83 remain inactive. Existing merchant
-NPCs still use their earlier MonsterSetBase.txt reader; editing NPC rows in this
-JSON is not activated by this monster slice. Blood Castle maps
+the source dormant classes44/53..56/76/78..83 remain inactive as monsters. Active
+merchant roles also consume this JSON as described below. Blood Castle maps
 11..16 are not activated by ordinary population loading. Missing optional terrain
 leaves that map inactive; missing main terrain remains a startup error.
 
@@ -48,6 +47,28 @@ four resistances, spawn shape and active references. Files are bounded regular
 UTF-8 JSON files (<=1MiB each); unknown/missing fields, malformed data or invalid
 active references fail startup with no legacy fallback. Definition objects and
 spawn rows are frozen. Only the single GameServer world owns live coordinates/HP.
+
+## Active merchant NPCs from the shared spawn table
+
+The existing implemented merchants now consume section0 of Spawns.json as well:
+253/map0→shop5,251/map0→shop0,243/map3→shop9 and240/maps0/2/3/4→vault11. Existing
+IDs, order, coordinates, stock mapping and viewport bytes match the source-text
+reference. Supported merchants require distance0, direction0..7, byte XY, unique
+map/XY and at most100 entries. Other NPC/event roles remain inactive.
+
+Edit these rows in the host JSON and recreate GameServer. NPC changes remain
+active with MU_MONSTERS_ENABLED=0. Both JSON resources are still required and
+validated; disabling monsters does not disable shops/vaults or restore a legacy
+fallback. World.load never reads MonsterSetBase.txt. A pure legacy-text comparator
+is retained for source tests only; original files stay untouched. Invalid/missing
+JSON refuses startup. Existing live worlds keep their loaded snapshot.
+
+`node tools/testing/limited-check.mjs npc-json` runs25 focused checks under audio:
+source merchant ID/stock/packet parity, invalid/duplicate supported rows, active
+operator changes with monsters disabled, no fallback on missing JSON and real
+NativeSession shop purchase from a relocated JSON-only NPC. Affected monster,
+configuration, commerce/ammo and vault slices also pass. No broad suite rerun is
+needed until the next ten-task boundary.
 
 ## Placement and visibility
 

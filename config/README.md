@@ -12,7 +12,8 @@ source, set `MU_CONFIG_SOURCE` for that command. Original sources stay read-only
   ignored by Git; import them on every new checkout. Custom terrain edits belong
   here, including modified Stadium. Missing/invalid main terrain prevents start.
 - `monsters/`: Monster.json/Spawns.json retain175 definitions and2156 source rows
-  as named JSON. GameServer owns normal spawn/viewport visibility; AI/combat/events
+  as named JSON. GameServer also reads active merchant/vault NPC rows here. Normal
+  monster visibility is active; AI/combat/events
   remain pending. Edit directly and recreate GameServer; config:import does not
   replace these files. Field guide and placement limits: docs/MONSTERS.md.
 - `commands/`: ResetSystem.json and GrandResetSystem.json contain named reset

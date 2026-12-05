@@ -125,3 +125,8 @@ creatures per view. MU_MONSTERS_ENABLED defaults1; source MonsterHp reduction is
 MU_MONSTER_HP_REDUCTION_PERCENT (default0). Invalid data refuses startup; unplaced
 source positions are omitted and counted in startup warnings. AI/combat/respawn/
 progression/drop are pending. Full data/packet evidence: docs/MONSTERS.md.
+
+Active merchant/vault section0 rows now come from the same operator Spawns.json.
+NPC configuration remains active when monsters are disabled; invalid/missing
+JSON refuses without reading legacy MonsterSetBase.txt. Source IDs/shops/packet
+parity and a real purchase from a JSON-relocated NPC are checked under audio.

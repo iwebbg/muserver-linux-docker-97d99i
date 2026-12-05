@@ -6,6 +6,19 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "npc-json": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/gameserver/tests/npc-json.test.ts",
+      "services/gameserver/tests/monsters.test.ts",
+      "services/gameserver/tests/game-config.test.ts",
+      "services/gameserver/tests/vault.test.ts",
+      "services/gameserver/tests/commerce.test.ts",
+      "services/gameserver/tests/ammo-commerce.test.ts",
+    ],
+  ],
   regression: [
     [process.execPath, "tools/testing/regression.mjs"],
     [process.execPath, "node_modules/typescript/bin/tsc", "--noEmit"],
@@ -18,6 +31,7 @@ const tasks = {
       "--test",
       "--test-concurrency=1",
       "services/gameserver/tests/monsters.test.ts",
+      "services/gameserver/tests/npc-json.test.ts",
       "services/gameserver/tests/game-config.test.ts",
     ],
   ],
