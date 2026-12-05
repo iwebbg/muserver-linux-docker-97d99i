@@ -1,8 +1,15 @@
+import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { statAllocation, statAllocationReply } from "./stat-allocation.ts";
 import { normalAttack } from "./normal-combat.ts";
 import type { Monster } from "./monsters.ts";
 import type { ReceivedHit } from "./monster-combat.ts";
-import { combatCostReply, experienceReply, receivedDamageReply, respawnReply } from "./combat-replies.ts";
+import {
+  combatCostReply,
+  experienceReply,
+  receivedDamageReply,
+  respawnReply,
+  manaRegenerationReply,
+} from "./combat-replies.ts";
 import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
 import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
@@ -270,6 +277,61 @@ export function createGameServer(
       });
       return state.tail;
     };
+    const regenerate = async (current: Actor) => {
+      if (closed || closing || !lease || actor !== current || !characters!.world.combatProfile(current)) return;
+      characters!.world.sync(current);
+      const ability = current.ability!,
+        safe = characters!.world.safe(current),
+        expected = regenerateMana(current.hero, ability, safe);
+      if (!expected.changed) return;
+      // AG is transient source world state; an AG-only tick needs no DB roundtrip.
+      if (expected.Mana === current.hero.Mana) {
+        current.ability = expected.Ability;
+        send(manaRegenerationPacket(expected.Mana, expected.Ability));
+        return;
+      }
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        mana: current.hero.Mana,
+        ability,
+        safe,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++)
+        try {
+          result = await data("mana-regeneration", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      if (closed || closing || actor !== current) return;
+      const reply = manaRegenerationReply(current.hero, result, inventoryRevision, ability, safe);
+      current.hero = reply.next;
+      current.ability = reply.ability;
+      inventoryRevision = result.revision;
+      if (reply.packet) send(reply.packet);
+    };
+    const queueManaRegeneration = (current: Actor) => {
+      if (closed || closing || actor !== current || pending >= 16) return;
+      pending++;
+      const queued = state.tail.then(async () => {
+        try {
+          await regenerate(current);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = queued.catch(() => {
+        log("error", "mana_regeneration_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return state.tail;
+    };
     const revive = async (current: Actor) => {
       if (closed || closing || !lease || actor !== current) return;
       const position = characters!.world.respawnPosition(current);
@@ -297,7 +359,14 @@ export function createGameServer(
           if (attempt === 1 || closed || closing) throw error;
         }
       if (closed || closing || actor !== current) return;
-      const { next, packet } = respawnReply(current.hero, result, inventoryRevision, position, positionRevision);
+      const { next, packet } = respawnReply(
+        current.hero,
+        result,
+        inventoryRevision,
+        position,
+        positionRevision,
+        current.ability,
+      );
       inventoryRevision = result.revision;
       scheduledRevision = positionRevision;
       conversation = null;
@@ -472,6 +541,7 @@ export function createGameServer(
               disconnect: () => socket.destroy(),
             };
             const selected = actor;
+            selected.regenerateMana = () => queueManaRegeneration(selected);
             selected.respawn = () => queueRespawn(selected);
             selected.receivedDamage = (hit) => receiveDamage(selected, hit);
             selected.monsterAttack = (monster) => queueMonsterAttack(selected, monster);

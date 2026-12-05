@@ -1,3 +1,5 @@
+import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
+import { readManaRegenerationSettings, type ManaRegenerationSettings } from "./config/mana-regeneration.ts";
 import { playerRespawnDue, playerRespawnPosition, type RespawnPosition } from "./player-respawn.ts";
 import { readMonsterCombatSettings, type MonsterCombatSettings } from "./config/monster-combat.ts";
 import { monsterAttackRange, monsterLineClear } from "./monster-ai.ts";
@@ -26,6 +28,8 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  ability?: number;
+  regenerateMana?: () => Promise<void> | void;
   respawn?: () => Promise<void> | void;
   monsterAttack?: (monster: Monster) => Promise<void> | void;
   receivedDamage?: (hit: ReceivedHit) => Promise<boolean>;
@@ -55,6 +59,7 @@ export class World {
   readonly merchants = new Map<number, Merchant>();
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
+  private readonly manaRegeneration: ManaRegeneration | undefined;
   private readonly playerDeaths = new WeakMap<Actor, number>();
   private readonly respawning = new WeakSet<Actor>();
   private readonly respawnRandom: () => number;
@@ -76,7 +81,11 @@ export class World {
     combatRandom?: () => number,
     respawnRandom?: () => number,
     monsterCombat: MonsterCombatSettings = readMonsterCombatSettings(),
+    manaRegeneration?: ManaRegenerationSettings,
   ) {
+    // World.load supplies validated runtime settings; raw simulation worlds
+    // can omit this independent lifecycle component.
+    this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, clock()) : undefined;
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom);
@@ -134,6 +143,7 @@ export class World {
     itemsDirectory = "config/items",
     combatSettings = readCombatSettings(),
     monsterCombat = readMonsterCombatSettings(),
+    manaRegeneration = readManaRegenerationSettings(),
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -156,6 +166,7 @@ export class World {
       undefined,
       undefined,
       monsterCombat,
+      manaRegeneration,
     );
     const resources = await readMonsterResources(monstersDirectory);
     for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);
@@ -182,6 +193,10 @@ export class World {
     this.combatProfiles.set(actor, { signature, profile });
     return profile;
   }
+  safe(actor: Actor) {
+    const h = actor.hero;
+    return Boolean(this.terrain.get(h.MapNumber)?.[h.MapPosX + h.MapPosY * 256]! & 1);
+  }
   valid(map: number, x: number, y: number) {
     const terrain = this.terrain.get(map);
     return Boolean(
@@ -203,6 +218,7 @@ export class World {
         other.disconnect();
         this.remove(other);
       }
+    actor.ability ??= Math.trunc(maximumAbility(actor.hero) / 2);
     this.actors.set(actor.id, actor);
     this.combatProfile(actor);
     this.routes.set(actor, {
@@ -435,6 +451,7 @@ export class World {
     await this.monsterMotion.close();
   }
   tick() {
+    this.manaRegeneration?.tick(this.actors, this.clock());
     for (const actor of this.actors.values()) {
       const at = this.playerDeaths.get(actor);
       if (

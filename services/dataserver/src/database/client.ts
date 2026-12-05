@@ -14,6 +14,10 @@ export function createDatabase(connection: Knex.PgConnectionConfig | string, poo
       min: 0,
       max: poolMax,
       afterCreate(client: Client, done: (error: Error | null, client: Client) => void) {
+        // PostgreSQL real text is shortest-roundtrip for float32; parsing it
+        // only as a JS double loses the actual stored bits (32.22 is one case).
+        // Keep overrides local to this pool client, without global pg changes.
+        client.setTypeParser(700, (value) => Math.fround(Number(value)));
         client.query("SET TIME ZONE 'UTC'", (error) => done(error, client));
       },
     },

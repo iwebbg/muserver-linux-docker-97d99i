@@ -109,6 +109,17 @@ Keep large item/terrain/shop/event tables in their corresponding folders. Multi-
 command rule tables follow the file-based policy below. Do not
 advertise unimplemented systems as enabled configuration switches.
 
+## Natural MP/AG recovery
+
+MU_MANA_REGEN_ENABLED defaults1 and accepts only0/1. GameServer validates it
+before startup and Compose forwards it explicitly there. Recreate GameServer
+after editing. Every third source second tick restores3.7% of unbuffed maxMP and
+source class/safe-zone AG increments, with no catch-up burst. Ordinary supported
+profiles only; resting HP, rings, pets and buff effects remain pending. Current
+AG is transient and starts at half of its base maximum on each selection. MP
+commits before its native27 packet; AG-only recovery needs no SQL/API request.
+The setting does not alter potion consumption. Source/evidence: COMBAT.md.
+
 ## Monster population
 
 GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`

@@ -1,3 +1,4 @@
+import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { validateHero, mapEntry, type Hero } from "./character-packets.ts";
 import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
 import { killExperiencePacket } from "./normal-combat.ts";
@@ -132,6 +133,7 @@ export function respawnReply(
   revision: number,
   position: { map: number; x: number; y: number; direction: number },
   positionRevision: number,
+  ability?: number,
 ) {
   if (
     hero.Life !== 0 ||
@@ -166,8 +168,28 @@ export function respawnReply(
   packet.set([0xc1, 24, 0xf3, 4, position.x, position.y, position.map, position.direction]);
   packet.writeUInt16LE(Math.trunc(next.Life) & 65535, 8);
   packet.writeUInt16LE(Math.trunc(next.Mana) & 65535, 10);
-  entry.copy(packet, 12, 36, 38);
+  if (ability !== undefined) {
+    if (!Number.isInteger(ability) || ability < 0 || ability > 65535) throw Error("Invalid respawn ability");
+    packet.writeUInt16LE(ability, 12);
+  } else entry.copy(packet, 12, 34, 36);
   packet.writeUInt32LE(next.Experience, 16);
   packet.writeUInt32LE(next.Money, 20);
   return { next, packet };
+}
+
+export function manaRegenerationReply(hero: Hero, result: any, revision: number, ability: number, safe: boolean) {
+  const expected = regenerateMana(hero, ability, safe);
+  if (
+    !result ||
+    result.ok !== expected.changed ||
+    result.revision !== revision + (expected.changed ? 1 : 0) ||
+    result.Inventory !== hero.Inventory ||
+    result.Mana !== expected.Mana ||
+    result.Ability !== expected.Ability ||
+    result.MaxAbility !== expected.MaxAbility
+  )
+    throw Error("Invalid mana regeneration reply");
+  const next = validateHero({ ...hero, Mana: result.Mana }),
+    packet = manaRegenerationPacket(next.Mana, expected.Ability);
+  return { next, ability: expected.Ability, packet: expected.changed ? packet : null };
 }

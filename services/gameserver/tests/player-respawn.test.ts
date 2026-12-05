@@ -148,6 +148,8 @@ test("respawn packet preserves source24-byte alignment, unsigned EXP bits and st
   assert.equal(packet.readUInt32LE(20), 1234);
   const decoded = decodeCharacterRevival(packet);
   assert.equal(decoded.life, 110);
+  assert.equal(decoded.ability, 12);
+  assert.equal(respawnReply(h, reply, 0, position, 1, 7).packet.readUInt16LE(12), 7);
   assert.equal(decoded.map, 0);
   assert.equal(decoded.experience, 2147483648);
   for (const edit of [

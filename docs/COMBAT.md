@@ -302,8 +302,9 @@ it. It clears old NPC/vault UI state, removes the corpse from old peer views,
 then sends encrypted F3/04 and refreshes owner/peer viewports. The native24-byte
 packet keeps X/Y/map/direction at4..7, LE WORD HP/MP/BP at8/10/12, opaque zero
 alignment14..15, LE unsigned EXP bits16 and Zen20. Example prefix at(130,116),
-map0/dir7,HP110/MP20: c118f304827400076e001400. BP is the existing unspent base
-projection; ability consumption/buffs and extended high-stat display remain work.
+map0/dir7,HP110/MP20: c118f304827400076e001400. BP now carries the actor's tracked current AG (initially half the base maximum),
+without an invented respawn refill. Ability consumption/buffs and extended
+high-stat display remain work.
 No skill/item/equipment state is fabricated by the revival packet.
 
 The player-respawn target passes16 focused audio checks, including400 actual
@@ -356,6 +357,50 @@ source WORD31 and Wizard magic max refreshes. Real switch/reentry retains SQL
 stats/maxima/unchanged current vitals/Zen and serial ledger. TypeScript passes
 under audio. This is native TCP/source acceptance, not physical browser/Windows
 executable acceptance; fixture point settings do not alter persistent accounts.
+
+## Natural MP and AG recovery
+
+Validated GameServer-only MU_MANA_REGEN_ENABLED defaults1. The source
+UserUseItem.cpp gObjManaPotionFill runs from gObjSecondProc once per second and
+acts on every third call. The owner tracks that counter by selected actor identity,
+coalesces a pending session task and never replays missed seconds as a burst.
+Runtime World.load wires the validated setting; isolated fixtures explicitly
+omit/disable this background component unless testing recovery.
+
+Ordinary profiles use unbuffed maxima: MP gains float32(maxMP*0.037), then float32
+addition and a maxMP clamp. The0.037 literal is double in the source before its
+explicit float cast. Knight AG gains maxAG*5/100 with integer truncation; the
+other classes gain3 per whole hundred, then all add2 (5 on a safe tile). AG caps
+at the class/stat-derived maximum. It starts at source half-max on selection and
+remains transient, including across stat/level changes and death/respawn. Reconnect
+starts half-max again. Source MP/AG recovery may run on a selected dead actor;
+it never changes HP or resurrects the actor.
+
+MP-changing cycles call authenticated `/characters/mana-regeneration` with the
+selected lease/epoch, expected MP, inventory hash, current AG/safe-tile snapshot,
+shared revision and UUID. DataServer independently calculates the source result;
+MP and receipt commit atomically. GameServer validates exact values before
+installing MP/AG and sending plain source C1/8/27/FF with BE WORD MP/AG. Lost
+responses repeat one immutable request. Example MP32/AG11: c10827ff0020000b.
+AG-only cycles update the single world owner without SQL or an internal API call;
+full resources issue no update/query. No HP, item, Zen or serial write occurs.
+
+Legacy vitals are PostgreSQL real, as in the website fixture. DataServer's pool
+now parses REAL text to its actual float32 value per connection, so a stored
+32.220001220703125 returned as text32.22 cannot invalidate its own receipt. This
+changes no column/data/driver outside that pool; double/numeric parsers remain
+unchanged. Fractional MP survives SQL, idempotent retry and native WORD projection.
+
+Thirteen focused checks under audio cover800 actual compiled source states with
+bitwise float comparisons and both service copies, class/safe rounding, third-call
+clock/coalescing/selection rules, strict env/Compose, malformed replies, HTTP auth,
+eight identical retries, SQL rollback/races, dead-HP preservation and AG-only
+no-write behavior. Real NativeSession TCP receives one committed MP packet after
+response loss, then AG-only recovery without API work, suppresses full-resource
+updates and reconnects with durable MP/source half AG. Fifteen adjacent received-
+damage/progression/profile tests and TypeScript pass. Resting/passive HP, item or
+buff bonuses, AG-consuming skills and physical browser/Windows acceptance remain
+work. No persistent database or reference files are changed.
 
 ## Durable experience and leveling
 

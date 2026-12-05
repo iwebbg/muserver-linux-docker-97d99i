@@ -345,6 +345,18 @@
   clocks, stale IDs/cost waits and existing PvE/AI/native flows; TypeScript passes
   under audio. Full attacked-message retarget/escape, spells and intrinsic weapon
   effects remain pending. No new setting/schema/reference edit. COMBAT.md.
+- M6 natural MP/AG recovery: validated GameServer MU_MANA_REGEN_ENABLED defaults1.
+  Every third source second tick applies float32 maxMP*0.037 and class/safe AG
+  rules on the bounded session queue; no catch-up or duplicate in-flight cycle.
+  Actor AG starts at half-max, is transient and now remains current in F3/04.
+  MP uses atomic selected-epoch/revision/UUID persistence and exact reply checks
+  before native27; AG-only/full cycles issue no DB/API work. Pool-local REAL
+  parsing restores the actual float32 bits from PostgreSQL text, fixing fractional
+  MP replay without schema/data changes. Thirteen focused checks include800 actual
+  C++ float-bit cases, SQL rollback/replay/races and native lost-response MP,
+  AG-only/full suppression and reconnect. Fifteen received-damage/progression/
+  profile checks and TypeScript pass under shared audio. No passive HP, potions,
+  bonus/buff effects or AG-consuming skills yet. Source/scope: COMBAT.md.
 - Command configuration: Linux .env retains every AddCommand/VaultCommand field
   and source default/grouping, with GameServer-owned Syntax variables and DataServer
   Enable/policy variables. Blank/missing syntax uses source defaults; source trailing
@@ -586,9 +598,10 @@ TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
 formatter failure in validate-config.d.mts was corrected before this clean run.
-Completed since baseline:7/10 — normal monster respawn, targeting/chase,
+Completed since baseline:8/10 — normal monster respawn, targeting/chase,
 received-damage/armor-wear foundation, opt-in ordinary monster attacks, normal
-player respawn, delayed physical monster hit-stagger and native one-point stats. The completed cycle covered unified JSON NPC
+player respawn, delayed physical monster hit-stagger, native one-point stats and
+natural MP/AG recovery. The completed cycle covered unified JSON NPC
 spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
 arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
 final-ammo2A-before28 correction is included in this baseline. Eleven focused
@@ -601,4 +614,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is7/10 after the clean227-test regression.
+harness or a verified capacity result. Task cadence is8/10 after the clean227-test regression.

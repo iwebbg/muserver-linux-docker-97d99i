@@ -1,3 +1,4 @@
+import { readManaRegenerationSettings } from "../src/config/mana-regeneration.ts";
 import { readMonsterSettings, type MonsterSettings } from "../src/config/monsters.ts";
 import type { PkClearSettings } from "../../dataserver/src/config/pk-clear.ts";
 import type { ResetRuleTables } from "../../dataserver/src/config/reset-rules.ts";
@@ -41,6 +42,8 @@ export async function until(check: () => boolean | Promise<boolean>, message: st
 }
 export async function worldFixture(
   options: {
+    manaRegenerationEnabled?: boolean;
+    dropFirstManaRegenerationReply?: boolean;
     dropFirstStatAllocationReply?: boolean;
     dropFirstRespawnReply?: boolean;
     dropFirstReceivedDamageReply?: boolean;
@@ -87,6 +90,14 @@ export async function worldFixture(
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
   const vaultPasswordAttempts: { request: string; revision: number }[] = [];
+  const manaRegenerationAttempts: {
+    request: string;
+    revision: number;
+    mana: number;
+    ability: number;
+    safe: boolean;
+    inventoryHash: string;
+  }[] = [];
   const statAllocationAttempts: { request: string; revision: number; stat: number }[] = [];
   const respawnAttempts: {
     request: string;
@@ -161,9 +172,15 @@ export async function worldFixture(
           undefined,
           options.monsterSettings ?? readMonsterSettings({ MU_MONSTERS_ENABLED: "0" }),
           options.monstersDirectory ?? "config/monsters",
+          undefined,
+          undefined,
+          undefined,
+          undefined,
+          readManaRegenerationSettings({ MU_MANA_REGEN_ENABLED: options.manaRegenerationEnabled ? "1" : "0" }),
         ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropFirstManaRegenerationReply ||
       options.dropFirstStatAllocationReply ||
       options.dropFirstRespawnReply ||
       options.dropFirstReceivedDamageReply ||
@@ -184,6 +201,10 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/mana-regeneration") {
+          const { request, revision, mana, ability, safe, inventoryHash } = JSON.parse(body);
+          manaRegenerationAttempts.push({ request, revision, mana, ability, safe, inventoryHash });
+        }
         if (req.url === "/characters/allocate-stat") {
           const { request, revision, stat } = JSON.parse(body);
           statAllocationAttempts.push({ request, revision, stat });
@@ -255,10 +276,14 @@ export async function worldFixture(
           });
           const result = await upstream.text();
           if (
-            ((req.url === "/characters/allocate-stat" &&
-              options.dropFirstStatAllocationReply &&
+            ((req.url === "/characters/mana-regeneration" &&
+              options.dropFirstManaRegenerationReply &&
               upstream.ok &&
               JSON.parse(result).ok) ||
+              (req.url === "/characters/allocate-stat" &&
+                options.dropFirstStatAllocationReply &&
+                upstream.ok &&
+                JSON.parse(result).ok) ||
               (req.url === "/characters/respawn" &&
                 options.dropFirstRespawnReply &&
                 upstream.ok &&
@@ -312,6 +337,7 @@ export async function worldFixture(
       world,
       secret,
       dataUrl,
+      manaRegenerationAttempts,
       statAllocationAttempts,
       respawnAttempts,
       receivedDamageAttempts,

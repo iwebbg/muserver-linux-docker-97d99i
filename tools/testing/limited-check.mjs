@@ -6,6 +6,55 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "mana-regeneration-adjacent": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/received-damage.test.ts",
+      "services/dataserver/tests/progression.test.ts",
+      "services/gameserver/tests/combat-profile.test.ts",
+    ],
+  ],
+  "mana-regeneration": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/mana-regeneration.test.ts",
+      "services/gameserver/tests/mana-regeneration.test.ts",
+      "services/gameserver/tests/player-respawn.test.ts",
+      "services/gameserver/tests/stat-allocation.test.ts",
+    ],
+  ],
+  "mana-regeneration-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/mana-regeneration.ts",
+      "services/dataserver/src/database/client.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/dataserver/tests/mana-regeneration.test.ts",
+      "services/gameserver/src/mana-regeneration.ts",
+      "services/gameserver/src/config/mana-regeneration.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/src/combat-replies.ts",
+      "services/gameserver/tests/mana-regeneration.test.ts",
+      "services/gameserver/tests/mana-regeneration-reference.ts",
+      "services/gameserver/tests/player-respawn.test.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/COMBAT.md",
+      "docs/STATUS.md",
+      "docs/CONFIGURATION.md",
+      "ROADMAP.md",
+    ],
+  ],
   "stat-allocation": [
     [
       process.execPath,

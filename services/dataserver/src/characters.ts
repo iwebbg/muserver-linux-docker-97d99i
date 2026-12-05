@@ -1,3 +1,4 @@
+import { regenerateMana } from "./mana-regeneration.ts";
 import { allocateStat } from "./stat-allocation.ts";
 import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./respawn.ts";
 import { receiveDamage, type ReceivedDamage } from "./items/received-damage.ts";
@@ -608,6 +609,103 @@ export class Characters {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update(Object.fromEntries(pkClearFields.map((field) => [field, result[field]])));
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async regenerateMana(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      mana: number;
+      ability: number;
+      safe: boolean;
+      inventoryHash: string;
+    },
+  ) {
+    if (
+      !this.catalog ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isFinite(input.mana) ||
+      input.mana < 0 ||
+      input.mana > 2147483647 ||
+      !Number.isInteger(input.ability) ||
+      input.ability < 0 ||
+      input.ability > 65535 ||
+      typeof input.safe !== "boolean" ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "mana-regeneration",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.mana,
+          input.ability,
+          input.safe,
+          input.inventoryHash,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      const inventory = hero.Inventory.toString("hex");
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== inventory ||
+          cached?.Mana !== hero.Mana
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        hero.Mana !== input.mana ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      let step;
+      try {
+        step = regenerateMana(hero, input.ability, input.safe);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = {
+        ok: step.changed,
+        Mana: step.Mana,
+        Ability: step.Ability,
+        MaxAbility: step.MaxAbility,
+        Inventory: inventory,
+        revision: lease.inventory_revision + (step.changed ? 1 : 0),
+      };
+      if (step.changed && step.Mana !== hero.Mana)
+        await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Mana: step.Mana });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")
