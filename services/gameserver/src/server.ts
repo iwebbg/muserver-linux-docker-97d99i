@@ -3,6 +3,7 @@ import {
   vaultOpenPackets,
   vaultMovePackets,
   vaultClosed,
+  vaultLock,
   vaultMoneyPackets,
   vaultMoneyRefused,
   type VaultSnapshot,
@@ -661,9 +662,81 @@ export function createGameServer(
               });
               return;
             }
+            if (plain[2] === 0x83 && plain.length === 16) {
+              if (wire[0] !== 0xc3) throw Error("Vault PIN requires C3");
+              const current = actor,
+                merchant =
+                  conversation && conversation.expires > performance.now()
+                    ? characters.world.merchant(current, conversation.merchant)
+                    : null;
+              const mode = plain[3]!,
+                pin = plain.readInt16LE(4);
+              if (!vault || merchant?.shop !== 11 || ![0, 1, 2].includes(mode) || pin < 0 || pin > 9999) {
+                send(vaultLock(mode === 0 ? 10 : 13));
+                return;
+              }
+              const request = {
+                ...lease,
+                name: current.hero.Name,
+                epoch: current.epoch,
+                request: randomUUID(),
+                revision: inventoryRevision,
+                vaultHash: vault.vaultHash,
+                mode,
+                pin,
+                personal: plain.subarray(6, 16).toString("hex"),
+              };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("vault-password", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              if (
+                !result ||
+                typeof result.changed !== "boolean" ||
+                typeof result.disconnect !== "boolean" ||
+                result.revision !== inventoryRevision + (result.changed ? 1 : 0)
+              )
+                throw Error("Invalid vault PIN revision");
+              const snapshot = validateVault(result),
+                packet = vaultLock(result.result);
+              if (
+                snapshot.Items !== vault.Items ||
+                snapshot.WarehouseMoney !== vault.WarehouseMoney ||
+                ((result.result === 0 || result.result === 12) && snapshot.Authorized !== true)
+              )
+                throw Error("Invalid vault PIN result");
+              vault = snapshot;
+              inventoryRevision = result.revision;
+              send(packet);
+              log("debug", "vault_password_result", {
+                connection,
+                character: current.hero.Name,
+                result: result.result,
+              });
+              if (result.disconnect) {
+                accepting = false;
+                socket.end();
+              }
+              return;
+            }
             if (plain[2] === 0x82 && plain.length === 3) {
               if (wire[0] !== 0xc1) throw Error("Vault close requires C1");
               if (vault) {
+                const request = { ...lease, name: actor.hero.Name, epoch: actor.epoch };
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    await data("vault-close", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
                 conversation = null;
                 vault = null;
               }

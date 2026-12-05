@@ -37,6 +37,7 @@ export async function worldFixture(
     dropFirstCommerceReply?: boolean;
     dropFirstVaultWithdrawalReply?: boolean;
     dropFirstVaultMoneyWithdrawalReply?: boolean;
+    dropFirstVaultPasswordReply?: boolean;
     catalog?: ItemCatalog;
   } = {},
 ) {
@@ -48,6 +49,7 @@ export async function worldFixture(
   const commerceAttempts: { request: string; revision: number }[] = [];
   const vaultAttempts: { request: string; revision: number }[] = [];
   const vaultMoneyAttempts: { request: string; revision: number }[] = [];
+  const vaultPasswordAttempts: { request: string; revision: number }[] = [];
   let dropped = false;
   let auth: ReturnType<typeof createAuthServer> | undefined,
     data: ReturnType<typeof createDataServer> | undefined,
@@ -91,7 +93,8 @@ export async function worldFixture(
       options.dropFirstMoveReply ||
       options.dropFirstCommerceReply ||
       options.dropFirstVaultWithdrawalReply ||
-      options.dropFirstVaultMoneyWithdrawalReply
+      options.dropFirstVaultMoneyWithdrawalReply ||
+      options.dropFirstVaultPasswordReply
     ) {
       proxy = createProxy(async (req, res) => {
         let body = "";
@@ -99,6 +102,10 @@ export async function worldFixture(
         if (req.url === "/characters/move") {
           const input = JSON.parse(body);
           moveAttempts.push({ request: input.request, revision: input.revision });
+        }
+        if (req.url === "/characters/vault-password") {
+          const input = JSON.parse(body);
+          vaultPasswordAttempts.push({ request: input.request, revision: input.revision });
         }
         if (req.url === "/characters/vault-money") {
           const input = JSON.parse(body);
@@ -128,7 +135,8 @@ export async function worldFixture(
                 JSON.parse(body).destinationLocation === 0) ||
               (req.url === "/characters/vault-money" &&
                 options.dropFirstVaultMoneyWithdrawalReply &&
-                JSON.parse(body).mode === 1)) &&
+                JSON.parse(body).mode === 1) ||
+              (req.url === "/characters/vault-password" && options.dropFirstVaultPasswordReply)) &&
             !dropped
           ) {
             dropped = true;
@@ -160,6 +168,7 @@ export async function worldFixture(
       commerceAttempts,
       vaultAttempts,
       vaultMoneyAttempts,
+      vaultPasswordAttempts,
       csPort: await listen(cs.server),
       close,
     };

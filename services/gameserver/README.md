@@ -48,10 +48,11 @@ covers actual encrypted client exchange and atomic/replayed transactions.
 Vault Keepers240 use source spawn positions on maps0/2/3/4. GameServer checks
 map, PK, distance and a60-second conversation before each location0↔2 or2↔2
 move; DataServer commits both item blobs/balances before ACK. Only bag slots,
-unlocked base vault and empty destinations are supported; see docs/ITEMS.md.
+base vault and empty destinations are supported; see docs/ITEMS.md.
 Close82 acknowledges already durable state. C1/81 Zen transfers use the same live
 conversation gate and same-UUID HTTP retry. Final81 balances follow commit;
-invalid/unadmitted requests get81/result0. Password/bank selection remains pending.
+invalid/unadmitted requests get81/result0. Protected vaults allow deposits and
+rearrangement; withdrawals require a current PIN grant. Extra banks remain pending.
 Vault open/item/Zen/close events are logged without raw item blobs or credentials.
 
 NPC talk30 and item move24 replies follow PMHCE_BYTE through outgoing C3, using
@@ -60,3 +61,10 @@ packet builders stay separate from the transport; no server-to-client rolling
 XOR is applied. The vault task checks actual client decryption and held-item
 release; browser-vault uses a stable local copy of the existing compiled client
 for physical UI acceptance. No reference client files are edited.
+
+C3/83 handles unlock, set and remove. DataServer verifies credentials/attempt
+limits and returns only lock metadata. Replies use native83 states0/1/10/11/12/13;
+the fifth failed credential sends its response then ends the socket. Read-only
+client references are unchanged. Browser acceptance covers the original PIN
+keypad; set/remove are verified over original C3 packets because that web UI is
+not implemented yet. Protected fees add level*2 before min/rounding.

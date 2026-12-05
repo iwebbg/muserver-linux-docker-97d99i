@@ -195,3 +195,18 @@ branch plus final81. Both packets carry the same final state; there is one
 transaction/fee. Failed operations send81/result0 with ignored zero DWORDs.
 GameServer updates its wallet/snapshot/revision cache after atomic DataServer
 commit and before these packets; no optimistic addition or disconnect-time money save.
+
+Vault PIN references: ProtocolWarehouse.cpp GCWarehouseRecivePassword /
+GCWarehouseStateSend, user.cpp gObjTaiwanJoominCheck, client warehouse.ts.
+Logical request16 bytes: C1/10/83/mode/PIN_LE16/personal10; rolling-XOR+C3 on wire,
+sharing the incoming encrypted serial. Unlock1234: `c1 10 83 00 d2 04` plus10
+zero bytes. The PIN is a number; leading zeroes are presentation. Set/remove
+use modes1/2 and the source-specific personal check, with no credential echo.
+Plain replies `c1 04 83 01` locked, `c1 04 83 0c` authorized,
+`c1 04 83 0a` wrong PIN, `c1 04 83 0b` already protected/locked,
+`c1 04 83 0d` personal/blocked failure, `c1 04 83 00` unprotected.
+Lock metadata never replaces item lists or balances. On fifth wrong credential,
+reply83 precedes graceful socket end; persistent account cooldown remains.
+Locked-vault item/Zen withdrawals refuse without mutation, while deposit and
+internal rearrangement remain allowed. Protected fee surcharge follows stored
+PW presence, not whether the current connection has unlocked it.

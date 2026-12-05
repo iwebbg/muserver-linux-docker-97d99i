@@ -4,6 +4,8 @@ export interface VaultSnapshot {
   Items: string;
   WarehouseMoney: number;
   vaultHash: string;
+  Protected?: boolean;
+  Authorized?: boolean;
 }
 export interface VaultRequest {
   sourceLocation: number;
@@ -19,9 +21,9 @@ interface VaultReply extends VaultSnapshot {
   fee: number;
 }
 const validMoney = (n: number) => Number.isInteger(n) && n >= 0 && n <= 2000000000;
-function feeForLevel(level: number) {
+function feeForLevel(level: number, protectedVault = false) {
   if (!Number.isInteger(level) || level < 1 || level > 400) throw Error("Invalid fee level");
-  let fee = Math.max(1, Math.trunc(level * level * 0.1 * 0.4));
+  let fee = Math.max(1, Math.trunc(level * level * 0.1 * 0.4) + (protectedVault ? level * 2 : 0));
   if (fee >= 1000) fee = Math.trunc(fee / 100) * 100;
   else if (fee >= 100) fee = Math.trunc(fee / 10) * 10;
   return fee;
@@ -34,7 +36,19 @@ export function validateVault(state: VaultSnapshot): VaultSnapshot {
     !validMoney(state.WarehouseMoney)
   )
     throw Error("Invalid vault state");
-  return { Items: state.Items, WarehouseMoney: state.WarehouseMoney, vaultHash: state.vaultHash };
+  if (
+    (state.Protected !== undefined && typeof state.Protected !== "boolean") ||
+    (state.Authorized !== undefined && typeof state.Authorized !== "boolean") ||
+    (state.Protected && state.Authorized === undefined)
+  )
+    throw Error("Invalid vault authorization");
+  return {
+    Items: state.Items,
+    WarehouseMoney: state.WarehouseMoney,
+    vaultHash: state.vaultHash,
+    Protected: state.Protected ?? false,
+    Authorized: state.Authorized ?? !state.Protected,
+  };
 }
 /** ProtocolWarehouse.cpp PMSG_MONEY: warehouse LE32 first, carried LE32 second. */
 export function vaultBalance(carried: number, stored: number) {
@@ -61,8 +75,12 @@ export function vaultOpenPackets(state: VaultSnapshot, money: number) {
     Buffer.from([0xc1, 8, 0x30, 2, 0, 0, 0, 0]),
     shopItems(rows),
     vaultBalance(money, state.WarehouseMoney),
-    Buffer.from([0xc1, 4, 0x83, 0]),
+    vaultLock(state.Protected ? (state.Authorized ? 12 : 1) : 0),
   ];
+}
+export function vaultLock(result: number) {
+  if (![0, 1, 10, 11, 12, 13].includes(result)) throw Error("Invalid vault lock result");
+  return Buffer.from([0xc1, 4, 0x83, result]);
 }
 export const vaultClosed = () => Buffer.from([0xc1, 3, 0x82]);
 /** Validate exact private-peer blob and balance deltas before ACK, including fees.
@@ -106,7 +124,7 @@ export function vaultMovePackets(hero: Hero, state: VaultSnapshot, input: VaultR
     (from === 0 ? bag : items).fill(255, source * 10, source * 10 + 10);
     item.copy(to === 0 ? bag : items, destination * 10);
     if (from === 2 && to === 0) {
-      fee = feeForLevel(hero.cLevel);
+      fee = feeForLevel(hero.cLevel, state.Protected);
       if (carried - fee > 0) carried -= fee;
       else if (stored - fee > 0) stored -= fee;
       else throw Error("Invalid fee funds");
@@ -152,7 +170,7 @@ export function vaultMoneyPackets(hero: Hero, state: VaultSnapshot, mode: number
       if (amount > stored || carried + amount > 2000000000) throw Error("Invalid vault withdrawal");
       carried += amount;
       stored -= amount;
-      fee = feeForLevel(hero.cLevel);
+      fee = feeForLevel(hero.cLevel, state.Protected);
       if (carried - fee > 0) {
         carried -= fee;
         fromCarried = true;

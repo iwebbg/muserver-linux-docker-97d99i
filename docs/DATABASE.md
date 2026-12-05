@@ -125,3 +125,14 @@ columns or website migration entries are introduced.
 Warehouse lookup follows the same ASCII account identity as AuthServer. An
 existing differently cased AccountID is reused and kept unchanged, avoiding a
 second empty vault. Ambiguous case variants stop029 without deleting data.
+
+## Vault PIN migration 030
+
+Public warehouse.pw and the23 tables/199 public columns keep their names/types.
+Private session_leases.vault_authorization stores only a lease-token/PIN-bound
+proof, cleared on selection/open/close. mu_runtime.vault_security stores one
+account-owned failures/cooldown row and a bounded HMAC request/result receipt.
+It references MEMB_INFO, not the disposable session lease, so release/expiry
+does not erase attempt limits. Cached results contain lock metadata only, no
+PIN/personal code. Attempt counters, PW changes, authorization and shared027
+revision updates are transactional. The migration applies to both Knex histories.

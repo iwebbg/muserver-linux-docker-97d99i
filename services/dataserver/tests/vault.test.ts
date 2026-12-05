@@ -213,7 +213,7 @@ test(
       await assert.rejects(f.store.vaultMove(next), { status: 409 });
       await assert.rejects(f.store.vaultMove(withdrawal), { status: 409 });
       assert.deepEqual((await saved()).Inventory, before.Inventory);
-      for (const patch of [{ pw: 1234 }, { MultiVault: 2 }, { DbVersion: 0 }, { Items: Buffer.alloc(11) }]) {
+      for (const patch of [{ pw: -1 }, { MultiVault: 2 }, { DbVersion: 0 }, { Items: Buffer.alloc(11) }]) {
         await f
           .db("warehouse")
           .where("AccountID", "Audio")

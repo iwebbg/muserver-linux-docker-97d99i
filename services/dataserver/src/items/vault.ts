@@ -3,9 +3,9 @@ import type { ItemCatalog } from "./catalog.ts";
 import { storedInventory, storedWarehouse, wireItem, type StoredItem } from "./inventory.ts";
 const maxMoney = 2000000000;
 /** Gamemain.cpp GetWarehouseUsedHowMuch, unlocked vaults only. */
-export function vaultFee(level: number) {
+export function vaultFee(level: number, protectedVault = false) {
   if (!Number.isInteger(level) || level < 1 || level > 400) throw Error("unsupported_level");
-  let fee = Math.max(1, Math.trunc(level * level * 0.1 * 0.4));
+  let fee = Math.max(1, Math.trunc(level * level * 0.1 * 0.4) + (protectedVault ? level * 2 : 0));
   if (fee >= 1000) fee = Math.trunc(fee / 100) * 100;
   else if (fee >= 100) fee = Math.trunc(fee / 10) * 10;
   return fee;
@@ -17,7 +17,14 @@ export function vaultState(row: {
   pw: number | null;
   MultiVault: number;
 }) {
-  if (row.DbVersion !== 1 || row.MultiVault !== 1 || (row.pw ?? 0) !== 0) throw Error("unsupported_vault");
+  if (
+    row.DbVersion !== 1 ||
+    row.MultiVault !== 1 ||
+    !Number.isInteger(row.pw ?? 0) ||
+    (row.pw ?? 0) < 0 ||
+    (row.pw ?? 0) > 9999
+  )
+    throw Error("unsupported_vault");
   const bytes = row.Items == null || row.Items.length === 0 ? Buffer.alloc(1200, 255) : row.Items;
   if (!Buffer.isBuffer(bytes) || bytes.length !== 1200) throw Error("invalid_vault_size");
   const money = row.Money ?? 0;
@@ -26,6 +33,7 @@ export function vaultState(row: {
   return {
     Items,
     WarehouseMoney: money,
+    Protected: (row.pw ?? 0) !== 0,
     vaultHash: createHash("sha256")
       .update(JSON.stringify([Items, money, row.DbVersion, row.pw, row.MultiVault]))
       .digest("hex"),
@@ -49,6 +57,7 @@ export function moveVault(
   level: number,
   catalog: ItemCatalog,
   input: VaultMove,
+  protectedVault = false,
 ) {
   if (![money, warehouseMoney].every((n) => Number.isInteger(n) && n >= 0 && n <= maxMoney))
     throw Error("invalid_money");
@@ -123,7 +132,7 @@ export function moveVault(
   for (let dy = 0; dy < moving.metadata.height; dy++)
     for (let dx = 0; dx < moving.metadata.width; dx++)
       if (occupied.has((y + dy) * 8 + x + dx)) return refuse("occupied_destination");
-  const fee = from === 2 && to === 0 ? vaultFee(level) : 0;
+  const fee = from === 2 && to === 0 ? vaultFee(level, protectedVault) : 0;
   if (fee > 0 && money - fee <= 0 && warehouseMoney - fee <= 0) return refuse("insufficient_fee");
   const nextInventory = Buffer.from(inventory),
     nextItems = Buffer.from(items);
@@ -142,7 +151,14 @@ export function moveVault(
 
 /** ProtocolWarehouse.cpp CGWarehouseMoneyInOut, unlocked base bank only.
  * Withdrawal cap is checked BEFORE fee; failed fee payment undoes the transfer. */
-export function transferVaultMoney(money: number, stored: number, level: number, mode: number, amount: number) {
+export function transferVaultMoney(
+  money: number,
+  stored: number,
+  level: number,
+  mode: number,
+  amount: number,
+  protectedVault = false,
+) {
   if (![money, stored].every((n) => Number.isInteger(n) && n >= 0 && n <= maxMoney)) throw Error("invalid_money");
   const refuse = (reason: string) => ({ ok: false, reason, Money: money, WarehouseMoney: stored, fee: 0 });
   if ((mode !== 0 && mode !== 1) || !Number.isInteger(amount) || amount <= 0 || amount > 100000000)
@@ -154,7 +170,7 @@ export function transferVaultMoney(money: number, stored: number, level: number,
   if (amount > stored || money + amount > maxMoney) return refuse("withdrawal_limit");
   let carried = money + amount,
     warehouse = stored - amount;
-  const fee = vaultFee(level);
+  const fee = vaultFee(level, protectedVault);
   if (carried - fee > 0) carried -= fee;
   else if (warehouse - fee > 0) warehouse -= fee;
   else return refuse("insufficient_fee");

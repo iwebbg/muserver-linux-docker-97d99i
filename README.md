@@ -141,7 +141,7 @@ milestone, not a complete DarksTeam replacement.
 
 Bounded checks (each through `node tools/testing/limited-check.mjs <task>`):
 `database`, `auth`, `login`, `characters`, `world`, `browser-world`, `items`, `inventory`,
-`browser-inventory`, `inventory-stacks`, `vault`, `vault-money`, `browser-vault`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
+`browser-inventory`, `inventory-stacks`, `vault`, `vault-money`, `vault-password`, `browser-vault`, `browser-vault-password`, `equipment`, `item-options`, `browser-options`, `browser-equipment`, `commerce`, `browser-commerce`, `types`, `unit`, `compose`.
 The world task uses the actual NativeSession against isolated PostgreSQL plus all
 four services. The browser task uses the read-only client's existing web-dist
 build, real gateway, Chromium and UI clicks; screenshots/report go to
@@ -190,6 +190,9 @@ trade prices. Potion Girl also offers its four original additional armor pieces.
 Plain potion bag stacks can merge partially or fully up to3; the inventory-stacks
 task verifies real TCP receipts and reconnect. The current web client preflight
 still blocks occupied destinations, so browser drag/drop merging is pending.
+Vault PIN unlock and source set/remove packets are implemented, with per-account
+five-attempt/five-minute throttling. Protected fees and the original browser PIN
+keypad are checked by vault-password/browser-vault-password. Other banks remain pending.
 Base vault item/Zen transfers and withdrawal fees work through source Vault Keepers
 and native open/move/close packets. The bounded vault task covers actual client
 held-item flows, lost withdrawal replies and durable reconnect. NPC talk30 and

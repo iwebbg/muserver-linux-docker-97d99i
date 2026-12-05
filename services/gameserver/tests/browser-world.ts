@@ -10,7 +10,8 @@ import { connect } from "node:net";
 import { readFile, writeFile, mkdir, stat, cp, rm } from "node:fs/promises";
 import { resolve, extname, sep } from "node:path";
 import assert from "node:assert/strict";
-const vaultMode = process.argv.includes("--vault");
+const vaultPasswordMode = process.argv.includes("--vault-password");
+const vaultMode = process.argv.includes("--vault") || vaultPasswordMode;
 const optionsMode = process.argv.includes("--options");
 const equipmentMode = process.argv.includes("--equipment") || optionsMode;
 const commerceMode = process.argv.includes("--commerce");
@@ -18,17 +19,19 @@ const inventoryMode = process.argv.includes("--inventory");
 const fixture = await worldFixture();
 let browser: any, gateway: any, front: ReturnType<typeof createServer> | undefined;
 const output = resolve(
-  vaultMode
-    ? ".local/vault-browser"
-    : optionsMode
-      ? ".local/options-browser"
-      : equipmentMode
-        ? ".local/equipment-browser"
-        : commerceMode
-          ? ".local/commerce-browser"
-          : inventoryMode
-            ? ".local/inventory-browser"
-            : ".local/world-browser",
+  vaultPasswordMode
+    ? ".local/vault-password-browser"
+    : vaultMode
+      ? ".local/vault-browser"
+      : optionsMode
+        ? ".local/options-browser"
+        : equipmentMode
+          ? ".local/equipment-browser"
+          : commerceMode
+            ? ".local/commerce-browser"
+            : inventoryMode
+              ? ".local/inventory-browser"
+              : ".local/world-browser",
 );
 await mkdir(output, { recursive: true });
 try {
@@ -176,6 +179,10 @@ try {
       .update({ Money: equipmentMode ? 2000000 : 1000, MapPosX: npc.x, MapPosY: npc.y - 1 });
     assert.ok(fixture.world.valid(0, npc.x, npc.y - 1));
   }
+  if (vaultPasswordMode)
+    await fixture
+      .db("warehouse")
+      .insert({ AccountID: "Audio", Items: Buffer.alloc(1200, 255), Money: 0, DbVersion: 1, pw: 1234, MultiVault: 1 });
   await page.click("#character-list .character");
   await page.click("#enter-world");
   await page.waitForSelector('#stage[data-phase="selected"]');
@@ -231,6 +238,13 @@ try {
         ),
       );
       const original = testInventory();
+      const itemFee = vaultPasswordMode ? 2 : 1;
+      if (vaultPasswordMode)
+        await until(
+          async () =>
+            (await page.evaluate(() => (window as any).muClient.snapshot())).warehouseLock?.authorized === false,
+          "Protected bank did not load locked",
+        );
       await click(475, 210);
       await page.waitForSelector('#online-ui[data-warehouse-held="0:12"]');
       await click(285, 60);
@@ -253,6 +267,15 @@ try {
       await click(285, 60);
       await page.waitForSelector('#online-ui[data-warehouse-held="2:0"]');
       await click(480, 215);
+      if (vaultPasswordMode) {
+        const pad = page.locator("#warehouse-unlock-dialog");
+        await pad.waitFor({ state: "visible" });
+        for (const digit of [1, 2, 3, 4]) await pad.locator(`button[data-digit="${digit}"]`).click();
+        await page.screenshot({ path: resolve(output, "pin-keypad.png"), timeout: 10000 });
+        await pad.locator('[data-action="ok"]').click();
+        await pad.waitFor({ state: "hidden" });
+      }
+
       await until(
         async () => {
           const state = await page.evaluate(() => (window as any).muClient.snapshot());
@@ -260,7 +283,7 @@ try {
             state.warehouseItemMove?.pending === false &&
             state.inventory?.some((i: any) => i.slot === 12 && i.definition === 160) &&
             state.npcConversation?.items?.length === 0 &&
-            state.entry?.money === 999
+            state.entry?.money === 1000 - itemFee
           );
         },
         "Physical warehouse withdrawal/fee not acknowledged",
@@ -268,15 +291,15 @@ try {
       );
       const saved = await fixture.db("Character").where("Name", "BrowserDW").first();
       assert.deepEqual(saved.Inventory, original);
-      assert.equal(saved.Money, 999);
+      assert.equal(saved.Money, 1000 - itemFee);
       assert.deepEqual(
         (await fixture.db("warehouse").where("AccountID", "Audio").first()).Items,
         Buffer.alloc(1200, 255),
       );
       const dialog = page.locator("#warehouse-money-dialog");
       for (const [mode, carried, stored] of [
-        [0, 799, 200],
-        [1, 998, 0],
+        [0, 800 - itemFee, 200],
+        [1, 1000 - itemFee * 2, 0],
       ]) {
         await page.locator(`#online-warehouse [data-warehouse-mode="${mode}"]`).click();
         await dialog.waitFor({ state: "visible" });
@@ -299,7 +322,7 @@ try {
       }
       const finalHero = await fixture.db("Character").where("Name", "BrowserDW").first(),
         finalBank = await fixture.db("warehouse").where("AccountID", "Audio").first();
-      assert.equal(finalHero.Money, 998);
+      assert.equal(finalHero.Money, 1000 - itemFee * 2);
       assert.equal(finalBank.Money, 0);
       assert.deepEqual(finalHero.Inventory, original);
       assert.deepEqual(finalBank.Items, Buffer.alloc(1200, 255));
@@ -600,6 +623,7 @@ try {
           "select",
           "physical Vault Keeper click",
           "UI item deposit",
+          ...(vaultPasswordMode ? ["physical PIN keypad unlock"] : []),
           "UI item withdrawal/fee",
           "UI Zen deposit200",
           "UI Zen withdrawal200/fee",

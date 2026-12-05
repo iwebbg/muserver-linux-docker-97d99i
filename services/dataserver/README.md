@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `vault`, `vault-move`, `vault-money`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -42,9 +42,19 @@ and the native open/move/close protocol. It supports the unlocked base Items ban
 (MultiVault1/DbVersion1), bag12..75↔vault0..119 and internal vault moves into empty
 destinations. Revision/snapshot checks and one cached operation receipt protect
 paired blob/balance updates. Migration029 enforces one warehouse row per account
-and stops on existing duplicates without changing their data. Passworded banks,
-other banks and merging are unsupported. Zen transfers share the revision/snapshot
+and stops on existing duplicates without changing their data. Protected PIN
+banks are supported; other banks and merging remain unsupported. Zen transfers share the revision/snapshot
 and operation receipt with item moves but update only the two Money columns.
 Deposits cap the bank at100,000,000; each request caps at100,000,000. Withdrawals
 check carried2,000,000,000 before charging the source warehouse fee. Vault reads
 validate the complete active grid and return current carried money with the snapshot.
+
+Migration 030 adds private lease-bound vault authorization plus an account-owned
+PIN attempt/replay row that survives lease deletion/restart. Public warehouse.pw
+stays numeric; PIN0 is the legacy unprotected sentinel. Unlock/reset authority
+uses a token-keyed proof bound to the current PIN. Open/close/selection revoke
+the proof; a password change invalidates older authorization automatically.
+Five wrong PIN/personal attempts block for 5 minutes and return a disconnect flag;
+the threshold also revokes a current grant before GameServer disconnect cleanup.
+Sensitive request digests use HMAC keyed by the lease token. No PIN/personal
+values enter logs or replay responses. Details/identity mapping: docs/ITEMS.md.

@@ -110,7 +110,7 @@
   lost post-commit withdrawal response are covered; retries use one UUID and charge once.
   Talk30/item move24 use source-required C3/Enc2 and an independent server serial,
   fixing plain-ACK held-state retention. No new migration or reference edits.
-  Locked/other banks and swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
+  Other banks and swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
   UI item and Zen deposit/withdrawal with matching PostgreSQL item10 bytes and
   Zen1000→999 after item withdrawal,799/200 after depositing200,998/0 after
   withdrawing200 with its fee,
@@ -131,6 +131,23 @@
   reconnect and item movement after a money transfer retain the confirmed state.
   The physical browser-vault flow also uses both original amount dialogs. No new
   migration, persistent account changes or reference client edits.
+- M5 vault PIN: C3/83 unlock/set/remove uses legacy warehouse.pw, native result
+  codes and source personal-number validation for management. Locked base vaults
+  permit deposit/rearrangement; DataServer independently gates withdrawals with
+  a lease-token/PIN-bound proof. Opening/closing/selecting revokes the grant.
+  Migration 030 adds only private lease authority and per-account attempt/replay
+  state. Five wrong PIN/personal attempts block for 5 minutes, revoke authority
+  and disconnect. Counters survive reconnect/restart; successful real unlock
+  clears them. Counted failures advance the shared revision so a delayed retry
+  cannot count again after another attempt. HMAC protects sensitive request
+  fingerprints; no PIN/personal fields enter replies/logs/private cached results.
+  Six vault-password tests cover replay, stale grants, reset limits, expiry,
+  atomic PIN/proof rollback, surcharge and actual client set/remove/unlock plus
+  fifth-failure disconnect. Protected fees add level*2 before rounding.
+  Chromium build e52bea42c5125d3c used the physical PIN keypad, item/Zen transfers
+  and Escape close, matching SQL and protected level1 fees (1000→998→798/200→996/0),
+  no page errors. Artifacts: .local/vault-password-browser/. Set/remove web UI
+  remains unfinished; its backend is tested with original encrypted packets.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
   Shop5 offers14 plain potion entries plus its four additional+4 armor pieces;
@@ -217,6 +234,6 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault password/bank support, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
+vault bank selection, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

@@ -4,7 +4,7 @@ import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { moveInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
-import { createHash, randomUUID } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual, randomUUID } from "node:crypto";
 export interface Lease {
   account: string;
   owner: string;
@@ -196,6 +196,7 @@ export class Characters {
         item_operation_id: null,
         item_operation_hash: null,
         item_operation_result: null,
+        vault_authorization: null,
       });
       await trx("AccountCharacter").where("Id", input.account).update({ GameIDC: input.name });
       const options = await trx("OptionData").where("Name", input.name).first();
@@ -382,7 +383,12 @@ export class Characters {
       } catch {
         throw new DataFailure(409);
       }
-      return { ...state, Money: hero.Money, revision: lease.inventory_revision };
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({ vault_authorization: null });
+      return { ...state, Authorized: !state.Protected, Money: hero.Money, revision: lease.inventory_revision };
     });
   }
   private validateVaultRequest(input: VaultOperation) {
@@ -422,8 +428,10 @@ export class Characters {
           hero.cLevel,
           this.catalog!,
           input,
+          state.Protected,
         ),
       false,
+      input.sourceLocation === 2 && input.destinationLocation === 0,
     );
   }
   async vaultMoney(input: VaultOperation & { mode: number; amount: number }) {
@@ -442,11 +450,12 @@ export class Characters {
       input,
       digest,
       (hero, state) => ({
-        ...transferVaultMoney(hero.Money, state.WarehouseMoney, hero.cLevel, input.mode, input.amount),
+        ...transferVaultMoney(hero.Money, state.WarehouseMoney, hero.cLevel, input.mode, input.amount, state.Protected),
         Inventory: hero.Inventory.toString("hex"),
         Items: state.Items,
       }),
       true,
+      input.mode === 1,
     );
   }
   private async vaultTransaction(
@@ -457,6 +466,7 @@ export class Characters {
       state: ReturnType<typeof vaultState>,
     ) => ReturnType<typeof moveVault>,
     moneyOnly: boolean,
+    withdrawal: boolean,
   ) {
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
@@ -465,6 +475,7 @@ export class Characters {
       if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
       const bytes = hero.Inventory ?? Buffer.alloc(760, 255),
         { row, state } = await this.warehouse(trx, input.account);
+      const authorized = this.vaultAuthorized(input, row.pw, lease.vault_authorization);
       if (lease.item_operation_id === input.request) {
         const cached = lease.item_operation_result;
         if (
@@ -472,7 +483,9 @@ export class Characters {
           !lease.item_operation_hash.equals(digest) ||
           cached?.Inventory !== bytes.toString("hex") ||
           cached.Money !== hero.Money ||
-          cached.vaultHash !== state.vaultHash
+          cached.vaultHash !== state.vaultHash ||
+          cached.Authorized !== authorized ||
+          cached.Protected !== state.Protected
         )
           throw new DataFailure(409);
         return cached;
@@ -483,10 +496,27 @@ export class Characters {
         state.vaultHash !== input.vaultHash
       )
         throw new DataFailure(409);
-      const result = mutate({ ...hero, Inventory: bytes }, state);
+      const result =
+        withdrawal && !authorized
+          ? {
+              ok: false,
+              reason: "vault_locked",
+              Inventory: bytes.toString("hex"),
+              Items: state.Items,
+              Money: hero.Money,
+              WarehouseMoney: state.WarehouseMoney,
+              fee: 0,
+            }
+          : mutate({ ...hero, Inventory: bytes }, state);
       const revision = lease.inventory_revision + (result.ok ? 1 : 0);
       const nextState = vaultState({ ...row, Items: Buffer.from(result.Items, "hex"), Money: result.WarehouseMoney });
-      const reply = { ...result, vaultHash: nextState.vaultHash, revision };
+      const reply = {
+        ...result,
+        Protected: state.Protected,
+        Authorized: authorized,
+        vaultHash: nextState.vaultHash,
+        revision,
+      };
       if (result.ok) {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
@@ -514,6 +544,180 @@ export class Characters {
           item_operation_result: JSON.stringify(reply),
         });
       return reply;
+    });
+  }
+  private vaultProof(input: Lease, pin: number) {
+    return createHmac("sha256", input.token).update(`vault-pin-v1:${input.account}:${pin}`).digest();
+  }
+  private vaultAuthorized(input: Lease, pin: number | null, proof: unknown) {
+    return (
+      !pin || (Buffer.isBuffer(proof) && proof.length === 32 && timingSafeEqual(proof, this.vaultProof(input, pin)))
+    );
+  }
+  async vaultClose(input: Lease & { name: string; epoch: string }) {
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({ vault_authorization: null });
+      return { ok: true };
+    });
+  }
+  async vaultPassword(input: VaultOperation & { mode: number; pin: number; personal: string }) {
+    this.validateVaultRequest(input);
+    if (
+      ![0, 1, 2].includes(input.mode) ||
+      !Number.isInteger(input.pin) ||
+      input.pin < 0 ||
+      input.pin > 9999 ||
+      !/^[a-f0-9]{20}$/.test(input.personal)
+    )
+      throw new DataFailure(400);
+    // PIN/personal code never enter a plain replay hash or a persisted response.
+    const digest = createHmac("sha256", input.token)
+      .update(
+        JSON.stringify([
+          input.name,
+          input.epoch,
+          input.revision,
+          input.vaultHash,
+          input.mode,
+          input.pin,
+          input.personal,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character")
+        .where({ AccountID: input.account, Name: input.name })
+        .forUpdate()
+        .first("DbVersion");
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const { row, state } = await this.warehouse(trx, input.account);
+      const authorized = this.vaultAuthorized(input, row.pw, lease.vault_authorization);
+      await trx
+        .withSchema("mu_runtime")
+        .table("vault_security")
+        .insert({ account_id: input.account })
+        .onConflict("account_id")
+        .ignore();
+      const security = await trx
+        .withSchema("mu_runtime")
+        .table("vault_security")
+        .where("account_id", input.account)
+        .forUpdate()
+        .first();
+      if (security.last_request === input.request) {
+        const cached = security.last_result;
+        if (
+          !Buffer.isBuffer(security.last_hash) ||
+          !security.last_hash.equals(digest) ||
+          cached?.vaultHash !== state.vaultHash ||
+          cached.Authorized !== authorized ||
+          cached.revision !== lease.inventory_revision
+        )
+          throw new DataFailure(409);
+        return { ...state, ...cached };
+      }
+      if (
+        input.revision !== lease.inventory_revision ||
+        lease.inventory_revision >= 2147483647 ||
+        input.vaultHash !== state.vaultHash
+      )
+        throw new DataFailure(409);
+      const now = (await trx.raw("SELECT clock_timestamp() AS now")).rows[0].now as Date;
+      let failures = security.failures,
+        blocked = security.blocked_until as Date | null;
+      if (blocked && blocked.getTime() <= now.getTime()) {
+        failures = 0;
+        blocked = null;
+      }
+      let result = input.mode === 0 ? 10 : 13,
+        disconnect = false,
+        changed = false,
+        nextPin = row.pw ?? 0,
+        nextAuthorized = authorized,
+        failed = false;
+      if (!blocked) {
+        if (input.mode === 0) {
+          if (authorized) result = state.Protected ? 12 : 0;
+          else if (input.pin === nextPin) {
+            result = 12;
+            nextAuthorized = true;
+            changed = true;
+            failures = 0;
+          } else failed = true;
+        } else if (input.mode === 1 && state.Protected && !authorized) result = 11;
+        else {
+          const account = await trx("MEMB_INFO").where("memb___id", input.account).first("sno__numb"),
+            identity = account.sno__numb;
+          const matches =
+            typeof identity === "string" &&
+            /^[\x21-\x7e]{13}$/.test(identity) &&
+            timingSafeEqual(
+              Buffer.from(identity.slice(1, 10), "ascii"),
+              Buffer.from(input.personal, "hex").subarray(0, 9),
+            );
+          if (!matches) failed = true;
+          else {
+            nextPin = input.mode === 1 ? input.pin : 0;
+            result = input.mode === 1 ? 12 : 0;
+            nextAuthorized = true;
+            changed = nextPin !== (row.pw ?? 0) || !authorized;
+          }
+        }
+        if (failed) {
+          changed = true; // Fence delayed retries after a newer counted attempt.
+          failures++;
+          if (failures >= 5) {
+            failures = 0;
+            blocked = new Date(now.getTime() + 300000);
+            disconnect = true;
+            nextAuthorized = !nextPin;
+          }
+        }
+      }
+      if (nextPin !== (row.pw ?? 0)) await trx("warehouse").where("AccountID", row.AccountID).update({ pw: nextPin });
+      if (changed)
+        await trx
+          .withSchema("mu_runtime")
+          .table("session_leases")
+          .where("account_id", input.account)
+          .update({
+            ...(failed
+              ? disconnect
+                ? { vault_authorization: null }
+                : {}
+              : { vault_authorization: nextPin && nextAuthorized ? this.vaultProof(input, nextPin) : null }),
+            inventory_revision: lease.inventory_revision + 1,
+          });
+      const nextState = vaultState({ ...row, pw: nextPin }),
+        reply = {
+          result,
+          disconnect,
+          changed,
+          Authorized: nextAuthorized,
+          Protected: nextState.Protected,
+          vaultHash: nextState.vaultHash,
+          revision: lease.inventory_revision + (changed ? 1 : 0),
+        };
+      await trx
+        .withSchema("mu_runtime")
+        .table("vault_security")
+        .where("account_id", input.account)
+        .update({
+          failures,
+          blocked_until: blocked,
+          last_request: input.request,
+          last_hash: digest,
+          last_result: JSON.stringify(reply),
+        });
+      return { ...nextState, ...reply };
     });
   }
   async stock(input: Lease & { name: string; epoch: string; shop: number }) {

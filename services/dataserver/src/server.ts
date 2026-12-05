@@ -24,6 +24,8 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/vault",
               "/characters/vault-move",
               "/characters/vault-money",
+              "/characters/vault-password",
+              "/characters/vault-close",
               "/characters/stock",
               "/characters/commerce",
             ].includes(req.url ?? "")
@@ -79,6 +81,8 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         vault: characters.vault.bind(characters),
         "vault-move": characters.vaultMove.bind(characters),
         "vault-money": characters.vaultMoney.bind(characters),
+        "vault-password": characters.vaultPassword.bind(characters),
+        "vault-close": characters.vaultClose.bind(characters),
         stock: characters.stock.bind(characters),
         commerce: characters.commerce.bind(characters),
       };

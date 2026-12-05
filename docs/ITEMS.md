@@ -243,7 +243,7 @@ one final ACK and unchanged item10 bytes/serial. Both carried and vault-funded
 fees are covered. Before open and after close, transfers refuse before any
 persistence call. GameServer verifies exact blobs and balance deltas before ACK.
 
-Supported: unlocked pw0/null, DbVersion1, MultiVault1, active warehouse.Items
+Supported: base vault pw0/null or numeric PIN1..9999, DbVersion1, MultiVault1, active warehouse.Items
 (120x10 bytes,8x15 grid) and Character.Inventory bag12..75. Missing vault rows
 initialize empty under the account lease; existing null/zero-length Items mean
 empty, other wrong lengths refuse. Items00..Items10 remain untouched. Only
@@ -258,8 +258,8 @@ truncate level*level*0.1*0.4, minimum1, round down to10 from100 and100 from1000.
 Pay from carried Zen if a strictly positive remainder remains; otherwise from
 vault Zen if its remainder is positive; otherwise refuse. E.g. level100 fee400:
 400 carried/400 vault refuses,401/0 becomes1/0,400/401 becomes400/1. Deposit
-and internal vault rearrangement have no fee. Passworded vaults are unsupported
-by this slice, so the locked-vault fee surcharge is not applied.
+and internal vault rearrangement have no fee. Protected vaults add level*2 to
+the truncated base fee before minimum/rounding, even after successful unlock.
 
 The transaction locks account/status/lease, selected Character, then warehouse.
 The shared027 revision/receipt uses a distinct vault-move payload hash; a separate
@@ -277,7 +277,7 @@ and a separate wrapping server sequence. This lets the client release its
 tracked held item after each accepted24; logical plain vectors alone do not
 exercise that provenance. Close82 returns immediately for already committed
 transfers, with no deferred inventory/vault rewrite. Invalid/unadmitted Zen
-transfer81 gets result0 and keeps confirmed balances. Password/bank operations remain pending.
+transfer81 gets result0 and keeps confirmed balances. PIN operations are described below; other banks remain pending.
 
 Browser-vault acceptance used compiled build0747c4b155810c0c and the real gateway:
 physical keeper hover/click, native inventory hold/drop into vault and back,
@@ -305,7 +305,7 @@ remainder is positive, otherwise from remaining bank funds with positive
 remainder. If neither can pay, refuse the entire transfer. Level100 examples:
 500/500 withdrawing500 becomes600/0 (fee400);0/1000 withdrawing100 becomes100/500;
 0/400 withdrawing100 refuses and stays0/400. Existing imported banks above the
-deposit cap can still withdraw within per-request bounds. Locked banks remain unsupported.
+deposit cap can still withdraw within per-request bounds. Protected banks require authorization to withdraw and include the surcharge.
 
 Private vault-money uses the same account/character/warehouse lock order and
 027 revision/cache as items, with an operation-specific hash. Same-UUID internal
@@ -322,3 +322,49 @@ covers both fee wallets, negative raw requests, fee-refund failures, lost
 post-commit replies, closed-window refusal, item moves afterward and reconnect.
 The browser-vault task physically uses the original Deposit/Withdraw amount
 dialogs,200 Zen each, and compares final balances and unchanged item blobs to SQL.
+
+## Vault PIN and authorization
+
+ProtocolWarehouse.cpp GCWarehouseRecivePassword accepts C3/16/83 with mode0
+unlock,1 set/change,2 remove, signed numeric PIN_LE16 and ten personal bytes.
+Management follows user.cpp gObjTaiwanJoominCheck: compare the first9 submitted
+bytes against MEMB_INFO.sno__numb positions2..10 (zero-based slice1..10); the
+tenth submitted byte is ignored. This is the provided source rule, not the
+other character-deletion identity rules. Runtime accepts the existing ASCII13
+identity subset and numeric PIN0..9999; zero remains unprotected, including a
+set0000 operation. No public identifier is renamed or re-encoded.
+
+Native states:0 unprotected,1 protected/unauthorized,12 protected/authorized;
+10 wrong PIN,11 set attempted while protected/unauthorized,13 wrong personal
+number. Set/change needs an unprotected or already-authorized bank and the
+personal check. Remove uses the personal check and can recover a locked bank.
+The same code is returned for a blocked credential attempt without testing it.
+
+Opening and closing the base vault, selection and a fresh login revoke PIN
+authority. DataServer stores a token-keyed proof of the current numeric PIN in
+private session state; external PIN changes make the proof unusable. Protected
+banks may receive items/Zen and rearrange items while locked; item/Zen withdrawal
+requires a matching proof at transaction time. Protected fee is truncated
+level²*0.1*0.4 plus level*2, then minimum1 and source rounding; level1 costs2,
+level100 costs600. Removing the PIN restores ordinary fee rules.
+
+Migration 030 adds mu_runtime.vault_security keyed by canonical account and a
+private lease proof. Five wrong PIN/personal checks start a5-minute cooldown,
+revoke any current grant and request disconnect. The account row survives
+lease deletion and service restart; PostgreSQL clock controls expiry. A real
+successful PIN unlock clears failures; no-op unlock cannot reset personal-code
+guess counts. Credential retries use a token-keyed HMAC digest and bounded
+last-result cache without PIN/personal values. Counted failures also advance
+the shared027 revision: delayed requests whose cached result was superseded
+reject before counting again. Same-UUID retry of the latest attempt returns
+its existing result; stale successful grants cannot be replayed after relock.
+PIN/proof/counter changes commit atomically, preserving wallets and item blobs.
+
+The vault-password task checks source states, protected fees, rollback, replay,
+late attempts, cross-generation rejection, cooldown across reconnect/factory
+restart and threshold revocation. Actual NativeSession unlock, failed PIN,
+protected withdrawal, relock and original raw set/remove C3 frames are covered.
+The web client currently implements unlock only: browser-vault-password clicks
+its original keypad and then transfers items/Zen, with matching PostgreSQL
+state and no page errors. Builde52bea42c5125d3c artifacts are under
+.local/vault-password-browser/ (pin-keypad.png, deposited.png, lorencia.png, report.json).
