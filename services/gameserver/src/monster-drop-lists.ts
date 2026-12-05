@@ -43,6 +43,7 @@ export function dropBaseDurability(item: Readonly<ItemDefinition>, level: number
   if ([432, 433, 469].includes(item.id)) return 128;
   return (
     item.durability +
+    (item.group <= 5 ? item.magicDurability : 0) +
     (level < 5 ? level : level === 10 ? 17 : level === 11 ? 21 : level * 2 - 4) +
     ((item.id < 387 || item.id > 390) && excellent ? 15 : 0)
   );

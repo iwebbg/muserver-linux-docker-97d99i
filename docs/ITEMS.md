@@ -767,3 +767,11 @@ restart and expiry. NativeSession can pick privately seeded currency through its
 real encrypted request/latch, without client edits. Normal monster kills do not
 yet call this writer: item-list/excellent/event/quest selection and delayed
 message1 still need the complete producer integration (COMBAT.md).
+
+Generated valuables may now be picked into the bag independently of manual-drop
+eligibility: jewels, helpers, excellent and +5 items preserve all10 bytes and the
+existing serial. They do not gain unsupported equipment effects. Quest471..474,
+Archangel435 and unresolved389 geometry remain refused. Generated item10 has a
+source-verified preparation helper (COMBAT.md); its serial allocator/award and
+normal kill dispatcher remain pending. Native pickup evidence uses explicit
+fixture ground rows, including a lost reply and service restart/reentry.

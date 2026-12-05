@@ -267,7 +267,7 @@ test(
               d.id,
               d.level,
               Number(d.drop),
-              d.durability,
+              d.durability + (d.group <= 5 ? d.magicDurability : 0),
               Number(d.serial),
               ...Array.from({ length: 4 }, (_, i) => d.classes[i] ?? 0),
             ].join(" "),

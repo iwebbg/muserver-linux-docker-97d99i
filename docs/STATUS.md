@@ -1,5 +1,11 @@
 # Current status
 
+- M6 generated-item preparation: source serial sender/Convert match10368 item10
+  cases; protected valuables/excellent/+5 bag pickup now preserves serial/tail.
+  Four focused checks include actual encrypted native pickup, lost-reply retry,
+  restart/reentry and location audits. Atomic generation/serial award and800ms
+  message1 remain pending; preparation does not change task cadence5/10.
+
 - M6 monster-drop core preparation: common1000-row and excellent256-attempt/76-row
   lists plus ordinary/excellent/Zen resolution match1732 compiled source cases.
   Four focused audio checks include a bounded rejected RNG; TypeScript passes.

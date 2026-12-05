@@ -38,7 +38,11 @@ export function pickupGroundItem(bytes: Buffer, catalog: ItemCatalog, item: Buff
   if (item.length !== 10) throw Error("invalid_item");
   const probe = Buffer.alloc(760, 255);
   item.copy(probe, 120);
-  dropGroundItem(probe, catalog, 12);
+  const incoming = storedInventory(probe, catalog)[0];
+  if (!incoming) throw Error("invalid_item");
+  if (incoming.definition === 389) throw Error("unresolved_client_footprint");
+  // Quest/Archangel ownership needs its dedicated event/quest handler.
+  if ([435, 471, 472, 473, 474].includes(incoming.definition)) throw Error("unsupported_ground_item");
   const rows = storedInventory(bytes, catalog);
   if (rows.some((r) => r.definition === 389)) throw Error("unresolved_client_footprint");
   const definition = item[0]! | ((item[7]! & 128) << 1),

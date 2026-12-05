@@ -831,3 +831,19 @@ remaining producer must add source-normalized item10 construction/serials to
 the durable reward owner, allow protected-but-pickable generated items, and wire
 800ms message1 with generation/identity guards. Existing ground-award-zen and
 monster kill/EXP behavior are unchanged until that integration is verified.
+
+Generated item10 preparation now compares10368 cases against the actual
+ItemSerialCreateSend and CItem::Convert bodies, across326 definitions (excluding
+empty255 and currency463), all16 levels and zero/nonzero durability. The harness
+keeps Value pricing inert except its sole durability assignment for Rena469.
+Serial creation fills zero durability using raw excellent flags before Convert
+masks them; nonserial creation keeps zero. OpenItemScript adds weapon magic
+durability. Skill requests follow weapon eligibility, Dinorant always has skill,
+and luck/additional/excellent fields retain their source item-type restrictions.
+New items have zero opaque tails; transfers preserve existing tails and serials.
+This helper still requires the pending atomic award/serial transaction; no live
+monster producer is activated. Native pickup now accepts protected valuables,
+excellent and +5 bag items. Four focused checks include encrypted22 before21,
+lost-reply retry, SQL serial/location audits and reentry with all10 bytes intact.
+Fixture ground insertion proves pickup only; quest/Archangel items and the389
+footprint remain refused. Manual-drop/equip restrictions remain independent.
