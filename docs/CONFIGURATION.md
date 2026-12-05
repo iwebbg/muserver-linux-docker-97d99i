@@ -83,7 +83,8 @@ resource folder to an old copy: missing shop/main terrain files fail closed.
 
 Add new operator-adjustable gameplay rules through validated `.env` settings,
 with Compose forwarding, `.env.example`, tests and documented activation status.
-Keep large item/terrain/shop/event tables in their corresponding folders. Do not
+Keep large item/terrain/shop/event tables in their corresponding folders. Multi-row
+command rule tables follow the file-based policy below. Do not
 advertise unimplemented systems as enabled configuration switches.
 
 ## Item serial preflight
@@ -198,3 +199,23 @@ are provided. No setting changes passwords, stored stats or warehouse contents
 by itself. This is configuration parity for the implemented command groups,
 not verified execution of the upgraded Windows binary or full DarksTeam feature
 parity. ResetSystem.dat/GrandResetSystem.dat rules remain separate pending work.
+
+## Reset/grandreset rule tables (planned)
+
+Command Enable/Syntax and simple scalar settings use `.env`. Multi-row DarksTeam
+rules retain their existing `.dat` format; they are not flattened into environment
+variables. An environment variable can contain a JSON array, but these wide rows
+are easier to edit and review in their existing commented table format.
+
+The planned editable host copies are `config/commands/ResetSystem.dat` and
+`config/commands/GrandResetSystem.dat`, mounted read-only into the consuming
+container at `/config/commands`. Original `DTData/ResetSystem.dat` and
+`DTData/GrandResetSystem.dat` under the external server data folder remain
+read-only references. Linux can read these text formats directly; their filename
+extensions do not require Windows.
+
+This records the configuration contract for upcoming implementation. The copies,
+importer support, container mount, parser/validation and reset/grandreset command
+execution are not implemented yet. Editing a reference file or adding a table
+now does not activate either command. When implemented, the operator instructions
+must describe columns, validation and which services to recreate after edits.

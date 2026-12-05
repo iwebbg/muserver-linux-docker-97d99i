@@ -51,5 +51,11 @@ The bounded install task sets up Husky explicitly despite --ignore-scripts.
 Operator-adjustable gameplay policy belongs in validated .env settings, forwarded
 explicitly by Compose and documented in .env.example/docs/CONFIGURATION.md.
 Keep large resource tables in config/shops, config/maps and config/eventitembags.
+Owner clarification: multi-row DarksTeam rule tables such as ResetSystem.dat and
+GrandResetSystem.dat retain their .dat format in operator-owned config/commands
+copies when implemented. Do not flatten these tables into .env or JSON env arrays.
+Document editable host paths, read-only container mounts and activation status;
+original reference files remain read-only. Command Enable/Syntax and simple
+scalar settings still use .env.
 New tuning options need tests and honest activation status; do not silently
 hardcode them in gameplay logic. Base class/reference constants may stay in code.

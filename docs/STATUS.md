@@ -345,4 +345,7 @@ baseline:9035e7d (80 checks). Completed since baseline:3/10 — vault command,
 stat-add commands and DarksTeam command configuration. Current task evidence:
 10 command-config tests and TypeScript under audio; no broad suite rerun.
 /reset and /grandreset remain planned and require verified rules, validated .env
-policy and durable writes.
+switches/syntax, file-based .dat rule tables and durable writes. Owner-approved
+configuration split: planned config/commands operator copies retain the DarksTeam
+table format; original references stay read-only. Import/mount/parsers are pending.
+This documentation clarification does not increment the gameplay task counter.
