@@ -501,18 +501,17 @@ no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
+baseline:eab0df0 — all61 service/tool test files,227 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
-Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:10/10 — unified JSON merchant/NPC spawn activation,
-normal monster roaming with bounded path workers, named item JSON activation,
-JSON shop activation, event bag resource migration, ordinary combat profiles,
-normal-hit arithmetic/wire contracts, durable combat costs, EXP persistence and
-ordinary live PvE admission/damage/contribution awards.
-Current evidence:11 focused PvE checks under audio; broad regression is due now. The preceding ten-task cycle included vault/stat
-commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
-standalone PKClearCommand and M6 population. Future work uses focused checks until
-the next cadence boundary. Full command: npm run test:regression.
+Resource receipt:125s, peak552MB, no OOM. No containers or persistent DB edits.
+Reproducible runner log: ignored .local/pve-regression-final.log. The first run's
+formatter failure in validate-config.d.mts was corrected before this clean run.
+Completed since baseline:0/10. The completed cycle covered unified JSON NPC
+spawns, roaming/path workers, item/shop/bag JSON, combat profiles, normal-hit
+arithmetic, durable costs/EXP and ordinary live PvE contribution awards. The
+final-ammo2A-before28 correction is included in this baseline. Eleven focused
+PvE checks also passed. Future work uses focused checks until the next boundary.
+Full command: npm run test:regression.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
 read-only.
@@ -520,4 +519,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is10/10; the broad regression is due.
+harness or a verified capacity result. Task cadence is0/10 after the clean227-test regression.

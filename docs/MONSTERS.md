@@ -2,8 +2,9 @@
 
 GameServer now owns a normal monster population and real creature visibility.
 Normal roaming runs through bounded path workers and the authoritative world.
-Chase/attack AI, damage, death/respawn, EXP and drops remain pending; visible or
-moving monsters do not imply those paths are implemented. No persistent database or reference client is changed.
+Ordinary PvE attacks, monster death and durable contribution EXP are active; see
+COMBAT.md for their exact scope and acceptance. Chase/attack AI, skills/effects,
+respawn and drops remain pending. No persistent database or reference client is changed.
 
 ## Operator files and settings
 
