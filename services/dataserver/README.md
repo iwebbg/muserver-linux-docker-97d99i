@@ -112,5 +112,6 @@ Reset/grandreset rule configuration is loaded/validated before database/listener
 startup from MU_COMMANDS_DIR (default /config/commands). Compose mounts the host
 config/commands JSON files read-only. Missing/invalid files fail closed, without
 .dat fallback. All original 29/31 columns and normal/VIP defaults are retained;
-objects are frozen snapshots. This prepares configuration only: reset commands,
-formula evaluation and writes remain pending. Field guide: docs/CONFIGURATION.md.
+objects are frozen snapshots. Reset executes its supported subset with atomic
+hero/credits/027 receipt writes; grandreset execution remains pending. Field guide:
+docs/CONFIGURATION.md; reset limits/transaction evidence: docs/RESET.md.

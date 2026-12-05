@@ -1,3 +1,4 @@
+import { readResetCommandSettings } from "./config/reset-command.ts";
 import { readResetRuleTables } from "./config/reset-rules.ts";
 import { readAddCommandSettings } from "./config/add-command.ts";
 import { readVaultCommandSettings } from "./config/vault-command.ts";
@@ -13,7 +14,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535 || secret.length < 32)
   throw Error("Invalid DataServer configuration");
 const characterSettings = readCharacterSettings(process.env),
   vaultCommand = readVaultCommandSettings(process.env),
-  addCommand = readAddCommandSettings(process.env);
+  addCommand = readAddCommandSettings(process.env),
+  resetCommand = readResetCommandSettings(process.env);
 const resetRules = await readResetRuleTables(process.env.MU_COMMANDS_DIR);
 log("info", "reset_rules_loaded", { count: resetRules.reset.length + resetRules.grandReset.length });
 const database = createDatabase({
@@ -28,7 +30,7 @@ await database.raw("SELECT bank_number FROM mu_runtime.warehouse_item_banks(NULL
 const catalog = await readItemCatalog(process.env.MU_SERVER_DATA ?? "/data/mu", process.env.MU_SHOPS_DIR);
 log("info", "item_catalog_loaded", { count: catalog.definitions.size });
 const app = createDataServer(
-  new Characters(database, catalog, characterSettings, vaultCommand, addCommand),
+  new Characters(database, catalog, characterSettings, vaultCommand, addCommand, resetRules, resetCommand),
   secret,
   () => database.raw("SELECT 1"),
 );

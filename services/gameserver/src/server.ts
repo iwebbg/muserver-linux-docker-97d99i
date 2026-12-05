@@ -1,3 +1,4 @@
+import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
 import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
@@ -316,7 +317,60 @@ export function createGameServer(
           }
           if (actor && characters) {
             if (plain[2] === 0x00) {
-              const stat = statCommand(commandText(plain), commandSyntax.add);
+              const text = commandText(plain),
+                reset = resetCommand(text, commandSyntax.reset);
+              if (reset === "usage") {
+                send(commandNotice(`Usage: ${commandSyntax.reset}.`));
+                return;
+              }
+              if (reset === "reset") {
+                if (conversation !== null) {
+                  send(commandNotice("Close your NPC window first."));
+                  return;
+                }
+                const current = actor,
+                  request = {
+                    ...lease,
+                    name: current.hero.Name,
+                    epoch: current.epoch,
+                    request: randomUUID(),
+                    revision: inventoryRevision,
+                  };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("reset", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                validateResetReply(current.hero, result, inventoryRevision);
+                if (result.ok) {
+                  clearInterval(saveTimer);
+                  characters.world.remove(current);
+                  await flush();
+                  const left = await data("leave", { ...lease, name: current.hero.Name, epoch: current.epoch });
+                  if (left.ok !== true) throw Error("Reset character release rejected");
+                  actor = null;
+                  listed.clear();
+                  conversation = null;
+                  vault = null;
+                }
+                if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
+                inventoryRevision = result.revision;
+                send(commandNotice(resetCommandMessage(result.reason)));
+                if (result.ok) send(Buffer.from([0xc1, 5, 0xf1, 2, 1]));
+                log(result.ok ? "info" : "debug", result.ok ? "character_reset" : "reset_refused", {
+                  connection,
+                  character: current.hero.Name,
+                  revision: inventoryRevision,
+                  reason: result.reason,
+                });
+                return;
+              }
+              const stat = statCommand(text, commandSyntax.add);
               if (stat.kind === "usage") {
                 send(commandNotice(`Usage: ${stat.command} <points>.`));
                 return;

@@ -1,3 +1,5 @@
+import type { ResetRuleTables } from "../../dataserver/src/config/reset-rules.ts";
+import type { ResetCommandSettings } from "../../dataserver/src/config/reset-command.ts";
 import type { CommandSyntax } from "../src/config/commands.ts";
 import type { AddCommandSettings } from "../../dataserver/src/config/add-command.ts";
 import type { VaultCommandSettings } from "../../dataserver/src/config/vault-command.ts";
@@ -50,6 +52,9 @@ export async function worldFixture(
     addCommandSettings?: AddCommandSettings;
     commandSyntax?: CommandSyntax;
     dropFirstAddStatsReply?: boolean;
+    dropFirstResetReply?: boolean;
+    resetRules?: ResetRuleTables;
+    resetCommandSettings?: ResetCommandSettings;
     profileEnvironment?: NodeJS.ProcessEnv;
   } = {},
 ) {
@@ -58,6 +63,7 @@ export async function worldFixture(
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
   const moveAttempts: { request: string; revision: number }[] = [];
+  const resetAttempts: { request: string; revision: number }[] = [];
   const addStatsAttempts: { request: string; revision: number }[] = [];
   const vaultSelectAttempts: { request: string; revision: number }[] = [];
   const repairAttempts: { request: string; revision: number }[] = [];
@@ -102,6 +108,8 @@ export async function worldFixture(
         options.characterSettings,
         options.vaultCommandSettings,
         options.addCommandSettings,
+        options.resetRules,
+        options.resetCommandSettings,
       ),
       secret,
       () => db.raw("SELECT 1"),
@@ -116,6 +124,7 @@ export async function worldFixture(
       options.dropFirstRepairReply ||
       options.dropFirstVaultSelectReply ||
       options.dropFirstAddStatsReply ||
+      options.dropFirstResetReply ||
       options.dropFirstVaultWithdrawalReply ||
       options.dropFirstVaultMoneyWithdrawalReply ||
       options.dropFirstVaultPasswordReply
@@ -138,6 +147,10 @@ export async function worldFixture(
         if (req.url === "/characters/vault-move") {
           const input = JSON.parse(body);
           vaultAttempts.push({ request: input.request, revision: input.revision });
+        }
+        if (req.url === "/characters/reset") {
+          const input = JSON.parse(body);
+          resetAttempts.push({ request: input.request, revision: input.revision });
         }
         if (req.url === "/characters/add-stats") {
           const input = JSON.parse(body);
@@ -168,6 +181,7 @@ export async function worldFixture(
               (req.url === "/characters/repair" && options.dropFirstRepairReply) ||
               (req.url === "/characters/vault-select" && options.dropFirstVaultSelectReply) ||
               (req.url === "/characters/add-stats" && options.dropFirstAddStatsReply) ||
+              (req.url === "/characters/reset" && options.dropFirstResetReply) ||
               (req.url === "/characters/vault-move" &&
                 options.dropFirstVaultWithdrawalReply &&
                 JSON.parse(body).sourceLocation === 2 &&
@@ -208,6 +222,7 @@ export async function worldFixture(
       repairAttempts,
       vaultSelectAttempts,
       addStatsAttempts,
+      resetAttempts,
       vaultAttempts,
       vaultMoneyAttempts,
       vaultPasswordAttempts,

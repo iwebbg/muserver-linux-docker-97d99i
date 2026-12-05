@@ -190,16 +190,29 @@
   is canonical, with MAX_BANK retained as a fallback alias. No runtime INI files.
   Ten focused audio command-config tests cover custom/fallback names, disabled groups,
   native TCP, all Vault eligibility fields, Compose forwarding and legacy max alias.
-  /reset Syntax is reserved; command execution remains pending.
+  /reset syntax is active through the supported reset contract below.
 - Reset/grandreset JSON configuration: operator-owned config/commands files retain
   all 29/31 source columns and normal/VIP defaults as named objects. DataServer
   validates/freezes both before DB/listener startup; Compose mounts them read-only.
   Strict types/unknown fields/ranges, bounded UTF-8 input and missing-file refusal
   have no .dat fallback. Six focused reset-config checks cover source-column value
   parity, operator edits, invalid rules/resources, startup ordering and Compose.
-  Loading is active; row selection, formula execution (notably ambiguous IDs5/6),
-  reset/grandreset commands and atomic writes remain pending. Other event/text
+  Reset execution now uses the supported subset below; grandreset execution and
+  ambiguous formula IDs5/6 remain pending. Other event/text
   .dat tables migrate incrementally to JSON when their systems are implemented.
+- Reset command: native chat /reset (configurable syntax) invokes authenticated
+  DataServer reset persistence. Validated .env Enable; JSON unique class/current
+  range match, normal/active VIP tier, level/Zen checks, formulas0..4/7 and credits.
+  Resets increment, level/EXP return to1/0, optional base stats and unbuffed maxima
+  reset without healing; items/skills/quests/position/PK/grandresets are preserved.
+  Ambiguous rules, formulas5/6, item/clear policies and overflow refuse. Finite max
+  conservatively caps the resulting count. SQL/027 receipt/revision, credit bonus
+  and fee are atomic, with same-ID retry and no new migration. The actor is removed,
+  position flushed and selection released before notice/real F1/02 kind1; same
+  account session returns to roster/reentry. Nine focused audio checks include
+  rollback/concurrency/HTTP and actual Wizard/Knight TCP with lost-response retry,
+  custom syntax, NPC refusal and persisted base stats/points/Zen after reentry.
+  Details/limits: RESET.md. No physical UI, Windows-binary parity or deployment claim.
 - Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
   points atomically with fixed Zen cost and027 receipt/revision. Validated .env
   enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
@@ -344,16 +357,16 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-ResetSystem.dat rule parity, reset/grandreset prerequisites and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
+remaining reset rule parity, grandreset execution and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:4/10 — vault command,
+baseline:9035e7d (80 checks). Completed since baseline:5/10 — vault command,
 stat-add commands, DarksTeam command configuration and reset/grandreset JSON
-configuration. Current task evidence:6 reset-config tests and TypeScript under
-audio; no broad suite rerun.
-/reset and /grandreset execution remains planned: verified rule selection,
-validated .env switches, formulas and durable writes are next. JSON files, mounts
-and structural validation are implemented; original .dat references stay read-only.
+configuration, plus the supported reset command. Current task evidence:9 reset
+tests and TypeScript under audio; no broad suite rerun.
+/reset executes its documented supported subset. Grandreset and remaining reset
+policies stay planned; JSON files/mounts/validation are active. Original .dat
+references stay read-only.

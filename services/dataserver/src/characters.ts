@@ -1,3 +1,6 @@
+import { resetCharacter, resetStateFields } from "./reset.ts";
+import { readResetCommandSettings, type ResetCommandSettings } from "./config/reset-command.ts";
+import type { ResetRuleTables } from "./config/reset-rules.ts";
 import { addStats, statStateFields } from "./add-stats.ts";
 import { readAddCommandSettings, type AddCommandSettings } from "./config/add-command.ts";
 import { readVaultCommandSettings, type VaultCommandSettings } from "./config/vault-command.ts";
@@ -73,13 +76,19 @@ export class Characters {
   private readonly settings: CharacterSettings;
   private readonly vaultCommand: VaultCommandSettings;
   private readonly addCommand: AddCommandSettings;
+  private readonly resetRules: ResetRuleTables;
+  private readonly resetCommand: ResetCommandSettings;
   constructor(
     database: Knex,
     catalog?: ItemCatalog,
     settings: CharacterSettings = readCharacterSettings(),
     vaultCommand: VaultCommandSettings = readVaultCommandSettings(),
     addCommand: AddCommandSettings = readAddCommandSettings(),
+    resetRules: ResetRuleTables = Object.freeze({ reset: [], grandReset: [] }),
+    resetCommand: ResetCommandSettings = readResetCommandSettings(),
   ) {
+    this.resetRules = resetRules;
+    this.resetCommand = resetCommand;
     this.vaultCommand = vaultCommand;
     this.addCommand = addCommand;
     this.settings = settings;
@@ -417,6 +426,84 @@ export class Characters {
         .where("account_id", input.account)
         .update({ vault_authorization: null });
       return { ...state, Authorized: !state.Protected, Money: hero.Money, revision: lease.inventory_revision };
+    });
+  }
+  /** Authenticated reset persistence. GameServer must close the actor after success;
+   * the existing position-only save path cannot overwrite these stats. */
+  async reset(input: Lease & { name: string; epoch: string; request: string; revision: number }) {
+    if (
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["reset", input.name, input.epoch, input.revision]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (!Buffer.isBuffer(bytes) || bytes.length !== 760) throw new DataFailure(409);
+      // Account/lease locks precede the case-folded credit-row lock. Preserve the
+      // legacy spelling when updating a unique existing credit row.
+      const creditRows = await trx("MEMB_CREDITS")
+        .whereRaw('lower("memb___id" COLLATE "C") = lower(? COLLATE "C")', [input.account])
+        .forUpdate();
+      if (creditRows.length > 1) throw new DataFailure(409);
+      const creditRow = creditRows[0],
+        credits = creditRow ? creditRow.credits : 0;
+      if (!Number.isInteger(credits) || credits < 0 || credits > 2147483647) throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          cached.credits !== credits ||
+          resetStateFields.some((key) => cached[key] !== hero[key])
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const now = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      let result;
+      try {
+        result = resetCharacter(hero, bytes, this.resetRules.reset, this.resetCommand, credits, now);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = {
+        ...result,
+        Inventory: bytes.toString("hex"),
+        revision: lease.inventory_revision + (result.ok ? 1 : 0),
+      };
+      if (result.ok) {
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update(Object.fromEntries(resetStateFields.map((key) => [key, result[key]])));
+        if (result.credits !== credits) {
+          if (creditRow)
+            await trx("MEMB_CREDITS").where("memb___id", creditRow.memb___id).update({ credits: result.credits });
+          else await trx("MEMB_CREDITS").insert({ memb___id: input.account, credits: result.credits });
+        }
+      }
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+          ...(result.ok ? { vault_authorization: null } : {}),
+        });
+      return reply;
     });
   }
   async addStats(

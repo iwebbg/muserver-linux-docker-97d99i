@@ -228,3 +228,10 @@ warehouse; no debit or credit-row initialization occurs. Missing credits mean0;
 ambiguous case variants or invalid balances refuse. GM/VIP and MinResets are read
 from the locked Character. Syntax changes belong to GameServer and cannot bypass
 these persistence checks. No migration or public identifier change is introduced.
+
+Reset persistence updates existing Character reset/level/EXP/stats/points/Zen/HP/MP
+columns and MEMB_CREDITS.credits with the existing027 revision/receipt in one
+transaction. It preserves GrandResets and all item bytes/serials, requires the
+authenticated selected epoch, rejects duplicate case-variant credit rows and
+replays one UUID without double rewards. No migration/public schema change.
+Supported contract and SQL/native limits: RESET.md.

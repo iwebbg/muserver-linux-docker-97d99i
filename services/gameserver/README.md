@@ -98,3 +98,10 @@ case-insensitive duplicate tokens stop startup. Usage follows the active token.
 Add's one shared Enable and all Vault eligibility fields remain DataServer-owned,
 so renaming does not bypass permission checks. No runtime INI files are loaded.
 See CONFIGURATION.md for the exact DarksTeam field→env mapping and activation.
+
+/reset (configurable syntax) calls authenticated DataServer reset persistence with
+a closed NPC window. Confirmed success removes the actor, flushes position, leaves
+the selection and sends final money, notice and native c105f10201 for real roster
+reentry in the same authenticated session. Lost HTTP responses retry the same UUID.
+Supported rules/limits and native TCP evidence: docs/RESET.md. Grandreset remains
+pending; no live bulk stat refresh or full Windows-binary parity is claimed.

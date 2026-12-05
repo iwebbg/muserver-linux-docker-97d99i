@@ -26,6 +26,7 @@ No database/table/column rename or rewrite of existing heroes is involved.
 | MU_VAULT_COMMAND_ONLY_VIP         | 0       | 0/1; DarksTeam OnlyForVIPs                                |
 | MU_VAULT_COMMAND_MIN_RESETS       | 0       | 0..2147483647; DarksTeam MinResets                        |
 | MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       | 0..2147483647; minimum credits, preserved                 |
+| MU_RESET_COMMAND_ENABLED          | 1       | 0/1; enable the supported `/reset` command                |
 | MU_ADD_COMMAND_ENABLED            | 1       | 0/1; enable the four `/add*` commands                     |
 | MU_ADD_COMMAND_MIN_LEVEL          | 50      | 1..400; allocation command minimum level                  |
 | MU_ADD_COMMAND_PRICE              | 100000  | 0..2000000000; Zen per successful command                 |
@@ -157,30 +158,31 @@ The active AddCommand and VaultCommand groups retain their DarksTeam fields,
 defaults and grouping through Linux environment variables. No runtime INI file,
 Windows dependency, INI importer or extra per-stat enable flag is used. AddCommand
 has one shared Enable for all four Syntax fields. Unimplemented command groups
-are not thereby enabled; /reset execution remains pending despite JSON rule loading.
+are not thereby enabled. The supported /reset command contract is in RESET.md.
 
-| DarksTeam field                                 | .env name                         | Default |
-| ----------------------------------------------- | --------------------------------- | ------- |
-| AddCommand.Enable                               | MU_ADD_COMMAND_ENABLED            | 1       |
-| AddCommand.MinLevel                             | MU_ADD_COMMAND_MIN_LEVEL          | 50      |
-| AddCommand.Price                                | MU_ADD_COMMAND_PRICE              | 100000  |
-| AddCommand.MaxPointsForAdd                      | MU_ADD_COMMAND_MAX_POINTS         | 1000    |
-| AddCommand.OnlyForGM                            | MU_ADD_COMMAND_ONLY_GM            | 0       |
-| AddCommand.OnlyForVIPs                          | MU_ADD_COMMAND_ONLY_VIP           | 0       |
-| AddCommand.AddStrSyntax                         | MU_ADD_STR_SYNTAX                 | /addstr |
-| AddCommand.AddAgiSyntax                         | MU_ADD_AGI_SYNTAX                 | /addagi |
-| AddCommand.AddVitSyntax                         | MU_ADD_VIT_SYNTAX                 | /addvit |
-| AddCommand.AddEneSyntax                         | MU_ADD_ENE_SYNTAX                 | /addene |
-| VaultCommand.Enable                             | MU_VAULT_COMMAND_ENABLED          | 1       |
-| VaultCommand.MinLevel                           | MU_VAULT_COMMAND_MIN_LEVEL        | 1       |
-| VaultCommand.Price                              | MU_VAULT_COMMAND_PRICE            | 100000  |
-| VaultCommand.OnlyForGM                          | MU_VAULT_COMMAND_ONLY_GM          | 0       |
-| VaultCommand.MinResets                          | MU_VAULT_COMMAND_MIN_RESETS       | 0       |
-| VaultCommand.RequiredCredits                    | MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       |
-| VaultCommand.MaxVaults                          | MU_VAULT_COMMAND_MAX_VAULTS       | 3       |
-| VaultCommand.OnlyForVIPs                        | MU_VAULT_COMMAND_ONLY_VIP         | 0       |
-| VaultCommand.Syntax                             | MU_VAULT_COMMAND_SYNTAX           | /vault  |
-| ResetCommand.Syntax (reserved; command pending) | MU_RESET_COMMAND_SYNTAX           | /reset  |
+| DarksTeam field              | .env name                         | Default |
+| ---------------------------- | --------------------------------- | ------- |
+| AddCommand.Enable            | MU_ADD_COMMAND_ENABLED            | 1       |
+| AddCommand.MinLevel          | MU_ADD_COMMAND_MIN_LEVEL          | 50      |
+| AddCommand.Price             | MU_ADD_COMMAND_PRICE              | 100000  |
+| AddCommand.MaxPointsForAdd   | MU_ADD_COMMAND_MAX_POINTS         | 1000    |
+| AddCommand.OnlyForGM         | MU_ADD_COMMAND_ONLY_GM            | 0       |
+| AddCommand.OnlyForVIPs       | MU_ADD_COMMAND_ONLY_VIP           | 0       |
+| AddCommand.AddStrSyntax      | MU_ADD_STR_SYNTAX                 | /addstr |
+| AddCommand.AddAgiSyntax      | MU_ADD_AGI_SYNTAX                 | /addagi |
+| AddCommand.AddVitSyntax      | MU_ADD_VIT_SYNTAX                 | /addvit |
+| AddCommand.AddEneSyntax      | MU_ADD_ENE_SYNTAX                 | /addene |
+| VaultCommand.Enable          | MU_VAULT_COMMAND_ENABLED          | 1       |
+| VaultCommand.MinLevel        | MU_VAULT_COMMAND_MIN_LEVEL        | 1       |
+| VaultCommand.Price           | MU_VAULT_COMMAND_PRICE            | 100000  |
+| VaultCommand.OnlyForGM       | MU_VAULT_COMMAND_ONLY_GM          | 0       |
+| VaultCommand.MinResets       | MU_VAULT_COMMAND_MIN_RESETS       | 0       |
+| VaultCommand.RequiredCredits | MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       |
+| VaultCommand.MaxVaults       | MU_VAULT_COMMAND_MAX_VAULTS       | 3       |
+| VaultCommand.OnlyForVIPs     | MU_VAULT_COMMAND_ONLY_VIP         | 0       |
+| VaultCommand.Syntax          | MU_VAULT_COMMAND_SYNTAX           | /vault  |
+| ResetCommand.Enable          | MU_RESET_COMMAND_ENABLED          | 1       |
+| ResetCommand.Syntax          | MU_RESET_COMMAND_SYNTAX           | /reset  |
 
 Syntax variables are GameServer-owned; policy/Enable variables are DataServer-owned.
 Compose forwards each explicitly. Recreate the corresponding service after edits.
@@ -198,8 +200,8 @@ compatibility alias when MAX_VAULTS is absent; the canonical field wins if both
 are provided. No setting changes passwords, stored stats or warehouse contents
 by itself. This is configuration parity for the implemented command groups,
 not verified execution of the upgraded Windows binary or full DarksTeam feature
-parity. Reset/grandreset JSON loading is described below; command execution remains
-separate pending work.
+parity. Reset/grandreset JSON loading is described below; supported reset execution
+is documented in RESET.md, while grandreset execution remains pending.
 
 ## Reset/grandreset JSON rule tables
 
@@ -239,7 +241,7 @@ files. JSON has no comments; use this field guide when editing.
 | `normal.priceFormula`, `vip.priceFormula`                   | Source IDs 0 fixed, 1 multiplied by reset/grandreset count                        |
 | `normal.resetStats`, `vip.resetStats`                       | Source numeric flags 0/1                                                          |
 | `normal.bonusPoints`, `vip.bonusPoints`                     | 0..2147483647                                                                     |
-| `normal.bonusPointsFormula`, `vip.bonusPointsFormula`       | Source IDs 0..7, preserved without evaluation                                     |
+| `normal.bonusPointsFormula`, `vip.bonusPointsFormula`       | Source IDs 0..7; reset executes0..4/7, refuses5/6; grandreset pending             |
 | `normal.bonusCredits`, `vip.bonusCredits`                   | 0..2147483647                                                                     |
 | `normal.requireEmptyInventory`, `vip.requireEmptyInventory` | 0 no check, 1 remove equipment, 2 empty inventory                                 |
 | `normal.clearInventory`, `vip.clearInventory`               | 0 preserve, 1 clear equipment, 2 clear whole inventory                            |
@@ -250,18 +252,19 @@ files. JSON has no comments; use this field guide when editing.
 | `requiredItem.count`                                        | 0..2147483647; zero allowed when neither tier requires an item                    |
 | `clearPlayerKills`                                          | Source numeric flag 0/1                                                           |
 
-For example, change `normal.price` in the reset file to change that tier's future
-reset fee. Keep `vip.price` as an independent value. `requiredItem` describes the
+For example, change `normal.price` in the reset file to change that tier's
+reset fee after recreating DataServer. Keep `vip.price` as an independent value. `requiredItem` describes the
 shared item requirement; each tier's `requireItem` flag controls applicability.
 
-Activation is **configuration loading/structural validation only**. Reset and
-grandreset commands, row selection/overlap precedence, VIP tier selection,
-formula evaluation, stat/credit awards, inventory clearing and durable writes
-remain unimplemented. Formula IDs 5/6 have ambiguous source comments; accepting
-them in JSON does not claim their behavior is verified. Public SQL stat/point
-limits and native packet limits must be enforced by future transaction logic,
-even when configured rewards exceed those limits. No JSON edit currently resets
-or rewards a character. No hot reload is implemented.
+Reset execution now consumes the reset table through the supported contract in
+[RESET.md](RESET.md): Enable/syntax, unique matching rule, active VIP tier,
+minimum level, formulas0..4/7, pricing, point/credit rewards, optional base-stat
+reset and empty-inventory checks. Ambiguous matches, formula5/6, item requirements,
+inventory clearing and PK clearing refuse before mutation. The finite maximum
+also caps the resulting reset count; this conservative boundary is documented.
+Native WORD/SQL limits are enforced before writes. Grandreset remains
+**configuration loading/structural validation only**; editing its JSON does not
+activate a grandreset command. No hot reload is implemented.
 
 Event and other text `.dat` configuration tables will likewise move to named JSON
 objects when their systems are implemented. Their existing resource formats
