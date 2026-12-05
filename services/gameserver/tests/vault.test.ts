@@ -249,14 +249,6 @@ for (const payFromVault of [false, true])
         );
         assert.equal(client.snapshot().npcConversation.response.result, 2);
         assert.deepEqual(client.snapshot().npcConversation.items, []);
-        client.transferWarehouseMoney(0, 100);
-        await until(
-          () => client.snapshot().warehouseTransfer?.pending === false,
-          "Unsupported money request did not refuse",
-        );
-        assert.equal(client.snapshot().warehouseTransfer.result, "refused");
-        assert.equal(client.snapshot().entry.money, initialMoney);
-
         async function move(from: number, sourceSlot: number, to: number, destination: number) {
           client.beginWarehouseItemHold(from, sourceSlot);
           client.moveWarehouseItem(from, sourceSlot, to, destination, dimensions);

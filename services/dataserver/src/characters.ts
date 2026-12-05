@@ -1,4 +1,4 @@
-import { moveVault, vaultState, type VaultMove } from "./items/vault.ts";
+import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { moveInventory, storedWarehouse } from "./items/inventory.ts";
@@ -10,6 +10,13 @@ export interface Lease {
   owner: string;
   connection: string;
   token: string;
+}
+interface VaultOperation extends Lease {
+  name: string;
+  epoch: string;
+  request: string;
+  revision: number;
+  vaultHash: string;
 }
 export class DataFailure extends Error {
   readonly status: number;
@@ -378,34 +385,79 @@ export class Characters {
       return { ...state, Money: hero.Money, revision: lease.inventory_revision };
     });
   }
-  async vaultMove(
-    input: Lease & VaultMove & { name: string; epoch: string; request: string; revision: number; vaultHash: string },
-  ) {
+  private validateVaultRequest(input: VaultOperation) {
     if (
       !this.catalog ||
       !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
       !Number.isSafeInteger(input.revision) ||
       input.revision < 0 ||
-      !/^[a-f0-9]{64}$/.test(input.vaultHash) ||
-      !/^[a-f0-9]{8}$/.test(input.item)
+      !/^[a-f0-9]{64}$/.test(input.vaultHash)
     )
       throw new DataFailure(400);
-    const digest = createHash("sha256")
-      .update(
-        JSON.stringify([
-          "vault-move",
-          input.name,
-          input.epoch,
-          input.revision,
-          input.vaultHash,
-          input.sourceLocation,
-          input.destinationLocation,
-          input.source,
-          input.destination,
-          input.item,
-        ]),
-      )
+  }
+  private vaultDigest(input: VaultOperation, kind: string, values: unknown[]) {
+    return createHash("sha256")
+      .update(JSON.stringify([kind, input.name, input.epoch, input.revision, input.vaultHash, ...values]))
       .digest();
+  }
+  async vaultMove(input: VaultOperation & VaultMove) {
+    this.validateVaultRequest(input);
+    if (!/^[a-f0-9]{8}$/.test(input.item)) throw new DataFailure(400);
+    const digest = this.vaultDigest(input, "vault-move", [
+      input.sourceLocation,
+      input.destinationLocation,
+      input.source,
+      input.destination,
+      input.item,
+    ]);
+    return this.vaultTransaction(
+      input,
+      digest,
+      (hero, state) =>
+        moveVault(
+          hero.Inventory,
+          Buffer.from(state.Items, "hex"),
+          hero.Money,
+          state.WarehouseMoney,
+          hero.cLevel,
+          this.catalog!,
+          input,
+        ),
+      false,
+    );
+  }
+  async vaultMoney(input: VaultOperation & { mode: number; amount: number }) {
+    this.validateVaultRequest(input);
+    if (
+      !Number.isInteger(input.mode) ||
+      input.mode < 0 ||
+      input.mode > 255 ||
+      !Number.isInteger(input.amount) ||
+      input.amount < -2147483648 ||
+      input.amount > 2147483647
+    )
+      throw new DataFailure(400);
+    const digest = this.vaultDigest(input, "vault-money", [input.mode, input.amount]);
+    return this.vaultTransaction(
+      input,
+      digest,
+      (hero, state) => ({
+        ...transferVaultMoney(hero.Money, state.WarehouseMoney, hero.cLevel, input.mode, input.amount),
+        Inventory: hero.Inventory.toString("hex"),
+        Items: state.Items,
+      }),
+      true,
+    );
+  }
+  private async vaultTransaction(
+    input: VaultOperation,
+    digest: Buffer,
+    mutate: (
+      hero: { Inventory: Buffer; Money: number; cLevel: number },
+      state: ReturnType<typeof vaultState>,
+    ) => ReturnType<typeof moveVault>,
+    moneyOnly: boolean,
+  ) {
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
       if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
@@ -431,25 +483,25 @@ export class Characters {
         state.vaultHash !== input.vaultHash
       )
         throw new DataFailure(409);
-      const result = moveVault(
-        bytes,
-        Buffer.from(state.Items, "hex"),
-        hero.Money,
-        state.WarehouseMoney,
-        hero.cLevel,
-        this.catalog!,
-        input,
-      );
+      const result = mutate({ ...hero, Inventory: bytes }, state);
       const revision = lease.inventory_revision + (result.ok ? 1 : 0);
       const nextState = vaultState({ ...row, Items: Buffer.from(result.Items, "hex"), Money: result.WarehouseMoney });
       const reply = { ...result, vaultHash: nextState.vaultHash, revision };
       if (result.ok) {
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
-          .update({ Inventory: Buffer.from(result.Inventory, "hex"), Money: result.Money });
+          .update(
+            moneyOnly
+              ? { Money: result.Money }
+              : { Inventory: Buffer.from(result.Inventory, "hex"), Money: result.Money },
+          );
         await trx("warehouse")
           .where("AccountID", row.AccountID)
-          .update({ Items: Buffer.from(result.Items, "hex"), Money: result.WarehouseMoney });
+          .update(
+            moneyOnly
+              ? { Money: result.WarehouseMoney }
+              : { Items: Buffer.from(result.Items, "hex"), Money: result.WarehouseMoney },
+          );
       }
       await trx
         .withSchema("mu_runtime")

@@ -110,12 +110,27 @@
   lost post-commit withdrawal response are covered; retries use one UUID and charge once.
   Talk30/item move24 use source-required C3/Enc2 and an independent server serial,
   fixing plain-ACK held-state retention. No new migration or reference edits.
-  Locked/other banks and swaps/merges remain unsupported; Zen transfer81 gets a
-  native refused result without changing balances. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
-  UI deposit/withdrawal with matching PostgreSQL item10 bytes and Zen1000→999,
+  Locked/other banks and swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
+  UI item and Zen deposit/withdrawal with matching PostgreSQL item10 bytes and
+  Zen1000→999 after item withdrawal,799/200 after depositing200,998/0 after
+  withdrawing200 with its fee,
   then Escape/82 close with no page errors. Artifacts: .local/vault-browser/.
   Browser tests snapshot compiled assets locally to survive concurrent client
   rebuilds. No persistent account changes or deployment is claimed.
+- M5 vault Zen: native C1/81 mode0 deposit/mode1 withdrawal and private vault-money
+  API. Amounts1..100,000,000; deposit bank cap100,000,000; withdrawal carried cap
+  2,000,000,000 before fee. Fee is paid after the transfer with a positive
+  remainder in its paying wallet, or the whole operation refuses. Shared027
+  revisions/snapshots/receipt protect item and money operations; currency writes
+  only Character.Money/warehouse.Money. Five vault-money tests cover limits,
+  conservation, SQL rollback, no item-column writes, stale/changed/reused requests,
+  competing revisions and actual client flows with both fee wallets. Lost
+  post-commit withdrawal HTTP replies retry one UUID and charge once. Negative
+  signed amounts and insufficient-fee requests refuse without disconnecting or
+  changing balances; closed-vault transfers never enter persistence. Native
+  reconnect and item movement after a money transfer retain the confirmed state.
+  The physical browser-vault flow also uses both original amount dialogs. No new
+  migration, persistent account changes or reference client edits.
 - M5 shop slice: Lorencia Potion Girl from MonsterSetBase.txt, native NPC13
   visibility/removal, C3 talk30 and stock31, buy32/sale33, final money BE22FE/LE33.
   Shop5 offers14 plain potion entries plus its four additional+4 armor pieces;
@@ -202,6 +217,6 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault Zen/password/bank support, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
+vault password/bank support, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

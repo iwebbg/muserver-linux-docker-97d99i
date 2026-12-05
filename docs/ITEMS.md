@@ -248,7 +248,7 @@ Supported: unlocked pw0/null, DbVersion1, MultiVault1, active warehouse.Items
 initialize empty under the account lease; existing null/zero-length Items mean
 empty, other wrong lengths refuse. Items00..Items10 remain untouched. Only
 gear groups0..11 and plain potions14/0..8 can transfer; no worn slots, quest or
-accessory slice, swaps, stack merging or standalone money deposit/withdrawal.
+accessory slice, swaps or stack merging. Zen deposit/withdrawal is supported below.
 Invalid grids/definitions, duplicate valid serials across both containers and
 the unresolved389 footprint refuse without item changes. Item10 bytes and
 serials move unchanged; no serial allocation occurs.
@@ -276,14 +276,49 @@ Source-marked talk30 and item move24 responses are now C3-encrypted with Enc2
 and a separate wrapping server sequence. This lets the client release its
 tracked held item after each accepted24; logical plain vectors alone do not
 exercise that provenance. Close82 returns immediately for already committed
-transfers, with no deferred inventory/vault rewrite. Unsupported Zen transfer81
-gets result0 and keeps confirmed balances. Password/bank operations remain pending.
+transfers, with no deferred inventory/vault rewrite. Invalid/unadmitted Zen
+transfer81 gets result0 and keeps confirmed balances. Password/bank operations remain pending.
 
 Browser-vault acceptance used compiled build0747c4b155810c0c and the real gateway:
 physical keeper hover/click, native inventory hold/drop into vault and back,
-PostgreSQL item10 equality, a1-Zen level1 fee (1000→999), then Escape/82 close.
+PostgreSQL item10 equality, a1-Zen level1 item fee (1000→999), money dialogs
+depositing200 (799 carried/200 bank) and withdrawing200 with a1-Zen fee
+(998/0), then Escape/82 close.
 No page errors. Temporary fixture seeds position, items and money only in the
 isolated DB. Artifacts: .local/vault-browser/report.json, deposited.png and
 lorencia.png. Browser static assets are copied into ignored artifacts with a
 stable manifest/index check, so a concurrent reference-client rebuild cannot
 replace its loaded modules mid-test. References remain read-only.
+
+## Vault Zen transfers
+
+ProtocolWarehouse.cpp CGWarehouseMoneyInOut admits mode0/1 only through the open,
+loaded warehouse. GameServer additionally checks the live keeper's map, distance,
+PK and conversation expiry. Amount is signed LE32 on the request; invalid,
+negative, zero or over100,000,000 refuses without changing confirmed balances.
+Deposit requires enough carried Zen and bank+amount<=100,000,000, with no fee.
+Withdrawal requires enough stored Zen and carried+amount<=2,000,000,000 BEFORE
+fee deduction, following the source overflow fix; it does not clamp away excess.
+
+After withdrawal, charge GetWarehouseUsedHowMuch from carried funds if its
+remainder is positive, otherwise from remaining bank funds with positive
+remainder. If neither can pay, refuse the entire transfer. Level100 examples:
+500/500 withdrawing500 becomes600/0 (fee400);0/1000 withdrawing100 becomes100/500;
+0/400 withdrawing100 refuses and stays0/400. Existing imported banks above the
+deposit cap can still withdraw within per-request bounds. Locked banks remain unsupported.
+
+Private vault-money uses the same account/character/warehouse lock order and
+027 revision/cache as items, with an operation-specific hash. Same-UUID internal
+HTTP retries verify current inventory, wallets and vault snapshot before replay.
+Only the two Money columns update; neither item blob nor inactive bank columns
+is rewritten. Both wallet changes and the receipt commit/roll back together.
+A genuine new MU request is a new operation; the native protocol has no client
+transaction ID, so idempotency here covers the internal HTTP retry. No migration.
+
+The vault-money task checks source limits/conservation, SQL failure after the
+second wallet write, item-column write guards, competing/stale revisions,
+changed payloads and cross-operation reuse. Real NativeSession deposit/withdrawal
+covers both fee wallets, negative raw requests, fee-refund failures, lost
+post-commit replies, closed-window refusal, item moves afterward and reconnect.
+The browser-vault task physically uses the original Deposit/Withdraw amount
+dialogs,200 Zen each, and compares final balances and unchanged item blobs to SQL.

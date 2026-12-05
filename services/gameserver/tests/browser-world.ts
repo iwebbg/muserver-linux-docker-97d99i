@@ -273,6 +273,36 @@ try {
         (await fixture.db("warehouse").where("AccountID", "Audio").first()).Items,
         Buffer.alloc(1200, 255),
       );
+      const dialog = page.locator("#warehouse-money-dialog");
+      for (const [mode, carried, stored] of [
+        [0, 799, 200],
+        [1, 998, 0],
+      ]) {
+        await page.locator(`#online-warehouse [data-warehouse-mode="${mode}"]`).click();
+        await dialog.waitFor({ state: "visible" });
+        await dialog.locator("input").fill("200");
+        await page.keyboard.press("Enter");
+        await dialog.waitFor({ state: "hidden" });
+        await until(
+          async () => {
+            const state = await page.evaluate(() => (window as any).muClient.snapshot());
+            return (
+              state.warehouseTransfer?.pending === false &&
+              state.warehouseTransfer.result === "accepted" &&
+              state.entry?.money === carried &&
+              state.warehouseMoney === stored
+            );
+          },
+          "Physical Zen transfer not confirmed",
+          15000,
+        );
+      }
+      const finalHero = await fixture.db("Character").where("Name", "BrowserDW").first(),
+        finalBank = await fixture.db("warehouse").where("AccountID", "Audio").first();
+      assert.equal(finalHero.Money, 998);
+      assert.equal(finalBank.Money, 0);
+      assert.deepEqual(finalHero.Inventory, original);
+      assert.deepEqual(finalBank.Items, Buffer.alloc(1200, 255));
       await page.keyboard.press("Escape");
       await until(
         async () => (await page.evaluate(() => (window as any).muClient.snapshot())).npcConversation === null,
@@ -281,7 +311,7 @@ try {
       );
       await page.waitForSelector("#online-warehouse", { state: "hidden" });
       console.log(
-        "Physical Vault Keeper click, UI deposit/withdrawal, exact PostgreSQL bytes/fee and Escape close passed",
+        "Physical Vault Keeper click, UI item/Zen deposit/withdrawal, exact PostgreSQL bytes/fees and Escape close passed",
       );
     } else if (equipmentMode) {
       const catalog = await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data"),
@@ -571,6 +601,8 @@ try {
           "physical Vault Keeper click",
           "UI item deposit",
           "UI item withdrawal/fee",
+          "UI Zen deposit200",
+          "UI Zen withdrawal200/fee",
           "PostgreSQL bytes/balances verified",
           "Escape close82",
         ]

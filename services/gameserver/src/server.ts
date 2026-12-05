@@ -1,4 +1,12 @@
-import { validateVault, vaultOpenPackets, vaultMovePackets, vaultClosed, type VaultSnapshot } from "./vault-packets.ts";
+import {
+  validateVault,
+  vaultOpenPackets,
+  vaultMovePackets,
+  vaultClosed,
+  vaultMoneyPackets,
+  vaultMoneyRefused,
+  type VaultSnapshot,
+} from "./vault-packets.ts";
 import { inventoryStackPackets } from "./inventory-stack-packets.ts";
 import { shopTalk, shopItems, purchaseResult, saleResult, moneyResult, quantityResult } from "./shop-packets.ts";
 import { inventoryMoveResult, equipmentChange } from "./character-packets.ts";
@@ -601,9 +609,56 @@ export function createGameServer(
             }
             if (plain[2] === 0x81 && plain.length === 8) {
               if (wire[0] !== 0xc1) throw Error("Vault money request requires C1");
-              // ProtocolWarehouse.cpp explicit failure; Zen transfers are not implemented.
-              send(Buffer.from([0xc1, 12, 0x81, 0, 0, 0, 0, 0, 0, 0, 0, 0]));
-              log("debug", "vault_money_refused", { connection, character: actor.hero.Name });
+              const current = actor,
+                merchant =
+                  conversation && conversation.expires > performance.now()
+                    ? characters.world.merchant(current, conversation.merchant)
+                    : null;
+              if (!vault || merchant?.shop !== 11) {
+                conversation = null;
+                vault = null;
+                send(vaultMoneyRefused());
+                return;
+              }
+              const request = {
+                ...lease,
+                name: current.hero.Name,
+                epoch: current.epoch,
+                request: randomUUID(),
+                revision: inventoryRevision,
+                vaultHash: vault.vaultHash,
+                mode: plain[3]!,
+                amount: plain.readInt32LE(4),
+              };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("vault-money", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              if (
+                !result ||
+                typeof result.ok !== "boolean" ||
+                result.revision !== inventoryRevision + (result.ok ? 1 : 0)
+              )
+                throw Error("Invalid vault money revision");
+              const next = validateHero({ ...current.hero, Money: result.Money }),
+                snapshot = validateVault(result),
+                packets = vaultMoneyPackets(current.hero, vault, request.mode, request.amount, result);
+              current.hero.Money = next.Money;
+              vault = snapshot;
+              inventoryRevision = result.revision;
+              for (const packet of packets) send(packet);
+              log(result.ok ? "info" : "debug", result.ok ? "vault_money_transferred" : "vault_money_refused", {
+                connection,
+                character: current.hero.Name,
+                revision: inventoryRevision,
+                reason: result.reason,
+              });
               return;
             }
             if (plain[2] === 0x82 && plain.length === 3) {

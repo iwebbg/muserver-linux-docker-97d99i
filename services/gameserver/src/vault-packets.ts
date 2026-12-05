@@ -19,6 +19,13 @@ interface VaultReply extends VaultSnapshot {
   fee: number;
 }
 const validMoney = (n: number) => Number.isInteger(n) && n >= 0 && n <= 2000000000;
+function feeForLevel(level: number) {
+  if (!Number.isInteger(level) || level < 1 || level > 400) throw Error("Invalid fee level");
+  let fee = Math.max(1, Math.trunc(level * level * 0.1 * 0.4));
+  if (fee >= 1000) fee = Math.trunc(fee / 100) * 100;
+  else if (fee >= 100) fee = Math.trunc(fee / 10) * 10;
+  return fee;
+}
 export function validateVault(state: VaultSnapshot): VaultSnapshot {
   if (
     !state ||
@@ -99,10 +106,7 @@ export function vaultMovePackets(hero: Hero, state: VaultSnapshot, input: VaultR
     (from === 0 ? bag : items).fill(255, source * 10, source * 10 + 10);
     item.copy(to === 0 ? bag : items, destination * 10);
     if (from === 2 && to === 0) {
-      if (!Number.isInteger(hero.cLevel) || hero.cLevel < 1 || hero.cLevel > 400) throw Error("Invalid fee level");
-      fee = Math.max(1, Math.trunc(hero.cLevel * hero.cLevel * 0.1 * 0.4));
-      if (fee >= 1000) fee = Math.trunc(fee / 100) * 100;
-      else if (fee >= 100) fee = Math.trunc(fee / 10) * 10;
+      fee = feeForLevel(hero.cLevel);
       if (carried - fee > 0) carried -= fee;
       else if (stored - fee > 0) stored -= fee;
       else throw Error("Invalid fee funds");
@@ -123,4 +127,48 @@ export function vaultMovePackets(hero: Hero, state: VaultSnapshot, input: VaultR
   const packets = [Buffer.from([0xc1, 9, 0x24, to, destination, ...Buffer.from(input.item, "hex")])];
   if (fee > 0) packets.push(carried < hero.Money ? moneyResult(carried) : vaultBalance(carried, stored));
   return packets;
+}
+
+export const vaultMoneyRefused = () => Buffer.from([0xc1, 12, 0x81, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
+/** CGWarehouseMoneyInOut sends fee22FE then final81 when carried Zen pays.
+ * Vault-funded fees send the same81 inside the fee branch and again at the end. */
+export function vaultMoneyPackets(hero: Hero, state: VaultSnapshot, mode: number, amount: number, reply: VaultReply) {
+  validateVault(state);
+  validateVault(reply);
+  if (!reply || typeof reply.ok !== "boolean" || reply.Inventory !== hero.Inventory || reply.Items !== state.Items)
+    throw Error("Invalid vault money blobs");
+  let carried = hero.Money,
+    stored = state.WarehouseMoney,
+    fee = 0,
+    fromCarried = false;
+  if (reply.ok) {
+    if ((mode !== 0 && mode !== 1) || !Number.isInteger(amount) || amount <= 0 || amount > 100000000)
+      throw Error("Invalid vault money request");
+    if (mode === 0) {
+      if (amount > carried || stored + amount > 100000000) throw Error("Invalid vault deposit");
+      carried -= amount;
+      stored += amount;
+    } else {
+      if (amount > stored || carried + amount > 2000000000) throw Error("Invalid vault withdrawal");
+      carried += amount;
+      stored -= amount;
+      fee = feeForLevel(hero.cLevel);
+      if (carried - fee > 0) {
+        carried -= fee;
+        fromCarried = true;
+      } else if (stored - fee > 0) stored -= fee;
+      else throw Error("Invalid vault money fee");
+    }
+  }
+  if (
+    !validMoney(reply.Money) ||
+    reply.Money !== carried ||
+    reply.WarehouseMoney !== stored ||
+    reply.fee !== fee ||
+    (!reply.ok && reply.vaultHash !== state.vaultHash)
+  )
+    throw Error("Invalid vault money delta");
+  if (!reply.ok) return [vaultMoneyRefused()];
+  const final = vaultBalance(carried, stored);
+  return mode === 0 ? [final] : fromCarried ? [moneyResult(carried), final] : [final, Buffer.from(final)];
 }

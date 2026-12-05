@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `vault`, `vault-move`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `vault`, `vault-move`, `vault-money`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -43,5 +43,8 @@ and the native open/move/close protocol. It supports the unlocked base Items ban
 destinations. Revision/snapshot checks and one cached operation receipt protect
 paired blob/balance updates. Migration029 enforces one warehouse row per account
 and stops on existing duplicates without changing their data. Passworded banks,
-other banks, merging and standalone money transfers are unsupported. Vault reads
+other banks and merging are unsupported. Zen transfers share the revision/snapshot
+and operation receipt with item moves but update only the two Money columns.
+Deposits cap the bank at100,000,000; each request caps at100,000,000. Withdrawals
+check carried2,000,000,000 before charging the source warehouse fee. Vault reads
 validate the complete active grid and return current carried money with the snapshot.

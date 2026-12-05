@@ -175,6 +175,23 @@ Warehouse open order, logical decoded vectors:
 `c1 09 24 00 0c a0 00 14 00`, then carried600 `c1 08 22 fe 00 00 02 58`.
 If carried400/vault1000 instead pays the fee from vault:
 `c1 0c 81 01 58 02 00 00 90 01 00 00`. PMSG_MONEY field order is vault then
-carried LE32; carried22FE is BE32. Close response is plain `c1 03 82`. Unsupported
+carried LE32; carried22FE is BE32. Close response is plain `c1 03 82`. Invalid/unadmitted
 money transfer requests receive plain `c1 0c 81 00 00 00 00 00 00 00 00 00`;
 result0 leaves both previously confirmed client balances unchanged.
+
+Zen transfer81: ProtocolWarehouse.cpp CGWarehouseMoneyInOut/PMSG_MONEY and
+native warehouse.ts. Requests are direct rolling-XOR C1/8/81/mode/amountLE32,
+without C3 sequence consumption. Read the amount as signed int32, matching
+source Money; e.g. FFFFFFFF refuses as-1. Logical deposit500:
+`c1 08 81 00 f4 01 00 00`; from carried1000/vault0 its final receipt is
+`c1 0c 81 01 f4 01 00 00 f4 01 00 00`.
+
+At level100, withdraw500 from500/500:
+`c1 08 81 01 f4 01 00 00` → fee receipt `c1 08 22 fe 00 00 02 58`,
+then final `c1 0c 81 01 00 00 00 00 58 02 00 00`.
+Withdraw100 from0/1000 instead pays its400 fee from vault and emits
+`c1 0c 81 01 f4 01 00 00 64 00 00 00` twice, matching the source's fee
+branch plus final81. Both packets carry the same final state; there is one
+transaction/fee. Failed operations send81/result0 with ignored zero DWORDs.
+GameServer updates its wallet/snapshot/revision cache after atomic DataServer
+commit and before these packets; no optimistic addition or disconnect-time money save.

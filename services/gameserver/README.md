@@ -49,9 +49,10 @@ Vault Keepers240 use source spawn positions on maps0/2/3/4. GameServer checks
 map, PK, distance and a60-second conversation before each location0↔2 or2↔2
 move; DataServer commits both item blobs/balances before ACK. Only bag slots,
 unlocked base vault and empty destinations are supported; see docs/ITEMS.md.
-Close82 acknowledges already durable state. Unsupported Zen transfer requests
-receive81/result0 without changing balances. Password/bank selection remains pending.
-Vault open/move/close events are logged without raw item blobs or credentials.
+Close82 acknowledges already durable state. C1/81 Zen transfers use the same live
+conversation gate and same-UUID HTTP retry. Final81 balances follow commit;
+invalid/unadmitted requests get81/result0. Password/bank selection remains pending.
+Vault open/item/Zen/close events are logged without raw item blobs or credentials.
 
 NPC talk30 and item move24 replies follow PMHCE_BYTE through outgoing C3, using
 Enc2.dat and an independent per-connection wrapping server sequence. Logical

@@ -46,6 +46,15 @@ const tasks = {
   "item-options": [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/item-options.test.ts"],
   ],
+  "vault-money": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/vault-money.test.ts",
+      "services/gameserver/tests/vault-money.test.ts",
+    ],
+  ],
   vault: [
     [
       process.execPath,

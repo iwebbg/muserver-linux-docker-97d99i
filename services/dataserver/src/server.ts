@@ -23,6 +23,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/move",
               "/characters/vault",
               "/characters/vault-move",
+              "/characters/vault-money",
               "/characters/stock",
               "/characters/commerce",
             ].includes(req.url ?? "")
@@ -77,6 +78,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         move: characters.move.bind(characters),
         vault: characters.vault.bind(characters),
         "vault-move": characters.vaultMove.bind(characters),
+        "vault-money": characters.vaultMoney.bind(characters),
         stock: characters.stock.bind(characters),
         commerce: characters.commerce.bind(characters),
       };
