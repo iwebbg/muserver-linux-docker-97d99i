@@ -465,3 +465,8 @@ the next cadence boundary. Full command: npm run test:regression.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
 read-only.
+
+M8 load acceptance requirement:200–300 simultaneous protocol players with real
+login/selection and mixed gameplay, response/resource measurements and durable
+state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
+harness or a verified capacity result. Task cadence remains5/10.

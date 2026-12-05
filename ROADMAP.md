@@ -66,3 +66,9 @@ activation status. Hot reload remains separate future work.
 
 M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
 workers are active; chase/attack AI, combat, respawn and progression/drop remain. Source/data boundaries: docs/MONSTERS.md.
+
+M8 includes owner-requested load acceptance with200–300 simultaneous protocol
+players, realistic mixed actions, dense/distributed views, reconnect/restart cases,
+latency/resource measurements and durable data/serial audits. Run under the shared
+audio budget with isolated fixture accounts/database. Full scope and evidence:
+[LOAD-TEST.md](docs/LOAD-TEST.md). The harness/results remain planned.
