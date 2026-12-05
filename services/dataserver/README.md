@@ -121,4 +121,6 @@ docs/CONFIGURATION.md; reset limits/transaction evidence: docs/RESET.md.
 Reset/grandreset clearPlayerKills1 atomically normalizes PkLevel/PkCount/PkTime
 to3/0/0 with rewards/counters/receipt. Default0 preserves nullable/signed values.
 All three fields participate in replay fencing and rollback; original JSON
-defaults are unchanged. This does not add a standalone PK-clear command. RESET.md.
+defaults are unchanged. Reset-specific behavior: RESET.md. Standalone /pkclear
+now has its own validated .env policy and authenticated pk-clear API, with atomic
+fee/PK/027 receipt and no item/stat/reset writes. Details: docs/PK-CLEAR.md.

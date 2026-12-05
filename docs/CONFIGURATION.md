@@ -184,8 +184,18 @@ are not thereby enabled. The supported /reset command contract is in RESET.md.
 | VaultCommand.Syntax          | MU_VAULT_COMMAND_SYNTAX           | /vault      |
 | ResetCommand.Enable          | MU_RESET_COMMAND_ENABLED          | 1           |
 | ResetCommand.Syntax          | MU_RESET_COMMAND_SYNTAX           | /reset      |
+| PKClearCommand.Enable        | MU_PK_CLEAR_COMMAND_ENABLED       | 1           |
+| PKClearCommand.MinLevel      | MU_PK_CLEAR_COMMAND_MIN_LEVEL     | 100         |
+| PKClearCommand.Price         | MU_PK_CLEAR_COMMAND_PRICE         | 100000      |
+| PKClearCommand.ZenFormula    | MU_PK_CLEAR_COMMAND_ZEN_FORMULA   | 0           |
+| PKClearCommand.OnlyForGM     | MU_PK_CLEAR_COMMAND_ONLY_GM       | 0           |
+| PKClearCommand.OnlyForVIPs   | MU_PK_CLEAR_COMMAND_ONLY_VIP      | 0           |
+| PKClearCommand.Syntax        | MU_PK_CLEAR_COMMAND_SYNTAX        | /pkclear    |
 | GrandResetCommand.Enable     | MU_GRAND_RESET_COMMAND_ENABLED    | 1           |
 | GrandResetCommand.Syntax     | MU_GRAND_RESET_COMMAND_SYNTAX     | /grandreset |
+
+Standalone PKClearCommand fields map 1:1 through `.env`; defaults and formulas,
+activation, transaction semantics and client limitations: [PK-CLEAR.md](PK-CLEAR.md).
 
 Syntax variables are GameServer-owned; policy/Enable variables are DataServer-owned.
 Compose forwards each explicitly. Recreate the corresponding service after edits.

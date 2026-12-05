@@ -1,3 +1,4 @@
+import { pkLevelPacket } from "./pk-clear.ts";
 import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
 import { readMerchants, merchantPacket, type Merchant } from "./merchants.ts";
 import { readFile } from "node:fs/promises";
@@ -155,6 +156,12 @@ export class World {
       }
       actor.visible = visible;
     }
+  }
+  pkLevel(actor: Actor, level: number) {
+    if (this.actors.get(actor.id) !== actor) throw Error("Stale PK actor");
+    const packet = pkLevelPacket(actor.id, level);
+    actor.hero.PkLevel = level;
+    this.broadcast(actor, packet);
   }
   private broadcast(actor: Actor, packet: Buffer) {
     for (const other of this.actors.values()) if (other === actor || this.visible(other, actor)) other.send(packet);

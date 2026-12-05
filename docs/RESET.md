@@ -183,8 +183,9 @@ and the website's PreviewCharacterPkClear/97d99i repository. Signed PkCount valu
 can represent the source's hero state; flag0 must not normalize them. All three
 fields accept their legacy nullable signed-int representation in persistence.
 Invalid numeric state refuses without writes. The website preview's neutral
-result supports the reset flag; this does not implement its standalone PK-clear
-command or prove the customized Windows reset executable's behavior.
+result supports the reset flag; standalone /pkclear is documented separately in
+[PK-CLEAR.md](PK-CLEAR.md). Customized Windows reset executable behavior remains
+unverified.
 
 PK changes commit with the reset/grandreset counters, fee, point/credit rewards
 and027 receipt. Every refusal preserves PK, including empty-equipment/inventory,

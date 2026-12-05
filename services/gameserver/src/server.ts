@@ -1,3 +1,4 @@
+import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
 import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
@@ -376,6 +377,48 @@ export function createGameServer(
                     reason: result.reason,
                   },
                 );
+                return;
+              }
+              const pk = resetCommand(text, commandSyntax.pkClear);
+              if (pk !== "unsupported") {
+                if (pk === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.pkClear}.`));
+                  return;
+                }
+                if (conversation !== null) {
+                  send(commandNotice("Close your NPC window first."));
+                  return;
+                }
+                const current = actor,
+                  request = {
+                    ...lease,
+                    name: current.hero.Name,
+                    epoch: current.epoch,
+                    request: randomUUID(),
+                    revision: inventoryRevision,
+                  };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("pk-clear", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                validatePkClearReply(current.hero, result, inventoryRevision);
+                if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
+                current.hero.Money = result.Money;
+                inventoryRevision = result.revision;
+                if (result.ok) characters.world.pkLevel(current, result.PkLevel);
+                send(commandNotice(pkClearMessage(result.reason)));
+                log(result.ok ? "info" : "debug", result.ok ? "pk_cleared" : "pk_clear_refused", {
+                  connection,
+                  character: current.hero.Name,
+                  revision: inventoryRevision,
+                  reason: result.reason,
+                });
                 return;
               }
               const stat = statCommand(text, commandSyntax.add);

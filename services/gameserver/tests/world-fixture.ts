@@ -1,3 +1,4 @@
+import type { PkClearSettings } from "../../dataserver/src/config/pk-clear.ts";
 import type { ResetRuleTables } from "../../dataserver/src/config/reset-rules.ts";
 import type { ResetCommandSettings } from "../../dataserver/src/config/reset-command.ts";
 import type { CommandSyntax } from "../src/config/commands.ts";
@@ -57,6 +58,8 @@ export async function worldFixture(
     resetCommandSettings?: ResetCommandSettings;
     grandResetCommandSettings?: ResetCommandSettings;
     dropFirstGrandResetReply?: boolean;
+    dropFirstPkClearReply?: boolean;
+    pkClearSettings?: PkClearSettings;
     profileEnvironment?: NodeJS.ProcessEnv;
   } = {},
 ) {
@@ -65,6 +68,7 @@ export async function worldFixture(
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
   const moveAttempts: { request: string; revision: number }[] = [];
+  const pkClearAttempts: { request: string; revision: number }[] = [];
   const grandResetAttempts: { request: string; revision: number }[] = [];
   const resetAttempts: { request: string; revision: number }[] = [];
   const addStatsAttempts: { request: string; revision: number }[] = [];
@@ -114,6 +118,7 @@ export async function worldFixture(
         options.resetRules,
         options.resetCommandSettings,
         options.grandResetCommandSettings,
+        options.pkClearSettings,
       ),
       secret,
       () => db.raw("SELECT 1"),
@@ -130,6 +135,7 @@ export async function worldFixture(
       options.dropFirstAddStatsReply ||
       options.dropFirstResetReply ||
       options.dropFirstGrandResetReply ||
+      options.dropFirstPkClearReply ||
       options.dropFirstVaultWithdrawalReply ||
       options.dropFirstVaultMoneyWithdrawalReply ||
       options.dropFirstVaultPasswordReply
@@ -152,6 +158,10 @@ export async function worldFixture(
         if (req.url === "/characters/vault-move") {
           const input = JSON.parse(body);
           vaultAttempts.push({ request: input.request, revision: input.revision });
+        }
+        if (req.url === "/characters/pk-clear") {
+          const input = JSON.parse(body);
+          pkClearAttempts.push({ request: input.request, revision: input.revision });
         }
         if (req.url === "/characters/grand-reset") {
           const input = JSON.parse(body);
@@ -192,6 +202,7 @@ export async function worldFixture(
               (req.url === "/characters/add-stats" && options.dropFirstAddStatsReply) ||
               (req.url === "/characters/reset" && options.dropFirstResetReply) ||
               (req.url === "/characters/grand-reset" && options.dropFirstGrandResetReply) ||
+              (req.url === "/characters/pk-clear" && options.dropFirstPkClearReply) ||
               (req.url === "/characters/vault-move" &&
                 options.dropFirstVaultWithdrawalReply &&
                 JSON.parse(body).sourceLocation === 2 &&
@@ -234,6 +245,7 @@ export async function worldFixture(
       addStatsAttempts,
       resetAttempts,
       grandResetAttempts,
+      pkClearAttempts,
       vaultAttempts,
       vaultMoneyAttempts,
       vaultPasswordAttempts,

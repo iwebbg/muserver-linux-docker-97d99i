@@ -1,3 +1,4 @@
+import { readPkClearSettings } from "./config/pk-clear.ts";
 import { readGrandResetCommandSettings, readResetCommandSettings } from "./config/reset-command.ts";
 import { readResetRuleTables } from "./config/reset-rules.ts";
 import { readAddCommandSettings } from "./config/add-command.ts";
@@ -16,7 +17,8 @@ const characterSettings = readCharacterSettings(process.env),
   vaultCommand = readVaultCommandSettings(process.env),
   addCommand = readAddCommandSettings(process.env),
   resetCommand = readResetCommandSettings(process.env),
-  grandResetCommand = readGrandResetCommandSettings(process.env);
+  grandResetCommand = readGrandResetCommandSettings(process.env),
+  pkClearCommand = readPkClearSettings(process.env);
 const resetRules = await readResetRuleTables(process.env.MU_COMMANDS_DIR);
 log("info", "reset_rules_loaded", { count: resetRules.reset.length + resetRules.grandReset.length });
 const database = createDatabase({
@@ -40,6 +42,7 @@ const app = createDataServer(
     resetRules,
     resetCommand,
     grandResetCommand,
+    pkClearCommand,
   ),
   secret,
   () => database.raw("SELECT 1"),

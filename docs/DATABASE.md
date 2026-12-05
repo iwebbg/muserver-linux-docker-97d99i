@@ -250,3 +250,7 @@ Reset/grandreset clearInventory1/2 writes the existing Inventory blob atomically
 with counters/rewards/027 receipt. Trigger031 removes deleted live locations;
 028 serial reservations remain permanent. Rollback restores both bytes and
 locations. Default0 preserves all bytes. No migration. Details: RESET.md.
+
+Standalone pk-clear writes only Money/PkLevel/PkCount/PkTime with027 receipt and
+revision under the selected lease/hero locks. No credits, item or reset writes;
+same-ID replay compares live snapshot/revision. No migration. PK-CLEAR.md.

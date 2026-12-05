@@ -112,3 +112,9 @@ Optional reset/grandreset PK cleanup is validated before acknowledgement and
 uses the existing post-cleanup roster/reentry path. F3/03 offset44 exposes PK3
 after a successful clear; failed commands keep the actor and PK. Native TCP
 coverage includes both commands and lost HTTP response retry; see docs/RESET.md.
+
+Standalone /pkclear stays selected, uses the DataServer's independent .env policy
+and sends source F3/08 to the owner/visible peers after durable commit. Current
+reference NativeSession keeps that packet opaque; server PK restrictions update
+immediately and real reentry confirms the new PK. Native two-peer acceptance
+and exact packet/source evidence: docs/PK-CLEAR.md.

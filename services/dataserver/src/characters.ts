@@ -1,3 +1,5 @@
+import { clearPk, pkClearFields } from "./pk-clear.ts";
+import { readPkClearSettings, type PkClearSettings } from "./config/pk-clear.ts";
 import { grandResetCharacter, resetCharacter, resetStateFields } from "./reset.ts";
 import {
   readGrandResetCommandSettings,
@@ -83,6 +85,7 @@ export class Characters {
   private readonly resetRules: ResetRuleTables;
   private readonly resetCommand: ResetCommandSettings;
   private readonly grandResetCommand: ResetCommandSettings;
+  private readonly pkClearCommand: PkClearSettings;
   constructor(
     database: Knex,
     catalog?: ItemCatalog,
@@ -92,7 +95,9 @@ export class Characters {
     resetRules: ResetRuleTables = Object.freeze({ reset: [], grandReset: [] }),
     resetCommand: ResetCommandSettings = readResetCommandSettings(),
     grandResetCommand: ResetCommandSettings = readGrandResetCommandSettings(),
+    pkClearCommand: PkClearSettings = readPkClearSettings(),
   ) {
+    this.pkClearCommand = pkClearCommand;
     this.grandResetCommand = grandResetCommand;
     this.resetRules = resetRules;
     this.resetCommand = resetCommand;
@@ -531,6 +536,65 @@ export class Characters {
           item_operation_hash: digest,
           item_operation_result: JSON.stringify(reply),
           ...(result.ok ? { vault_authorization: null } : {}),
+        });
+      return reply;
+    });
+  }
+  async pkClear(input: Lease & { name: string; epoch: string; request: string; revision: number }) {
+    if (
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["pk-clear", input.name, input.epoch, input.revision]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          cached.revision !== lease.inventory_revision ||
+          pkClearFields.some((field) => cached[field] !== hero[field])
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const now = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      let result;
+      try {
+        result = clearPk(hero, this.pkClearCommand, now);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = {
+        ...result,
+        Inventory: bytes.toString("hex"),
+        revision: lease.inventory_revision + (result.ok ? 1 : 0),
+      };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update(Object.fromEntries(pkClearFields.map((field) => [field, result[field]])));
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
         });
       return reply;
     });

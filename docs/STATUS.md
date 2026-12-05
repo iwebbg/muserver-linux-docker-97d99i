@@ -234,7 +234,7 @@
   checks include normal/VIP, no-op/clear flags, nullable/signed fields, malformed
   reply rejection, rollback/concurrent replay and worn/bag inventory prerequisites;
   TypeScript passes under audio. Source trace/limits: RESET.md. Original JSON
-  defaults/resources are unchanged; standalone PK-clear command remains pending.
+  defaults/resources are unchanged; standalone PK-clear is implemented below.
 - Reset/grandreset inventory option: selected tier clearInventory0 preserves,
   1 clears worn0..11,2 clears all76 slots. Prerequisites run before clearing;
   missing/unknown/malformed catalog data and unresolved389 refuse. Inventory,
@@ -245,6 +245,16 @@
   integrity, no-catalog/unknown-item refusal and real native roster/reentry after
   lost HTTP response. TypeScript passes under audio. Source/defaults stay0;
   item requirements and ambiguous formulas remain pending. Details: RESET.md.
+- Standalone PKClearCommand: .env retains Enable/MinLevel/Price/ZenFormula/GM/VIP/
+  Syntax defaults1/100/100000/0/0/0/pkclear. Selected-epoch API atomically writes
+  fee and PK3/0/0 with027 receipt; replay/competing IDs/SQL rollback are checked.
+  World actor stays selected; source c107f308<ID>03 is sent to owner/visible peers
+  after commit, final money and notice. Server PK restrictions change immediately.
+  Current NativeSession treats F3/08 as opaque: visual PK needs normal reentry,
+  whose F3/03 confirms3. No client edits/fake UI state. Ten focused audio checks
+  include formulas/gates/limits, HTTP auth, concurrency/rollback, two-player TCP,
+  lost committed response, peer packet and real vault access/reentry. TypeScript
+  passes; details and source trace: PK-CLEAR.md. No deployment claim.
 - Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
   points atomically with fixed Zen cost and027 receipt/revision. Validated .env
   enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
@@ -395,11 +405,11 @@ no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:8/10 — vault command,
+baseline:9035e7d (80 checks). Completed since baseline:9/10 — vault command,
 stat-add commands, DarksTeam command configuration and reset/grandreset JSON
 configuration, supported reset/grandreset commands, optional PK cleanup and
-inventory clearing. Current task evidence:24 reset-inventory tests and TypeScript
-under audio; no broad suite rerun.
+inventory clearing, plus standalone PKClearCommand. Current task evidence:10
+pk-clear tests and TypeScript under audio; no broad suite rerun.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
 read-only.

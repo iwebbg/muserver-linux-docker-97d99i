@@ -3,6 +3,7 @@ export interface CommandSyntax {
   readonly add: readonly [string, string, string, string];
   readonly reset: string;
   readonly grandReset: string;
+  readonly pkClear: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
  * numeric Enable fields remain validated by their owning DataServer policy. */
@@ -23,8 +24,11 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     ] as const,
     reset: syntax("MU_RESET_COMMAND_SYNTAX", "/reset"),
     grandReset: syntax("MU_GRAND_RESET_COMMAND_SYNTAX", "/grandreset"),
+    pkClear: syntax("MU_PK_CLEAR_COMMAND_SYNTAX", "/pkclear"),
   };
-  const names = [result.vault, ...result.add, result.reset, result.grandReset].map((name) => name.toLowerCase());
+  const names = [result.vault, ...result.add, result.reset, result.grandReset, result.pkClear].map((name) =>
+    name.toLowerCase(),
+  );
   if (new Set(names).size !== names.length) throw Error("Duplicate command syntax");
   return Object.freeze({ ...result, add: Object.freeze(result.add) });
 }
