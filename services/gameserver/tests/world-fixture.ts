@@ -1,3 +1,4 @@
+import { readSkillDefinitions, type SkillDefinition } from "../../dataserver/src/skills/definitions.ts";
 import type { GroundSettings } from "../../dataserver/src/config/ground.ts";
 import { readManaRegenerationSettings } from "../src/config/mana-regeneration.ts";
 import { readMonsterSettings, type MonsterSettings } from "../src/config/monsters.ts";
@@ -45,9 +46,11 @@ export async function worldFixture(
   options: {
     onLethalCommit?: () => Promise<void>;
     dropItemAwardReplies?: number;
+    dropSpellCostReplies?: number;
     dropFirstZenAwardReply?: boolean;
     dropZenAwardReplies?: number;
     groundSettings?: GroundSettings;
+    skills?: ReadonlyMap<number, SkillDefinition>;
     dropFirstGroundReply?: "drop" | "pickup";
     manaRegenerationEnabled?: boolean;
     dropFirstRestRecoveryReply?: boolean;
@@ -89,6 +92,8 @@ export async function worldFixture(
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
+  let spellDropped = 0;
+  const spellCostAttempts: any[] = [];
   let itemDropped = 0;
   const itemAwardAttempts: any[] = [];
   const zenAwardAttempts: unknown[] = [];
@@ -180,6 +185,7 @@ export async function worldFixture(
         options.grandResetCommandSettings,
         options.pkClearSettings,
         options.groundSettings,
+        options.skills ?? (await readSkillDefinitions()),
       ),
       secret,
       () => db.raw("SELECT 1"),
@@ -202,6 +208,7 @@ export async function worldFixture(
       ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropSpellCostReplies ||
       options.dropItemAwardReplies ||
       options.dropZenAwardReplies ||
       options.dropFirstZenAwardReply ||
@@ -231,6 +238,10 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/spell-cost") {
+          const { request, revision, skill, skillHash, inventoryHash, ability, wear } = JSON.parse(body);
+          spellCostAttempts.push({ request, revision, skill, skillHash, inventoryHash, ability, wear });
+        }
         if (req.url === "/characters/ground-award-items") itemAwardAttempts.push(JSON.parse(body));
         if (req.url === "/characters/ground-award-zen") zenAwardAttempts.push(JSON.parse(body));
         if (req.url === "/characters/ground-transfer") {
@@ -314,6 +325,16 @@ export async function worldFixture(
             body,
           });
           const result = await upstream.text();
+          if (
+            req.url === "/characters/spell-cost" &&
+            upstream.ok &&
+            JSON.parse(result).ok &&
+            spellDropped < (options.dropSpellCostReplies ?? 0)
+          ) {
+            spellDropped++;
+            res.destroy();
+            return;
+          }
           if (
             req.url === "/characters/ground-award-items" &&
             upstream.ok &&
@@ -446,6 +467,7 @@ export async function worldFixture(
       },
       secret,
       dataUrl,
+      spellCostAttempts,
       itemAwardAttempts,
       zenAwardAttempts,
       groundTransferAttempts,

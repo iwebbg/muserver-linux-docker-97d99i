@@ -1,3 +1,5 @@
+import { spellVitals } from "./spell-cost.ts";
+import { skillFingerprint, type SkillDefinition } from "./skills/definitions.ts";
 import { ordinaryDeathPenalty } from "./death-penalty.ts";
 import { ordinaryDeathItem } from "./death-selection.ts";
 import type { DeathContext } from "./items/received-damage.ts";
@@ -101,6 +103,7 @@ export class Characters {
   private readonly resetRules: ResetRuleTables;
   private readonly resetCommand: ResetCommandSettings;
   private readonly grandResetCommand: ResetCommandSettings;
+  private readonly skillDefinitions: ReadonlyMap<number, SkillDefinition>;
   private readonly pkClearCommand: PkClearSettings;
   constructor(
     database: Knex,
@@ -113,7 +116,9 @@ export class Characters {
     grandResetCommand: ResetCommandSettings = readGrandResetCommandSettings(),
     pkClearCommand: PkClearSettings = readPkClearSettings(),
     groundSettings: GroundSettings = readGroundSettings(),
+    skillDefinitions: ReadonlyMap<number, SkillDefinition> = new Map(),
   ) {
+    this.skillDefinitions = skillDefinitions;
     this.ground = new GroundStore(database, catalog, groundSettings);
     this.pkClearCommand = pkClearCommand;
     this.grandResetCommand = grandResetCommand;
@@ -1783,6 +1788,111 @@ export class Characters {
       return reply;
     });
   }
+  async spellCost(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      skill: number;
+      skillHash: string;
+      inventoryHash: string;
+      ability: number;
+      wear: 0 | null;
+    },
+  ) {
+    if (
+      !input ||
+      !this.catalog ||
+      ![2, 4, 11, 17].includes(input.skill) ||
+      (input.wear !== null && input.wear !== 0) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isInteger(input.ability) ||
+      input.ability < 0 ||
+      input.ability > 65535 ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
+      !/^[a-f0-9]{64}$/.test(input.skillHash) ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request)
+    )
+      throw new DataFailure(400);
+    const skill = this.skillDefinitions.get(input.skill);
+    if (!skill || skillFingerprint(skill) !== input.skillHash) throw new DataFailure(409);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "spell-cost",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.skill,
+          input.skillHash,
+          input.inventoryHash,
+          input.ability,
+          input.wear,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== hero.Inventory.toString("hex") ||
+          cached.Mana !== hero.Mana
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      let vitals;
+      try {
+        vitals = spellVitals(hero, input.ability, skill);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const right = hero.Inventory[0] | ((hero.Inventory[7] & 128) << 1),
+        delta = consumeCombatCost(hero.Inventory, hero.Class, this.catalog!, {
+          ammo: false,
+          wear: input.wear,
+          inventoryHash: input.inventoryHash,
+        });
+      if (input.wear === 0 && (right < 160 || right >= 192)) throw new DataFailure(400);
+      const ok = vitals.ok && delta.ok,
+        reply = {
+          ok,
+          reason: !vitals.ok ? vitals.reason : delta.reason,
+          Inventory: ok ? delta.Inventory : hero.Inventory.toString("hex"),
+          Mana: ok ? vitals.Mana : hero.Mana,
+          Ability: ok ? vitals.Ability : input.ability,
+          changes: ok ? delta.changes : [],
+          revision: lease.inventory_revision + (ok ? 1 : 0),
+        };
+      if (ok) {
+        const update: Record<string, unknown> = { Mana: reply.Mana };
+        if (input.wear !== null) update.Inventory = Buffer.from(reply.Inventory, "hex");
+        await trx("Character").where({ AccountID: input.account, Name: input.name }).update(update);
+      }
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
   async combatCost(input: Lease & CombatCost & { name: string; epoch: string; request: string; revision: number }) {
     if (
       !this.catalog ||
@@ -2143,7 +2253,14 @@ export class Characters {
     });
   }
   async experience(
-    input: Lease & { name: string; epoch: string; request: string; revision: number; experience: number },
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      experience: number;
+      preserveMana?: boolean;
+    },
   ) {
     if (
       !this.catalog ||
@@ -2151,13 +2268,23 @@ export class Characters {
       !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
       !Number.isSafeInteger(input.revision) ||
       input.revision < 0 ||
+      (input.preserveMana !== undefined && typeof input.preserveMana !== "boolean") ||
       !Number.isInteger(input.experience) ||
       input.experience < 0 ||
       input.experience > 2147483647
     )
       throw new DataFailure(400);
     const digest = createHash("sha256")
-      .update(JSON.stringify(["experience", input.name, input.epoch, input.revision, input.experience]))
+      .update(
+        JSON.stringify([
+          "experience",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.experience,
+          input.preserveMana === true,
+        ]),
+      )
       .digest();
     return this.db.transaction(async (trx) => {
       const lease = await this.lease(trx, input);
@@ -2205,7 +2332,7 @@ export class Characters {
       }
       let result;
       try {
-        result = grantExperience(hero, input.experience, this.settings);
+        result = grantExperience(hero, input.experience, this.settings, input.preserveMana === true);
       } catch {
         throw new DataFailure(409);
       }

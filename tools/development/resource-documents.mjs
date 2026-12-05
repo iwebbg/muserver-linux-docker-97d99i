@@ -1,3 +1,4 @@
+import { parseSkillDefinitions } from "../../services/dataserver/src/skills/definitions.ts";
 import { parseShop } from "../../services/dataserver/src/items/catalog.ts";
 import { parseEventBagDocument } from "../../services/gameserver/src/events/item-bags.ts";
 // Shop IDs follow user.cpp gObjSetMonster; special-interface tables stay inactive.
@@ -68,5 +69,38 @@ export function eventBagDocument(text, name, definitions) {
     items,
   };
   parseEventBagDocument(document, definitions, name);
+  return document;
+}
+
+/** Development import only. Runtime consumes named JSON, never legacy skill text. */
+export function skillDocument(text) {
+  const skills = text
+    .replace(/^\uFEFF/, "")
+    .split(/\r?\n/)
+    .map((line) => line.split("//")[0].trim())
+    .filter(Boolean)
+    .map((line) => {
+      const m = /^(\d+)\s+"([^"\r\n]+)"\s+([\d\s]+)$/.exec(line);
+      if (!m) throw Error("Invalid skill source row");
+      const v = m[3].trim().split(/\s+/).map(Number);
+      if (v.length !== 10) throw Error("Invalid skill source columns");
+      return {
+        id: Number(m[1]),
+        name: m[2],
+        requiredLevel: v[0],
+        damage: v[1],
+        mana: v[2],
+        abilityCost: v[3],
+        range: v[4],
+        energyRate: v[5],
+        classRequirements: { wizard: v[6], knight: v[7], elf: v[8], gladiator: v[9] },
+      };
+    });
+  const document = {
+    _comment:
+      "DarksTeam 97d+99i skill(Kor).txt — named source values. Activation is documented in COMBAT.md; a row alone does not enable its handler.",
+    skills,
+  };
+  parseSkillDefinitions(document);
   return document;
 }

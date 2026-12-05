@@ -224,7 +224,7 @@ test("durable ammunition admission fences concurrent death and reused target IDs
     };
     shooter.a.rest = 110;
     await missFixture.world.combat.attack(shooter.a, 0, 3);
-    assert.equal(shooter.a.rest, undefined, "a source miss still stops the attacker resting");
+    assert.equal(shooter.a.rest, 110, "source accuracy miss returns before the rest reset");
     assert.equal(missCosts, 1);
     assert.equal(target.life, 100);
     assert.ok(shooter.packets.some((p) => p.toString("hex") === "c1071500002000"));

@@ -1,5 +1,18 @@
 # Current status
 
+- M6 owned targeted Wizard/MG spells2/4/11/17: encrypted native19, source damage/
+  staff wear and atomic MP/AG costs now share revision/UUID receipts. Twelve focused
+  audio checks include2370 compiled source states, SQL rollback/replay/races and
+  native all-four-spell/peer/reentry/lost-reply/lethal level-up flows. Own lethal
+  EXP preserves captured MP; accuracy misses retain rest and skip attacked0.
+  Lethal stagger4 retains shared queue capacity before death1. Operator-owned
+  Skill.json preserves45 rows; both services validate read-only snapshots.
+  Targeted JSON, progression/reset, attacked/stagger, motion/respawn, combat profile,
+  TypeScript and Compose checks pass. Logs: ignored .local/final-spell-_.log and
+  adjacent final-_.log receipts, all audio with zero OOM.
+  Other handlers/learning/effects and physical Windows acceptance remain pending.
+  Completed task cadence:8/10.
+
 - M6 ordinary monster drops: validated .env activation1 now loads source common/
   excellent pools and dispatches corpse message1 after800ms on the shared ten-slot
   queue, even with roaming off. EXP-derived signed32 Money and first top-hit owner
@@ -9,7 +22,7 @@
   serial audits. Slow EXP holds the corpse outside the ground FIFO; replacement/
   shutdown/selection reuse are fenced. Adjacent PvE/AI, ground award/Zen, logging,
   TypeScript and Compose checks pass. COMBAT.md records event/quest/box-opening
-  exclusions and .env scope. Completed task cadence:7/10.
+  exclusions and .env scope.
 
 - M6 durable generated-item award: private mixed item/Zen batches atomically
   reserve serials, normalize item10, index ground ownership and cache one bounded
@@ -48,7 +61,7 @@
   (eight ground, seven AI), targeted inventory/serial/migration checks and
   TypeScript/Compose pass. Ordinary death production is active below; event/quest producers remain pending.
 
-- M6 ordinary attacked0/escape: hits, misses and minimum hits now share the
+- M6 ordinary attacked0/escape: nonmiss hits and minimum hits now share the
   ten-slot source queue with stagger4, after durable costs/identity checks.
   Literal case0/CheckWall2 conditions and emotion2 signed-goal escape feed the
   existing bounded path owner. Thirty focused audio checks include1000 compiled
@@ -675,7 +688,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:7/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen, durable generated item awards and ordinary delayed monster drops. The completed ten-task cycle covered normal
+Completed since baseline:8/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen, durable generated item awards, ordinary delayed monster drops and targeted Wizard spells. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -689,4 +702,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is7/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is8/10 after the clean289-test regression.

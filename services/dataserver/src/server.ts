@@ -50,6 +50,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
               "/characters/received-damage",
               "/characters/prepare-death",
               "/characters/combat-cost",
+              "/characters/spell-cost",
               "/characters/experience",
             ].includes(req.url ?? "")
           ? req.url!.slice(12)
@@ -128,6 +129,7 @@ export function createDataServer(characters: Characters, secret: string, ready: 
         respawn: characters.respawn.bind(characters),
         "received-damage": (input: any) => characters.receivedDamage(input),
         "prepare-death": characters.prepareDeath.bind(characters),
+        "spell-cost": characters.spellCost.bind(characters),
         "combat-cost": characters.combatCost.bind(characters),
         experience: characters.experience.bind(characters),
       };

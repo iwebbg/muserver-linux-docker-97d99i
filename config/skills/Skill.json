@@ -1,0 +1,725 @@
+{
+  "_comment": "DarksTeam 97d+99i skill(Kor).txt \u2014 named source values. Activation is documented in COMBAT.md; a row alone does not enable its handler.",
+  "skills": [
+    {
+      "id": 1,
+      "name": "Poison",
+      "requiredLevel": 30,
+      "damage": 12,
+      "mana": 42,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 2,
+      "name": "Meteorite",
+      "requiredLevel": 21,
+      "damage": 21,
+      "mana": 12,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 3,
+      "name": "Lightning",
+      "requiredLevel": 13,
+      "damage": 17,
+      "mana": 15,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 4,
+      "name": "Fire Ball",
+      "requiredLevel": 5,
+      "damage": 8,
+      "mana": 3,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 5,
+      "name": "Flame",
+      "requiredLevel": 35,
+      "damage": 25,
+      "mana": 50,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 6,
+      "name": "Teleport",
+      "requiredLevel": 17,
+      "damage": 0,
+      "mana": 30,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 7,
+      "name": "Ice",
+      "requiredLevel": 25,
+      "damage": 10,
+      "mana": 38,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 8,
+      "name": "Twister",
+      "requiredLevel": 40,
+      "damage": 35,
+      "mana": 60,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 9,
+      "name": "Evil Spirits",
+      "requiredLevel": 50,
+      "damage": 45,
+      "mana": 90,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 10,
+      "name": "Hell Fire",
+      "requiredLevel": 60,
+      "damage": 120,
+      "mana": 160,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 11,
+      "name": "Power Wave",
+      "requiredLevel": 9,
+      "damage": 14,
+      "mana": 5,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 12,
+      "name": "Aqua Beam",
+      "requiredLevel": 74,
+      "damage": 80,
+      "mana": 140,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 11,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 13,
+      "name": "Blast",
+      "requiredLevel": 80,
+      "damage": 70,
+      "mana": 150,
+      "abilityCost": 0,
+      "range": 3,
+      "energyRate": 13,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 14,
+      "name": "Inferno",
+      "requiredLevel": 93,
+      "damage": 100,
+      "mana": 200,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 15,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 15,
+      "name": "Mass Teleport",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 90,
+      "abilityCost": 25,
+      "range": 6,
+      "energyRate": 20,
+      "classRequirements": {
+        "wizard": 2,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 16,
+      "name": "Mana Shield",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 70,
+      "abilityCost": 22,
+      "range": 6,
+      "energyRate": 17,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 17,
+      "name": "Energy Ball",
+      "requiredLevel": 2,
+      "damage": 3,
+      "mana": 1,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 1,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 18,
+      "name": "Defense",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 30,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 19,
+      "name": "Earth Cut",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 9,
+      "abilityCost": 0,
+      "range": 3,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 20,
+      "name": "Stab",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 9,
+      "abilityCost": 0,
+      "range": 2,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 21,
+      "name": "Upper Cut",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 8,
+      "abilityCost": 0,
+      "range": 2,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 22,
+      "name": "Spin Attack",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 9,
+      "abilityCost": 0,
+      "range": 2,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 23,
+      "name": "Cross Sword",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 10,
+      "abilityCost": 0,
+      "range": 2,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 24,
+      "name": "Multi Arrow",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 5,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 25,
+      "name": "Penetration",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 7,
+      "abilityCost": 18,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 26,
+      "name": "Heal",
+      "requiredLevel": 8,
+      "damage": 0,
+      "mana": 20,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 27,
+      "name": "Defensive Bless",
+      "requiredLevel": 13,
+      "damage": 0,
+      "mana": 30,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 28,
+      "name": "Offensive Bless",
+      "requiredLevel": 18,
+      "damage": 0,
+      "mana": 40,
+      "abilityCost": 0,
+      "range": 6,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 30,
+      "name": "Summon Goblin",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 40,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 9,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 31,
+      "name": "Summon Golem",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 70,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 17,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 32,
+      "name": "Summon Assassin",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 110,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 19,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 33,
+      "name": "Summon Elite Yeti",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 160,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 23,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 34,
+      "name": "Summon Dark Knight",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 200,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 25,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 35,
+      "name": "Summon Bali",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 250,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 26,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 36,
+      "name": "Summon Soldier",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 350,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 28,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 41,
+      "name": "Twisting Slash",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 10,
+      "abilityCost": 10,
+      "range": 2,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 42,
+      "name": "Hell Blast",
+      "requiredLevel": 170,
+      "damage": 0,
+      "mana": 25,
+      "abilityCost": 35,
+      "range": 3,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 2,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 43,
+      "name": "Death Stab",
+      "requiredLevel": 160,
+      "damage": 0,
+      "mana": 15,
+      "abilityCost": 20,
+      "range": 2,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 2,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 47,
+      "name": "Fury of Light",
+      "requiredLevel": 28,
+      "damage": 0,
+      "mana": 8,
+      "abilityCost": 0,
+      "range": 3,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 1
+      }
+    },
+    {
+      "id": 48,
+      "name": "Inner Strength",
+      "requiredLevel": 120,
+      "damage": 0,
+      "mana": 22,
+      "abilityCost": 24,
+      "range": 0,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 49,
+      "name": "Spit Fire",
+      "requiredLevel": 110,
+      "damage": 0,
+      "mana": 9,
+      "abilityCost": 0,
+      "range": 3,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 1,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 50,
+      "name": "Devil",
+      "requiredLevel": 60,
+      "damage": 120,
+      "mana": 160,
+      "abilityCost": 0,
+      "range": 0,
+      "energyRate": 10,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 51,
+      "name": "Ice Age",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 10,
+      "abilityCost": 28,
+      "range": 8,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 2,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 52,
+      "name": "Penetration",
+      "requiredLevel": 130,
+      "damage": 0,
+      "mana": 7,
+      "abilityCost": 12,
+      "range": 6,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 1,
+        "gladiator": 0
+      }
+    },
+    {
+      "id": 55,
+      "name": "Fire Slash",
+      "requiredLevel": 0,
+      "damage": 0,
+      "mana": 15,
+      "abilityCost": 20,
+      "range": 2,
+      "energyRate": 0,
+      "classRequirements": {
+        "wizard": 0,
+        "knight": 0,
+        "elf": 0,
+        "gladiator": 1
+      }
+    }
+  ]
+}

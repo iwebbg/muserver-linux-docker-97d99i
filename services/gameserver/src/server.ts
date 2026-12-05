@@ -1,3 +1,7 @@
+import { spellAttack } from "./spell-combat.ts";
+import { spellVitals } from "./spell-cost.ts";
+import { skillFingerprint } from "./skills/definitions.ts";
+import type { SpellCost } from "./pve-combat.ts";
 import { ordinaryDeathItem } from "./death-item.ts";
 import { ordinaryDeathPenalty } from "./death-penalty.ts";
 import { validateGround, dropResult, pickupRefused, pickupResult } from "./ground.ts";
@@ -143,6 +147,7 @@ export function createGameServer(
         if (
           packet[0] === 0xc1 &&
           (packet[2] === 0x22 ||
+            packet[2] === 0x19 ||
             packet[2] === 0x16 ||
             packet[2] === 0x24 ||
             packet[2] === 0x30 ||
@@ -244,6 +249,45 @@ export function createGameServer(
       current.hero.Inventory = next.Inventory;
       inventoryRevision = result.revision;
       for (const packet of packets) send(packet);
+      return result.ok;
+    };
+    const spellCost = async (current: Actor, cost: SpellCost) => {
+      if (closed || closing || !lease || actor !== current) return false;
+      const skill = characters!.world.skillDefinition(cost.skill);
+      if (!skill) return false;
+      const ability = current.ability ?? 0,
+        request = {
+          ...lease,
+          name: current.hero.Name,
+          epoch: current.epoch,
+          request: randomUUID(),
+          revision: inventoryRevision,
+          ...cost,
+          skillHash: skillFingerprint(skill),
+          ability,
+          inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+        };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++)
+        try {
+          result = await data("spell-cost", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      if (closed || closing || actor !== current) return false;
+      const expected = spellVitals(
+          { ...current.hero, MagicList: Buffer.from(current.hero.MagicList, "hex") },
+          ability,
+          skill,
+        ),
+        wear = combatCostReply(current.hero, result, inventoryRevision, { ammo: false, wear: cost.wear });
+      if (result.ok !== expected.ok || result.Mana !== expected.Mana || result.Ability !== expected.Ability)
+        throw Error("Invalid spell resource reply");
+      current.hero = { ...wear.next, Mana: result.Mana };
+      current.ability = result.Ability;
+      inventoryRevision = result.revision;
+      for (const packet of wear.packets) send(packet);
       return result.ok;
     };
     const receiveDamage = async (current: Actor, hit: ReceivedHit) => {
@@ -660,6 +704,7 @@ export function createGameServer(
         request: randomUUID(),
         revision: inventoryRevision,
         experience: award.experience,
+        preserveMana: award.preserveMana === true,
       };
       let result;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -812,6 +857,7 @@ export function createGameServer(
             selected.respawn = () => queueRespawn(selected);
             selected.receivedDamage = (hit) => receiveDamage(selected, hit);
             selected.monsterAttack = (monster) => queueMonsterAttack(selected, monster);
+            selected.spellCost = (cost) => spellCost(selected, cost);
             selected.combatCost = (cost) => combatCost(selected, cost);
             selected.awardExperience = (award, immediate) => awardExperience(selected, award, immediate);
             scheduledRevision = 0;
@@ -1640,6 +1686,12 @@ export function createGameServer(
               const attack = normalAttack(plain, wire[0]!);
               if (conversation !== null) return;
               await characters.world.combat.attack(actor, attack.target, attack.direction);
+              return;
+            }
+            if (plain[2] === 0x19) {
+              const spell = spellAttack(plain, wire[0]!);
+              if (conversation !== null) return;
+              await characters.world.combat.spell(actor, spell.skill, spell.target);
               return;
             }
             if (plain[2] === 0x10) {

@@ -23,7 +23,12 @@ export interface ProgressionHero {
 }
 /** gObjMonsterExpSingle's positive award + gObjLevelUp. One level, discarded
  * surplus, refill on level-up; operator point rates replace base5/7 constants. */
-export function grantExperience(hero: ProgressionHero, amount: number, settings: CharacterSettings) {
+export function grantExperience(
+  hero: ProgressionHero,
+  amount: number,
+  settings: CharacterSettings,
+  preserveMana = false,
+) {
   const integer = (n: number, max: number) => Number.isInteger(n) && n >= 0 && n <= max;
   if (
     ![0, 1, 16, 17, 32, 33, 48].includes(hero.Class) ||
@@ -80,7 +85,7 @@ export function grantExperience(hero: ProgressionHero, amount: number, settings:
     LevelUpPoint: points,
     Life: maxLife,
     MaxLife: maxLife,
-    Mana: maxMana,
+    Mana: preserveMana ? hero.Mana : maxMana,
     MaxMana: maxMana,
   };
 }

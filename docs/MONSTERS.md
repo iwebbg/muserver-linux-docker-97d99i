@@ -5,7 +5,8 @@ Normal roaming runs through bounded path workers and the authoritative world.
 Ordinary PvE attacks, monster death and durable contribution EXP are active; see
 COMBAT.md for their exact scope and acceptance. Normal target selection/chase and monster respawn are active below. Ordinary monster
 damage is opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default (COMBAT.md). Ordinary death penalties are active under that opt-in (COMBAT.md); monster
-spells, skills/effects and generated monster/event drops remain pending. No persistent database or reference client is changed.
+spells, other skills/effects and event/quest drops remain pending. Ordinary monster
+drops and four targeted player spells are active (COMBAT.md). No persistent database or reference client is changed.
 
 ## Operator files and settings
 
@@ -264,7 +265,7 @@ comparison stubs unrelated guard/summon/event hooks and bounds terrain reads;
 it is not execution of the customized Windows binary. Existing movement/respawn
 checks and TypeScript also pass. Full regression remains at the ten-task cadence.
 
-Ordinary PvE hits and misses now enqueue source attacked0 alongside stagger4 in
+Ordinary PvE attacks passing accuracy enqueue source attacked0 alongside stagger4 in
 one bounded ten-slot queue. Message0 preserves the source−1 recall condition,
 stand-aware CheckWall2 and attribute2 escape immunity. Escape accumulates a
 signed-short goal three cells away per800ms decision, then uses ordinary path

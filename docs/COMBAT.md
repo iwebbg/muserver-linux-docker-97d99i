@@ -269,7 +269,7 @@ physical client animation and Windows executable behavior are not claimed.
 ## Ordinary attacked messages and escape
 
 UserAttack.cpp gObjAttack now queues monster message0 for an admitted ordinary
-player attack, including a miss or minimum1 damage, after durable costs and final
+player attack that passes accuracy, including minimum1 damage, after durable costs and final
 actor/monster identity checks. It precedes optional physical message4. Both share
 one MAXMESSAGE10 first-free queue: strict literal DWORD now>DWORD(now+100), stable
 slot order and drop-on-full for these nonreplaceable codes. Message0 reads the
@@ -449,7 +449,7 @@ no-write behavior. Real NativeSession TCP receives one committed MP packet after
 response loss, then AG-only recovery without API work, suppresses full-resource
 updates and reconnects with durable MP/source half AG. Fifteen adjacent received-
 damage/progression/profile tests and TypeScript pass. Accessory/passive HP, item or
-buff bonuses, AG-consuming skills and physical browser/Windows acceptance remain
+buff bonuses, other skills and physical browser/Windows acceptance remain
 work. No persistent database or reference files are changed.
 
 ## Mana potions
@@ -555,8 +555,8 @@ gate for these packets. The client owns its registered-object input preflight.
 UserUseItem.cpp gObjRestPotionFill increments the selected actor's resting counter
 once per source second and acts on the fifth call. Pausing rest preserves the
 partial count; reselect starts a new counter. Accepted10 movement clears rest
-and viewport posture; an accepted attacking action (including a miss) clears the
-attacker's rest after its durable cost. Refused targets/costs do not clear it.
+and viewport posture; an attack that passes accuracy clears the attacker's rest
+after its durable cost. Accuracy misses and refused targets/costs preserve it.
 CGPositionSetRecv/RecvPositionSetProc client11 reports and ordinary102 turns
 preserve rest. Source gObjSetPosition is a separate forced-position helper.
 Death clears rest under the existing Linux Life0 contract; normal revival clears
@@ -714,7 +714,7 @@ These checks use isolated temporary databases, not persistent accounts.
 
 Normal monster targeting/chase is active (MONSTERS.md). Remaining M6 work includes
 monster spells,
-knockback and intrinsic weapon effects (including crystal-sword slow), skills,
+knockback and intrinsic weapon effects (including crystal-sword slow), other skills,
 buffs, complete equipment effects and event/quest drop overrides. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,
 physical client rendering or200–300-player stability.
@@ -859,3 +859,62 @@ compiled source list/death-drop comparisons, and atomic batch tests cover
 rollback/full/blocked maps and malformed/duplicate replies. Source harnesses
 keep event/quest hooks/transport inert and isolate Value's sole durability side
 effect; these results do not prove upgraded Windows rendering or full gameplay.
+
+## Ordinary targeted Wizard spells
+
+C3/19 now admits owned Meteorite2, Fire Ball4, Power Wave11 and Energy Ball17
+for ordinary Wizard/Soul Master and Magic Gladiator profiles against ordinary
+monsters. Casting checks the source class rule and owned MagicList; learning-level
+and energy requirements are not reapplied to an already-owned skill. Starter17
+therefore works at level1. Other skills, learning items, weapon/area skills, buffs,
+PvP and monster spells remain pending. The existing combat profile still refuses
+unsupported equipment/effects.
+
+Operator table config/skills/Skill.json preserves all45 DarksTeam skill(Kor).txt
+rows as named objects. Both services load independent validated snapshots through
+read-only /config/skills mounts; recreate both after edits. Damage, MP/AG cost and
+class rules affect these four handlers. Other rows and learning/range fields are
+retained without activating their handlers. CGMagicAttack does not use a server
+skill-table radius; existing viewport/terrain admission applies. Original client
+BMD range/input preflight remains separate. Reference resources and compiled
+source tests do not establish physical Windows play acceptance.
+
+Source references under GameServer: ProtocolAttack.cpp CGMagicAttack and
+GCMagicAttackNumberSend; ObjUseSkill.cpp UseSkill/RunningSkill/GetUseMana/GetUseBP;
+MagicDamage.cpp Set; MagicInf.cpp Set/GetDamage; UserAttack.cpp
+gObjGetAttackDamageWizard/gObjAttack. The independently audited original targeted
+sender produces six decoded bytes, despite the old C++ struct's unused Dis field.
+Decoded request17/target512: c10619110200, accepted only from encrypted C3.
+Animation17/caster4800/target512: c108191112c08200 before C3 encryption; the high
+bit of the target marks accepted animation, including an accuracy miss. Owner and
+visible peers receive encrypted19. The socket owner supplies its own sequence.
+
+Damage uses normal target defense; right-staff wear uses magicDefense. Only the
+right staff boosts damage, including source float32 durability-loss adjustment.
+Accuracy precedes the literal unused GetDamage rand()%(+1), random damage and then
+critical RNG. Low-accuracy20%, level/10 minimum and positive preminimum wear flag
+follow source ordering. Integer-overflow damage ranges refuse explicitly.
+
+One private spell-cost operation commits MP, optional right-staff wear and the
+shared inventory revision/UUID receipt before world HP or success. Both services
+compare a canonical skill fingerprint; mismatch refuses without spending. SQL
+locks/fences and retries follow ordinary combat costs; cached replies preserve
+one debit and serial ownership. Costs use float32 MP subtraction followed by
+integer truncation and integer AG subtraction. Insufficient MP/AG spends neither.
+AG remains transient and starts at half maximum on selection. Lost replies may
+leave a committed cost; reconciliation disconnects without applying phantom HP.
+
+UseSkill captures post-cost resources before RunningSkill. A lethal spell's own
+nested EXP level-up preserves that committed MP, matching the source overwrite
+after RunningSkill; ordinary awards and other contributors retain normal refill.
+Nonmiss order is19, damage15 (or death17 and EXP16), then owner27. Accuracy misses
+send15 before19 and27, retain rest and enqueue no attacked0. Nonmiss hits enqueue0
+and eligible stagger4 before death1 on the shared ten-slot queue. A full queue
+can suppress death1 exactly as in source; lethal HP does not prematurely suppress4.
+Peer clients receive animation without the owner's MP/AG packet.
+
+Twelve focused audio checks cover five source/protocol tests, two SQL tests and
+three native socket plus two lifecycle tests. Compiled source comparisons cover
+945 table/class/resource states,1200 damage/RNG states and225 UseSkill resource
+states. Native checks exercise all four projectiles, visible peers, staff wear,
+lethal level-up, lost cost/EXP replies, restart/reentry and serial audits.

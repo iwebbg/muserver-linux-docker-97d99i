@@ -10,6 +10,7 @@ export interface CombatItem {
   readonly blocking: number;
   readonly speed: number;
   readonly magic: number;
+  readonly durabilityLoss: number;
   readonly critical: number;
   readonly additionalDamage: number;
   readonly additionalMagic: number;
@@ -86,6 +87,7 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
     blocking,
     speed,
     magic,
+    durabilityLoss: loss,
     critical: durability > 0 && bytes[1]! & 4 ? 4 : 0,
     additionalDamage: definition.group < 5 ? special(4) : 0,
     additionalMagic: definition.group === 5 ? special(4) : 0,

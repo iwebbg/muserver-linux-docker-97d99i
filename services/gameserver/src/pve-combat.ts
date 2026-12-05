@@ -1,3 +1,7 @@
+import { resolveSpellHit, spellAnimationPacket, targetedSpells } from "./spell-combat.ts";
+import { spellVitals } from "./spell-cost.ts";
+import { manaRegenerationPacket } from "./mana-regeneration.ts";
+import type { NormalHit } from "./normal-combat.ts";
 import type { World, Actor } from "./world.ts";
 import type { Monster } from "./monsters.ts";
 import { monsterStaggerRoll } from "./monster-stagger.ts";
@@ -16,6 +20,11 @@ export interface ExperienceAward {
   target: number;
   experience: number;
   damage: number;
+  preserveMana?: boolean;
+}
+export interface SpellCost {
+  readonly skill: number;
+  readonly wear: 0 | null;
 }
 export interface CombatCost {
   ammo: boolean;
@@ -146,12 +155,84 @@ export class PveCombat {
     const wear = step?.wear ? (slot as 0 | 1) : null;
     const stagger = monsterStaggerRoll(hit.damage, this.random);
     if ((ammo || wear !== null) && !(await actor.combatCost({ ammo, wear }))) return;
-    actor.rest = undefined; // Source gObjAttack clears the attacking actor, also on a miss.
     if (key && step) counters.set(key, step.counter);
+    await this.landHit(actor, monster, hit, stagger);
+  }
+  async spell(actor: Actor, skillId: number, target: number) {
+    const world = this.world;
+    if (
+      world.actors.get(actor.id) !== actor ||
+      actor.hero.Life <= 0 ||
+      !actor.spellCost ||
+      !actor.awardExperience ||
+      !targetedSpells.has(skillId)
+    )
+      return;
+    world.sync(actor);
+    const monster = world.combatTarget(actor, target),
+      skill = world.skillDefinition(skillId),
+      profile = world.combatProfile(actor);
+    if (
+      !monster ||
+      !skill ||
+      !profile ||
+      !spellVitals({ ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") }, actor.ability ?? 0, skill).ok
+    )
+      return;
+    const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
+      bytes = Buffer.from(actor.hero.Inventory, "hex"),
+      right = profile.items[0],
+      slot = hit.wearWeapon && right && right.definition >= 160 && right.definition < 192 ? 0 : null;
+    let counters = this.counters.get(actor);
+    if (!counters) {
+      counters = new Map();
+      this.counters.set(actor, counters);
+    }
+    const keyAt = (at: number) =>
+        bytes.subarray(at * 10, at * 10 + 2).toString("hex") +
+        bytes.subarray(at * 10 + 3, at * 10 + 10).toString("hex"),
+      present = new Set(Array.from({ length: 76 }, (_, at) => keyAt(at)));
+    for (const key of counters.keys()) if (!present.has(key)) counters.delete(key);
+    const key = slot === null ? null : keyAt(slot),
+      step =
+        key && right ? weaponWearStep(right, bytes[2]!, counters.get(key) ?? 0, monster.attributes.magicDefense) : null,
+      stagger = monsterStaggerRoll(hit.damage, this.random);
+    if (!(await actor.spellCost({ skill: skillId, wear: step?.wear ? 0 : null }))) return;
+    if (key && step) counters.set(key, step.counter);
+    try {
+      await this.landHit(actor, monster, hit, stagger, skillId);
+    } finally {
+      if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
+  private async landHit(actor: Actor, monster: Monster, hit: NormalHit, stagger: boolean, spell?: number) {
+    const world = this.world,
+      target = monster.id;
     // A shot accepted before a DB wait may find its target already killed.
     // Its committed ammo cost stays spent, but it cannot hit a replacement ID.
-    if (world.actors.get(actor.id) !== actor || world.monsters.get(target) !== monster || monster.life <= 0) return;
-    world.monsterAttacked(monster, actor); // Source message0 precedes optional4, also on misses.
+    if (
+      world.actors.get(actor.id) !== actor ||
+      world.monsters.get(target) !== monster ||
+      monster.life <= 0 ||
+      !actor.awardExperience
+    )
+      return;
+    const animation = () => {
+      if (spell !== undefined) {
+        const packet = spellAnimationPacket(spell, actor.id, target);
+        actor.send(packet);
+        world.equipmentChanged(actor, packet);
+      }
+    };
+    // Accuracy misses return before attacked0 and the later m_Rest=0 assignment.
+    if (hit.flags === 0x20) {
+      actor.send(damagePacket(target, 0, hit.flags));
+      animation();
+      return;
+    }
+    world.monsterAttacked(monster, actor);
+    actor.rest = undefined;
+    animation();
     if (hit.damage <= 0) {
       actor.send(damagePacket(target, 0, hit.flags));
       return;
@@ -162,8 +243,10 @@ export class PveCombat {
       this.hits.set(monster, ledger);
     }
     ledger.hit(actor, hit.damage, this.clock());
-    monster.life = Math.max(0, monster.life - hit.damage);
+    // Source HP may reach0 before queuing4, but Live stays true until LifeCheck.
+    // Queue while the runtime's alive guard still admits this same incarnation.
     if (stagger) world.monsterStagger(monster);
+    monster.life = Math.max(0, monster.life - hit.damage);
     if (monster.life > 0) {
       actor.send(damagePacket(target, hit.damage, hit.flags));
       return;
@@ -178,6 +261,7 @@ export class PveCombat {
         actor: row.actor,
         award: {
           target,
+          ...(spell !== undefined && row.actor === actor ? { preserveMana: true } : {}),
           damage: row.actor === actor ? hit.damage : 0,
           experience: monsterExperience(
             row.actor.hero.cLevel,

@@ -62,6 +62,7 @@ export function experienceReply(hero: Hero, result: any, revision: number, award
     !Number.isInteger(next.LevelUpPoint)
   )
     throw Error("Invalid experience award");
+  if (award.preserveMana && next.Mana !== hero.Mana) throw Error("Spell level-up changed captured Mana");
   // mapEntry already verifies authenticated point rules and derives BP/fruit
   // limits. GCLevelUpMsgSend takes BYTE points before assigning its WORD field.
   const entry = mapEntry(next, result.levelRules),

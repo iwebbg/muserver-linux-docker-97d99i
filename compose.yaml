@@ -132,6 +132,7 @@ services:
       AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
       MU_SERVER_DATA: /data/mu
       MU_ITEMS_DIR: /config/items
+      MU_SKILLS_DIR: /config/skills
       MU_SHOPS_DIR: /config/shops
       MU_COMMANDS_DIR: /config/commands
       MU_LOOTING_TIME_SECONDS: ${MU_LOOTING_TIME_SECONDS-3}
@@ -168,6 +169,7 @@ services:
       MU_ADD_COMMAND_ONLY_VIP: ${MU_ADD_COMMAND_ONLY_VIP-0}
     volumes:
       - ./config/items:/config/items:ro
+      - ./config/skills:/config/skills:ro
       - ./config/shops:/config/shops:ro
       - ./config/commands:/config/commands:ro
       - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro
@@ -215,6 +217,7 @@ services:
       MU_GRAND_RESET_COMMAND_SYNTAX: ${MU_GRAND_RESET_COMMAND_SYNTAX-}
       MU_RESET_COMMAND_SYNTAX: ${MU_RESET_COMMAND_SYNTAX-}
       MU_ITEMS_DIR: /config/items
+      MU_SKILLS_DIR: /config/skills
       MU_ATTACK_SPEED_TIME_LIMIT: ${MU_ATTACK_SPEED_TIME_LIMIT-800}
       MU_MINIMUM_ATTACK_SPEED_TIME: ${MU_MINIMUM_ATTACK_SPEED_TIME-200}
       MU_DEC_TIME_PER_ATTACK_SPEED: ${MU_DEC_TIME_PER_ATTACK_SPEED-5.33}
@@ -240,6 +243,7 @@ services:
       - "${GAME_PUBLIC_BIND:-127.0.0.1}:${GAME_PUBLIC_PORT:-55901}:55901"
     volumes:
       - ./config/items:/config/items:ro
+      - ./config/skills:/config/skills:ro
       - ./config/monsters:/config/monsters:ro
       - ./config/maps:/config/maps:ro
       - ./config/eventitembags:/config/eventitembags:ro

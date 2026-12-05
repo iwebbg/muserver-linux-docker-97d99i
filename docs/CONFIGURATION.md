@@ -80,7 +80,7 @@ npm run config:import
 npm run docker:up -- all
 ```
 
-The importer converts legacy item/shop/event bag text to named JSON and copies
+The importer converts legacy item/shop/event bag/skill text to named JSON and copies
 terrain into config/ without replacing existing edits. Terrain stays ignored by
 Git. Item.json, shop0..12.json and eventitembag.json/2..12.json are reviewable
 operator files; original text files are read-only import/reference inputs.
@@ -90,17 +90,18 @@ operator files; original text files are read-only import/reference inputs.
 | config/items/Item.json                  | DataServer/GameServer /config/items, item definitions/combat profiles         |
 | config/shops/shop0..12.json             | DataServer /config/shops, active stock for implemented merchants              |
 | config/eventitembags/eventitembag*.json | GameServer /config/eventitembags mount; validated tables, event drops pending |
+| config/skills/Skill.json                | DataServer/GameServer /config/skills, four targeted Wizard/MG spells          |
 | config/maps/Terrain*.att                | GameServer /config/maps, active terrain                                       |
 
 Compose mounts these folders read-only. Recreate DataServer and GameServer after
 item edits; recreate DataServer after shop-only edits.
-Each JSON document starts with a descriptive `_comment` and an `items` array;
+Each item/shop/bag JSON document starts with a descriptive `_comment` and an `items` array;
 every supplied item has a name annotation in `_comment`. These optional comments
 are validated strings and have no gameplay effect. Use named fields, not numeric
 columns; details and limits: [ITEMS.md](ITEMS.md).
 
 Before restarting after edits, run `npm run config:validate`. It checks all326
-item definitions,13 shops and12 bags for JSON/schema errors, unknown fields,
+item definitions,13 shops,12 bags and45 skills for JSON/schema errors, unknown fields,
 integer bounds, row limits and item references; errors identify the file and row/
 field. The command is read-only and runs through audio. A valid table does not
 activate an unimplemented item effect, merchant or event. DataServer also validates
@@ -132,7 +133,7 @@ Source, packet ordering and exact admission/evidence: COMBAT.md.
 
 Ordinary attacked0 targeting/escape also follows MU_MONSTER_AI_ENABLED. It uses
 existing Monster.json attribute2 immunity and source100ms/800ms/three-cell
-mechanics, with no new scalar setting. Both hit and miss messages share capacity
+mechanics, with no new scalar setting. Nonmiss attacked0 messages share capacity
 with stagger4. It does not enable monster damage, summons or event AI. Source
 quirks, packet/queue contracts and evidence: COMBAT.md and MONSTERS.md.
 
@@ -155,7 +156,7 @@ death EXP/carried/previously loaded warehouse Zen and eligible item loss are now
 atomic with lethal HP/armor under that opt-in (COMBAT.md). Normal automatic
 player respawn is now active for ordinary deaths on supported non-event maps.
 A dead player may also leave/reenter with the source character-load HP1 floor.
-Monster spells/nonzero attackType, skills/effects and event/quest drops remain pending. Ordinary PvE attacks,
+Monster spells/nonzero attackType, other skills/effects and event/quest drops remain pending. Ordinary PvE attacks,
 normal monster respawn and
 durable kill progression are active (COMBAT.md). The same Spawns.json also owns active
 merchant NPCs even with monsters disabled; no legacy spawn-file fallback. All
@@ -437,3 +438,29 @@ is0. Each setting is validated even with drops disabled. Exact event/class scope
 monster ground items use top-hit grace even for potions/ammo; manual potion/ammo
 drops keep their unreserved rule. Quest/event overrides and box opening remain
 pending.
+
+## Targeted spell JSON table
+
+Edit host config/skills/Skill.json and recreate DataServer and GameServer together.
+Compose mounts config/skills read-only at /config/skills in both services and sets
+internal MU_SKILLS_DIR to that directory. Direct launches may set it explicitly.
+No hot reload or new scalar switch is introduced; costs/damage belong in the table.
+config:import creates the file only when absent and preserves operator edits.
+config:validate and both service startup readers validate the table independently.
+
+The document contains optional bounded _comment and a skills array of1..255 named
+objects. IDs are unique0..254 and starter17 is required. Each row has id, name
+(1..49 characters, no controls), requiredLevel/range (0..255), damage
+(0..1431655765), mana/abilityCost (0..65535), energyRate (0..2147483647), and
+classRequirements with wizard/knight/elf/gladiator values0..2. All numeric fields
+are integers. Class0 disallows,1 allows base/evolved,2 allows first evolution.
+Unknown/missing fields, duplicate IDs and documents above1MiB refuse. Optional
+_comment fields do not affect gameplay or the canonical cross-service fingerprint.
+
+Only targeted2/4/11/17 have active handlers, for already-owned Wizard/MG skills.
+Damage, mana, abilityCost and classRequirements are active there. Required level,
+energy rate, range and other rows preserve source data for later handlers; editing
+them does not teach a skill or add a server cast radius. Original client metadata
+still controls its input preflight. Existing admission may reject unrepresentable
+damage or unsupported profiles even with schema-valid values. See COMBAT.md for
+source arithmetic, atomic costs, packet order and remaining scope.

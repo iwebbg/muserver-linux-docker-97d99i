@@ -109,12 +109,13 @@ test("shop JSON reader refuses bad UTF-8/oversize/FIFO and reports the file path
 test("operator validator checks the complete JSON configuration and fails with an actionable location", async () => {
   const result = await validateConfiguration();
   assert.equal(result.items, 326);
+  assert.equal(result.skills, 45);
   assert.equal(result.shops, 13);
   assert.equal(result.eventBags, 12);
   assert.equal(result.eventDropsActive, false);
   const temp = await mkdtemp(join(tmpdir(), "mu-config-validate-"));
   try {
-    for (const folder of ["items", "shops", "eventitembags"])
+    for (const folder of ["items", "shops", "eventitembags", "skills"])
       await cp(`config/${folder}`, join(temp, folder), { recursive: true });
     const good = spawnSync(process.execPath, ["tools/development/validate-config.mjs", temp], {
       encoding: "utf8",

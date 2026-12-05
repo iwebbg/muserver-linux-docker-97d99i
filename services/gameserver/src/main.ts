@@ -28,6 +28,7 @@ const world = await World.load(
   readMonsterCombatSettings(process.env),
   readManaRegenerationSettings(process.env),
   readMonsterDropSettings(process.env),
+  process.env.MU_SKILLS_DIR ?? "/config/skills",
 );
 log("info", "monster_population_loaded", { count: world.monsters.size });
 if (world.unplacedMonsterSpawns.length)

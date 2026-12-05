@@ -1,3 +1,4 @@
+import { readSkillDefinitions } from "./skills/definitions.ts";
 import { readGroundSettings } from "./config/ground.ts";
 import { readPkClearSettings } from "./config/pk-clear.ts";
 import { readGrandResetCommandSettings, readResetCommandSettings } from "./config/reset-command.ts";
@@ -52,6 +53,7 @@ const app = createDataServer(
     grandResetCommand,
     pkClearCommand,
     groundSettings,
+    await readSkillDefinitions(process.env.MU_SKILLS_DIR ?? "/config/skills"),
   ),
   secret,
   () => database.raw("SELECT 1"),

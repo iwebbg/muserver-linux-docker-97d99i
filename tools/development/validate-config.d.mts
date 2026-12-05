@@ -1,4 +1,5 @@
 export function validateConfiguration(directory?: string): Promise<{
+  skills: number;
   items: number;
   shops: number;
   shopEntries: number;

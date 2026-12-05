@@ -4,6 +4,7 @@ import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
 import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
 import { readManaRegenerationSettings, type ManaRegenerationSettings } from "./config/mana-regeneration.ts";
+import { readSkillDefinitions, type SkillDefinition } from "./skills/definitions.ts";
 import { MonsterRewards } from "./monster-rewards.ts";
 import { readMonsterDropSettings, type MonsterDropSettings } from "./config/monster-drops.ts";
 import type { MonsterDefinition } from "./monsters.ts";
@@ -12,7 +13,7 @@ import { readMonsterCombatSettings, type MonsterCombatSettings } from "./config/
 import { monsterAttackRange, monsterLineClear } from "./monster-ai.ts";
 import type { ReceivedHit } from "./monster-combat.ts";
 import { MonsterRespawn, monsterRespawnDue } from "./monster-respawn.ts";
-import { PveCombat, type CombatCost, type ExperienceAward } from "./pve-combat.ts";
+import { PveCombat, type CombatCost, type ExperienceAward, type SpellCost } from "./pve-combat.ts";
 import { deriveCombatProfile, type CombatProfile } from "./combat-profile.ts";
 import { readCombatSettings, type CombatSettings } from "./config/combat.ts";
 import { readItemDefinitions, type ItemDefinition } from "./items/definitions.ts";
@@ -46,6 +47,7 @@ export interface Actor {
   respawn?: () => Promise<void> | void;
   monsterAttack?: (monster: Monster) => Promise<void> | void;
   receivedDamage?: (hit: ReceivedHit) => Promise<boolean>;
+  spellCost?: (cost: SpellCost) => Promise<boolean>;
   combatCost?: (cost: CombatCost) => Promise<boolean>;
   awardExperience?: (award: ExperienceAward, immediate: boolean) => Promise<void> | void;
 }
@@ -66,6 +68,7 @@ export class World {
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
   readonly combat: PveCombat;
+  private readonly skillDefinitions: ReadonlyMap<number, SkillDefinition>;
   private monsterRewards: MonsterRewards | undefined;
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
@@ -100,9 +103,11 @@ export class World {
     respawnRandom?: () => number,
     monsterCombat: MonsterCombatSettings = readMonsterCombatSettings(),
     manaRegeneration?: ManaRegenerationSettings,
+    skills: ReadonlyMap<number, SkillDefinition> = new Map(),
   ) {
     // World.load supplies validated runtime settings; raw simulation worlds
     // can omit this independent lifecycle component.
+    this.skillDefinitions = skills;
     this.ground = new GroundWorld(this, clock);
     const lifecycleAt = clock();
     this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, lifecycleAt) : undefined;
@@ -172,6 +177,7 @@ export class World {
     monsterCombat = readMonsterCombatSettings(),
     manaRegeneration = readManaRegenerationSettings(),
     monsterDrops = readMonsterDropSettings(),
+    skillsDirectory = "config/skills",
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -195,6 +201,7 @@ export class World {
       undefined,
       monsterCombat,
       manaRegeneration,
+      await readSkillDefinitions(skillsDirectory),
     );
     const resources = await readMonsterResources(monstersDirectory);
     for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);
@@ -219,6 +226,9 @@ export class World {
   ) {
     if (this.monsterRewards) throw Error("Monster rewards already initialized");
     if (settings.enabled) this.monsterRewards = new MonsterRewards(this, definitions, settings, random);
+  }
+  skillDefinition(id: number) {
+    return this.skillDefinitions.get(id);
   }
   dropDefinitions() {
     return this.itemDefinitions;

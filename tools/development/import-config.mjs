@@ -2,7 +2,7 @@ import { requireBudget } from "../testing/budget.mjs";
 await requireBudget();
 import { readdir, mkdir, copyFile, stat, readFile, writeFile } from "node:fs/promises";
 import { parseItems } from "../../services/dataserver/src/items/catalog.ts";
-import { itemDocument, shopDocument, eventBagDocument } from "./resource-documents.mjs";
+import { itemDocument, shopDocument, eventBagDocument, skillDocument } from "./resource-documents.mjs";
 import { constants } from "node:fs";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -87,6 +87,27 @@ export async function importConfiguration(source, destination) {
     } catch (error) {
       if (error.code !== "EEXIST") throw error;
       counts.retained++;
+    }
+  }
+  const skillSource = resolve(source, "lang/kor/skill(Kor).txt");
+  let skillInfo;
+  try {
+    skillInfo = await stat(skillSource);
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+  if (skillInfo) {
+    try {
+      await stat(resolve(destination, "skills/Skill.json"));
+      counts.retained++;
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      if (!skillInfo.isFile() || skillInfo.size > 1048576) throw Error("Invalid skill source");
+      await converted(
+        "skills",
+        "Skill.json",
+        skillDocument(new TextDecoder("euc-kr").decode(await readFile(skillSource))),
+      );
     }
   }
   return counts;

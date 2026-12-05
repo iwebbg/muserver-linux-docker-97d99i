@@ -1,0 +1,94 @@
+import type { CombatProfile } from "./combat-profile.ts";
+import { legacyCombatRandom, type NormalHit } from "./normal-combat.ts";
+import type { SkillDefinition } from "./skills/definitions.ts";
+export const targetedSpells: ReadonlySet<number> = new Set([2, 4, 11, 17]);
+/** The original client sends six decoded bytes in C3/19. Dis from the old
+ * seven-byte struct is not sent by its independently audited targeted sender. */
+export function spellAttack(packet: Buffer, wireType: number) {
+  if (
+    wireType !== 0xc3 ||
+    packet.length !== 6 ||
+    packet[0] !== 0xc1 ||
+    packet[1] !== 6 ||
+    packet[2] !== 0x19 ||
+    !targetedSpells.has(packet[3]!)
+  )
+    throw Error("Unsupported targeted spell packet");
+  const target = packet.readUInt16BE(4);
+  if (target > 5599) throw Error("Invalid spell target");
+  return Object.freeze({ skill: packet[3]!, target });
+}
+/** ProtocolAttack GCMagicAttackNumberSend, encrypted by the socket owner. */
+export function spellAnimationPacket(skill: number, caster: number, target: number, success = true) {
+  if (
+    !targetedSpells.has(skill) ||
+    ![caster, target].every((id) => Number.isInteger(id) && id >= 0 && id <= 5599) ||
+    typeof success !== "boolean"
+  )
+    throw Error("Invalid spell animation");
+  return Buffer.from([
+    0xc1,
+    8,
+    0x19,
+    skill,
+    caster >>> 8,
+    caster & 255,
+    (target >>> 8) | (success ? 128 : 0),
+    target & 255,
+  ]);
+}
+/** Ordinary Wizard/MG targeted damage: source uses normal defense for damage,
+ * and only the right staff increases the spell range. Skill/effect bonuses and
+ * excellent worn equipment are not admitted by the current combat profile. */
+export function resolveSpellHit(
+  profile: CombatProfile,
+  level: number,
+  skill: Pick<SkillDefinition, "damage">,
+  target: { defense: number; blocking: number },
+  random = legacyCombatRandom,
+): NormalHit {
+  const integer = (n: number, max = 2147483647) => Number.isInteger(n) && n >= 0 && n <= max,
+    checked = (n: number) => {
+      if (!integer(n)) throw Error("Unsupported magic damage range");
+      return n;
+    };
+  if (
+    !integer(level, 400) ||
+    level < 1 ||
+    !integer(profile.attackRate) ||
+    profile.attackRate < 1 ||
+    !integer(profile.criticalPercent) ||
+    ![profile.magicMin, profile.magicMax, skill.damage, target.defense, target.blocking].every((n) => integer(n)) ||
+    profile.magicMin > profile.magicMax
+  )
+    throw Error("Invalid magic combat state");
+  let min = checked(skill.damage + profile.magicMin),
+    max = checked(skill.damage + Math.trunc(skill.damage / 2) + profile.magicMax);
+  const staff = profile.items[0];
+  if (staff && staff.definition >= 160 && staff.definition < 192) {
+    if (![0, Math.fround(0.2), Math.fround(0.3), 0.5, 1].includes(staff.durabilityLoss))
+      throw Error("Invalid staff durability state");
+    let bonus = Math.trunc(staff.magic / 2) + staff.level * 2;
+    bonus -= Math.trunc(Math.fround(bonus * staff.durabilityLoss)) & 65535;
+    min = checked(min + Math.trunc(checked(min * bonus) / 100));
+    max = checked(max + Math.trunc(checked(max * bonus) / 100));
+  }
+  if (max < min || max - min + 1 > 2147483647) throw Error("Unsupported magic damage range");
+  const roll = (size: number) => {
+      const n = random();
+      if (!integer(n, 32767)) throw Error("Invalid magic random source");
+      return n % size;
+    },
+    low = profile.attackRate < target.blocking;
+  if (low ? roll(100) >= 3 : roll(profile.attackRate) < target.blocking)
+    return Object.freeze({ damage: 0, flags: 0x20, wearWeapon: false });
+  roll(1); // Literal CMagicInf::GetDamage rand()%(+1), result overwritten below.
+  let damage = min + roll(max - min + 1) - target.defense;
+  const critical = profile.criticalPercent > 0 && roll(100) < profile.criticalPercent;
+  if (critical) damage = max - target.defense;
+  const wearWeapon = damage > 0;
+  if (low) damage = Math.trunc(Math.imul(damage, 20) / 100);
+  const floor = Math.trunc(level / 10);
+  if (damage < floor) damage = Math.max(1, floor);
+  return Object.freeze({ damage, flags: critical ? 0x80 : 0, wearWeapon });
+}

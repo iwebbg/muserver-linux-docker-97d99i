@@ -311,8 +311,8 @@ test("live PvE queues a stagger only after accepted positive hit costs and never
     const life = miss.life;
     await world.combat.attack(a, 512, 3);
     assert.equal(miss.life, life);
-    assert.equal(attacked, 3, "a source miss still queues attacked0");
-    assert.deepEqual(order, [0, 4, 0, 0]);
+    assert.equal(attacked, 2, "source accuracy miss returns before attacked0");
+    assert.deepEqual(order, [0, 4, 0]);
   } finally {
     await world.close();
   }
