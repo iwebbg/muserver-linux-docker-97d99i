@@ -22,6 +22,13 @@ No database/table/column rename or rewrite of existing heroes is involved.
 | MU_VAULT_COMMAND_MIN_LEVEL    | 1       | 1..400; command minimum level                             |
 | MU_VAULT_COMMAND_PRICE        | 100000  | 0..2000000000; Zen per actual bank change                 |
 | MU_VAULT_COMMAND_MAX_BANK     | 3       | 1..10; highest selectable bank                            |
+| MU_ADD_COMMAND_ENABLED        | 1       | 0/1; enable the four `/add*` commands                     |
+| MU_ADD_COMMAND_MIN_LEVEL      | 50      | 1..400; allocation command minimum level                  |
+| MU_ADD_COMMAND_PRICE          | 100000  | 0..2000000000; Zen per successful command                 |
+| MU_ADD_COMMAND_MAX_POINTS     | 1000    | 1..32767; maximum points consumed per command             |
+| MU_MAX_STAT                   | 32767   | 1..32767; current `/add*` target-stat cap                 |
+| MU_ADD_COMMAND_ONLY_GM        | 0       | 0/1; require Character.CtlCode bit8                       |
+| MU_ADD_COMMAND_ONLY_VIP       | 0       | 0/1; require active, unexpired character VIP              |
 | MU_CLIENT_VERSION             | empty   | d.dd.dd; e.g. 0.97.04                                     |
 | MU_CLIENT_SERIAL              | empty   | exactly16 printable ASCII bytes, no spaces                |
 
@@ -109,3 +116,30 @@ GM/VIP/reset/credit command restrictions remain pending; no switches advertise
 those unimplemented policies. Migration033 binds PIN grants and receipts to a private
 bank epoch; applying it requires a fresh unlock for old proof-v1 authorizations.
 Editing .env alone does not rewrite warehouse selectors or existing item bytes.
+
+## Stat-add command policy
+
+`/addstr N`, `/addagi N`, `/addvit N`, `/addene N` consume existing free points
+from Character.LevelUpPoint, with a fixed Zen charge per successful command.
+Defaults match the supported DTData/Commands.ini AddCommand fields. DataServer
+validates all seven settings before startup; Compose forwards them explicitly
+only there. Recreate DataServer after edits. Gameplay level-ups remain pending;
+these commands do not grant new points or bypass ownership. NPC windows must be
+closed. N must be a positive decimal integer without leading zeros. Insufficient
+points/funds or cap violations refuse the entire request, without partial adds.
+Exact-price funds may reach zero; zero price is supported.
+
+GM means CtlCode bit8 from supplied user.cpp; names and chat sender bytes confer
+no privileges. VIP means Character.IsVip1 and VipExpirationTime greater than the
+PostgreSQL clock, matching the website's character VIP representation. When both
+gates are enabled both must pass. MU_MAX_STAT can restrict allocation below32767;
+it does not rewrite existing stats or lock higher-stat characters out of login.
+The legacy public stat columns stay signed smallint:65535 mode is unsupported.
+
+Source MSG25 requires relog to refresh displayed attributes/free points. The
+server updates its actor after the durable commit, sends final money22FE and
+notice0D, and leaves client attributes to the next normal entry packet. Current
+Life/Mana are preserved; unbuffed maxima use source class growth, without gear/
+combat bonus implementation. Native HP/MP entry fields retain their legacy WORD
+layout; no upgraded high-stat display/65k binary fix is claimed. This does not
+implement the separate native one-point allocation button.

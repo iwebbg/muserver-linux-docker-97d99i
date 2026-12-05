@@ -80,7 +80,14 @@ from config/maps in Compose; startup changes require recreation. See CONFIGURATI
 `/vault N` uses rolling C1/00 command text from the selected actor, with a closed
 NPC interface. DataServer owns .env policy and atomic bank/Zen/epoch/receipt
 changes; lost HTTP replies retry the same UUID. Money22FE and notice0D follow
-commit. Same-bank is free. Other chat/commands get an explicit unsupported notice.
+commit. Same-bank is free. The four `/add*` commands share this bounded route; other chat/commands get an explicit unsupported notice.
 Current reference chat UI blocks command prefixes: acceptance uses its real codec,
 TCP session and notice decoder, without editing/fabricating UI state. Supported
 policy and pending advanced gates: docs/CONFIGURATION.md and docs/ITEMS.md.
+
+Stat-add commands require a closed NPC interface and confirmed durable owned-point
+allocation. The world owner validates exact attribute/point conservation, updates
+its actor after commit and emits money22FE plus MSG25 notice0D. Client attributes
+refresh on relog, as the DarksTeam message requests; no unsolicited bulk F3/06 is
+invented. Focused add-stats tests cover actual Wizard/Elf commands, lost HTTP
+response, refusals, shared revision and reconnect; physical command UI is unverified.

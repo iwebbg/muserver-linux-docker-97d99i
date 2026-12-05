@@ -570,10 +570,23 @@ request receipt. Same-ID HTTP retries cannot allocate/pay twice; changed payload
 foreign/stale selections and competing revisions refuse. Inventory/skills/serials
 remain unchanged. Source user.cpp gObjSetCharacter/common/classdef.cpp determine
 base HP/MP maxima; current Life/Mana stay unchanged (no heal). Unsupported health
-states refuse rather than discarding an active effect. Combat/gear bonuses remain
+states whose current HP/MP exceed the new base maxima refuse. Combat/gear bonuses remain
 separate work. GM uses source CtlCode bit8; VIP uses Character.IsVip1 with future
 VipExpirationTime, matching the website's character VIP contract and DB clock.
-Three focused tests cover class growth, point conservation, policy/caps/roles,
-eight-way replay, stale requests, SQL rollback and revision races. Native command
-routing and Compose forwarding are pending in this backend step. DarksTeam MSG25
-requires relog to refresh displayed stats; no invented bulk stat reply is planned.
+Eight focused add-stats tests cover class growth, point conservation, policy,
+smallint caps, real SQL GM revocation/VIP expiry, eight-way replay, stale requests,
+SQL rollback, revision races, native parsing/reply conservation, Compose forwarding
+and Wizard/Elf TCP acceptance. The commands use the existing bounded rolling
+C1/00 name10/text/NUL route; sender names have no authority. NPC windows must be
+closed. Success sends final22FE money when changed plus source notice0D.
+
+DarksTeam MSG25 requires relog to refresh displayed stats. World actor attributes,
+points and base maxima update only after commit; the client gets no invented bulk
+F3/06 reply. NativeSession tests execute all four commands after a lost post-commit
+HTTP response, verify one UUID/one spend, insufficient-point/window refusals,
+shared revision use with `/vault`, and reconnect with exact attributes, remaining
+points, HP/MP maxima and unchanged current health/inventory/skills. Reference chat
+UI rejects command prefixes, so tests use its actual rolling codec and notice
+receiver without fabricated state or client edits. Physical command entry and
+upgraded DarksTeam command runtime parity remain unverified. Legacy entry WORD
+HP/MP limits remain; separate one-point buttons and combat effects are pending.

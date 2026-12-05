@@ -6,7 +6,15 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
-  "add-stats": [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/add-stats.test.ts"]],
+  "add-stats": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/add-stats.test.ts",
+      "services/gameserver/tests/add-stats.test.ts",
+    ],
+  ],
   "vault-select": [
     [
       process.execPath,
@@ -74,6 +82,8 @@ const tasks = {
       "services/gameserver/tests/vault-money.test.ts",
       "services/dataserver/tests/vault-password.test.ts",
       "services/dataserver/tests/vault-select.test.ts",
+      "services/dataserver/tests/add-stats.test.ts",
+      "services/gameserver/tests/add-stats.test.ts",
       "services/gameserver/tests/vault-select.test.ts",
       "services/gameserver/tests/vault-password.test.ts",
       "services/dataserver/tests/commerce.test.ts",

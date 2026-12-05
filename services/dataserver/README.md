@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `repair`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`, `vault-select`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `repair`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`, `vault-select`, `add-stats`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -95,3 +95,10 @@ bank changes pay; same-bank is free, exact-price funds may reach zero. Selection
 snapshots Items to the old ItemsNN, loads destination ItemsNN into Items and
 updates MultiVault,033 epoch, cleared PIN grant and027 receipt atomically.
 Advanced command restrictions and physical client command UI remain pending.
+
+`/addstr`, `/addagi`, `/addvit`, `/addene` use authenticated add-stats persistence
+with owned-point conservation, fixed fee and027 replay fencing. MU_ADD_COMMAND_*
+and MU_MAX_STAT are validated/forwarded only to DataServer. Current health stays;
+source unbuffed maxima are recalculated. GM bit8 and unexpired Character VIP gates
+read locked SQL state. No schema widening or new migration. Details/activation:
+docs/CONFIGURATION.md and docs/ITEMS.md.

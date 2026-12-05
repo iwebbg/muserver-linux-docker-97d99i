@@ -179,3 +179,35 @@ test(
     }
   },
 );
+
+test("GM/VIP restrictions use locked SQL character state and database expiry time", { timeout: 15000 }, async () => {
+  const f = await fixture();
+  try {
+    const gm = new Characters(f.db, undefined, undefined, undefined, { ...policy, onlyGm: true }),
+      vip = new Characters(f.db, undefined, undefined, undefined, { ...policy, onlyVip: true });
+    await f.db("Character").where("Name", "StatHero").update({ CtlCode: 32 });
+    assert.equal((await gm.addStats(f.request)).reason, "gm");
+    await f.db("Character").where("Name", "StatHero").update({ CtlCode: 8 });
+    const added = await gm.addStats({ ...f.request, request: randomUUID() });
+    assert.equal(added.ok, true);
+    assert.equal(added.Money, 900);
+    await f.db("Character").where("Name", "StatHero").update({ CtlCode: 0 });
+    assert.equal((await gm.addStats({ ...f.request, request: randomUUID(), revision: 1, amount: 1 })).reason, "gm");
+    await f
+      .db("Character")
+      .where("Name", "StatHero")
+      .update({ IsVip: 1, VipExpirationTime: f.db.raw("floor(extract(epoch from clock_timestamp()))::integer-60") });
+    assert.equal((await vip.addStats({ ...f.request, request: randomUUID(), revision: 1, amount: 1 })).reason, "vip");
+    await f
+      .db("Character")
+      .where("Name", "StatHero")
+      .update({ VipExpirationTime: f.db.raw("floor(extract(epoch from clock_timestamp()))::integer+60") });
+    const allowed = await vip.addStats({ ...f.request, request: randomUUID(), revision: 1, stat: 2, amount: 1 });
+    assert.equal(allowed.ok, true);
+    assert.equal(allowed.Money, 800);
+    assert.equal(allowed.LevelUpPoint, 89);
+    assert.equal(allowed.MaxLife, 61);
+  } finally {
+    await f.close();
+  }
+});

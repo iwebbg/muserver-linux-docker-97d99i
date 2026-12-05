@@ -181,6 +181,18 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
+  points atomically with fixed Zen cost and027 receipt/revision. Validated .env
+  enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
+  forwarded by Compose. Defaults1/50/100000/1000/32767/0/0 follow supplied config.
+  GM uses source CtlCode bit8; VIP uses unexpired Character VIP under DB clock.
+  Source class growth updates unbuffed maxima without healing. Actor state changes
+  after commit; source MSG25 tells users to relog for displayed stats. No bulk
+  stat packet, one-point button, combat bonus or65k schema change is claimed.
+  Eight focused audio tests cover conservation, cap/roles, real SQL VIP expiry/GM
+  revocation, rollback/replay/races, Compose wiring and actual Wizard/Elf commands
+  plus reconnect and shared revision with `/vault`. Physical chat command UI and
+  upgraded Windows runtime remain unverified. No new migration or persistent edits.
 - M5 vault command: `/vault N` uses selected identity and a closed NPC interface.
   Validated .env enable/min-level/Zen-price/max-bank settings are DataServer-owned
   and explicitly forwarded by Compose (defaults1/1/100000/3). Atomic logical-bank
@@ -312,13 +324,13 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-remaining command policy, stat-add commands and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
+remaining command policy, reset/grandreset prerequisites and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:1/10 — vault command.
-Current task evidence:7 vault-select tests under audio; no broad suite rerun.
-Planned DarksTeam commands include /addstr, /addagi, /addvit, /addene, /reset and
-/grandreset; each needs verified rules, validated .env policy and durable writes.
+baseline:9035e7d (80 checks). Completed since baseline:2/10 — vault and stat-add
+commands. Current task evidence:8 add-stats tests and TypeScript under audio;
+no broad suite rerun. /reset and /grandreset remain planned and require verified
+rules, validated .env policy and durable writes.

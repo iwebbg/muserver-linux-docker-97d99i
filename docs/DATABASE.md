@@ -209,3 +209,15 @@ Character.Money and clear PIN authority in one transaction. Other snapshot colum
 warehouse.Money/pw and Character.Inventory remain unchanged. The source/destination
 snapshot alias is expected by032 logical ownership. Same-UUID HTTP retries check
 final inventory, wallets and epoch-bound hash; same-bank no-op charges nothing.
+
+## Stat allocation commands
+
+Authenticated add-stats uses existing027 selection/revision/receipt and canonical
+account→status→lease→Character locks. It atomically consumes LevelUpPoint, raises
+one base attribute, debits the fixed command Zen price and persists source-derived
+unbuffed MaxLife/MaxMana. Current Life/Mana remain unchanged. No public identifiers,
+smallint types, inventory/skill blobs, serial reservations or migrations change.
+Strict payload fingerprints and current final-stat/inventory checks fence same-ID
+retries, reused requests and competing revisions. GM/VIP authorization reads the
+locked Character; VIP expiry uses the DB clock. SQL failure rolls back stats,
+wallet, derived maxima and receipt together. No persistent database was touched.

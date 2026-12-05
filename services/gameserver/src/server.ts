@@ -1,4 +1,5 @@
-import { vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
+import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
+import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
 import {
   validateVault,
@@ -313,6 +314,49 @@ export function createGameServer(
           }
           if (actor && characters) {
             if (plain[2] === 0x00) {
+              const stat = statCommand(commandText(plain));
+              if (stat.kind === "usage") {
+                send(commandNotice(`Usage: /${stat.command} <points>.`));
+                return;
+              }
+              if (stat.kind === "add") {
+                if (conversation !== null) {
+                  send(commandNotice("Close your NPC window first."));
+                  return;
+                }
+                const current = actor,
+                  request = {
+                    ...lease,
+                    name: current.hero.Name,
+                    epoch: current.epoch,
+                    request: randomUUID(),
+                    revision: inventoryRevision,
+                    stat: stat.stat,
+                    amount: stat.amount,
+                  };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("add-stats", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                const next = validateStatReply(current.hero, stat, result, inventoryRevision);
+                if (next.Money !== current.hero.Money) send(moneyResult(next.Money));
+                for (const key of statReplyFields) current.hero[key] = next[key];
+                inventoryRevision = result.revision;
+                send(commandNotice(statCommandMessage(result.reason)));
+                log(result.ok ? "info" : "debug", result.ok ? "stats_added" : "stat_add_refused", {
+                  connection,
+                  character: current.hero.Name,
+                  revision: inventoryRevision,
+                  reason: result.reason,
+                });
+                return;
+              }
               const command = vaultCommand(plain);
               if (command.kind !== "select") {
                 send(commandNotice(command.kind === "usage" ? "Usage: /vault <number>." : "Unsupported chat command."));
