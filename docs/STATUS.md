@@ -181,6 +181,16 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M5 serial locations: private031 tracks valid item10 serials in every Character
+  inventory and all12 vault columns. SQL triggers keep location/reservation writes
+  atomic with blobs; deferred uniqueness permits transfers and refuses clones
+  at commit. Ordinary SQL imports reserve serials permanently. Migration rejects
+  existing duplicates/unsupported encodings without changing their bytes/history.
+  Four audio location tests cover migration rollback/backfill, both transfer write
+  orders, all banks, concurrent SQL clones, money/blob rollback, rename/delete and
+  unsigned serials. Public199-column schema remains unchanged. Position/money-only
+  writes do not rebuild locations. Privileged trigger bypass/TRUNCATE requires
+  explicit reconciliation. No persistent migration/deployment is claimed.
 - M5 equipment repair: native34 single/all at Blacksmith or inventory mode at
   level50; source price/wear/rounding and positive Zen remainder. DataServer
   locks and atomically commits durability/balance with027 revision/receipt;
@@ -217,8 +227,9 @@
   changing their bytes or the199 public columns. Honors old ItemCount and the
   website's1..2147483647 bound. SQL public."WZ_GetItemSerial"() shares allocation
   with DataServer; the website adapter must port its EXEC call. No website edits.
-  The ledger prevents managed serial reissue, including after sale; it does not
-  detect/repair preexisting cloned locations or arbitrary SQL imports afterward.
+  The ledger prevents managed serial reissue, including after sale;031 adds
+  committed-location uniqueness and reserves serials on ordinary later SQL imports.
+  Preexisting clones stop031 without automatic repair.
   Bounded equipment/database tests verify backfill/encoding rollback, concurrency,
   replay, SQL rollback, exhausted range and exact public schema. NativeSession
   buys armor, Scimitar/skill and normalized Short Sword after a lost commit reply,
@@ -271,6 +282,6 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-vault bank selection, then trade and serial location tracking. Expand bonus equipment effects using verified data. M6 adds the active world.
+vault bank selection, then atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.

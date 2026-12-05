@@ -115,7 +115,7 @@ test(
       ]);
       assert.equal(concurrent.filter((r) => r.status === "fulfilled").length, 1);
       assert.equal((await row()).Money, 900);
-      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "0");
+      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "2");
       const locked = await store.repair({ ...next, request: randomUUID(), revision: 2, mode: 1 });
       assert.equal(locked.ok, false, "Full equipment does not charge again");
       await f.db("Character").where("Name", "RepairHero").update({ cLevel: 49 });

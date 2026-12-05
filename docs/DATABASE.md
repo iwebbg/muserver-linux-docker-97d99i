@@ -105,10 +105,10 @@ The PostgreSQL website adapter must replace EXEC dbo.WZ_GetItemSerial with
 `SELECT public."WZ_GetItemSerial"() AS serial`; the function uses the same private
 allocator as DataServer. Normal database permissions still apply. The adapter
 and website are read-only references here and were not changed or accepted.
-The allocator prevents repeat minting by participating creators; it does not
-intercept arbitrary SQL blob writes, police active item ownership, or backfill
-items imported after migration. Later import/escrow/trade work must reconcile
-these paths explicitly. No production/site database was touched.
+The allocator prevents repeat minting by participating creators. Migration031
+adds global committed-location uniqueness and reserves valid serials from later
+ordinary SQL imports. Privileged trigger bypass and private-table edits remain
+outside these guarantees. No production/site database was touched.
 
 ## Warehouse uniqueness migration029
 
@@ -136,3 +136,24 @@ It references MEMB_INFO, not the disposable session lease, so release/expiry
 does not erase attempt limits. Cached results contain lock metadata only, no
 PIN/personal code. Attempt counters, PW changes, authorization and shared027
 revision updates are transactional. The migration applies to both Knex histories.
+
+## Item location migration031
+
+Private mu_runtime.item_locations maps serials to Character.Name/slot or
+warehouse.AccountID/bank/slot across Items and Items00..10. SQL row triggers
+maintain the map and permanent028 reservations on relevant INSERT/UPDATE/DELETE.
+The unique serial constraint is DEFERRABLE INITIALLY DEFERRED: multi-container
+transfers can temporarily duplicate a serial within their transaction; commit
+requires exactly one final location. Failed clone writes roll back blobs, money,
+new reservations and location changes together. Names and all199 public columns
+remain unchanged. Position and money-only updates do not scan item blobs.
+
+Migration031 holds SHARE ROW EXCLUSIVE locks on both public container tables.
+Existing duplicate locations or unsupported item encodings/sizes stop the
+migration transaction, preserving original data and history. No automatic item
+repair/deletion occurs. Empty containers are allowed; nonempty records require
+DbVersion1/full item10 blobs. Deployment of031 to the persistent stack is pending.
+Table owners who disable triggers, use TRUNCATE, or edit private state must
+explicitly reconcile the index before normal writes; this is not protection
+against a privileged database administrator. Native bank selection and escrow/
+trade remain separate work. See ITEMS.md for exact serial/bank bounds.

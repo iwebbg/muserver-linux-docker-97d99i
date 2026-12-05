@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `repair`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -35,7 +35,7 @@ full legacy760-byte blob transactionally. Scope/limitations: docs/ITEMS.md.
 
 Migration028 provides permanent serial reservations and the shared PostgreSQL
 WZ_GetItemSerial function. Armor minting allocates in the item transaction;
-normal startup requires the ledger. Import/website adapter limits: docs/DATABASE.md.
+normal startup requires the ledger and031 location index. Import/website adapter limits: docs/DATABASE.md.
 
 Warehouse persistence is an internal API; GameServer owns Vault Keeper admission
 and the native open/move/close protocol. It supports the unlocked base Items bank
@@ -67,3 +67,9 @@ Character policy is loaded once from .env at startup (docs/CONFIGURATION.md).
 Per-class points8/8/8/10 follow DarksTeam Common.ini; selection includes the
 authenticated policy used by GameServer entry accounting. Compose reads shops
 from config/shops rather than modifying the original Data folder.
+
+Migration031 maintains private serial locations across every inventory and all12
+vault columns, with deferred uniqueness for atomic multi-container transfers.
+Ordinary SQL imports reserve valid serials; committed clones refuse. Existing
+clones/unsupported encodings stop migration without changing data. Details and
+privileged-maintenance limits: docs/ITEMS.md and docs/DATABASE.md.

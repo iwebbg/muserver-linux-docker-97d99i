@@ -207,18 +207,25 @@ test(
       assert.equal((await saved()).Money, 600);
       assert.deepEqual((await vault()).Items, Buffer.alloc(1200, 255));
       assert.deepEqual((await vault()).Items00, inactive);
-      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "0");
+      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "3");
       const next = { ...request, request: randomUUID(), revision: 2, vaultHash: withdrawals[0]!.vaultHash };
       await f.db("warehouse").where("AccountID", "Audio").update({ Money: 50 });
       await assert.rejects(f.store.vaultMove(next), { status: 409 });
       await assert.rejects(f.store.vaultMove(withdrawal), { status: 409 });
       assert.deepEqual((await saved()).Inventory, before.Inventory);
+      const validVault = await vault();
       for (const patch of [{ pw: -1 }, { MultiVault: 2 }, { DbVersion: 0 }, { Items: Buffer.alloc(11) }]) {
-        await f
-          .db("warehouse")
-          .where("AccountID", "Audio")
-          .update({ ...beforeVault, ...patch });
-        await assert.rejects(f.store.vault(f.input), { status: 409 });
+        const write = () =>
+          f
+            .db("warehouse")
+            .where("AccountID", "Audio")
+            .update({ ...validVault, ...patch });
+        if ("Items" in patch || "DbVersion" in patch) {
+          await assert.rejects(write(), { code: "22023" });
+        } else {
+          await write();
+          await assert.rejects(f.store.vault(f.input), { status: 409 });
+        }
       }
       await assert.rejects(f.db("warehouse").insert({ AccountID: "Audio" }), { code: "23505" });
     } finally {

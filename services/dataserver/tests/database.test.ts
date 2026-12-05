@@ -90,6 +90,7 @@ test(
         "028-item-serials.ts",
         "029-warehouse-account.ts",
         "030-vault-security.ts",
+        "031-item-locations.ts",
       ]);
       const second = await migrateDatabase(database);
       assert.deepEqual(second[1], [], "rerunning migrations must not recreate or erase tables");
@@ -104,6 +105,7 @@ test(
           "028-item-serials.ts",
           "029-warehouse-account.ts",
           "030-vault-security.ts",
+          "031-item-locations.ts",
         ],
       );
       assert.equal(
@@ -161,14 +163,14 @@ test(
       });
       // Query builder must retain original identifiers and Buffer values.
       const db = database;
+      const binaryItems = Buffer.alloc(1200, 255);
+      binaryItems.set([0, 0, 20, 0xaa, 0xbb, 0xcc, 0xdd, 0, 0xaa, 0xaa]);
       await db.transaction(async (trx) => {
-        await trx("warehouse")
-          .where("AccountID", "audio")
-          .update({ Money: 100, Items: Buffer.alloc(1200, 0xaa) });
+        await trx("warehouse").where("AccountID", "audio").update({ Money: 100, Items: binaryItems, DbVersion: 1 });
         await trx("MEMB_CREDITS").insert({ memb___id: "audio", credits: 10 });
       });
       assert.equal((await db("warehouse").where("AccountID", "audio").first("Money"))!.Money, 100);
-      assert.deepEqual((await db("warehouse").first("Items"))!.Items, Buffer.alloc(1200, 0xaa));
+      assert.deepEqual((await db("warehouse").first("Items"))!.Items, binaryItems);
       await assert.rejects(
         db.transaction(async (trx) => {
           await trx("warehouse").where("AccountID", "audio").update({ Money: 0 });
@@ -226,6 +228,7 @@ test(
           "028-item-serials.ts",
           "029-warehouse-account.ts",
           "030-vault-security.ts",
+          "031-item-locations.ts",
         ]);
         assert.equal((await previous("MEMB_CREDITS").first("credits"))!.credits, 42);
         assert.deepEqual(
@@ -238,6 +241,7 @@ test(
             "028-item-serials.ts",
             "029-warehouse-account.ts",
             "030-vault-security.ts",
+            "031-item-locations.ts",
           ],
         );
         const catalog = `SELECT table_name,column_name,udt_name,character_maximum_length,datetime_precision,

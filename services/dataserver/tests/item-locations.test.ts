@@ -1,0 +1,231 @@
+import { requireBudget } from "../../../tools/testing/budget.mjs";
+await requireBudget();
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readdir } from "node:fs/promises";
+import { nativePostgres } from "../../../tools/testing/native-postgres.mjs";
+import { createDatabase } from "../src/database/client.ts";
+import { migrateDatabase } from "../src/database/migrations.ts";
+import { testItem } from "./item-fixtures.ts";
+const blob = (serial: number, slots = 76, slot = 12) => {
+  const bytes = Buffer.alloc(slots * 10, 255);
+  testItem(0, serial).copy(bytes, slot * 10);
+  return bytes;
+};
+async function fixture(beforeLocations = false) {
+  const pg = await nativePostgres(),
+    db = createDatabase(pg.connection, 4);
+  try {
+    if (beforeLocations) {
+      await db.schema.createSchema("mu_runtime");
+      const directory = new URL("../database/knex/", import.meta.url),
+        names = (await readdir(directory))
+          .filter((n) => /^\d{3}-.+\.ts$/.test(n) && n !== "001-legacy.ts" && n < "031")
+          .sort();
+      await db.migrate.latest({
+        schemaName: "mu_runtime",
+        migrationSource: {
+          getMigrations: async () => names,
+          getMigrationName: (n: string) => n,
+          getMigration: async (n: string) => import(new URL(n, directory).href),
+        },
+      });
+    } else await migrateDatabase(db);
+    return {
+      db,
+      close: async () => {
+        await db.destroy();
+        await pg.close();
+      },
+    };
+  } catch (e) {
+    await db.destroy();
+    await pg.close();
+    throw e;
+  }
+}
+test(
+  "location migration refuses legacy clones without changing bytes/history; backfills all12 vault columns",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(true),
+      { db } = f;
+    try {
+      const inventory = blob(42),
+        warehouse: Record<string, unknown> = { AccountID: "Owner", DbVersion: 1, Items: blob(42, 120, 0) };
+      for (let i = 0; i < 11; i++) warehouse[`Items${String(i).padStart(2, "0")}`] = blob(100 + i, 120, i);
+      await db("Character").insert({ AccountID: "Owner", Name: "OldHero", DbVersion: 1, Inventory: inventory });
+      await db("warehouse").insert(warehouse);
+      await assert.rejects(migrateDatabase(db), { code: "23505" });
+      assert.equal(await db.schema.withSchema("mu_runtime").hasTable("item_locations"), false);
+      assert.deepEqual((await db("Character").first()).Inventory, inventory);
+      assert.deepEqual((await db("warehouse").first()).Items, warehouse.Items);
+      assert.equal(
+        (await db.withSchema("mu_runtime").table("knex_migrations").where("name", "031-item-locations.ts")).length,
+        0,
+      );
+      // Explicit reconciliation is confined to this temporary fixture, never automatic.
+      warehouse.Items = blob(43, 120, 0);
+      await db("warehouse").where("AccountID", "Owner").update({ Items: warehouse.Items });
+      await migrateDatabase(db);
+      const rows = await db.withSchema("mu_runtime").table("item_locations").orderBy(["container", "bank"]);
+      assert.equal(rows.length, 13);
+      assert.deepEqual(
+        rows.filter((r) => r.container === "warehouse").map((r) => r.bank),
+        Array.from({ length: 12 }, (_, i) => i),
+      );
+      assert.equal(rows[0].owner, "OldHero");
+      assert.equal(rows[0].slot, 12);
+      assert.deepEqual((await db("Character").first()).Inventory, inventory);
+      assert.deepEqual((await db("warehouse").first()).Items10, warehouse.Items10);
+      assert.equal(
+        (await db.raw("SELECT count(*) FROM information_schema.columns WHERE table_schema='public'")).rows[0].count,
+        "199",
+      );
+    } finally {
+      await f.close();
+    }
+  },
+);
+test(
+  "item10 locations track moves, both transfer write orders, bank switches, rename/delete and permanent reservations",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(),
+      { db } = f;
+    try {
+      const item = blob(42),
+        empty = Buffer.alloc(760, 255),
+        bankEmpty = Buffer.alloc(1200, 255);
+      await db("Character").insert({ AccountID: "Owner", Name: "Hero", DbVersion: 1, Inventory: item });
+      await db("warehouse").insert({ AccountID: "Owner", DbVersion: 1, Items: bankEmpty });
+      const locations = () => db.withSchema("mu_runtime").table("item_locations").orderBy("serial");
+      await db("Character")
+        .where("Name", "Hero")
+        .update({ Inventory: blob(42, 76, 15) });
+      assert.equal((await locations())[0].slot, 15);
+      await db.transaction(async (trx) => {
+        await trx("warehouse")
+          .where("AccountID", "Owner")
+          .update({ Items: blob(42, 120, 0) });
+        await trx("Character").where("Name", "Hero").update({ Inventory: empty });
+      });
+      assert.equal((await locations())[0].container, "warehouse");
+      await db.transaction(async (trx) => {
+        await trx("warehouse")
+          .where("AccountID", "Owner")
+          .update({ Items: bankEmpty, Items10: blob(42, 120, 119) });
+      });
+      assert.equal((await locations())[0].bank, 11);
+      assert.equal((await locations())[0].slot, 119);
+      await db.transaction(async (trx) => {
+        await trx("warehouse").where("AccountID", "Owner").update({ Items10: bankEmpty });
+        await trx("Character").where("Name", "Hero").update({ Inventory: item });
+      });
+      await db("Character").where("Name", "Hero").update({ Name: "Renamed", AccountID: "Changed" });
+      assert.equal((await locations())[0].owner, "Renamed");
+      assert.equal((await locations())[0].account_id, "Changed");
+      const ctid = (await db.raw("SELECT ctid FROM mu_runtime.item_locations")).rows[0].ctid;
+      await db("Character").where("Name", "Renamed").update({ MapPosX: 100, Money: 800 });
+      assert.equal(
+        (await db.raw("SELECT ctid FROM mu_runtime.item_locations")).rows[0].ctid,
+        ctid,
+        "Position/money updates do not rebuild item locations",
+      );
+      await db("Character").where("Name", "Renamed").delete();
+      assert.equal((await locations()).length, 0);
+      assert.equal((await db.withSchema("mu_runtime").table("item_serials").where("serial", 42)).length, 1);
+      await db.raw("SELECT setval('mu_runtime.item_serial_sequence',42,false)");
+      assert.equal(Number((await db.raw('SELECT public."WZ_GetItemSerial"() AS serial')).rows[0].serial), 43);
+    } finally {
+      await f.close();
+    }
+  },
+);
+test(
+  "concurrent clones and late commit failures roll back blobs, money, locations and new import reservations",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(),
+      { db } = f;
+    try {
+      for (const name of ["First", "Second"])
+        await db("Character").insert({
+          AccountID: "Owner",
+          Name: name,
+          DbVersion: 1,
+          Inventory: Buffer.alloc(760, 255),
+          Money: 1000,
+        });
+      const results = await Promise.allSettled(
+        ["First", "Second"].map((name) =>
+          db.transaction(async (trx) => {
+            await trx("Character")
+              .where("Name", name)
+              .update({ Inventory: blob(42), Money: 900 });
+          }),
+        ),
+      );
+      assert.equal(results.filter((r) => r.status === "fulfilled").length, 1);
+      const failed = results.find((r) => r.status === "rejected") as PromiseRejectedResult;
+      assert.equal(failed.reason.code, "23505");
+      assert.equal((await db("Character").where("Money", 1000)).length, 1);
+      const current = (await db.withSchema("mu_runtime").table("item_locations").first()).owner,
+        loser = current === "First" ? "Second" : "First",
+        copy = blob(42);
+      testItem(0, 99).copy(copy, 130);
+      await assert.rejects(
+        db.transaction(async (trx) => {
+          await trx("Character").where("Name", loser).update({ Inventory: copy, Money: 1 });
+          assert.equal(
+            (await trx.withSchema("mu_runtime").table("item_locations").where("serial", 42)).length,
+            2,
+            "Uniqueness checks the final transaction state",
+          );
+        }),
+        { code: "23505" },
+      );
+      assert.equal((await db("Character").where("Name", loser).first()).Money, 1000);
+      assert.equal((await db.withSchema("mu_runtime").table("item_serials").where("serial", 99)).length, 0);
+      assert.equal((await db.withSchema("mu_runtime").table("item_locations")).length, 1);
+    } finally {
+      await f.close();
+    }
+  },
+);
+test(
+  "unknown encodings/sizes refuse, null/empty/sentinel serials remain untracked and high unsigned serials are exact",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture(),
+      { db } = f;
+    try {
+      await db("Character").insert({ AccountID: "Owner", Name: "Hero", Inventory: null });
+      await assert.rejects(
+        db("Character")
+          .where("Name", "Hero")
+          .update({ Inventory: blob(42), DbVersion: 0 }),
+        { code: "22023" },
+      );
+      await assert.rejects(
+        db("Character")
+          .where("Name", "Hero")
+          .update({ Inventory: Buffer.alloc(10), DbVersion: 1 }),
+        { code: "22023" },
+      );
+      for (const serial of [0, 0xffffffff, 0xf2345678])
+        await db("Character")
+          .where("Name", "Hero")
+          .update({ Inventory: blob(serial), DbVersion: 1 });
+      const rows = await db.withSchema("mu_runtime").table("item_locations");
+      assert.equal(rows.length, 1);
+      assert.equal(Number(rows[0].serial), 0xf2345678);
+      await db("Character")
+        .where("Name", "Hero")
+        .update({ Inventory: Buffer.alloc(0) });
+      assert.equal((await db.withSchema("mu_runtime").table("item_locations")).length, 0);
+    } finally {
+      await f.close();
+    }
+  },
+);

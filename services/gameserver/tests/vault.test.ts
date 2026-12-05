@@ -319,7 +319,7 @@ for (const payFromVault of [false, true])
           (await f.db("warehouse").where("AccountID", "Audio").first()).Items.subarray(0, 10),
           original.subarray(120, 130),
         );
-        assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "0");
+        assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "2");
       } finally {
         for (const client of clients) client.disconnect();
         await f.close();

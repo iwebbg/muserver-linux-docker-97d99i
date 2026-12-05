@@ -316,7 +316,7 @@ test(
       const vaultColumns: Record<string, Buffer> = {};
       for (let index = 0; index <= 10; index++) {
         const bytes = Buffer.from(vault);
-        bytes.writeUInt32BE(index === 9 ? 0xf2345678 : 42 + index, 3);
+        bytes.writeUInt32BE(index === 9 ? 0xf2345678 : 43 + index, 3);
         vaultColumns["Items" + String(index).padStart(2, "0")] = bytes;
       }
       await db("warehouse").insert({ AccountID: "Import", DbVersion: 1, Items: vault, ...vaultColumns });
@@ -326,7 +326,7 @@ test(
         (await db.withSchema("mu_runtime").table("item_serials").orderBy("serial").select("serial")).map((r) =>
           Number(r.serial),
         ),
-        [23, ...Array.from({ length: 11 }, (_, i) => 42 + i).filter((n) => n !== 51), 0xf2345678],
+        [23, 42, ...Array.from({ length: 11 }, (_, i) => 43 + i).filter((n) => n !== 52), 0xf2345678],
       );
       assert.equal(Number((await db.raw('SELECT public."WZ_GetItemSerial"() AS serial')).rows[0].serial), 1001);
       assert.deepEqual((await db("Character").first()).Inventory, inventory);

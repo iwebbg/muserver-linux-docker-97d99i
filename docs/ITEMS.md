@@ -44,8 +44,9 @@ Swaps, stack splitting, repair/use/drop and trade remain future work.
 Base vault item transfers are implemented below.
 Inventories containing389 are not mutated while its footprint mismatch remains.
 Unknown definitions, overlapping/out-of-bounds grids or duplicate valid serials
-are refused. Migration028 now reserves minted/imported serials; it does not yet
-track global item locations or repair preexisting duplicated inventory records.
+are refused. Migration028 reserves minted/imported serials; migration031 tracks their global
+locations and rejects committed duplicates. Existing clones stop migration
+without automatic repair. See the location tracking section below.
 
 The inventory task checks row-lock races, same-ID replay, stale epoch/revision,
 post-write SQL-trigger failure rollback, raw-byte conservation and a lost reply
@@ -131,10 +132,10 @@ DataServer allocates the serial only after successful placement/funds checks,
 inside the existing Knex item/money/receipt transaction. Legacy bytes3..6 are
 UInt32BE, matching the website's ItemCodec97d99i pack('CCCNC*'); bytes8/9 start0.
 A lost HTTP reply replays the committed blob/serial without allocating again.
-Sales leave reservations in the ledger. Runtime item locations are not indexed
-by this ledger: direct SQL item cloning/imports which bypass the allocator are
-not prevented. All creators must share the allocator; do not run an old counter
-or import new item blobs without reconciling reservations/high-water state.
+Sales leave reservations in the ledger. Migration031 indexes durable locations
+and reserves newly imported valid serials on ordinary SQL INSERT/UPDATE. Its
+deferred unique constraint rejects clones at commit. All creators must still
+share the allocator; privileged trigger bypass is outside these guarantees.
 
 The equipment task covers original price/durability parity, allocator concurrency,
 permanent reservations after sale, transaction rollback, initial import of all
@@ -302,8 +303,8 @@ vaultHash binds normalized Items/Money plus DbVersion/pw/MultiVault. Retries ver
 current blobs/balances/snapshot before replay. Both blobs, both balances and the
 receipt commit together, with no deferred disconnect inventory save. Migration029
 enforces one ASCII case-insensitive canonical AccountID row; it stops on legacy duplicates and
-never chooses/deletes a duplicate. Global serial location tracking, imports and
-other banks remain separate work. The bounded vault task covers row-locked replay,
+never chooses/deletes a duplicate. Migration031 additionally enforces global
+serial ownership across all banks; native selection of other banks remains pending. The bounded vault task covers row-locked replay,
 competing HTTP requests, rollback after the second container write, stale
 snapshots, source bytes, geometry, fee boundaries and inactive-bank preservation.
 
@@ -438,3 +439,31 @@ inventory success, post-commit lost HTTP response with one UUID, and durable
 reconnect. Fixtures seed wear/level only in temporary PostgreSQL. This is native
 TCP acceptance; physical repair UI and customized Windows runtime pricing remain
 unverified. Skill/excellent worn effects and combat wear remain pending.
+
+## Global serial locations
+
+Migration031 adds only private item_locations plus functions/triggers. Each valid
+item10 serial1..4294967294 has one committed location: Character/Name/slot0..75
+or warehouse/AccountID/bank/slot0..119. Bank0 is Items; banks1..11 are Items00..10.
+Zero/FFFFFFFF serials and empty-definition511 slots are untracked. This is a
+serial invariant, not validation of item definitions, footprints or combat effects.
+
+INSERT/DELETE and relevant UPDATE operations maintain locations in the same SQL
+transaction as the legacy blob. New SQL imports reserve serials permanently;
+sale/deletion removes a location but retains its reservation. Deferred serial
+uniqueness permits source/destination writes in either order during a transfer,
+then rejects any duplicate remaining at commit, including concurrent SQL clones.
+Position and money-only updates do not refresh locations. Existing public table
+and column names/types, item bytes and binary lengths remain unchanged.
+
+Migration takes write-blocking table locks, scans every inventory and all12 vault
+columns, and refuses preexisting clones or unsupported nonempty encoding/size.
+Failure rolls back DDL/history and retains all original blobs. Null/zero-length
+containers and correctly sized all-FF containers remain accepted. Live nonempty
+blobs require DbVersion1 and their full760/1200-byte encoding. Repairs/conversions
+of imported data require a separate explicit decision; none runs automatically.
+DataServer startup requires031. Database owners can bypass triggers or mutate
+private tables; arbitrary privileged maintenance is outside this guarantee.
+Four item-locations tests cover migration rollback/backfill, all banks, both
+transfer write orders, rename/deletion, permanent reservations, unchanged position
+writes, concurrent clone rollback and unsigned serial encoding.

@@ -8,7 +8,7 @@ import { readItemCatalog } from "../src/items/catalog.ts";
 import { Characters } from "../src/characters.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
 import { worldFixture } from "../../gameserver/tests/world-fixture.ts";
-import { testInventory } from "./item-fixtures.ts";
+import { testInventory, testItem } from "./item-fixtures.ts";
 test("source Zen limits, pre-fee cap and strict fee/refund boundaries conserve balances", () => {
   const cases = [
     [100, 0, 0, 100, true, 0, 100, 0],
@@ -68,7 +68,8 @@ test(
         base = { ...lease, name: "ZenHero", epoch: selected.epoch };
       await f.db("Character").where("Name", "ZenHero").update({ Inventory: testInventory(), Money: 1000, cLevel: 100 });
       const opened = await store.vault(base);
-      const inactive = Buffer.alloc(1200, 0xaa);
+      const inactive = Buffer.alloc(1200, 255);
+      testItem(0, 0x76543210).copy(inactive, 0);
       await f.db("warehouse").where("AccountID", "Audio").update({ Items00: inactive });
       await f.db.raw(
         "CREATE FUNCTION public.no_zen_blob_write() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'money operation wrote an item blob'; END; $$",
@@ -135,7 +136,7 @@ test(
       await f.db("warehouse").where("AccountID", "Audio").update({ Money: 101 });
       await assert.rejects(store.vaultMoney(cached), { status: 409 });
       assert.equal((await hero()).Money, 500);
-      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "0");
+      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials").count("* as n"))[0]!.n, "3");
       await assert.rejects(store.vaultMoney({ ...next, amount: 0.1 }), { status: 400 });
     } finally {
       await f.close();
