@@ -157,7 +157,7 @@ The active AddCommand and VaultCommand groups retain their DarksTeam fields,
 defaults and grouping through Linux environment variables. No runtime INI file,
 Windows dependency, INI importer or extra per-stat enable flag is used. AddCommand
 has one shared Enable for all four Syntax fields. Unimplemented command groups
-are not thereby enabled; /reset still needs its separate ResetSystem.dat policy.
+are not thereby enabled; /reset execution remains pending despite JSON rule loading.
 
 | DarksTeam field                                 | .env name                         | Default |
 | ----------------------------------------------- | --------------------------------- | ------- |
@@ -198,9 +198,10 @@ compatibility alias when MAX_VAULTS is absent; the canonical field wins if both
 are provided. No setting changes passwords, stored stats or warehouse contents
 by itself. This is configuration parity for the implemented command groups,
 not verified execution of the upgraded Windows binary or full DarksTeam feature
-parity. ResetSystem.dat/GrandResetSystem.dat rules remain separate pending work.
+parity. Reset/grandreset JSON loading is described below; command execution remains
+separate pending work.
 
-## Reset/grandreset rule tables (planned)
+## Reset/grandreset JSON rule tables
 
 Command Enable/Syntax and simple scalar settings use `.env`. Multi-row DarksTeam
 reset/grandreset rules use separate JSON files containing arrays of objects with
@@ -209,16 +210,59 @@ mapping the original columns. Positional numeric arrays would retain the same
 column-counting problem as the original tables. Do not embed these tables in
 `.env`; Docker Compose and shell quoting would make editing harder.
 
-The planned editable host files are `config/commands/ResetSystem.json` and
-`config/commands/GrandResetSystem.json`, mounted read-only into the consuming
-container at `/config/commands`. Original `DTData/ResetSystem.dat` and
-`DTData/GrandResetSystem.dat` remain read-only references. Runtime will read JSON
-directly and validate field names, types, ranges and rule consistency before
-startup; a runtime `.dat` parser is not part of this design. JSON has no comments,
-so document every field and supported formula in this guide alongside examples.
+Edit `config/commands/ResetSystem.json` and `config/commands/GrandResetSystem.json`
+on the host. Compose mounts the directory read-only into DataServer at
+`/config/commands` and sets its internal `MU_COMMANDS_DIR` to that path. Recreate
+DataServer after editing. Direct launches can set `MU_COMMANDS_DIR` explicitly;
+the default is `/config/commands`. GameServer does not load these tables.
 
-This records the configuration contract for upcoming implementation. The JSON
-files, container mount, validation and reset/grandreset command execution are
-not implemented yet. Editing a reference file or adding a JSON file now does not
-activate either command. Operator instructions must identify the consuming
-services to recreate after edits. Hot reload remains future work.
+DataServer validates both files before opening the database or listener. Missing,
+invalid or oversized files stop startup; there is no fallback to `.dat` or hidden
+default rules. Each file is a UTF-8 JSON array with 0..1000 rows and a maximum
+size of 1 MiB. An empty array contains no rules. Unknown/missing fields, strings
+in numeric fields, booleans in numeric flags and invalid ranges are errors.
+Loaded objects are immutable snapshots. Rule order is preserved. Original
+`DTData/ResetSystem.dat` and `DTData/GrandResetSystem.dat` remain read-only
+references; all 29/31 source columns map to the named fields below. The checked-in
+rows match their original defaults. `config:import` does not replace these JSON
+files. JSON has no comments; use this field guide when editing.
+
+| JSON field                                                  | Source meaning / accepted values                                                  |
+| ----------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `classCode`                                                 | -1 all; 0 DW, 1 SM, 16 DK, 17 BK, 32 Elf, 33 Muse Elf, 48 MG                      |
+| `minResets`, `maxResets`                                    | Reset table only; -1 sentinel or 0..2147483647; ordered when both are nonnegative |
+| `minGrandResets`, `maxGrandResets`                          | Grandreset table only; same bounds as reset range                                 |
+| `normal`, `vip`                                             | Separate tier objects; every field below is required in both                      |
+| `normal.minLevel`, `vip.minLevel`                           | 1..400                                                                            |
+| `normal.requiredResets`, `vip.requiredResets`               | Grandreset only; 0..2147483647                                                    |
+| `normal.price`, `vip.price`                                 | 0..2000000000 Zen                                                                 |
+| `normal.priceFormula`, `vip.priceFormula`                   | Source IDs 0 fixed, 1 multiplied by reset/grandreset count                        |
+| `normal.resetStats`, `vip.resetStats`                       | Source numeric flags 0/1                                                          |
+| `normal.bonusPoints`, `vip.bonusPoints`                     | 0..2147483647                                                                     |
+| `normal.bonusPointsFormula`, `vip.bonusPointsFormula`       | Source IDs 0..7, preserved without evaluation                                     |
+| `normal.bonusCredits`, `vip.bonusCredits`                   | 0..2147483647                                                                     |
+| `normal.requireEmptyInventory`, `vip.requireEmptyInventory` | 0 no check, 1 remove equipment, 2 empty inventory                                 |
+| `normal.clearInventory`, `vip.clearInventory`               | 0 preserve, 1 clear equipment, 2 clear whole inventory                            |
+| `normal.requireItem`, `vip.requireItem`                     | Source numeric flags 0/1; enabling either requires positive `requiredItem.count`  |
+| `requiredItem.group`, `requiredItem.index`                  | 0..15 and 0..31                                                                   |
+| `requiredItem.name`                                         | 1..64 printable ASCII characters; source descriptive name                         |
+| `requiredItem.level`                                        | 0..15                                                                             |
+| `requiredItem.count`                                        | 0..2147483647; zero allowed when neither tier requires an item                    |
+| `clearPlayerKills`                                          | Source numeric flag 0/1                                                           |
+
+For example, change `normal.price` in the reset file to change that tier's future
+reset fee. Keep `vip.price` as an independent value. `requiredItem` describes the
+shared item requirement; each tier's `requireItem` flag controls applicability.
+
+Activation is **configuration loading/structural validation only**. Reset and
+grandreset commands, row selection/overlap precedence, VIP tier selection,
+formula evaluation, stat/credit awards, inventory clearing and durable writes
+remain unimplemented. Formula IDs 5/6 have ambiguous source comments; accepting
+them in JSON does not claim their behavior is verified. Public SQL stat/point
+limits and native packet limits must be enforced by future transaction logic,
+even when configured rewards exceed those limits. No JSON edit currently resets
+or rewards a character. No hot reload is implemented.
+
+Event and other text `.dat` configuration tables will likewise move to named JSON
+objects when their systems are implemented. Their existing resource formats
+remain in place until the consuming feature and its validation are added.

@@ -11,6 +11,11 @@ source, set `MU_CONFIG_SOURCE` for that command. Original sources stay read-only
 - `maps/`: Terrain1..12.att, used by GameServer in Compose. Binary files are
   ignored by Git; import them on every new checkout. Custom terrain edits belong
   here, including modified Stadium. Missing/invalid main terrain prevents start.
+- `commands/`: ResetSystem.json and GrandResetSystem.json contain named reset
+  rules matching the original .dat defaults. DataServer loads/validates both at
+  startup via a read-only mount. Command execution remains pending. Edit these
+  JSON files directly; config:import does not generate or overwrite them. Field
+  guide: docs/CONFIGURATION.md.
 - `eventitembags/`: original eventitembag*.txt, organized for M6/M7. Event rewards
   are not implemented; placing/editing these files does not enable drops yet.
 
@@ -20,3 +25,6 @@ Base class stats/starter items remain in DataServer's character-template.ts.
 Changes require recreating the owning service. This is startup configuration,
 not hot reload. Numeric policy settings and client identity belong in `.env`;
 see docs/CONFIGURATION.md and `.env.example`.
+
+Event and other text .dat rule tables migrate to JSON when their consuming
+systems are implemented. Existing resources retain their formats until then.

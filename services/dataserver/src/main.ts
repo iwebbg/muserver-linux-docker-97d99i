@@ -1,3 +1,4 @@
+import { readResetRuleTables } from "./config/reset-rules.ts";
 import { readAddCommandSettings } from "./config/add-command.ts";
 import { readVaultCommandSettings } from "./config/vault-command.ts";
 import { readCharacterSettings } from "./config/characters.ts";
@@ -13,6 +14,8 @@ if (!Number.isInteger(port) || port < 1 || port > 65535 || secret.length < 32)
 const characterSettings = readCharacterSettings(process.env),
   vaultCommand = readVaultCommandSettings(process.env),
   addCommand = readAddCommandSettings(process.env);
+const resetRules = await readResetRuleTables(process.env.MU_COMMANDS_DIR);
+log("info", "reset_rules_loaded", { count: resetRules.reset.length + resetRules.grandReset.length });
 const database = createDatabase({
   ...connectionFromEnvironment(),
   options: "-c statement_timeout=5000 -c lock_timeout=2000",

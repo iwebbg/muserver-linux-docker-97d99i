@@ -55,7 +55,9 @@ Owner clarification: multi-row DarksTeam reset/grandreset rules use operator-own
 config/commands/ResetSystem.json and GrandResetSystem.json when implemented.
 Use arrays of objects with named fields preserving source values and semantics,
 not positional arrays. Original .dat files are references; no runtime .dat parser
-is needed for these rules. Do not embed the rule tables in .env.
+is needed for these rules. Apply the same incremental conversion to event and
+other text .dat configuration tables when their systems are implemented; retain
+unimplemented resource formats until then. Do not embed the rule tables in .env.
 Document editable host paths, read-only container mounts and activation status;
 original reference files remain read-only. Command Enable/Syntax and simple
 scalar settings still use .env.

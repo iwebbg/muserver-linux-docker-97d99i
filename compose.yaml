@@ -132,6 +132,7 @@ services:
       AUTH_SHARED_SECRET: ${AUTH_SHARED_SECRET:-}
       MU_SERVER_DATA: /data/mu
       MU_SHOPS_DIR: /config/shops
+      MU_COMMANDS_DIR: /config/commands
       MU_STARTING_LEVEL_UP_POINTS: ${MU_STARTING_LEVEL_UP_POINTS-0}
       MU_STARTING_ZEN: ${MU_STARTING_ZEN-0}
       MU_WIZARD_POINTS_PER_LEVEL: ${MU_WIZARD_POINTS_PER_LEVEL-8}
@@ -155,6 +156,7 @@ services:
       MU_ADD_COMMAND_ONLY_VIP: ${MU_ADD_COMMAND_ONLY_VIP-0}
     volumes:
       - ./config/shops:/config/shops:ro
+      - ./config/commands:/config/commands:ro
       - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro
     networks: [mu]
     read_only: true

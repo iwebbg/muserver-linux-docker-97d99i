@@ -190,7 +190,16 @@
   is canonical, with MAX_BANK retained as a fallback alias. No runtime INI files.
   Ten focused audio command-config tests cover custom/fallback names, disabled groups,
   native TCP, all Vault eligibility fields, Compose forwarding and legacy max alias.
-  /reset Syntax is reserved; its ResetSystem.dat rules are not implemented yet.
+  /reset Syntax is reserved; command execution remains pending.
+- Reset/grandreset JSON configuration: operator-owned config/commands files retain
+  all 29/31 source columns and normal/VIP defaults as named objects. DataServer
+  validates/freezes both before DB/listener startup; Compose mounts them read-only.
+  Strict types/unknown fields/ranges, bounded UTF-8 input and missing-file refusal
+  have no .dat fallback. Six focused reset-config checks cover source-column value
+  parity, operator edits, invalid rules/resources, startup ordering and Compose.
+  Loading is active; row selection, formula execution (notably ambiguous IDs5/6),
+  reset/grandreset commands and atomic writes remain pending. Other event/text
+  .dat tables migrate incrementally to JSON when their systems are implemented.
 - Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
   points atomically with fixed Zen cost and027 receipt/revision. Validated .env
   enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
@@ -341,13 +350,10 @@ no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:3/10 — vault command,
-stat-add commands and DarksTeam command configuration. Current task evidence:
-10 command-config tests and TypeScript under audio; no broad suite rerun.
-/reset and /grandreset remain planned and require verified rules, validated .env
-switches/syntax, JSON rule tables and durable writes. Owner-approved configuration
-split: planned config/commands/ResetSystem.json and GrandResetSystem.json use
-arrays of named objects preserving source values and semantics; original .dat
-references stay read-only. Files/mount/validation are pending; no runtime .dat
-parser is planned for these rules.
-This documentation clarification does not increment the gameplay task counter.
+baseline:9035e7d (80 checks). Completed since baseline:4/10 — vault command,
+stat-add commands, DarksTeam command configuration and reset/grandreset JSON
+configuration. Current task evidence:6 reset-config tests and TypeScript under
+audio; no broad suite rerun.
+/reset and /grandreset execution remains planned: verified rule selection,
+validated .env switches, formulas and durable writes are next. JSON files, mounts
+and structural validation are implemented; original .dat references stay read-only.

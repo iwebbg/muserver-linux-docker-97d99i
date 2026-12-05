@@ -1,0 +1,39 @@
+[
+  {
+    "classCode": -1,
+    "minResets": 0,
+    "maxResets": 999,
+    "normal": {
+      "minLevel": 300,
+      "price": 5000000,
+      "priceFormula": 0,
+      "resetStats": 1,
+      "bonusPoints": 1000,
+      "bonusPointsFormula": 2,
+      "bonusCredits": 20,
+      "requireEmptyInventory": 0,
+      "clearInventory": 0,
+      "requireItem": 0
+    },
+    "vip": {
+      "minLevel": 300,
+      "price": 4000000,
+      "priceFormula": 0,
+      "resetStats": 1,
+      "bonusPoints": 1000,
+      "bonusPointsFormula": 2,
+      "bonusCredits": 20,
+      "requireEmptyInventory": 0,
+      "clearInventory": 0,
+      "requireItem": 0
+    },
+    "requiredItem": {
+      "group": 0,
+      "index": 0,
+      "name": "none",
+      "level": 0,
+      "count": 0
+    },
+    "clearPlayerKills": 0
+  }
+]
