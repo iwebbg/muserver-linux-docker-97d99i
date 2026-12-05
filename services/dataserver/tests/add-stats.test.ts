@@ -1,0 +1,181 @@
+import { requireBudget } from "../../../tools/testing/budget.mjs";
+await requireBudget();
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { readAddCommandSettings } from "../src/config/add-command.ts";
+import { addStats, statFields } from "../src/add-stats.ts";
+import { characterTemplate } from "../src/character-template.ts";
+import { worldFixture } from "../../gameserver/tests/world-fixture.ts";
+import { Characters } from "../src/characters.ts";
+import { Sessions } from "../../authserver/src/sessions.ts";
+const policy = readAddCommandSettings({ MU_ADD_COMMAND_MIN_LEVEL: "1", MU_ADD_COMMAND_PRICE: "100" });
+async function fixture() {
+  const f = await worldFixture();
+  try {
+    const store = new Characters(f.db, undefined, undefined, undefined, policy),
+      owner = randomUUID(),
+      connection = randomUUID(),
+      login = await new Sessions(f.db, f.secret).login({
+        account: "Audio",
+        password: "TestPass",
+        owner,
+        connection,
+        ip: "127.0.0.1",
+        server: "AddStats",
+      });
+    if (login.result !== 1) throw Error("login failed");
+    const lease = { account: login.account, owner, connection, token: login.token };
+    await store.create({ ...lease, name: "StatHero", classCode: 0 });
+    await f.db("Character").where("Name", "StatHero").update({ LevelUpPoint: 100, Money: 1000 });
+    const selection = await store.select({ ...lease, name: "StatHero" });
+    return {
+      ...f,
+      store,
+      request: {
+        ...lease,
+        name: "StatHero",
+        epoch: selection.epoch,
+        request: randomUUID(),
+        revision: 0,
+        stat: 0,
+        amount: 10,
+      },
+    };
+  } catch (error) {
+    await f.close();
+    throw error;
+  }
+}
+test("add policy validates defaults, flags, limits and refuses65535 stat mode without changing the legacy schema", () => {
+  assert.deepEqual(readAddCommandSettings(), {
+    enabled: true,
+    minLevel: 50,
+    price: 100000,
+    maxPoints: 1000,
+    maxStat: 32767,
+    onlyGm: false,
+    onlyVip: false,
+  });
+  const invalid = {
+    MU_ADD_COMMAND_ENABLED: "2",
+    MU_ADD_COMMAND_MIN_LEVEL: "401",
+    MU_ADD_COMMAND_PRICE: "2000000001",
+    MU_ADD_COMMAND_MAX_POINTS: "32768",
+    MU_MAX_STAT: "65535",
+    MU_ADD_COMMAND_ONLY_GM: "2",
+    MU_ADD_COMMAND_ONLY_VIP: "2",
+  };
+  for (const [name, value] of Object.entries(invalid))
+    for (const bad of ["", value, "-1", "1.5", "NaN"]) assert.throws(() => readAddCommandSettings({ [name]: bad }));
+});
+test("all four class growth coefficients conserve points, keep current HP/MP and handle smallint/cost boundaries", () => {
+  for (const [Class, vitLife, eneMana] of [
+    [0, 1, 2],
+    [16, 3, 1],
+    [32, 2, 1.5],
+    [48, 2, 2],
+  ]) {
+    const hero = {
+      ...characterTemplate(Class!)!,
+      Class: Class!,
+      cLevel: 1,
+      CtlCode: 0,
+      IsVip: 0,
+      VipExpirationTime: 0,
+      LevelUpPoint: 1000,
+      Money: 100,
+      Life: 10,
+      Mana: 5,
+    };
+    for (const stat of [0, 1, 2, 3]) {
+      const next = addStats(hero, stat, 10, policy, 1000);
+      assert.equal(next.ok, true);
+      assert.equal(next.Money, 0);
+      assert.equal(next.LevelUpPoint, 990);
+      assert.equal(
+        statFields.reduce((sum, key) => sum + next[key], next.LevelUpPoint),
+        statFields.reduce((sum, key) => sum + hero[key], hero.LevelUpPoint),
+      );
+      assert.equal(next.Life, 10);
+      assert.equal(next.Mana, 5);
+      assert.equal(next.MaxLife, hero.MaxLife + (stat === 2 ? 10 * vitLife! : 0));
+      assert.equal(next.MaxMana, hero.MaxMana + (stat === 3 ? 10 * eneMana! : 0));
+    }
+    const edge = { ...hero, Strength: 32766 };
+    assert.equal(addStats(edge, 0, 1, policy, 1000).Strength, 32767);
+    assert.equal(addStats(edge, 0, 2, policy, 1000).reason, "stat_limit");
+    assert.equal(addStats({ ...hero, LevelUpPoint: 9 }, 0, 10, policy, 1000).reason, "points");
+    assert.equal(addStats({ ...hero, Money: 99 }, 0, 10, policy, 1000).reason, "money");
+    assert.equal(addStats(hero, 0, 1001, policy, 1000).reason, "amount");
+    assert.equal(addStats(hero, 0, 1, { ...policy, enabled: false }, 1000).reason, "disabled");
+    assert.equal(addStats(hero, 0, 1, { ...policy, minLevel: 2 }, 1000).reason, "level");
+    assert.equal(addStats(hero, 0, 1, { ...policy, onlyGm: true }, 1000).reason, "gm");
+    assert.equal(addStats({ ...hero, CtlCode: 8 }, 0, 1, { ...policy, onlyGm: true }, 1000).ok, true);
+    assert.equal(
+      addStats({ ...hero, CtlCode: 32 }, 0, 1, { ...policy, onlyGm: true }, 1000).reason,
+      "gm",
+      "Supplied source grants administrator via bit8, not32",
+    );
+    assert.equal(
+      addStats({ ...hero, IsVip: 1, VipExpirationTime: 1000 }, 0, 1, { ...policy, onlyVip: true }, 1000).reason,
+      "vip",
+    );
+    assert.equal(
+      addStats({ ...hero, IsVip: 1, VipExpirationTime: 1001 }, 0, 1, { ...policy, onlyVip: true }, 1000).ok,
+      true,
+    );
+  }
+});
+test(
+  "durable point allocation races/replay fence generations and SQL rollback restores every field and receipt",
+  { timeout: 15000 },
+  async () => {
+    const f = await fixture();
+    try {
+      const row = () => f.db("Character").where("Name", "StatHero").first(),
+        before = await row(),
+        requests = await Promise.all(Array.from({ length: 8 }, () => f.store.addStats(f.request)));
+      assert.ok(
+        requests.every(
+          (r) => r.ok && r.Strength === 28 && r.LevelUpPoint === 90 && r.Money === 900 && r.revision === 1,
+        ),
+      );
+      assert.deepEqual((await row()).Inventory, before.Inventory);
+      const receipt = async () =>
+        f.db.withSchema("mu_runtime").table("session_leases").where("account_id", "Audio").first();
+      await assert.rejects(f.store.addStats({ ...f.request, amount: 11 }), { status: 409 });
+      await assert.rejects(f.store.addStats({ ...f.request, request: randomUUID() }), { status: 409 });
+      await assert.rejects(f.store.addStats({ ...f.request, account: "Other" }), { status: 403 });
+      await assert.rejects(f.store.addStats({ ...f.request, epoch: randomUUID() }), { status: 403 });
+      await assert.rejects(f.store.addStats({ ...f.request, stat: 4 }), { status: 400 });
+      await f.db.raw(
+        "CREATE FUNCTION public.reject_added_points() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected stats failure'; END; $$",
+      );
+      await f.db.raw(
+        'CREATE TRIGGER reject_added AFTER UPDATE OF "Vitality" ON public."Character" FOR EACH ROW EXECUTE FUNCTION public.reject_added_points()',
+      );
+      const saved = await row(),
+        state = await receipt(),
+        next = { ...f.request, request: randomUUID(), revision: 1, stat: 2, amount: 20 };
+      await assert.rejects(f.store.addStats(next), { code: "P0001" });
+      assert.deepEqual(await row(), saved);
+      assert.deepEqual(await receipt(), state);
+      await f.db.raw('DROP TRIGGER reject_added ON public."Character"');
+      const race = await Promise.allSettled([
+        f.store.addStats(next),
+        f.store.addStats({ ...next, request: randomUUID(), stat: 3 }),
+      ]);
+      assert.equal(race.filter((r) => r.status === "fulfilled").length, 1);
+      const final = await row();
+      assert.equal(final.LevelUpPoint, 70);
+      assert.equal(final.Money, 800);
+      assert.equal(final.Strength + final.Dexterity + final.Vitality + final.Energy + final.LevelUpPoint, 181);
+      assert.deepEqual(final.Inventory, before.Inventory);
+      assert.deepEqual(final.MagicList, before.MagicList);
+      assert.equal((await f.db.withSchema("mu_runtime").table("item_serials")).length, 0);
+    } finally {
+      await f.close();
+    }
+  },
+);

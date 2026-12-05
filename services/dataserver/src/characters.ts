@@ -1,3 +1,5 @@
+import { addStats, statStateFields } from "./add-stats.ts";
+import { readAddCommandSettings, type AddCommandSettings } from "./config/add-command.ts";
 import { readVaultCommandSettings, type VaultCommandSettings } from "./config/vault-command.ts";
 import { repairInventory } from "./items/repair.ts";
 import { readCharacterSettings, type CharacterSettings } from "./config/characters.ts";
@@ -70,13 +72,16 @@ export class Characters {
   private readonly catalog: ItemCatalog | undefined;
   private readonly settings: CharacterSettings;
   private readonly vaultCommand: VaultCommandSettings;
+  private readonly addCommand: AddCommandSettings;
   constructor(
     database: Knex,
     catalog?: ItemCatalog,
     settings: CharacterSettings = readCharacterSettings(),
     vaultCommand: VaultCommandSettings = readVaultCommandSettings(),
+    addCommand: AddCommandSettings = readAddCommandSettings(),
   ) {
     this.vaultCommand = vaultCommand;
+    this.addCommand = addCommand;
     this.settings = settings;
     this.catalog = catalog;
     this.db = database;
@@ -412,6 +417,72 @@ export class Characters {
         .where("account_id", input.account)
         .update({ vault_authorization: null });
       return { ...state, Authorized: !state.Protected, Money: hero.Money, revision: lease.inventory_revision };
+    });
+  }
+  async addStats(
+    input: Lease & { name: string; epoch: string; request: string; revision: number; stat: number; amount: number },
+  ) {
+    if (
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input?.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isInteger(input.stat) ||
+      input.stat < 0 ||
+      input.stat > 3 ||
+      !Number.isInteger(input.amount) ||
+      input.amount < 1 ||
+      input.amount > 2147483647
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["add-stats", input.name, input.epoch, input.revision, input.stat, input.amount]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          statStateFields.some((field) => cached[field] !== hero[field])
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      const now = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      let result;
+      try {
+        result = addStats(hero, input.stat, input.amount, this.addCommand, now);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = {
+        ...result,
+        Inventory: bytes.toString("hex"),
+        revision: lease.inventory_revision + (result.ok ? 1 : 0),
+      };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update(Object.fromEntries(statStateFields.map((field) => [field, result[field]])));
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
     });
   }
   /** GameServer must require a closed NPC interface. Policy and all balances,

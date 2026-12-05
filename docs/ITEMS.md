@@ -555,3 +555,25 @@ Strict N=1..max excludes bank0 and leading zeros. Same-bank is a free no-op;
 new bank changes may leave zero carried Zen. Source config/messages and website
 storage semantics support this reconstruction; literal Windows command runtime
 behavior is not claimed. GM/VIP/reset/credit command restrictions remain pending.
+
+## Stat-add commands
+
+Add-stats persistence consumes existing LevelUpPoint and a fixed per-command Zen
+price. Defaults follow DTData/Commands.ini AddCommand: enabled1, minimum level50,
+price100000, maximum1000 points per request, GM/VIP gates0. Common.ini's disabled
+65kMaxStats agrees with the legacy signed smallint bound32767; MU_MAX_STAT may
+lower that cap but never widen/rename public columns. No free points are minted.
+
+DataServer checks account/selection/revision, locks Character and atomically saves
+the four base attributes, remaining points, Money and unbuffed maxima with027's
+request receipt. Same-ID HTTP retries cannot allocate/pay twice; changed payloads,
+foreign/stale selections and competing revisions refuse. Inventory/skills/serials
+remain unchanged. Source user.cpp gObjSetCharacter/common/classdef.cpp determine
+base HP/MP maxima; current Life/Mana stay unchanged (no heal). Unsupported health
+states refuse rather than discarding an active effect. Combat/gear bonuses remain
+separate work. GM uses source CtlCode bit8; VIP uses Character.IsVip1 with future
+VipExpirationTime, matching the website's character VIP contract and DB clock.
+Three focused tests cover class growth, point conservation, policy/caps/roles,
+eight-way replay, stale requests, SQL rollback and revision races. Native command
+routing and Compose forwarding are pending in this backend step. DarksTeam MSG25
+requires relog to refresh displayed stats; no invented bulk stat reply is planned.

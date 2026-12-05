@@ -6,6 +6,7 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "add-stats": [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/add-stats.test.ts"]],
   "vault-select": [
     [
       process.execPath,
