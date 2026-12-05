@@ -123,13 +123,14 @@ export function moveInventory(
     return refused("unsupported_equipment_effects");
   const destinationItem = rows.find((row) => row.slot === destination);
   if (destinationItem) {
-    // UserInventory.cpp gObjInventoryMoveItem: bag potions partially transfer
-    // up to3. Keep this slice to plain positive-quantity nonserialized potions.
+    // UserInventory.cpp gObjInventoryMoveItem: potions cap at3, bolts/arrows
+    // at255. Keep this slice to plain level0 nonserialized bag stacks.
+    const maximum =
+      moving.definition >= 448 && moving.definition <= 456 ? 3 : [135, 143].includes(moving.definition) ? 255 : 0;
     if (
       source >= 12 &&
       destination >= 12 &&
-      moving.definition >= 448 &&
-      moving.definition <= 456 &&
+      maximum > 0 &&
       moving.definition === destinationItem.definition &&
       !moving.metadata.serial &&
       moving.metadata.width === 1 &&
@@ -140,9 +141,9 @@ export function moveInventory(
       (destinationItem.bytes[7]! & 127) === 0 &&
       moving.bytes[2]! > 0 &&
       destinationItem.bytes[2]! > 0 &&
-      destinationItem.bytes[2]! < 3
+      destinationItem.bytes[2]! < maximum
     ) {
-      const amount = Math.min(moving.bytes[2]!, 3 - destinationItem.bytes[2]!),
+      const amount = Math.min(moving.bytes[2]!, maximum - destinationItem.bytes[2]!),
         remaining = moving.bytes[2]! - amount,
         quantity = destinationItem.bytes[2]! + amount,
         next = Buffer.from(bytes);

@@ -187,22 +187,25 @@ Artifacts: .local/options-browser/report.json, purchased.png and lorencia.png.
 The browser acceptance is additional armor; excellent acceptance is NativeSession
 plus isolated PostgreSQL, not a claim about a browser excellent tooltip.
 
-## Bag potion merges
+## Bag potion/ammo merges
 
 C3/24 bag-to-bag moves merge matching plain level0 potion definitions448..456
-(14/0..8), up to target quantity3. Both items must have positive quantities, no
-options, a1x1 catalog footprint and no serial requirement. Transfer the maximum
+(14/0..8), up to target quantity3; bolts135 (4/7) and arrows143 (4/15) cap at255.
+UserInventory.cpp gObjInventoryMoveItem explicitly selects these two limits.
+Both items must have positive quantities, no options, a1x1 catalog footprint
+and no serial requirement. Transfer the maximum
 that fits; preserve a partial source or clear all10 source bytes when consumed.
 Surviving items retain every other byte. Full targets, other item types, modified
-potions, ammo, swaps and stack splitting are not supported by this path. Money
-and the serial ledger are unchanged. Shop purchases keep their separate
+potions/ammo, worn stacks, swaps and stack splitting are not supported by this
+path. Money and the serial ledger are unchanged. Shop purchases keep their separate
 whole-batch placement rule.
 
 The same row locks, revision and retry receipt protect both stack updates.
 Partial merges commit despite a24/FF receipt, followed by source and target2a;
 full merges send source28,24 echoing original source item4, then target2a.
 See PROTOCOL.md for source-derived vectors. The inventory-stacks task checks
-quantity conservation, opaque bytes, mismatches/full targets, SQL rollback,
+108 source/target quantity combinations across potions/bolts/arrows, opaque
+bytes, mismatches/full targets, SQL rollback,
 concurrent requests and lost post-commit replies. Actual encrypted NativeSession
 requests verify both packet sequences and durable reconnect, then a normal move.
 The current web client's placement preflight refuses occupied destinations, so

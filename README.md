@@ -187,8 +187,8 @@ inventory moves plus ordinary equipment0..6, and Potion Girl plain-potion
 buy/sell with whole-batch shop merges and Blacksmith armor/sword/shield
 buy/sell with reserved serials, native skill conversion and additional/excellent
 trade prices. Potion Girl also offers its four original additional armor pieces.
-Plain potion bag stacks can merge partially or fully up to3; the inventory-stacks
-task verifies real TCP receipts and reconnect. The current web client preflight
+Plain potion bag stacks can merge partially or fully up to3; arrows/bolts up to255.
+The inventory-stacks task verifies real TCP receipts and reconnect. The current web client preflight
 still blocks occupied destinations, so browser drag/drop merging is pending.
 Vault PIN unlock and source set/remove packets are implemented, with per-account
 five-attempt/five-minute throttling. Protected fees and the original browser PIN

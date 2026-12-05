@@ -83,9 +83,10 @@
   against temporary PostgreSQL, no page errors. Report/screenshot:
   .local/inventory-browser/. Persistent account/items were not modified.
   Server-source/client-display requirement differences remain in ITEMS.md.
-- M5 bag potion merges: plain definitions448..456 merge up to3, partially or
-  fully, with both quantities protected by the existing transaction/revision/receipt.
-  Five focused inventory-stacks tests cover byte/quantity conservation, full
+- M5 bag potion/ammo merges: plain definitions448..456 merge up to3; bolts135
+  and arrows143 up to255, partially or fully, with both quantities protected by
+  the existing transaction/revision/receipt.
+  Twelve focused inventory-stacks tests cover byte/quantity conservation, full
   targets and mismatches, SQL rollback, concurrent replay, a lost commit reply,
   exact native24/28/2a ordering and actual encrypted TCP reconnect. Money and
   serial state remain unchanged. Partial merges commit despite24/FF. Current

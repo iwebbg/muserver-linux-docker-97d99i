@@ -105,7 +105,7 @@ Scimitar+9/Skill/Luck/additional4/excellent63/durability53 is `04 cc 35 7f`;
 buy into bag12 is `c1 08 32 0c 04 cc 35 7f`. Inventory persistence retains all10
 bytes including serial. This is a trade receipt, not a learned/combat skill grant.
 
-Bag potion merges follow UserInventory.cpp gObjInventoryMoveItem and
+Bag potion/ammo merges follow UserInventory.cpp gObjInventoryMoveItem and
 ProtocolItem.cpp CGInventoryItemMove. Example Small Healing Potion449, source12
 and target13:2+2 becomes1+3 and commits with these ordered packets:
 `c1 09 24 ff 00 00 00 00 00`, `c1 06 2a 0c 01 00`,
@@ -115,6 +115,12 @@ For1+2 becoming0+3: `c1 05 28 0c 00`,
 The full merge deletes source before24, whose item4 is the ORIGINAL source
 quantity1, not final target quantity3. Quantity2a uses flag0. GameServer validates
 the complete committed byte delta before sending this sequence.
+
+Plain bolts135 and arrows143 use the same flow with a255 limit. For arrows at
+source12/target13,2+254 becomes1+255: `c1 09 24 ff 00 00 00 00 00`,
+`c1 06 2a 0c 01 00`, `c1 06 2a 0d ff 00`. For1+254 becoming0+255:
+`c1 05 28 0c 00`, `c1 09 24 00 0d 8f 00 01 00`,
+`c1 06 2a 0d ff 00`. Bolts use definition byte87 instead of8f.
 
 Basic creation accepts exact wire selectors00/10/20/30 (Wizard/Knight/Elf/MG);
 evolved selectors remain refused. MG30 requires an owned roster character at
@@ -144,7 +150,7 @@ Knight `c2 00 0b f3 10 01 00 20 00 12 00`;
 Elf `c2 00 10 f3 10 02 00 8f 00 ff 00 01 80 00 14 00`;
 MG `c2 00 10 f3 10 02 00 01 00 16 00 01 c0 00 16 00`.
 Opaque serial/reserved bytes remain server-side; source reserved bytes8/9 areFFFF.
-Arrows retain serial0/quantity255, with no new ammo stacking/consumption behavior.
+Arrows retain serial0/quantity255, with no consumption behavior; plain bag ammo merges cap at255.
 
 Warehouse native integration references: ProtocolNpc.cpp
 GCUserWarehouseSend uses kind0 C2/31 records like shops; talk30 result2 identifies

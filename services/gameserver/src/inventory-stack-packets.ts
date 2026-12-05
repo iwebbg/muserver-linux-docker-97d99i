@@ -31,11 +31,11 @@ export function inventoryStackPackets(
     to = destination * 10,
     definition = before[at]! | ((before[at + 7]! & 128) << 1),
     targetDefinition = before[to]! | ((before[to + 7]! & 128) << 1),
+    maximum = definition >= 448 && definition <= 456 ? 3 : [135, 143].includes(definition) ? 255 : 0,
     amount = result.quantity - before[to + 2]!;
   if (
     !wire(before, at).equals(expected) ||
-    definition < 448 ||
-    definition > 456 ||
+    maximum === 0 ||
     targetDefinition !== definition ||
     before[at + 1] !== 0 ||
     before[to + 1] !== 0 ||
@@ -43,10 +43,10 @@ export function inventoryStackPackets(
     (before[to + 7]! & 127) !== 0 ||
     before[at + 2]! < 1 ||
     before[to + 2]! < 1 ||
-    before[to + 2]! >= 3 ||
+    before[to + 2]! >= maximum ||
     amount < 1 ||
-    amount !== Math.min(before[at + 2]!, 3 - before[to + 2]!) ||
-    result.quantity > 3 ||
+    amount !== Math.min(before[at + 2]!, maximum - before[to + 2]!) ||
+    result.quantity > maximum ||
     result.remaining !== before[at + 2]! - amount ||
     result.remaining < 0
   )
