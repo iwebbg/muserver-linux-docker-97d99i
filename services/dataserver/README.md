@@ -5,7 +5,7 @@ Use PG* settings and AUTH_SHARED_SECRET (>=32 characters). Docker context is thi
 directory; Compose uses separate migrator and live service instances.
 
 API routes: authenticated `/health` and POST `/characters/list`, `create`,
-`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `repair`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`. Every operation validates an unexpired
+`select`, `save`, `leave`, `options`, `move`, `stock`, `commerce`, `repair`, `vault`, `vault-move`, `vault-money`, `vault-password`, `vault-close`, `vault-select`. Every operation validates an unexpired
 owner/connection/token lease. Selection returns a fresh generation; old generation
 saves/leaves cannot affect a newly selected hero. Revision checks reject stale
 position saves. Account/roster/character writes use callback transactions and row
@@ -43,7 +43,7 @@ and the native open/move/close protocol. It supports the already selected Items 
 destinations. Revision/snapshot checks and one cached operation receipt protect
 paired blob/balance updates. Migration029 enforces one warehouse row per account
 and stops on existing duplicates without changing their data. Protected PIN
-banks are supported; command selection and merging remain unsupported. Zen transfers share the revision/snapshot
+banks are supported; `/vault N` uses the documented supported policy. Merging remains unsupported. Zen transfers share the revision/snapshot
 and operation receipt with item moves but update only the two Money columns.
 Deposits cap the bank at100,000,000; each request caps at100,000,000. Withdrawals
 check carried2,000,000,000 before charging the source warehouse fee. Vault reads
@@ -87,4 +87,11 @@ Migration033 adds private warehouse bank epochs. Vault hashes and PIN proofs bin
 the epoch; selector change-and-back or row recreation invalidates stale authority
 and receipts. No-op writes preserve it, failed transactions roll it back. The
 warehouse trigger never reverse-locks a lease. Existing proof-v1 grants require
-fresh unlock. Runtime startup requires033. No bank-selection command is exposed.
+fresh unlock. Runtime startup requires033. Authenticated vault-select provides atomic bank changes; GameServer admits the command only with the NPC interface closed.
+
+`/vault N` policy: MU_VAULT_COMMAND_ENABLED/MIN_LEVEL/PRICE/MAX_BANK, validated at
+startup and forwarded to DataServer by Compose. Defaults1/1/100000/3. Only real
+bank changes pay; same-bank is free, exact-price funds may reach zero. Selection
+snapshots Items to the old ItemsNN, loads destination ItemsNN into Items and
+updates MultiVault,033 epoch, cleared PIN grant and027 receipt atomically.
+Advanced command restrictions and physical client command UI remain pending.

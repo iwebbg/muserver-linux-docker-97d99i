@@ -436,8 +436,15 @@ export class Characters {
       const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
       if (!hero || hero.DbVersion !== 1 || !Number.isInteger(hero.Money) || hero.Money < 0 || hero.Money > 2000000000)
         throw new DataFailure(409);
-      const bytes = hero.Inventory ?? Buffer.alloc(760, 255),
-        { row, state } = await this.warehouse(trx, input.account);
+      const existing = await trx("warehouse")
+          .whereRaw('lower("AccountID" COLLATE "C") = ?', [input.account.toLowerCase()])
+          .forUpdate()
+          .first(),
+        empty = { AccountID: input.account, MultiVault: 1, Items: null, Money: 0, DbVersion: 1, pw: 0 },
+        bytes = hero.Inventory ?? Buffer.alloc(760, 255),
+        { row, state } = existing
+          ? await this.warehouse(trx, input.account)
+          : { row: empty as Record<string, any>, state: vaultState(empty) };
       if (lease.item_operation_id === input.request) {
         const cached = lease.item_operation_result;
         if (
@@ -468,6 +475,7 @@ export class Characters {
         changed = reason === "selected";
       let nextState = state;
       if (changed) {
+        if (!existing) await this.warehouse(trx, input.account);
         const targetColumn = `Items${String(input.bank).padStart(2, "0")}`,
           target =
             row[targetColumn] == null || row[targetColumn].length === 0 ? Buffer.alloc(1200, 255) : row[targetColumn];

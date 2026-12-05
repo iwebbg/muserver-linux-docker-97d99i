@@ -185,7 +185,7 @@ at commit. A selector-only change revalidates the old active snapshot when it
 becomes live. The preflight uses this mapping without needing032 functions and
 reports active_snapshots separately; raw physical-column count remains complete.
 Upgrade and snapshot tests verify byte-exact public preservation and unchanged
-reservations. Native bank switching is still pending.
+reservations. Native `/vault N` now uses the supported command policy; advanced gates remain pending.
 
 ## Warehouse bank epochs033
 
@@ -201,4 +201,11 @@ or replay receipts. SQL rollback restores the old marker and preserves valid
 retries. Attempt limits remain account-owned in030. Startup requires033; old
 proof-v1 authorizations need a fresh unlock. Runtime now admits already selected
 MultiVault0..10 through Items, preserving inactive and active snapshot columns.
-Native selection command/policy remains pending. No persistent migration was run.
+The supported `/vault N` policy is documented in CONFIGURATION.md. No persistent migration was run.
+
+Vault-select uses existing027/033 metadata, with no new migration: snapshot old
+Items into its ItemsNN, load target ItemsNN into Items, set MultiVault, debit
+Character.Money and clear PIN authority in one transaction. Other snapshot columns,
+warehouse.Money/pw and Character.Inventory remain unchanged. The source/destination
+snapshot alias is expected by032 logical ownership. Same-UUID HTTP retries check
+final inventory, wallets and epoch-bound hash; same-bank no-op charges nothing.

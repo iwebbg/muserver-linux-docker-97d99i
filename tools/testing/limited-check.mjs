@@ -7,7 +7,13 @@ import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
   "vault-select": [
-    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/vault-select.test.ts"],
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/vault-select.test.ts",
+      "services/gameserver/tests/vault-select.test.ts",
+    ],
   ],
   "item-audit": [[process.execPath, "--env-file-if-exists=.env", "tools/development/audit-items.mjs"]],
   "config-import": [[process.execPath, "--env-file-if-exists=.env", "tools/development/import-config.mjs"]],
@@ -66,6 +72,8 @@ const tasks = {
       "services/dataserver/tests/vault-money.test.ts",
       "services/gameserver/tests/vault-money.test.ts",
       "services/dataserver/tests/vault-password.test.ts",
+      "services/dataserver/tests/vault-select.test.ts",
+      "services/gameserver/tests/vault-select.test.ts",
       "services/gameserver/tests/vault-password.test.ts",
       "services/dataserver/tests/commerce.test.ts",
       "services/gameserver/tests/commerce.test.ts",

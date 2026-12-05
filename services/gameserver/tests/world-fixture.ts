@@ -1,3 +1,4 @@
+import type { VaultCommandSettings } from "../../dataserver/src/config/vault-command.ts";
 import type { CharacterSettings } from "../../dataserver/src/config/characters.ts";
 import { nativePostgres } from "../../../tools/testing/native-postgres.mjs";
 import { createDatabase } from "../../dataserver/src/database/client.ts";
@@ -37,11 +38,13 @@ export async function worldFixture(
     dropFirstMoveReply?: boolean;
     dropFirstCommerceReply?: boolean;
     dropFirstRepairReply?: boolean;
+    dropFirstVaultSelectReply?: boolean;
     dropFirstVaultWithdrawalReply?: boolean;
     dropFirstVaultMoneyWithdrawalReply?: boolean;
     dropFirstVaultPasswordReply?: boolean;
     catalog?: ItemCatalog;
     characterSettings?: CharacterSettings;
+    vaultCommandSettings?: VaultCommandSettings;
     profileEnvironment?: NodeJS.ProcessEnv;
   } = {},
 ) {
@@ -50,6 +53,7 @@ export async function worldFixture(
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
   const moveAttempts: { request: string; revision: number }[] = [];
+  const vaultSelectAttempts: { request: string; revision: number }[] = [];
   const repairAttempts: { request: string; revision: number }[] = [];
   const commerceAttempts: { request: string; revision: number }[] = [];
   const vaultAttempts: { request: string; revision: number }[] = [];
@@ -90,6 +94,7 @@ export async function worldFixture(
         db,
         options.catalog ?? (await readItemCatalog("/home/zdev/Downloads/muserver 97d+99i/Data")),
         options.characterSettings,
+        options.vaultCommandSettings,
       ),
       secret,
       () => db.raw("SELECT 1"),
@@ -102,6 +107,7 @@ export async function worldFixture(
       options.dropFirstMoveReply ||
       options.dropFirstCommerceReply ||
       options.dropFirstRepairReply ||
+      options.dropFirstVaultSelectReply ||
       options.dropFirstVaultWithdrawalReply ||
       options.dropFirstVaultMoneyWithdrawalReply ||
       options.dropFirstVaultPasswordReply
@@ -125,6 +131,10 @@ export async function worldFixture(
           const input = JSON.parse(body);
           vaultAttempts.push({ request: input.request, revision: input.revision });
         }
+        if (req.url === "/characters/vault-select") {
+          const input = JSON.parse(body);
+          vaultSelectAttempts.push({ request: input.request, revision: input.revision });
+        }
         if (req.url === "/characters/repair") {
           const input = JSON.parse(body);
           repairAttempts.push({ request: input.request, revision: input.revision });
@@ -144,6 +154,7 @@ export async function worldFixture(
             ((req.url === "/characters/move" && options.dropFirstMoveReply) ||
               (req.url === "/characters/commerce" && options.dropFirstCommerceReply) ||
               (req.url === "/characters/repair" && options.dropFirstRepairReply) ||
+              (req.url === "/characters/vault-select" && options.dropFirstVaultSelectReply) ||
               (req.url === "/characters/vault-move" &&
                 options.dropFirstVaultWithdrawalReply &&
                 JSON.parse(body).sourceLocation === 2 &&
@@ -182,6 +193,7 @@ export async function worldFixture(
       moveAttempts,
       commerceAttempts,
       repairAttempts,
+      vaultSelectAttempts,
       vaultAttempts,
       vaultMoneyAttempts,
       vaultPasswordAttempts,

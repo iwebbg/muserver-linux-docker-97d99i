@@ -305,7 +305,7 @@ current blobs/balances/snapshot before replay. Both blobs, both balances and the
 receipt commit together, with no deferred disconnect inventory save. Migration029
 enforces one ASCII case-insensitive canonical AccountID row; it stops on legacy duplicates and
 never chooses/deletes a duplicate. Migration031 additionally enforces global
-serial ownership across all banks; native selection of other banks remains pending. The bounded vault task covers row-locked replay,
+serial ownership across all banks; native `/vault N` selects banks under the documented supported policy. The bounded vault task covers row-locked replay,
 competing HTTP requests, rollback after the second container write, stale
 snapshots, source bytes, geometry, fee boundaries and inactive-bank preservation.
 
@@ -314,7 +314,7 @@ and a separate wrapping server sequence. This lets the client release its
 tracked held item after each accepted24; logical plain vectors alone do not
 exercise that provenance. Close82 returns immediately for already committed
 transfers, with no deferred inventory/vault rewrite. Invalid/unadmitted Zen
-transfer81 gets result0 and keeps confirmed balances. PIN operations are described below; native bank selection commands remain pending.
+transfer81 gets result0 and keeps confirmed balances. PIN operations are described below; `/vault N` selection uses the supported command policy below.
 
 Browser-vault acceptance used compiled build0747c4b155810c0c and the real gateway:
 physical keeper hover/click, native inventory hold/drop into vault and back,
@@ -497,9 +497,9 @@ reservations with no live location. The audit was tested only on temporary DBs.
 
 Vault Keeper admission now accepts existing MultiVault0..10, always reading and
 writing Items. It preserves every ItemsNN snapshot byte, shared Money/pw and the
-selector. This implements the website's active-storage contract; chat command
-selection, policy/costs and customized Windows multi-vault execution remain
-unverified/unimplemented. No operator bank change or persistent data edit runs.
+selector. This implements the website's active-storage contract; `/vault N` adds the
+supported policy documented below. Customized Windows command execution/parity
+remains unverified. No operator bank change or persistent data edit runs.
 
 Private migration033 creates one UUID bank epoch per canonical warehouse account.
 SQL INSERT/DELETE or a real selector/account change rotate it transactionally;
@@ -531,7 +531,27 @@ Logical items and serials are conserved; discarded stale snapshot reservations
 remain permanent. All writes, fee,033 epoch, cleared PIN grant and027 receipt
 commit together. Same-ID HTTP retries pay once; same-bank selection is free and
 does not rotate the epoch/revision. Exact-price balances may reach zero.
-Four focused tests cover policy, complete bytes, fees/replay, stale requests,
-SQL rollback and competing revisions. Native dispatch/Compose forwarding remains
-pending in this step. GM/VIP/reset/credit command restrictions are not implemented;
-no upgraded Windows command execution/parity is claimed.
+Seven focused vault-select tests cover policy, complete bytes, fees/replay, stale
+requests, SQL rollback, competing revisions, absent-storage initialization, actual
+Compose env forwarding, native framing and encrypted-session acceptance. Denied
+commands leave an absent warehouse absent; an eligible selection initializes it.
+
+Native C1/00 carries name10 + ASCII command + NUL, rolling encoded, using
+ProtocolChat.cpp PChatProc framing. The supplied name has no authority. The
+selected actor sends `/vault N`; malformed arguments get usage and other chat
+gets an explicit unsupported notice without a state change. GameServer requires
+a closed NPC interface before calling persistence. Replies use source
+GCServerMsgStringSend C1/0D/type1/NUL and final22FE money when changed; golden
+notice OK=c1070d014f4b00. No new public packet format is invented.
+
+NativeSession tests send actual rolling commands with the public codec and
+observe the real0D decoder: switch to bank2, same-bank no-charge, lost HTTP reply
+with one UUID, open-window refusal, item withdrawal using the new revision,
+switch back and durable reconnect with exact item/serial ownership. The client
+currently rejects command prefixes in its ordinary chat UI, so no reference UI
+state is fabricated or edited. Physical command entry remains unverified.
+Default policy is enabled/level1/price100000/max-bank3; .env controls each field.
+Strict N=1..max excludes bank0 and leading zeros. Same-bank is a free no-op;
+new bank changes may leave zero carried Zen. Source config/messages and website
+storage semantics support this reconstruction; literal Windows command runtime
+behavior is not claimed. GM/VIP/reset/credit command restrictions remain pending.

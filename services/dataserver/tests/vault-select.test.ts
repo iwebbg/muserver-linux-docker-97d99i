@@ -35,18 +35,16 @@ async function setup(env: NodeJS.ProcessEnv = {}) {
     testItem(0, 42).copy(active, 0);
     testItem(1, 43).copy(target, 10);
     testItem(2, 44).copy(stale, 20);
-    await f
-      .db("warehouse")
-      .insert({
-        AccountID: "Audio",
-        DbVersion: 1,
-        MultiVault: 1,
-        Items: active,
-        Items01: stale,
-        Items02: target,
-        Money: 500,
-        pw: 1234,
-      });
+    await f.db("warehouse").insert({
+      AccountID: "Audio",
+      DbVersion: 1,
+      MultiVault: 1,
+      Items: active,
+      Items01: stale,
+      Items02: target,
+      Money: 500,
+      pw: 1234,
+    });
     const request = { ...lease, name: "VaultHero", epoch: selected.epoch, request: randomUUID(), revision: 0, bank: 2 };
     return { ...f, store, request, active, target, stale };
   } catch (e) {
@@ -202,6 +200,19 @@ test("disabled/level/bank/funds limits refuse without charging or rotating banks
     }
     assert.equal((await f.db("Character").first()).Money, 300000);
     assert.equal((await f.db("warehouse").first()).MultiVault, 1);
+    await f.db("warehouse").where("AccountID", "Audio").delete();
+    const disabled = new Characters(
+      f.db,
+      await readItemCatalog(root),
+      undefined,
+      readVaultCommandSettings({ MU_VAULT_COMMAND_ENABLED: "0" }),
+    );
+    assert.equal((await disabled.vaultSelect({ ...f.request, request: randomUUID() })).reason, "disabled");
+    assert.equal((await f.db("warehouse")).length, 0, "Denied commands do not initialize storage");
+    const created = await f.store.vaultSelect({ ...f.request, request: randomUUID() });
+    assert.equal(created.ok, true);
+    assert.equal(created.Money, 200000);
+    assert.equal((await f.db("warehouse").first()).MultiVault, 2);
   } finally {
     await f.close();
   }

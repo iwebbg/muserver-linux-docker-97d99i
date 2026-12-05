@@ -12,7 +12,7 @@ The target is a playable server; the repository is not yet a working full game.
 | M4    | Character list/create/select, Lorencia admission, two-player visibility, movement and durable reconnect                                     |
 | M5    | Item definitions, shop formats including excellent field, inventory/equipment/vault; atomic buy/sell/trade and duplicate prevention         |
 | M6    | Terrain/gates, NPC/monster spawning, AI, combat, skills, death/respawn, EXP/drop                                                            |
-| M7    | Party/guild, Blood Castle/Devil Square and DarksTeam commands/reset/VIP/quests/events                                                       |
+| M7    | Party/guild, Blood Castle/Devil Square and DarksTeam /add* /reset /grandreset, VIP/quests/events                                            |
 | M8    | Compose integration, bounded representative load/restart tests, client and website acceptance                                               |
 
 Architecture: connect-server, auth-server, game-server, data-server and PostgreSQL

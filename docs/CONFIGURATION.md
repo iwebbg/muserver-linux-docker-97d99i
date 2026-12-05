@@ -18,6 +18,10 @@ No database/table/column rename or rewrite of existing heroes is involved.
 | MU_MAX_LEVEL                  | 400     | 1..400; prepared progression cap                          |
 | MU_EXPERIENCE_RATE            | 400     | 0..100000; prepared AddExperience multiplier, not percent |
 | MU_ITEM_DROP_PERCENT          | 70      | 0..100; prepared ItemDropPer percent                      |
+| MU_VAULT_COMMAND_ENABLED      | 1       | 0/1; enable `/vault N`                                    |
+| MU_VAULT_COMMAND_MIN_LEVEL    | 1       | 1..400; command minimum level                             |
+| MU_VAULT_COMMAND_PRICE        | 100000  | 0..2000000000; Zen per actual bank change                 |
+| MU_VAULT_COMMAND_MAX_BANK     | 3       | 1..10; highest selectable bank                            |
 | MU_CLIENT_VERSION             | empty   | d.dd.dd; e.g. 0.97.04                                     |
 | MU_CLIENT_SERIAL              | empty   | exactly16 printable ASCII bytes, no spaces                |
 
@@ -95,7 +99,13 @@ modifying their item bytes. A clean snapshot does not lock out later writers;
 
 Vault Keeper access honors an account's already persisted MultiVault0..10 and
 uses authoritative Items, preserving all snapshot columns. This is account state,
-not an operator tuning value. Native bank-selection commands and their policy
-settings remain pending. Migration033 binds PIN grants and receipts to a private
+not an operator tuning value. `/vault N` changes it through the validated command
+settings above, forwarded explicitly only to DataServer. Recreate DataServer to
+apply edits. The NPC window must be closed; N is1..MU_VAULT_COMMAND_MAX_BANK.
+Already-selected banks are free; an actual change may spend the exact carried
+balance to zero. Bank0 remains readable if persisted, but `/vault 0` refuses.
+Lowering the command limit does not block existing selected-bank access.
+GM/VIP/reset/credit command restrictions remain pending; no switches advertise
+those unimplemented policies. Migration033 binds PIN grants and receipts to a private
 bank epoch; applying it requires a fresh unlock for old proof-v1 authorizations.
-No configuration change rewrites a warehouse selector or existing item bytes.
+Editing .env alone does not rewrite warehouse selectors or existing item bytes.

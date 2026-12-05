@@ -1,3 +1,4 @@
+import { vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
 import {
   validateVault,
@@ -311,6 +312,67 @@ export function createGameServer(
             return;
           }
           if (actor && characters) {
+            if (plain[2] === 0x00) {
+              const command = vaultCommand(plain);
+              if (command.kind !== "select") {
+                send(commandNotice(command.kind === "usage" ? "Usage: /vault <number>." : "Unsupported chat command."));
+                return;
+              }
+              if (conversation !== null) {
+                send(commandNotice("Close your NPC window first."));
+                return;
+              }
+              const current = actor,
+                request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  bank: command.bank,
+                };
+              let result;
+              for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                  result = await data("vault-select", request);
+                  break;
+                } catch (error) {
+                  if (attempt === 1 || closed || closing) throw error;
+                }
+              }
+              if (closed || closing || actor !== current) return;
+              const changed = result?.reason === "selected",
+                ok = ["selected", "already_selected"].includes(result?.reason),
+                message = vaultCommandMessage(result?.reason, result?.bank);
+              if (
+                typeof result?.ok !== "boolean" ||
+                result.ok !== ok ||
+                result.Inventory !== current.hero.Inventory ||
+                !Number.isInteger(result.bank) ||
+                result.bank < 0 ||
+                result.bank > 10 ||
+                (ok && result.bank !== command.bank) ||
+                !Number.isInteger(result.Money) ||
+                result.Money < 0 ||
+                result.Money > current.hero.Money ||
+                (!changed && result.Money !== current.hero.Money) ||
+                result.revision !== inventoryRevision + (changed ? 1 : 0) ||
+                !/^[a-f0-9]{64}$/.test(result.vaultHash)
+              )
+                throw Error("Invalid vault selection reply");
+              if (current.hero.Money !== result.Money) send(moneyResult(result.Money));
+              current.hero.Money = result.Money;
+              inventoryRevision = result.revision;
+              vault = null;
+              send(commandNotice(message));
+              log(ok ? "info" : "debug", ok ? "vault_selected" : "vault_selection_refused", {
+                connection,
+                character: current.hero.Name,
+                revision: inventoryRevision,
+                reason: result.reason,
+              });
+              return;
+            }
             if (plain[2] === 0x30 && plain.length === 5) {
               if (wire[0] !== 0xc3) throw Error("NPC talk requires encryption");
               if (conversation) return;

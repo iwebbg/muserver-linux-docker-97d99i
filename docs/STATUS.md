@@ -123,7 +123,7 @@
   lost post-commit withdrawal response are covered; retries use one UUID and charge once.
   Talk30/item move24 use source-required C3/Enc2 and an independent server serial,
   fixing plain-ACK held-state retention. No new migration or reference edits.
-  Command-driven bank selection and swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
+  `/vault N` selects banks under the supported policy below; swaps/merges remain unsupported. Chromium build0747c4b155810c0c performed physical Vault Keeper hover/click,
   UI item and Zen deposit/withdrawal with matching PostgreSQL item10 bytes and
   Zen1000→999 after item withdrawal,799/200 after depositing200,998/0 after
   withdrawing200 with its fee,
@@ -181,6 +181,17 @@
   matching PostgreSQL state and no page errors. Hero position/money were seeded only in the temporary fixture DB.
   Screenshot/report: .local/commerce-browser/. Runtime images/deployment of this
   shop change remain pending; normal docker:up builds current sources.
+- M5 vault command: `/vault N` uses selected identity and a closed NPC interface.
+  Validated .env enable/min-level/Zen-price/max-bank settings are DataServer-owned
+  and explicitly forwarded by Compose (defaults1/1/100000/3). Atomic logical-bank
+  save/load, fee, epoch, PIN revocation and027 receipt prevent lost-response double
+  payment. Same-bank is free; actual changes may leave zero Zen. Banks1..max select;
+  persisted bank0 remains accessible. Seven focused audio vault-select tests cover
+  policy, rollback/races/replay, missing storage, actual Compose forwarding, native
+  packets, window refusal, item transfer after selection and durable reconnect.
+  Reference UI blocks command prefixes: tests use real rolling codec/notice decoder,
+  with no fabricated client state or reference edits. GM/VIP/reset/credit gates
+  and physical command UI remain pending; Windows command parity is unverified.
 - M5 selected-bank access: Vault Keeper handles persisted MultiVault0..10 through
   authoritative Items, preserving all ItemsNN snapshots and the stored selector.
   NativeSession banks0/1/3/10 cover both fee wallets, item roundtrip, lost committed
@@ -189,8 +200,9 @@
   back or warehouse recreation cannot revive old authority/receipts. No-op writes
   preserve the epoch; failed selector transactions roll it back. The trigger does
   not touch leases, retaining lock order. Account-owned attempt limits remain.
-  Old proof-v1 grants require fresh unlock. Command selection/policy and physical
-  multi-vault UI remain pending; no persistent migration or operator bank edit.
+  Old proof-v1 grants require fresh unlock. `/vault N` selection is implemented
+  below; physical multi-vault UI remains unverified. No persistent migration or
+  operator bank edit.
 - M5 serial locations: private031/032 track valid item10 serials in every Character
   inventory and logical warehouse banks0..10. Items is active MultiVault storage;
   its ItemsNN snapshot has no separate live owner, following the website contract.
@@ -300,6 +312,13 @@ under healthy I/O); critical transfers beyond implemented inventory moves and sh
 
 Next: resolve the recorded price-precision/default-durability compatibility gaps,
 expand equipment/skill effects,
-native vault selection command, then atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
+remaining command policy, stat-add commands and atomic trade using the committed serial location index. Expand bonus equipment effects using verified data. M6 adds the active world.
 All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.
+
+Testing cadence (owner instruction): task-only checks during implementation;
+full regression after about10 completed roadmap tasks, not commits. Last broad
+baseline:9035e7d (80 checks). Completed since baseline:1/10 — vault command.
+Current task evidence:7 vault-select tests under audio; no broad suite rerun.
+Planned DarksTeam commands include /addstr, /addagi, /addvit, /addene, /reset and
+/grandreset; each needs verified rules, validated .env policy and durable writes.

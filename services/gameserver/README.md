@@ -48,7 +48,7 @@ covers actual encrypted client exchange and atomic/replayed transactions.
 Vault Keepers240 use source spawn positions on maps0/2/3/4. GameServer checks
 map, PK, distance and a60-second conversation before each location0↔2 or2↔2
 move; DataServer commits both item blobs/balances before ACK. Only bag slots,
-base vault and empty destinations are supported; see docs/ITEMS.md.
+selected MultiVault0..10 and empty destinations are supported; see docs/ITEMS.md.
 Close82 acknowledges already durable state. C1/81 Zen transfers use the same live
 conversation gate and same-UUID HTTP retry. Final81 balances follow commit;
 invalid/unadmitted requests get81/result0. Protected vaults allow deposits and
@@ -76,3 +76,11 @@ and reconnect verify TCP behavior without fabricated pending UI state.
 Operator .env settings override client version/serial and prepare MaxLevel/EXP/drop
 policy for M6. Progression/drop execution remains unimplemented. Terrain is read
 from config/maps in Compose; startup changes require recreation. See CONFIGURATION.md.
+
+`/vault N` uses rolling C1/00 command text from the selected actor, with a closed
+NPC interface. DataServer owns .env policy and atomic bank/Zen/epoch/receipt
+changes; lost HTTP replies retry the same UUID. Money22FE and notice0D follow
+commit. Same-bank is free. Other chat/commands get an explicit unsupported notice.
+Current reference chat UI blocks command prefixes: acceptance uses its real codec,
+TCP session and notice decoder, without editing/fabricating UI state. Supported
+policy and pending advanced gates: docs/CONFIGURATION.md and docs/ITEMS.md.
