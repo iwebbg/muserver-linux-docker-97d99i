@@ -139,3 +139,59 @@ request races; unchanged Zen/serial ledger and single remaining ownership.
 TypeScript and the affected combat-profile reference checks also pass. No public
 schema or persistent account is changed. Ammo/wear is a prepared durable API;
 normal attack/kill EXP is not yet a complete active gameplay path.
+
+## Durable experience and leveling
+
+The authenticated DataServer `/characters/experience` operation now persists a
+trusted GameServer award with selected lease/epoch, shared027 revision and
+request UUID receipt. It takes an integer award0..INT32_MAX; it does not accept a
+client-supplied new level, point balance or HP. Zero awards change no character
+state. Concurrent identical requests replay once; changed/reused/stale requests
+refuse. Level/EXP/points/vitals and the receipt commit or roll back together.
+Inventory/Zen and permanent serial reservations are unchanged. The result carries
+levelRules metadata from the same operator point settings used on selection.
+
+Positive awards follow the source gObjLevelUp ordering: add to the32-bit EXP
+bit pattern first,
+then at most one level-up if below the configured maximum and at the threshold.
+The internal Experience/NextExp fields are signed int in user.h; the comparison
+therefore uses signed32-bit values even though entry packets expose unsigned
+bits. High-bit comparison behavior is not silently replaced by unsigned ordering.
+A level-up sets EXP to the old threshold and discards all surplus; this is not a
+multi-level loop. Points use the existing DarksTeam .env rates8/8/8/10 (base C++
+constants5/7 are overridden by that explicit policy). Base life/mana maxima grow
+by class and refill on level-up, including fractional mana growth. At the maximum,
+EXP still adds with32-bit wrap; level, points and health do not change. Integer
+point overflow refuses the whole award. Unsupported worn effects remain outside
+this ordinary-equipment progression path.
+
+The threshold is the same polynomial already announced by M4 character entry.
+The supplied base source defines MAX_LEVEL350 and initializes entries1..349.
+The Linux maxLevel setting already permits400; the existing entry curve is
+extended consistently to that range for the durable API. Tests distinguish the
+base function body from this configured range extension. This is not proof of
+the customized DarksTeam executable's high-level curve or reward behavior;
+that remains compatibility acceptance work. Monster award calculation, damage
+contribution distribution, party/event bonuses and the live kill dispatcher must
+still supply the correct award before this API is a gameplay progression loop.
+
+Legacy SQL Experience remains signed int, as do the original DataServer's Exp
+fields/SQL `%d` save and GetInt read. The character-entry packet exposes
+the same bits as unsigned DWORD; GameServer internal comparisons remain signed. DataServer therefore stores
+unsigned values>=2^31 as the equivalent negative int and projects them back to
+unsigned on selection and reset state handling. GameServer accepts the full
+uint32 wire range. No public type, table or column changes. Source references:
+GameServer Include/Sprodef.h Exp, Source/DSProtocol.cpp and the supplied
+servers/spider-emu/DataServer Source/Sources/DSProtocol.cpp save/read path.
+Website rendering of negative raw SQL values is not independently accepted by
+this transport/persistence proof.
+
+The progression target passes21 focused checks under audio:504 deterministic
+states compared with the compiled source level-up body (base5/7 and parameterized
+cap), configured point/cap policy, one-level surplus loss, zero/wrap/overflow,
+real HTTP auth and eight replaying transactions, shared-revision races, trigger
+failure rollback and unchanged inventory/Zen/serial ledger. A high-bit EXP award
+round-trips PostgreSQL int, source-style reset refusal/replay, and actual native
+character selection/switch/reentry. Affected reset/grandreset and configuration
+slices also pass; TypeScript passes. No persistent database or reference files
+are changed. Live kill/level-up packet dispatch is still the next integration.

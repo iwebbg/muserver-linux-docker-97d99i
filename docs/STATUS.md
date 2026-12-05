@@ -7,7 +7,8 @@
   points/Zen; selected entry packets use authenticated point-policy metadata.
   GameServer version/serial overrides participate in actual login checks.
   MaxLevel400, EXP400 and drop70% are validated world settings prepared for M6;
-  progression/monster drops remain unimplemented. Basic stats stay in code.
+  live kill awards/monster drops remain pending; the durable EXP API is described
+  below. Basic stats stay in code.
   config/shops, maps and eventitembags contain operator-owned copies; terrain
   is ignored by Git. Safe bounded config:import never overwrites existing edits.
   Compose mounts the corresponding folders read-only. Four game-config tests
@@ -217,6 +218,17 @@
   converts source text while retaining existing JSON. Twenty-three focused audio
   checks include NativeSession commerce/ammo, complete source parity and error
   cases. TypeScript/config preflight pass. Original files stay read-only.
+- M6 durable experience API: selected/locked/shared027 awards now atomically
+  update EXP, at most one level, configured points and base vital refill. Source
+  surplus discard, zero/cap behavior and DWORD wrap are retained. MaxLevel is
+  explicitly forwarded/validated in DataServer. All32 EXP bits round-trip signed
+  legacy SQL int and unsigned selection/reset/native entry without schema changes.
+  Twenty-one focused audio checks include504 compiled source-body comparisons,
+  concurrent retries/shared-revision races, HTTP, SQL rollback, high-bit EXP
+  NativeSession reentry and affected reset/grandreset/configuration. TypeScript
+  passes. The source350/Linux400 curve extension is labeled, not DarksTeam binary
+  acceptance. Monster award/contribution calculation and live dispatch remain
+  next integration work. Details: COMBAT.md.
 - M6 durable combat costs: authenticated combat-cost now atomically applies
   at most1 ammo and1 hand-durability decrement with selected lease/epoch,
   inventory SHA256, shared027 revision/receipt and exact retry behavior. Last
@@ -480,12 +492,11 @@ full regression after about10 completed roadmap tasks, not commits. Last broad
 baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
-Completed since baseline:8/10 — unified JSON merchant/NPC spawn activation,
+Completed since baseline:9/10 — unified JSON merchant/NPC spawn activation,
 normal monster roaming with bounded path workers, named item JSON activation,
 JSON shop activation, event bag resource migration, ordinary combat profiles,
-normal-hit arithmetic/wire contracts and durable combat costs.
-Current evidence:6 combat-cost target checks, combat profile references and
-TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
+normal-hit arithmetic/wire contracts, durable combat costs and EXP persistence.
+Current evidence:21 progression target checks and TypeScript under audio; no broad rerun. The preceding ten-task cycle included vault/stat
 commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
 standalone PKClearCommand and M6 population. Future work uses focused checks until
 the next cadence boundary. Full command: npm run test:regression.
@@ -496,4 +507,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence remains8/10.
+harness or a verified capacity result. Task cadence remains9/10.

@@ -53,8 +53,8 @@ owns TCP login and the future world. Each has an independent package and Docker
 context. Bounded path worker_threads now support normal monster roaming; real DB-backed character entry and basic movement are implemented.
 
 Operator policy is externalized through .env; see docs/CONFIGURATION.md.
-MaxLevel/EXP/drop settings are prepared for M6, whose actual progression, award
-and drop paths must consume them. Item/shop/event bag tables use commented named JSON in config/items, shops and
+MaxLevel and per-class point policy now feed the durable EXP/level-up API.
+Live kill/contribution awards and EXP/drop consumers remain M6 integration work. Item/shop/event bag tables use commented named JSON in config/items, shops and
 eventitembags; terrain stays binary in config/maps. config:validate checks all
 three JSON tables; event/drop activation remains separate. Reset/grandreset JSON rules with named fields are loaded and
 validated by DataServer from config/commands; /reset executes the documented

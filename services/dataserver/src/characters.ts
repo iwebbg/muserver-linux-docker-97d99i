@@ -1,3 +1,5 @@
+import { unsignedExperience, storedExperience } from "./experience.ts";
+import { grantExperience, progressionFields } from "./progression.ts";
 import { consumeCombatCost, type CombatCost } from "./items/combat-cost.ts";
 import { clearPk, pkClearFields } from "./pk-clear.ts";
 import { readPkClearSettings, type PkClearSettings } from "./config/pk-clear.ts";
@@ -70,6 +72,7 @@ const wireName = (name: unknown): name is string => typeof name === "string" && 
 function serialize(row: Record<string, unknown>) {
   return {
     ...row,
+    ...(Object.hasOwn(row, "Experience") ? { Experience: unsignedExperience(row.Experience) } : {}),
     Inventory: ((row.Inventory ?? Buffer.alloc(760, 255)) as Buffer).toString("hex"),
     MagicList: (
       (row.MagicList ?? Buffer.from(Array.from({ length: 20 }, () => [255, 0, 0]).flat())) as Buffer
@@ -467,6 +470,11 @@ export class Characters {
       if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
       const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
       if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      try {
+        hero.Experience = unsignedExperience(hero.Experience);
+      } catch {
+        throw new DataFailure(409);
+      }
       const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
       if (!Buffer.isBuffer(bytes) || bytes.length !== 760) throw new DataFailure(409);
       // Account/lease locks precede the case-folded credit-row lock. Preserve the
@@ -1340,6 +1348,102 @@ export class Characters {
         .where("account_id", input.account)
         .update({
           inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  async experience(
+    input: Lease & { name: string; epoch: string; request: string; revision: number; experience: number },
+  ) {
+    if (
+      !this.catalog ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isInteger(input.experience) ||
+      input.experience < 0 ||
+      input.experience > 2147483647
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["experience", input.name, input.epoch, input.revision, input.experience]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1) throw new DataFailure(409);
+      try {
+        hero.Experience = unsignedExperience(hero.Experience);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const bytes = hero.Inventory ?? Buffer.alloc(760, 255);
+      if (!Buffer.isBuffer(bytes) || bytes.length !== 760) throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== bytes.toString("hex") ||
+          progressionFields.some((key) => cached[key] !== hero[key])
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
+        throw new DataFailure(409);
+      try {
+        if (
+          storedInventory(bytes, this.catalog!).some(
+            (r) =>
+              r.slot < 12 &&
+              (r.slot > 6 ||
+                r.metadata.group > 11 ||
+                (r.slot >= 2 && r.metadata.group !== r.slot + 5) ||
+                (r.slot < 2 && r.metadata.group > 6) ||
+                r.bytes[1]! & 128 ||
+                r.bytes[7]! & 63 ||
+                ((r.bytes[1]! >> 3) & 15) > 11 ||
+                (r.bytes[1]! & 3) + (r.bytes[7]! & 64 ? 4 : 0) > 4),
+          )
+        )
+          throw Error("unsupported effects");
+      } catch {
+        throw new DataFailure(409);
+      }
+      let result;
+      try {
+        result = grantExperience(hero, input.experience, this.settings);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const reply = {
+        ...result,
+        levelRules: {
+          startingLevelUpPoints: this.settings.startingLevelUpPoints,
+          pointsPerLevel: this.settings.pointsPerLevel[hero.Class >> 4],
+        },
+        Inventory: bytes.toString("hex"),
+        revision: lease.inventory_revision + (result.ok ? 1 : 0),
+      };
+      if (result.ok)
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({
+            ...Object.fromEntries(progressionFields.map((key) => [key, result[key]])),
+            Experience: storedExperience(result.Experience),
+          });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: reply.revision,
           item_operation_id: input.request,
           item_operation_hash: digest,
           item_operation_result: JSON.stringify(reply),

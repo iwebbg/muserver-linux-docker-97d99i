@@ -1,4 +1,5 @@
 export interface CharacterSettings {
+  readonly maxLevel: number;
   readonly startingLevelUpPoints: number;
   readonly startingZen: number;
   readonly pointsPerLevel: readonly number[];
@@ -11,7 +12,10 @@ export function readCharacterSettings(env: NodeJS.ProcessEnv = {}): CharacterSet
       throw Error(`Invalid ${name}`);
     return Number(text);
   };
+  const maxLevel = integer("MU_MAX_LEVEL", 400, 400);
+  if (maxLevel < 1) throw Error("Invalid MU_MAX_LEVEL");
   return Object.freeze({
+    maxLevel,
     startingLevelUpPoints: integer("MU_STARTING_LEVEL_UP_POINTS", 0, 65535),
     startingZen: integer("MU_STARTING_ZEN", 0, 2000000000),
     pointsPerLevel: Object.freeze(

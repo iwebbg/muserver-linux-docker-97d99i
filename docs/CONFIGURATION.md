@@ -41,7 +41,8 @@ No database/table/column rename or rewrite of existing heroes is involved.
 Defaults come from the supplied DTData/Common.ini Character/Level/PointsPerLevel
 and Data/commonserver.cfg AddExperience/ItemDropPer. They are configuration
 references, not evidence that the upgraded Windows binary was executed.
-Progression, EXP awards and monster/event drops are not implemented yet. Their
+The durable EXP/level-up API now consumes MaxLevel and the configured point rates.
+Live kill awards and monster/event drops are not connected yet. Their
 settings are parsed/stored in GameServer's world configuration for M6, but do
 not create level-ups or drops. Per-class points currently feed the entry packet's
 expected point baseline via authenticated DataServer selection metadata; the
@@ -331,3 +332,13 @@ Integer fields accept1..60000; the decrement accepts0..1000 with up to4 decimal
 places and uses float32. Blank/invalid values refuse startup. These configure the
 computed speed-hack detection threshold; attacks and the source penalty state
 machine are not activated by this step. Scope/evidence: [COMBAT.md](COMBAT.md).
+
+## Durable EXP policy
+
+MU_MAX_LEVEL is also forwarded to DataServer and validated1..400 there. Its
+private experience-award API grants at most one level per award, discards surplus
+to the old threshold, applies the configured per-class points and refills base
+vitals on a level-up. It does not activate monster kill awards or drops on its
+own. The same32 EXP bits round-trip the legacy signed SQL int and unsigned game
+wire representation. Base-source350/current Linux400 range distinction and
+compatibility limits are documented in [COMBAT.md](COMBAT.md).

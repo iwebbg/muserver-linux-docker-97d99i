@@ -64,7 +64,7 @@ function applyReset(
     ![0, 1, 16, 17, 32, 33, 48].includes(hero.Class) ||
     statFields.some((key) => !integer(hero[key], 32767)) ||
     !integer(hero.LevelUpPoint, 2147483647) ||
-    !integer(hero.Experience, 2147483647) ||
+    !integer(hero.Experience, 0xffffffff) ||
     !integer(hero.Resets, 2147483647) ||
     !integer(hero.GrandResets, 2147483647) ||
     !integer(hero.Money, 2000000000) ||

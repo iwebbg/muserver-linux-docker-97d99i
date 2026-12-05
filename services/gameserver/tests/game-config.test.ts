@@ -17,6 +17,7 @@ import { importConfiguration } from "../../../tools/development/import-config.mj
 const dataRoot = "/home/zdev/Downloads/muserver 97d+99i/Data";
 test("operator settings match DarksTeam defaults and reject invalid numeric values", () => {
   assert.deepEqual(readCharacterSettings(), {
+    maxLevel: 400,
     startingLevelUpPoints: 0,
     startingZen: 0,
     pointsPerLevel: [8, 8, 8, 10],

@@ -55,7 +55,7 @@ export function validateHero(hero: Hero): Hero {
   ] as const)
     if (!Number.isFinite(hero[field]) || hero[field] < 0 || hero[field] > 2147483647)
       throw Error("Invalid character stat");
-  if (!Number.isInteger(hero.Experience) || hero.Experience < 0 || hero.Experience > 2147483647)
+  if (!Number.isInteger(hero.Experience) || hero.Experience < 0 || hero.Experience > 0xffffffff)
     throw Error("Unsupported character experience");
   for (const field of ["MapNumber", "MapPosX", "MapPosY", "MapDir"] as const)
     if (!Number.isInteger(hero[field]) || hero[field] < 0 || hero[field] > 255) throw Error("Invalid character map");
