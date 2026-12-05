@@ -135,6 +135,7 @@ export async function worldFixture(
   }[] = [];
   const combatCostAttempts: { request: string; revision: number }[] = [];
   const experienceAttempts: { request: string; revision: number }[] = [];
+  let groundDropped = false;
   let zenDropped = 0;
   let dropped = false,
     interceptedLethal = false;
@@ -344,14 +345,21 @@ export async function worldFixture(
             await options.onLethalCommit();
           }
           if (
-            ((req.url === "/characters/ground-transfer" &&
-              options.dropFirstGroundReply === JSON.parse(body).kind &&
+            req.url === "/characters/ground-transfer" &&
+            options.dropFirstGroundReply === JSON.parse(body).kind &&
+            upstream.ok &&
+            JSON.parse(result).ok &&
+            !groundDropped
+          ) {
+            groundDropped = true;
+            res.destroy();
+            return;
+          }
+          if (
+            ((req.url === "/characters/rest-recovery" &&
+              options.dropFirstRestRecoveryReply &&
               upstream.ok &&
               JSON.parse(result).ok) ||
-              (req.url === "/characters/rest-recovery" &&
-                options.dropFirstRestRecoveryReply &&
-                upstream.ok &&
-                JSON.parse(result).ok) ||
               (req.url === "/characters/potion-recovery" &&
                 options.dropFirstPotionRecoveryReply &&
                 upstream.ok &&

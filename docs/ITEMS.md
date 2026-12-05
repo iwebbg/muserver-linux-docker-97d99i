@@ -703,7 +703,7 @@ UserViewport.cpp ground create/destroy and gObjCheckViewport. These establish
 radius2, ordinary two-minute lifetime and the source clipped frustum. Dropping
 has no added distance restriction. Gear keeps its dropping account/name's
 LootingTime grace; plain potions and ammo4/7,4/15 have no grace. Party exceptions,
-Zen ground transfers are described below; generated monster/event drops remain pending. Ordinary
+Zen ground transfers are described below; ordinary monster drops are active; event/quest overrides remain pending. Ordinary
 death production uses this ledger in the atomic lethal transaction (COMBAT.md).
 
 Native C3 requests23/22 commit before replies. Drop sends plain23, worn25 to
@@ -749,7 +749,7 @@ and never needs a bag cell or writes Inventory. Example normalized pickup:
 c10822fe12345678. This is separate from dropping carried Zen, which is not added.
 
 The private owner-only ground-award-zen API supplies a bounded16-attempt batch
-for the upcoming monster-drop producer. It preserves source300-slot partial
+alongside the mixed monster-drop producer. It preserves source300-slot partial
 capacity and cursor advancement, records blocked/full attempts, and commits
 rows/revision/receipt together. At most4800 latest source-slot receipts exist;
 monotonic generation+UUID/digest rejects old or conflicting replays. A new world
@@ -764,17 +764,17 @@ vectors through unchanged native decoders, SQL rollback/replay/fencing, nullable
 payload constraints, partial/full capacity, unchanged serials, full-inventory
 pickup, cap/races, lost creation and pickup replies, two lost creation replies,
 restart and expiry. NativeSession can pick privately seeded currency through its
-real encrypted request/latch, without client edits. Normal monster kills do not
-yet call this writer: item-list/excellent/event/quest selection and delayed
-message1 still need the complete producer integration (COMBAT.md).
+real encrypted request/latch, without client edits. Ordinary monster kills now use the mixed writer after800ms message1 with
+source common/excellent selection and EXP-derived Money (COMBAT.md).
 
 Generated valuables may now be picked into the bag independently of manual-drop
 eligibility: jewels, helpers, excellent and +5 items preserve all10 bytes and the
 existing serial. They do not gain unsupported equipment effects. Quest471..474,
 Archangel435 and unresolved389 geometry remain refused. Generated item10 has a
 source-verified helper and atomic serial award (COMBAT.md); the normal kill
-dispatcher remains pending. Native pickup evidence uses explicit
-fixture ground rows, including a lost reply and service restart/reentry.
+dispatcher is active under MU_MONSTER_DROPS_ENABLED. Native pickup evidence
+includes both explicit ground fixtures and actual TCP kills, lost replies and
+service restart/reentry.
 
 Private ground-award-items extends the same16-attempt world batch to generated
 item requests and Zen. Definitions/options/serial policy are revalidated on both
@@ -783,7 +783,15 @@ name grace, including generated potions/ammo. Zen remains unreserved. The serial
 allocator, ground row, location index, cursor/revision and generation receipt
 commit together. Serial attempts on blocked/full maps keep one permanent
 reservation; replay does not reserve again. SQL rollback removes reservations
-but permits sequence gaps. The API has no public socket/command producer yet.
+but permits sequence gaps. Only the world-owned monster producer calls this API; no public create command exists.
 Six focused audio checks include concurrent replay, late SQL failure, two lost
 award replies/reconciliation, batch identity validation and actual native pickup
 of privately awarded excellent+5 gear and currency with reconnect/audits.
+
+Ordinary kill production is enabled by MU_MONSTER_DROPS_ENABLED=1. The source
+800ms message shares ten slots with attacked0/stagger4 and dispatches on corpses
+even with AI off. Common/excellent/Zen/four-pile selection and the class43 box
+branch now feed the durable mixed award. Sixteen producer checks include actual
+native ordinary/excellent/Zen kill pickups, two lost creation replies plus lost
+EXP/pickup replies, and durable reentry/audits. Event/quest overrides and box
+opening remain pending; full activation/identity/latency scope is in COMBAT.md.

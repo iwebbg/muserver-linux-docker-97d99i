@@ -153,8 +153,7 @@ export class GroundWorld {
     }
     this.ready = true;
   }
-  /** Future kill producers use this private owner operation; no socket packet
-   * can mint currency. Frozen generation/UUID also cover ambiguous replies. */
+  /** World-owned reward batches; no socket packet can mint items or currency. Frozen generation/UUID also cover ambiguous replies. */
   awardZen(input: ZenReward) {
     return this.award(input, false);
   }

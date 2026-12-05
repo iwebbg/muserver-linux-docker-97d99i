@@ -1,25 +1,36 @@
 # Current status
 
+- M6 ordinary monster drops: validated .env activation1 now loads source common/
+  excellent pools and dispatches corpse message1 after800ms on the shared ten-slot
+  queue, even with roaming off. EXP-derived signed32 Money and first top-hit owner
+  feed atomic item/Zen awards. Sixteen focused audio checks include2500 compiled
+  queue operations,1000 source Money sums, live population loading and actual TCP
+  ordinary/excellent/Zen/burst kills, lost EXP/award/pickup replies and reentry/
+  serial audits. Slow EXP holds the corpse outside the ground FIFO; replacement/
+  shutdown/selection reuse are fenced. Adjacent PvE/AI, ground award/Zen, logging,
+  TypeScript and Compose checks pass. COMBAT.md records event/quest/box-opening
+  exclusions and .env scope. Completed task cadence:7/10.
+
 - M6 durable generated-item award: private mixed item/Zen batches atomically
   reserve serials, normalize item10, index ground ownership and cache one bounded
   generation receipt. Six focused audio checks cover SQL rollback/replay/fencing,
   blocked/full serial attempts, two lost replies, nested input freeze, malformed
   reply reconciliation and native encrypted pickup/reentry. Both service codecs
   match10400 compiled source cases; TypeScript and adjacent Zen checks pass.
-  The800ms message1/kill producer remains pending; cadence advances to6/10.
+  Ordinary message1 now consumes this API; event/quest producers remain pending.
 
 - M6 monster-drop core preparation: common1000-row and excellent256-attempt/76-row
   lists plus ordinary/excellent/Zen resolution match1732 compiled source cases.
   Four focused audio checks include a bounded rejected RNG; TypeScript passes.
   COMBAT.md records zero durability, secondary-class rerolls and source scope.
-  Item10/serial award is ready below; message1 live integration remains pending.
+  The ordinary producer now consumes these helpers; event/quest overrides remain pending.
 
 - M6 durable ground Zen:035 adds currency payloads and bounded per-source
   generation receipts. Native9-byte20 and encrypted22/FE support atomic full-bag
   capped pickup; creation/pickup retries, restart and expiry preserve ownership.
   Eight focused audio checks plus targeted ground/serial/migration/lethal checks
   pass. Source ZenDurationTime30 uses .env through DataServer. Normal monster
-  drop selection/message1 integration remains pending; ITEMS.md/COMBAT.md explain
+  drop selection/message1 is active; ITEMS.md/COMBAT.md explain
   the private creation scope and source prerequisites.
 
 - M6 ordinary lethal integration: one received-damage transaction/receipt commits
@@ -35,7 +46,7 @@
   bytes and serials. Native20/21/22/23/25, owner grace, unexpired restart recovery
   and expiry are active within ITEMS.md scope. Fifteen focused audio checks
   (eight ground, seven AI), targeted inventory/serial/migration checks and
-  TypeScript/Compose pass. Ordinary death production is active below; monster/event drop producers remain pending.
+  TypeScript/Compose pass. Ordinary death production is active below; event/quest producers remain pending.
 
 - M6 ordinary attacked0/escape: hits, misses and minimum hits now share the
   ten-slot source queue with stagger4, after durable costs/identity checks.
@@ -69,8 +80,8 @@
   point rates8/8/8/10 follow DarksTeam Common.ini. New heroes persist configured
   points/Zen; selected entry packets use authenticated point-policy metadata.
   GameServer version/serial overrides participate in actual login checks.
-  MaxLevel400 and EXP400 feed active normal PvE awards; drop70% remains prepared
-  for future drops. The ordinary combat and durable EXP scopes are described below. Basic stats stay in code.
+  MaxLevel400 and EXP400 feed active normal PvE awards; drop threshold70 now feeds ordinary itemRate comparisons
+  after800ms message1. The ordinary combat and durable EXP scopes are described below. Basic stats stay in code.
   config/shops, maps and eventitembags contain operator-owned copies; terrain
   is ignored by Git. Safe bounded config:import never overwrites existing edits.
   Compose mounts the corresponding folders read-only. Four game-config tests
@@ -256,7 +267,7 @@
   Twelve focused audio tests cover complete JSON/source parity, terrain, invalid
   data, Compose, golden decoder bytes, dense-view boundary and actual native
   Spider appearance/reentry. TypeScript passes. Details/limits: MONSTERS.md.
-  Monster damage is opt-in below; skills/effects and generated monster/event drops remain pending; ordinary PvE
+  Monster damage is opt-in below; skills/effects and event/quest drop overrides remain pending; ordinary PvE
   damage/death/EXP is active below. No browser/deployment claim.
 - Unified spawn configuration: active merchant/vault NPCs now consume validated
   section0 of config/monsters/Spawns.json, preserving source IDs/order/shops and
@@ -302,7 +313,7 @@
   Thirty-one focused audio checks include300 compiled source placement/RNG cases,
   actual respawn races/cleanup and native TCP repeated kills with durable levels;
   TypeScript passes. Details/limits: MONSTERS.md. Monster spells,
-  skills/effects and drops remain M6 work.
+  skills/effects and event/quest drops remain M6 work.
 - M6 ordinary PvE is active: direct native C1/15 admission, peer animation,
   atomic ammo/wear before HP/death, per-item transient wear debt,40-row damage
   contributions and durable EXP/level/points/vitals before native F3/05+C3/16.
@@ -646,7 +657,7 @@
 The hero-entry target is achieved. M6 now includes ordinary PvE chase/combat,
 normal player/monster death-respawn and ordinary HP/MP recovery, within the
 activation scopes above. This is not yet a complete playable DarksTeam replacement:
-monster spells, player skills/effects, generated drops, trade and remaining
+monster spells, player skills/effects, event/quest overrides, trade and remaining
 events/commands still require implementation. Unknown gameplay requests disconnect
 explicitly. Process crashes may lose the most recent unacknowledged position
 checkpoint (up to about one second under healthy I/O); implemented critical
@@ -664,7 +675,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:6/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen and durable generated item awards. The completed ten-task cycle covered normal
+Completed since baseline:7/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen, durable generated item awards and ordinary delayed monster drops. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -678,4 +689,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is6/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is7/10 after the clean289-test regression.

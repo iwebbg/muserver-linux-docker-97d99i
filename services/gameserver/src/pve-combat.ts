@@ -4,7 +4,7 @@ import { monsterStaggerRoll } from "./monster-stagger.ts";
 import { resolveMonsterHit, ordinaryMonsterAttack } from "./monster-combat.ts";
 import { monsterDirection } from "./monster-ai.ts";
 import { armorWearSlot, armorWearStep, normalWearSlot, weaponWearStep } from "./combat-wear.ts";
-import { MonsterContributions, monsterExperience } from "./monster-experience.ts";
+import { MonsterContributions, monsterExperience, monsterDropMoney } from "./monster-experience.ts";
 import {
   resolveNormalHit,
   attackActionPacket,
@@ -172,8 +172,8 @@ export class PveCombat {
     world.monsterEvent(monster, deathPacket(target));
     // Source prunes actual current positions before division, not route endpoints.
     for (const a of world.actors.values()) world.sync(a);
-    const awards = ledger
-      .eligible(this.clock())
+    const contributors = ledger.eligible(this.clock());
+    const awards = contributors
       .map((row) => ({
         actor: row.actor,
         award: {
@@ -191,15 +191,33 @@ export class PveCombat {
         },
       }))
       .filter(({ award }) => award.experience > 0);
-    // Freeze all amounts before the first DB await. Deliver other actors even
-    // if this connection's own award fails; queues must never cross-await.
-    for (const row of awards)
-      if (row.actor !== actor) {
-        const queued = row.actor.awardExperience?.(row.award, false);
-        if (queued) void queued.catch(() => row.actor.disconnect());
+    const money = monsterDropMoney(awards.map((row) => row.award.experience));
+    let finish = () => {};
+    const ready = new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+      deliveries: Promise<unknown>[] = [];
+    world.monsterDied(monster, actor, contributors, money, ready);
+    // Never await a different actor's queue here. The delayed drop owner observes
+    // their settlement outside its ground FIFO, after all EXP amounts froze.
+    try {
+      for (const row of awards)
+        if (row.actor !== actor) {
+          const queued = row.actor.awardExperience?.(row.award, false);
+          if (queued) {
+            deliveries.push(queued);
+            void queued.catch(() => row.actor.disconnect());
+          }
+        }
+      const own = awards.find((row) => row.actor === actor);
+      if (own) {
+        const queued = actor.awardExperience(own.award, true);
+        if (queued) deliveries.push(queued);
+        await queued;
       }
-    const own = awards.find((row) => row.actor === actor);
-    if (own) await actor.awardExperience(own.award, true);
-    this.hits.delete(monster);
+    } finally {
+      void Promise.allSettled(deliveries).then(finish);
+      this.hits.delete(monster);
+    }
   }
 }

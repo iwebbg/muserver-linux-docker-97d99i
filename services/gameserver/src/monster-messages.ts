@@ -1,8 +1,10 @@
 import type { Actor } from "./world.ts";
 export type MonsterMessage =
-  { readonly code: 0; readonly attacker: Actor; readonly at: number } | { readonly code: 4; readonly at: number };
-/** Source MAXMESSAGE10, shared first-free slots for attacked0 and stagger4.
- * Neither active code is replaceable2/6/7. DWORD literal now>deadline remains. */
+  | { readonly code: 0; readonly attacker: Actor; readonly at: number }
+  | { readonly code: 4; readonly at: number }
+  | { readonly code: 1; readonly attacker: Actor; readonly at: number };
+/** Source MAXMESSAGE10, shared first-free slots for attacked0, stagger4 and death1.
+ * Active codes are not replaceable2/6/7. DWORD literal now>deadline remains. */
 export class MonsterMessages {
   private readonly messages = new WeakMap<object, (MonsterMessage | undefined)[]>();
   private put(monster: object, message: MonsterMessage) {
@@ -21,6 +23,9 @@ export class MonsterMessages {
   }
   attacked(monster: object, attacker: Actor, now: number) {
     return this.put(monster, { code: 0, attacker, at: (Math.trunc(now) + 100) >>> 0 });
+  }
+  died(monster: object, attacker: Actor, now: number) {
+    return this.put(monster, { code: 1, attacker, at: (Math.trunc(now) + 800) >>> 0 });
   }
   drain(monster: object, now: number, apply: (message: MonsterMessage) => void) {
     const rows = this.messages.get(monster);

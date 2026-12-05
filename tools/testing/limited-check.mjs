@@ -6,6 +6,39 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-rewards": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-rewards.test.ts"],
+  ],
+  "monster-rewards-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-rewards.ts",
+      "services/gameserver/src/ground.ts",
+      "services/gameserver/src/logger.ts",
+      "services/gameserver/src/config/gameplay.ts",
+      "services/gameserver/src/config/monster-drops.ts",
+      "services/gameserver/src/monster-messages.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/monster-respawn.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/src/monster-experience.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/tests/monster-rewards.test.ts",
+      "services/gameserver/tests/monster-death-reference.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/STATUS.md",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "ROADMAP.md",
+      "docs/ITEMS.md",
+    ],
+  ],
   "ground-award-items": [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/ground-award-items.test.ts"],
   ],

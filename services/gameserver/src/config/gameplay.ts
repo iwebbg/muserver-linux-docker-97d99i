@@ -4,7 +4,7 @@ export interface GameplaySettings {
   readonly itemDropPercent: number;
 }
 /** Common.ini MaxLevel and commonserver.cfg AddExperience/ItemDropPer.
- * Progression/drop consumers belong to M6; configuration alone grants no rewards. */
+ * Active durable progression and ordinary kill drops consume this policy. */
 export function readGameplaySettings(env: NodeJS.ProcessEnv = {}): GameplaySettings {
   const integer = (name: string, fallback: number, minimum: number, maximum: number) => {
     const value = env[name] ?? String(fallback);

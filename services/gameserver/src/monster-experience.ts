@@ -97,3 +97,15 @@ export class MonsterContributions {
     return this.rows.filter((row): row is Hit => row !== undefined).map((row) => ({ ...row }));
   }
 }
+
+/** UserCalc gObjMonsterExpDivision adds positive return values to signed32 Money. */
+export function monsterDropMoney(experiences: readonly number[]) {
+  if (
+    experiences.length > 40 ||
+    experiences.some((exp) => !Number.isInteger(exp) || exp < -2147483648 || exp > 2147483647)
+  )
+    throw Error("Invalid monster money inputs");
+  let money = 0;
+  for (const experience of experiences) if (experience > 0) money = (money + experience) | 0;
+  return money;
+}

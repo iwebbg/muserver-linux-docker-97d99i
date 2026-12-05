@@ -16,6 +16,7 @@ interface Host {
   canPlace: (map: number, x: number, y: number, fixed: boolean) => boolean;
   availableMap: (map: number) => boolean;
   removeView: (monster: Monster) => void;
+  held?: (monster: Monster) => boolean;
   created: (previous: Monster, monster: Monster) => void;
 }
 /** Source gObjMonsterRegen. Only population-owned normal monsters enter here;
@@ -42,6 +43,7 @@ export class MonsterRespawn {
       if (
         monster.life > 0 ||
         diedAt === undefined ||
+        h.held?.(monster) ||
         !monsterRespawnDue(monster, now, this.retries.get(monster) ?? diedAt)
       )
         continue;

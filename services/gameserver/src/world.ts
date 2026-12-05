@@ -4,6 +4,9 @@ import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
 import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
 import { readManaRegenerationSettings, type ManaRegenerationSettings } from "./config/mana-regeneration.ts";
+import { MonsterRewards } from "./monster-rewards.ts";
+import { readMonsterDropSettings, type MonsterDropSettings } from "./config/monster-drops.ts";
+import type { MonsterDefinition } from "./monsters.ts";
 import { playerRespawnDue, playerRespawnPosition, type RespawnPosition } from "./player-respawn.ts";
 import { readMonsterCombatSettings, type MonsterCombatSettings } from "./config/monster-combat.ts";
 import { monsterAttackRange, monsterLineClear } from "./monster-ai.ts";
@@ -63,6 +66,7 @@ export class World {
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
   readonly combat: PveCombat;
+  private monsterRewards: MonsterRewards | undefined;
   readonly actors = new Map<number, Actor>();
   private readonly terrain: Map<number, Buffer>;
   readonly monsters = new Map<number, Monster>();
@@ -133,6 +137,7 @@ export class World {
           }),
       (m) => this.monsterEvent(m, Buffer.from([0xc1, 7, 0x11, m.id >>> 8, m.id & 255, m.x, m.y])),
       (m, target) => this.combat.scheduleMonsterAttack(m, target),
+      (m, killer) => this.monsterRewards?.dispatch(m, killer),
     );
     this.monsterRespawn = new MonsterRespawn(
       {
@@ -146,7 +151,11 @@ export class World {
             if (view.delete(monster.id))
               actor.send(Buffer.from([0xc1, 6, 0x14, 1, monster.id >>> 8, monster.id & 255]));
         },
-        created: (previous, monster) => this.monsterMotion.respawn(previous, monster),
+        held: (monster) => this.monsterRewards?.held(monster) ?? false,
+        created: (previous, monster) => {
+          this.monsterMotion.respawn(previous, monster);
+          this.monsterRewards?.respawn(previous, monster);
+        },
       },
       respawnRandom,
     );
@@ -162,6 +171,7 @@ export class World {
     combatSettings = readCombatSettings(),
     monsterCombat = readMonsterCombatSettings(),
     manaRegeneration = readManaRegenerationSettings(),
+    monsterDrops = readMonsterDropSettings(),
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -199,7 +209,31 @@ export class World {
       ))
         world.monsters.set(monster.id, monster);
     }
+    world.enableMonsterDrops(resources.definitions, monsterDrops);
     return world;
+  }
+  enableMonsterDrops(
+    definitions: ReadonlyMap<number, MonsterDefinition>,
+    settings: MonsterDropSettings,
+    random?: () => number,
+  ) {
+    if (this.monsterRewards) throw Error("Monster rewards already initialized");
+    if (settings.enabled) this.monsterRewards = new MonsterRewards(this, definitions, settings, random);
+  }
+  dropDefinitions() {
+    return this.itemDefinitions;
+  }
+  scheduleMonsterDeath(monster: Monster, killer: Actor) {
+    return this.monsterMotion.death(monster, killer, this.combat.deaths.get(monster) ?? this.clock());
+  }
+  monsterDied(
+    monster: Monster,
+    killer: Actor,
+    contributors: readonly { actor: Actor; damage: number }[],
+    money: number,
+    ready: Promise<void>,
+  ) {
+    this.monsterRewards?.killed(monster, killer, contributors, money, ready);
   }
   combatProfile(actor: Actor): CombatProfile | null {
     if (this.actors.get(actor.id) !== actor) throw Error("Stale combat actor");
@@ -494,6 +528,7 @@ export class World {
     if (changed) this.refresh();
   }
   async close() {
+    this.monsterRewards?.close();
     await this.ground.close();
     await this.monsterMotion.close();
   }
@@ -523,8 +558,9 @@ export class World {
         actor.disconnect();
       }
     }
-    this.monsterRespawn.tick();
     for (const actor of this.actors.values()) this.sync(actor);
+    this.monsterMotion.dispatchDeaths(this.monsters);
+    this.monsterRespawn.tick();
     this.monsterMotion.tick(this.monsters);
     if (this.monsters.size || [...this.monsterViews.values()].some((view) => view.size)) this.refresh();
   }

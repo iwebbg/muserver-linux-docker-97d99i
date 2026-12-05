@@ -50,7 +50,7 @@ DataServer. The world caches immutable profiles, invalidates on relevant hero
 changes, and refuses stale actor identities. Missing/invalid item JSON fails
 startup. No new public database fields, protocol packets or rewards are introduced.
 Normal PvE admission, damage, resource costs and durable kill EXP are active below.
-Monster damage and ordinary death penalties are opt-in below; generated monster/event drops and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
+Monster damage and ordinary death penalties are opt-in below; event/quest drop overrides and complete equipment effects remain work. Source parity for profiles does not prove a playable combat
 loop, physical client rendering or300-player capacity.
 
 ## Normal-hit resolver and packet contract
@@ -715,7 +715,7 @@ These checks use isolated temporary databases, not persistent accounts.
 Normal monster targeting/chase is active (MONSTERS.md). Remaining M6 work includes
 monster spells,
 knockback and intrinsic weapon effects (including crystal-sword slow), skills,
-buffs, complete equipment effects and generated monster/event drops. Source parity for tested
+buffs, complete equipment effects and event/quest drop overrides. Source parity for tested
 ordinary arithmetic and TCP receipts does not prove full playable combat,
 physical client rendering or200–300-player stability.
 
@@ -759,7 +759,7 @@ penalties still follow source; a full map or blocked tile keeps the item without
 cancelling other penalties. EXP/Zen are conveyed by the existing encrypted
 respawn F3/04, with no invented immediate currency/EXP packet. Ordinary item
 scope and protected/quest/event exclusions: ITEMS.md. Monster spells, full
-skills/effects and generated monster/event drops remain pending; attacks retain
+skills/effects and event/quest drop overrides remain pending; attacks retain
 the existing opt-in0 default.
 
 Committed ground state is installed even after the socket leaves. Ambiguous
@@ -780,90 +780,82 @@ without fabricating a pending operation or changing the client. Ordinary death
 packet order/SQL ownership are verified; complete headless UI and original
 Windows gameplay/rendering acceptance remain unverified.
 
-## Remaining monster-drop integration
+## Ordinary monster drops
 
-The durable Zen creation/pickup path is ready (ITEMS.md), but current monster
-kills do not invoke it. Source UserPk.cpp gObjLifeCheck schedules message1 after
-800ms; gObjMonster.cpp case1 calls gObjMonsterDieGiveItem. The ordinary producer
-must share the ten-slot delayed owner with attacked0/stagger4 and keep monster
-and contributing character identities across the delay/DB wait.
+MU_MONSTER_DROPS_ENABLED=1 activates source ordinary drops at World.load, after
+validated Item.json/Monster.json and population loading, before service admission.
+It is independent of MU_MONSTER_ATTACKS_ENABLED and roaming AI. Setting it0
+preserves ordinary combat/EXP/respawn without preparing pools or creating kill
+rewards. Recreate GameServer after changing drop configuration.
 
-The supplied source first handles special/event/quest drops, then chooses the
-1-in120 excellent warehouse branch or the per-level MonsterItemMng list. Missing
-excellent lists can return without a Zen fallback. ItemDropPer is compared with
-rand()%monster.itemRate, not an unconditional percent roll. Failed ordinary
-selection can drop float32(Money)+7 using moneyRate; an independent1-in400 draw
-can add four scattered piles after either item/Zen branch. Source UserCalc.cpp
-gObjMonsterExpDivision initializes Money0 and sums positive returned contribution
-EXP with signed32 arithmetic. It is not a fixed monster-level price. The producer
-still needs event/quest priorities, delayed owner integration and frozen
-dispatch-time RNG. Automatic kill drops await this integration.
+Source UserPk.cpp gObjLifeCheck schedules message1 after800ms, and
+gObjMonsterProcess dispatches messages before its Live0 return. The same ten
+first-free slots now carry attacked0/stagger4/death1, with literal DWORD
+now>deadline, source slot order and drop-on-full. A rejected message1 creates no
+reward/serial and does not hold respawn. Corpse dispatch works with AI off and
+runs before replacement. The class43 Box of Luck branch returns14/11 level0,
+durability255 before ordinary/burst RNG. Event classes44/53..56/76/78..83,
+gates/statues131..134, NPCs>=200, event spawn sections>=3, maps9/11..16 and
+attribute100 controlled monsters are outside this producer. Summoning, event/
+quest intercepts and box opening remain separate work; ordinary drops do not
+activate those systems. The active ordinary profile has no accessory Zen bonus,
+so source MonsterDieGetMoney is0 here.
 
-The common/excellent list builders and ordinary drop resolver are now prepared
-in monster-drop-lists.ts/monster-drop.ts. Four drop-core audio checks include
-1732 compiled source comparisons:26 common-list cases plus two shared/full
-lists,22 warehouse lists and1682 ordinary death-drop cases. Comparisons use
-actual GetLevelItem/zzzItemLevel, ItemGetDurability, CMonsterItemMng InsertItem/
-GetItem/gObjGiveItemSearch, UserInventory warehouse insert/search, NewOptionRand
-and the complete gObjMonsterDieGiveItem body. Event/quest hooks and transport
-are inert dependencies; CItem conversion is stubbed only for the pool-observed
-fields, including the actual durability function. Item conversion, serial award
-and native pickup evidence is below.
+The common1000-row per-level pools follow source CMonsterItemMng::Init's
+ascending definition0..199 construction. Each ordinary monster has its own
+excellent256-attempt/76-row warehouse list, preserved by gObjMonsterRegen.
+ItemDropPer compares rand()%max(1,itemRate), rather than a fixed percent roll.
+The1-in120 excellent branch can return without a Zen fallback for an empty list;
+secondary-class rerolls can switch back to ordinary option rates. Failed normal
+selection can drop float32(Money)+7 using moneyRate, and an independent1-in400
+draw can add four scattered piles after either item/Zen branch. Out-of-map
+scatter attempts are refused after consuming source RNG.
 
-The verified behavior includes strict rare eligibility independent of MondownFlag,
-ring/summon-orb level RNG, fixed1000-row per-level capacity,256 warehouse attempts
-up to76 records, and one iteration even for a prefilled common list. Level0 can
-include rings/orbs; common levels>=150 return no item. Zero base durability stays
-zero even at positive item levels; most warehouse candidates keep constructor
-current durability0. Excellent second-class rerolls can switch back to ordinary
-option rates. An empty excellent list returns before money/burst. Jewel option
-clearing, float32 Zen/+7 and independent four-pile rolls preserve source order.
-Source's3000000 outer-attempt bound is retained; an additional inner Dinorant-
-rejection bound refuses a non-progressing injected RNG. Positive Zen outside
-signed32 refuses because the source float-to-int overflow has no portable result.
+Source gObjMonsterExpDivision sums positive EXP return values into signed32
+Money. Kill contributions and all EXP amounts freeze before the first DB await;
+this sum is not a fixed monster-level price or the later SQL level-up delta.
+Top-hit reservation uses the first highest-damage contribution, independently of
+last hitter. Actor references/selected epochs prevent ID reuse from inheriting
+ownership. Dispatch freezes RNG and item/Zen requests once; it observes EXP
+queue settlement outside the ground FIFO, then submits the immutable batch.
+A pending reward holds the original corpse until EXP/durable creation settles,
+so slow SQL cannot revive an ID underneath that work. Other session queues are
+never cross-awaited. This Linux hold may delay ordinary respawn beyond its
+source minimum during SQL latency. EXP and the ground batch remain separate
+transactions; the source Money calculation is not an all-player SQL transaction.
+Shutdown/replaced identities cannot publish uncommitted old work. Committed
+unexpired ground survives restart; unprocessed volatile kill messages do not.
 
-Both Devil Square material enablement and eye/key rates are explicit builder
-inputs; no event switch or new .env tuning is activated by these helpers. The
-operator-owned Item.json/Monster.json snapshots supply named metadata; derived
-random pools are runtime state, not a new positional configuration table. The
-remaining producer must wire800ms message1 with generation/identity guards and
-source EXP-derived Money, consuming these lists and the durable mixed award.
-Ordinary monster kill/EXP behavior is unchanged until that integration is verified.
-
-Generated item10 preparation now compares10400 cases against the actual
-ItemSerialCreateSend and CItem::Convert bodies, using the326-definition catalog
-(excluding currency463; empty255 is absent), all16 levels and zero/nonzero durability. The harness
-keeps Value pricing inert except its sole durability assignment for Rena469.
+The private ground-award-items API commits mixed item/Zen rows, serial ledger,
+location index, cursor/revision and one bounded generation receipt on the shared
+world owner. Both services normalize item10 independently from Item.json; their
+codecs match10400 cases against actual ItemSerialCreateSend/CItem::Convert.
 Serial creation fills zero durability using raw excellent flags before Convert
-masks them; nonserial creation keeps zero. OpenItemScript adds weapon magic
-durability. Skill requests follow weapon eligibility, Dinorant always has skill,
-and luck/additional/excellent fields retain their source item-type restrictions.
-New items have zero opaque tails; transfers preserve existing tails and serials.
-The private atomic award/serial transaction now consumes this helper; live
-monster production still awaits800ms dispatch integration. Native pickup now accepts protected valuables,
-excellent and +5 bag items. Four focused checks include encrypted22 before21,
-lost-reply retry, SQL serial/location audits and reentry with all10 bytes intact.
-Fixture ground insertion proves pickup only; quest/Archangel items and the389
-footprint remain refused. Manual-drop/equip restrictions remain independent.
+masks them; nonserial creation keeps zero. Weapon magic durability, eligible
+skill/luck/additional/excellent fields, Dinorant skill and Rena469's Value-side
+refill follow source. New opaque tails are0; transfers preserve existing tails.
 
-The private ground-award-items API commits a mixed item/Zen batch on the same
-world FIFO, fence, revision and bounded per-source receipt as ground-award-zen.
-Both GS and DS normalize item10 independently from their Item.json snapshot.
-One serial is reserved per serial-bearing attempt before terrain/capacity refusal,
-matching ItemSerialCreateSend before MapClass placement. A committed failed
-placement retains that reservation; a retry uses the receipt, never mints again.
-SQL failure rolls back ledger rows, locations, ground state and receipt; PostgreSQL
-sequence gaps after rollback are allowed and never reused. Nonserial items use0.
-All ordinary generated items, including potions/ammo, use the supplied top-hit
-account/name grace when present, unlike the unreserved manual potion/ammo path.
-Zen stays unreserved. Source item lifetime120s and configured Zen lifetime remain
-independent. Event/quest/Archangel and389 item attempts are refused before minting.
+A serial-bearing attempt reserves before terrain/capacity refusal, matching the
+source serial sender before MapClass placement. A committed failed placement
+keeps one reservation, and replay never reserves again. SQL rollback removes
+ledger rows/locations/ground/receipt but permits permanent sequence gaps.
+Nonserial items use serial0. All ordinary generated items, including potions/
+ammo, use top-hit grace when present; Zen stays unreserved. Item lifetime120s
+and configured Zen lifetime remain independent. Quest/Archangel/389 attempts
+refuse before minting. Private creation retries once with the same UUID; ambiguous
+replies reconcile the same owner without rerolling or resurrecting consumed rows.
+If creation never committed and both RPC attempts fail, the producer records
+monster_reward_failed and releases the corpse; it does not fabricate a reward.
 
-Six focused audio checks verify late SQL failure, concurrent replay, changed
-payload/generation/owner rejection, blocked/full serial reservations, one/two lost
-award replies, no resurrection after pickup, frozen nested requests and rejection
-of corrupted/duplicate RPC rows before publication. NativeSession picks the
-privately awarded excellent+5 item and Zen through actual encrypted22 before21,
-including a lost pickup reply and restart/reentry with location audits. These are
-private owner API fixtures; automatic kill drops and Windows rendering remain
-unverified. No new scalar setting, table format or migration is introduced.
+Sixteen focused audio checks include2500 operations against actual message queue/
+case1 and corpse-dispatch source,1000 signed32 cases against actual
+gObjMonsterExpDivision, full startup population preparation, queue overflow,
+disabled drops, top-hit/selection reuse, slow EXP, generation/respawn, shutdown
+and replacement guards. Actual NativeSession kills produce ordinary/excellent
+items and Zen/four-pile bursts after EXP16 and death17, then encrypted22 before21.
+Tests lose committed EXP, both award replies and a pickup reply, and verify
+restart/reentry with SQL item/serial audits. Adjacent PvE/AI, atomic batch/Zen, logging, TypeScript and Compose checks pass. Core arithmetic retains1732
+compiled source list/death-drop comparisons, and atomic batch tests cover
+rollback/full/blocked maps and malformed/duplicate replies. Source harnesses
+keep event/quest hooks/transport inert and isolate Value's sole durability side
+effect; these results do not prove upgraded Windows rendering or full gameplay.

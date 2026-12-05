@@ -2,7 +2,7 @@ type Level = "debug" | "info" | "warn" | "error";
 const ranks = { debug: 10, info: 20, warn: 30, error: 40 };
 // Deliberate allowlist: never serialize request bodies, Error objects or packets.
 const fields = new Set(
-  "connection account character operation status result durationMs map x y opcode subcode revision reason port host configuredRealms count batch migrations signal".split(
+  "connection account character operation status result durationMs map x y opcode subcode revision reason port host configuredRealms count batch migrations signal monster generation".split(
     " ",
   ),
 );

@@ -686,18 +686,18 @@ export function createGameServer(
         return;
       }
       pending++;
-      state.tail = state.tail
-        .then(async () => {
-          try {
-            await grantExperience(current, award);
-          } finally {
-            pending--;
-          }
-        })
-        .catch(() => {
-          log("error", "experience_delivery_failed", { connection, character: current.hero.Name });
-          socket.destroy();
-        });
+      const delivery = state.tail.then(async () => {
+        try {
+          await grantExperience(current, award);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = delivery.catch(() => {
+        log("error", "experience_delivery_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return delivery;
     };
     clients.set(socket, state);
     const deadline = setTimeout(() => socket.destroy(), 15000);

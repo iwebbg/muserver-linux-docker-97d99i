@@ -1,3 +1,4 @@
+import { readMonsterDropSettings } from "./config/monster-drops.ts";
 import { readManaRegenerationSettings } from "./config/mana-regeneration.ts";
 import { readMonsterCombatSettings } from "./config/monster-combat.ts";
 import { readCombatSettings } from "./config/combat.ts";
@@ -26,6 +27,7 @@ const world = await World.load(
   readCombatSettings(process.env),
   readMonsterCombatSettings(process.env),
   readManaRegenerationSettings(process.env),
+  readMonsterDropSettings(process.env),
 );
 log("info", "monster_population_loaded", { count: world.monsters.size });
 if (world.unplacedMonsterSpawns.length)

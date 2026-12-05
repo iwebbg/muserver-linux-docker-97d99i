@@ -61,7 +61,7 @@ Ordinary mana potions452..454 recover MP atomically; HP potions448..451 consume
 into transient FillLife with durable one-second recovery. Native resting actions
 108/109/110 now restore ordinary HP/MP every fifth resting second.
 MaxLevel and per-class point policy now feed the durable EXP/level-up API.
-Normal PvE kill/contribution awards now use the durable EXP API; drops, skills and
+Normal PvE kill/contribution awards now use the durable EXP API; ordinary drops are active within COMBAT.md scope. Skills and
 full combat remain M6 work. Item/shop/event bag tables use commented named JSON in config/items, shops and
 eventitembags; terrain stays binary in config/maps. config:validate checks all
 three JSON tables; event/drop activation remains separate. Reset/grandreset JSON rules with named fields are loaded and
@@ -77,7 +77,7 @@ workers plus ordinary PvE damage/death/durable kill EXP and normal monster
 respawn are active. Normal targeting/chase is active. Ordinary monster attacks
 are opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default: durable HP/armor wear,
 source damage/reaction/death packets, durable normal player respawn and source1HP
-reentry, delayed physical hit-stagger and ordinary attacked0/escape are implemented. Ordinary manual ground drop/pickup is active with durable serial ownership and restart recovery (ITEMS.md). Ordinary lethal HP/armor/EXP/carried/loaded-vault Zen and item loss now commit atomically (COMBAT.md). Native ground Zen/valuable pickup and durable private mixed item/Zen awards are ready (ITEMS.md); full normal monster drop selection/message1 dispatch remains pending. Monster spells, skills/effects and monster/event drops remain. Scope and source/data boundaries: docs/COMBAT.md and docs/MONSTERS.md.
+reentry, delayed physical hit-stagger and ordinary attacked0/escape are implemented. Ordinary manual ground drop/pickup is active with durable serial ownership and restart recovery (ITEMS.md). Ordinary lethal HP/armor/EXP/carried/loaded-vault Zen and item loss now commit atomically (COMBAT.md). Native ground Zen/valuable pickup and durable private mixed item/Zen awards are ready (ITEMS.md); ordinary common/excellent/Zen kill production now uses800ms message1 and durable mixed awards. Monster spells, skills/effects and event/quest overrides remain. Scope and source/data boundaries: docs/COMBAT.md and docs/MONSTERS.md.
 
 M8 includes owner-requested load acceptance with200–300 simultaneous protocol
 players, realistic mixed actions, dense/distributed views, reconnect/restart cases,

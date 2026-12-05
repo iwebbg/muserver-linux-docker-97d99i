@@ -40,6 +40,7 @@ export class MonsterMotion {
   private readonly perception = new MonsterPerception();
   private readonly actors: ReadonlyMap<number, Actor>;
   private readonly playerStand: (map: number) => readonly number[];
+  private readonly died: (monster: Monster, attacker: Actor) => void;
   private readonly attack: (monster: Monster, target: Actor) => void;
   private readonly stopped: (monster: Monster) => void;
   private readonly actionTimes = new WeakMap<Monster, number>();
@@ -63,8 +64,10 @@ export class MonsterMotion {
     playerStand: (map: number) => readonly number[] = () => [],
     stopped: (monster: Monster) => void = () => {},
     attack: (monster: Monster, target: Actor) => void = () => {},
+    died: (monster: Monster, attacker: Actor) => void = () => {},
   ) {
     this.attack = attack;
+    this.died = died;
     this.stopped = stopped;
     this.actors = actors;
     this.playerStand = playerStand;
@@ -89,6 +92,9 @@ export class MonsterMotion {
     )
       return;
     this.messages.attacked(monster, attacker, this.clock());
+  }
+  death(monster: Monster, attacker: Actor, now = this.clock()) {
+    return !this.closed && this.messages.died(monster, attacker, now);
   }
   private roll(size: number) {
     const value = this.random();
@@ -129,8 +135,20 @@ export class MonsterMotion {
       stand: null,
     });
   }
+  dispatchDeaths(monsters: ReadonlyMap<number, Monster>) {
+    if (this.closed) return;
+    // Corpses have no path state. Drain their shared queue even with roaming off,
+    // before respawn replaces the authoritative monster identity.
+    for (const monster of monsters.values())
+      if (monster.life <= 0)
+        this.messages.drain(monster, this.clock(), (message) => {
+          if (message.code === 1) this.died(monster, message.attacker);
+        });
+  }
   tick(monsters: ReadonlyMap<number, Monster>) {
-    if (this.closed || !this.settings.enabled) return;
+    if (this.closed) return;
+    this.dispatchDeaths(monsters);
+    if (!this.settings.enabled) return;
     if (this.pool?.failed) throw Error("Monster path worker failed");
     const now = this.clock();
     for (const [id, state] of this.states)
@@ -170,6 +188,7 @@ export class MonsterMotion {
           state.mind.count = 1;
           return;
         }
+        if (message.code === 1) return;
         const attacker = message.attacker,
           m = state.monster,
           terrain = this.terrain.get(m.map);

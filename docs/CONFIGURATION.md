@@ -7,43 +7,49 @@ Settings are immutable for one process lifetime: recreate the relevant services
 after editing. Hot reload and online administrative changes are future work.
 No database/table/column rename or rewrite of existing heroes is involved.
 
-| Variable                          | Default | Range / effect                                     |
-| --------------------------------- | ------- | -------------------------------------------------- |
-| MU_STARTING_LEVEL_UP_POINTS       | 0       | 0..65535; free points on NEW heroes                |
-| MU_STARTING_ZEN                   | 0       | 0..2000000000; Zen on NEW heroes                   |
-| MU_WIZARD_POINTS_PER_LEVEL        | 8       | 0..255                                             |
-| MU_KNIGHT_POINTS_PER_LEVEL        | 8       | 0..255                                             |
-| MU_ELF_POINTS_PER_LEVEL           | 8       | 0..255                                             |
-| MU_GLADIATOR_POINTS_PER_LEVEL     | 10      | 0..255                                             |
-| MU_MAX_LEVEL                      | 400     | 1..400; active progression cap                     |
-| MU_EXPERIENCE_RATE                | 400     | 0..100000; normal kill EXP multiplier, not percent |
-| MU_ITEM_DROP_PERCENT              | 70      | 0..100; prepared ItemDropPer percent               |
-| MU_VAULT_COMMAND_ENABLED          | 1       | 0/1; enable `/vault N`                             |
-| MU_VAULT_COMMAND_MIN_LEVEL        | 1       | 1..400; command minimum level                      |
-| MU_VAULT_COMMAND_PRICE            | 100000  | 0..2000000000; Zen per actual bank change          |
-| MU_VAULT_COMMAND_MAX_VAULTS       | 3       | 1..10; highest selectable bank                     |
-| MU_VAULT_COMMAND_ONLY_GM          | 0       | 0/1; DarksTeam OnlyForGM                           |
-| MU_VAULT_COMMAND_ONLY_VIP         | 0       | 0/1; DarksTeam OnlyForVIPs                         |
-| MU_VAULT_COMMAND_MIN_RESETS       | 0       | 0..2147483647; DarksTeam MinResets                 |
-| MU_VAULT_COMMAND_REQUIRED_CREDITS | 0       | 0..2147483647; minimum credits, preserved          |
-| MU_GRAND_RESET_COMMAND_ENABLED    | 1       | 0/1; enable the supported `/grandreset` command    |
-| MU_RESET_COMMAND_ENABLED          | 1       | 0/1; enable the supported `/reset` command         |
-| MU_ADD_COMMAND_ENABLED            | 1       | 0/1; enable the four `/add*` commands              |
-| MU_ADD_COMMAND_MIN_LEVEL          | 50      | 1..400; allocation command minimum level           |
-| MU_ADD_COMMAND_PRICE              | 100000  | 0..2000000000; Zen per successful command          |
-| MU_ADD_COMMAND_MAX_POINTS         | 1000    | 1..32767; maximum points consumed per command      |
-| MU_MAX_STAT                       | 32767   | 1..32767; `/add*` and native stat-button cap       |
-| MU_ADD_COMMAND_ONLY_GM            | 0       | 0/1; require Character.CtlCode bit8                |
-| MU_ADD_COMMAND_ONLY_VIP           | 0       | 0/1; require active, unexpired character VIP       |
-| MU_CLIENT_VERSION                 | empty   | d.dd.dd; e.g. 0.97.04                              |
-| MU_CLIENT_SERIAL                  | empty   | exactly16 printable ASCII bytes, no spaces         |
+| Variable                                 | Default | Range / effect                                     |
+| ---------------------------------------- | ------- | -------------------------------------------------- |
+| MU_STARTING_LEVEL_UP_POINTS              | 0       | 0..65535; free points on NEW heroes                |
+| MU_STARTING_ZEN                          | 0       | 0..2000000000; Zen on NEW heroes                   |
+| MU_WIZARD_POINTS_PER_LEVEL               | 8       | 0..255                                             |
+| MU_KNIGHT_POINTS_PER_LEVEL               | 8       | 0..255                                             |
+| MU_ELF_POINTS_PER_LEVEL                  | 8       | 0..255                                             |
+| MU_GLADIATOR_POINTS_PER_LEVEL            | 10      | 0..255                                             |
+| MU_MAX_LEVEL                             | 400     | 1..400; active progression cap                     |
+| MU_EXPERIENCE_RATE                       | 400     | 0..100000; normal kill EXP multiplier, not percent |
+| MU_ITEM_DROP_PERCENT                     | 70      | 0..100; active ordinary ItemDropPer threshold      |
+| MU_MONSTER_DROPS_ENABLED                 | 1       | 0/1; ordinary delayed kill producer                |
+| MU_DEVIL_SQUARE_COMMON_MATERIALS_ENABLED | 1       | 0/1; source common-pool material eligibility       |
+| MU_DEVIL_SQUARE_EYE_DROP_RATE            | 3       | 1..2147483647; common-pool eye denominator         |
+| MU_DEVIL_SQUARE_KEY_DROP_RATE            | 3       | 1..2147483647; common-pool key denominator         |
+| MU_VAULT_COMMAND_ENABLED                 | 1       | 0/1; enable `/vault N`                             |
+| MU_VAULT_COMMAND_MIN_LEVEL               | 1       | 1..400; command minimum level                      |
+| MU_VAULT_COMMAND_PRICE                   | 100000  | 0..2000000000; Zen per actual bank change          |
+| MU_VAULT_COMMAND_MAX_VAULTS              | 3       | 1..10; highest selectable bank                     |
+| MU_VAULT_COMMAND_ONLY_GM                 | 0       | 0/1; DarksTeam OnlyForGM                           |
+| MU_VAULT_COMMAND_ONLY_VIP                | 0       | 0/1; DarksTeam OnlyForVIPs                         |
+| MU_VAULT_COMMAND_MIN_RESETS              | 0       | 0..2147483647; DarksTeam MinResets                 |
+| MU_VAULT_COMMAND_REQUIRED_CREDITS        | 0       | 0..2147483647; minimum credits, preserved          |
+| MU_GRAND_RESET_COMMAND_ENABLED           | 1       | 0/1; enable the supported `/grandreset` command    |
+| MU_RESET_COMMAND_ENABLED                 | 1       | 0/1; enable the supported `/reset` command         |
+| MU_ADD_COMMAND_ENABLED                   | 1       | 0/1; enable the four `/add*` commands              |
+| MU_ADD_COMMAND_MIN_LEVEL                 | 50      | 1..400; allocation command minimum level           |
+| MU_ADD_COMMAND_PRICE                     | 100000  | 0..2000000000; Zen per successful command          |
+| MU_ADD_COMMAND_MAX_POINTS                | 1000    | 1..32767; maximum points consumed per command      |
+| MU_MAX_STAT                              | 32767   | 1..32767; `/add*` and native stat-button cap       |
+| MU_ADD_COMMAND_ONLY_GM                   | 0       | 0/1; require Character.CtlCode bit8                |
+| MU_ADD_COMMAND_ONLY_VIP                  | 0       | 0/1; require active, unexpired character VIP       |
+| MU_CLIENT_VERSION                        | empty   | d.dd.dd; e.g. 0.97.04                              |
+| MU_CLIENT_SERIAL                         | empty   | exactly16 printable ASCII bytes, no spaces         |
 
 Defaults come from the supplied DTData/Common.ini Character/Level/PointsPerLevel
 and Data/commonserver.cfg AddExperience/ItemDropPer. They are configuration
 references, not evidence that the upgraded Windows binary was executed.
 The durable EXP/level-up API now consumes MaxLevel and the configured point rates.
 Normal PvE kill awards consume MU_EXPERIENCE_RATE and persist through this API.
-Monster/event drops remain pending; MU_ITEM_DROP_PERCENT does not enable them.
+Ordinary kill drops consume MU_ITEM_DROP_PERCENT when MU_MONSTER_DROPS_ENABLED=1;
+event/quest overrides remain pending. The threshold is compared with
+rand()%max(1,monster.itemRate), so70 is not an unconditional70% chance.
 Per-class points feed both durable awards and the entry packet's expected point
 baseline via authenticated DataServer metadata. Source signed/high-level and
 wire display limits are documented in COMBAT.md. Quest bonuses remain source-defined.
@@ -149,7 +155,7 @@ death EXP/carried/previously loaded warehouse Zen and eligible item loss are now
 atomic with lethal HP/armor under that opt-in (COMBAT.md). Normal automatic
 player respawn is now active for ordinary deaths on supported non-event maps.
 A dead player may also leave/reenter with the source character-load HP1 floor.
-Monster spells/nonzero attackType, skills/effects and drops remain pending. Ordinary PvE attacks,
+Monster spells/nonzero attackType, skills/effects and event/quest drops remain pending. Ordinary PvE attacks,
 normal monster respawn and
 durable kill progression are active (COMBAT.md). The same Spawns.json also owns active
 merchant NPCs even with monsters disabled; no legacy spawn-file fallback. All
@@ -378,7 +384,7 @@ activation and exact limitations are documented above and in COMBAT.md.
 MU_MAX_LEVEL is also forwarded to DataServer and validated1..400 there. Its
 private experience-award API grants at most one level per award, discards surplus
 to the old threshold, applies the configured per-class points and refills base
-vitals on a level-up. Normal PvE kill awards now call this API; drops remain pending. The same32 EXP bits round-trip the legacy signed SQL int and unsigned game
+vitals on a level-up. Normal PvE kill awards now call this API; ordinary drops are active separately below. The same32 EXP bits round-trip the legacy signed SQL int and unsigned game
 wire representation. Base-source350/current Linux400 range distinction and
 compatibility limits are documented in [COMBAT.md](COMBAT.md).
 
@@ -397,18 +403,37 @@ DataServer to change the grace for newly dropped ordinary reserved items;0
 removes it. Existing absolute deadlines are preserved. Manually dropped plain potions14/0..10 and
 ammo4/7,4/15 are unreserved. The private generated-item award applies the
 provided top-hit owner grace to all ordinary item types, including potions/ammo;
-automatic monster production remains pending. The source ordinary two-minute lifetime and300 map
+ordinary monster production is active under MU_MONSTER_DROPS_ENABLED. The source ordinary two-minute lifetime and300 map
 slots are base mechanics. No new JSON table is needed; config/items/Item.json
 continues to supply item definitions/geometry independently to both services.
 Migration034 is required before service restart. Durable ordinary manual
-transfers and ordinary death drops are active; party exceptions and generated monster/event drop producers remain pending.
+transfers and ordinary death drops are active; ordinary monster production is active; party exceptions and event/quest overrides remain pending.
 Native ground Zen pickup and its private creation path are active (ITEMS.md). Exact item scope, protocol and restart behavior: ITEMS.md.
 
 MU_ZEN_DURATION_SECONDS defaults30 (source ZenDurationTime), accepts integer0..3600
 and is explicitly forwarded only to DataServer. Empty/invalid input refuses
 startup. Edit .env and recreate DataServer to change newly generated ground Zen
 lifetimes;0 permits immediate expiry on a later tick. Apply migration035 before
-recreating both services. Native Zen pickup/private durable creation are ready;
-normal monster kills are not yet wired to the complete drop producer, and
-MU_ITEM_DROP_PERCENT remains prepared. The source24-bit viewport/full32-bit
+recreating both services. Native Zen pickup/durable creation and ordinary kill production are active.
+MU_ITEM_DROP_PERCENT controls the ordinary item branch; source money/burst
+branches remain independent. The source24-bit viewport/full32-bit
 pickup distinction, capacity/replay semantics and evidence are in ITEMS.md.
+
+## Ordinary monster-drop activation
+
+MU_MONSTER_DROPS_ENABLED=1 is forwarded only to GameServer and controls ordinary
+item/excellent/Zen kill production. It is independent of AI roaming and the
+monster-attack opt-in. Change .env and recreate GameServer; no hot reload or
+migration is added beyond the existing034/035 ground prerequisites. Item.json
+and Monster.json remain the editable named tables at their existing read-only
+container mounts; common/excellent pools are derived runtime state.
+
+MU_DEVIL_SQUARE_COMMON_MATERIALS_ENABLED corresponds to the source common-list
+DevilSquareEvent eligibility gate; it does not open the event. Eye/key rates
+likewise affect common-list construction only. The excellent warehouse pool
+keeps its separate source behavior, including eye/key candidates when that gate
+is0. Each setting is validated even with drops disabled. Exact event/class scope,
+800ms/queue/slow-SQL behavior and native acceptance are in COMBAT.md. Ordinary
+monster ground items use top-hit grace even for potions/ammo; manual potion/ammo
+drops keep their unreserved rule. Quest/event overrides and box opening remain
+pending.
