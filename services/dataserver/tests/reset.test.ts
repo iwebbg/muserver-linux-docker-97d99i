@@ -36,23 +36,20 @@ async function setup() {
     if (login.result !== 1) throw Error("login failed");
     const lease = { account: login.account, owner, connection, token: login.token };
     await store.create({ ...lease, name: "ResetHero", classCode: 0 });
-    await f
-      .db("Character")
-      .where("Name", "ResetHero")
-      .update({
-        cLevel: 300,
-        Experience: 12345,
-        Strength: 100,
-        Dexterity: 100,
-        Vitality: 100,
-        Energy: 100,
-        LevelUpPoint: 50,
-        Money: 5000000,
-        Life: 100,
-        MaxLife: 444,
-        Mana: 10,
-        MaxMana: 798,
-      });
+    await f.db("Character").where("Name", "ResetHero").update({
+      cLevel: 300,
+      Experience: 12345,
+      Strength: 100,
+      Dexterity: 100,
+      Vitality: 100,
+      Energy: 100,
+      LevelUpPoint: 50,
+      Money: 5000000,
+      Life: 100,
+      MaxLife: 444,
+      Mana: 10,
+      MaxMana: 798,
+    });
     const selected = await store.select({ ...lease, name: "ResetHero" });
     return {
       ...f,
@@ -87,6 +84,9 @@ function hero(Class = 0) {
     IsVip: 0,
     VipExpirationTime: 0,
     CtlCode: 0,
+    PkLevel: 3,
+    PkCount: 0,
+    PkTime: null,
   };
 }
 test("reset Enable uses source defaults, rejects invalid flags and is explicitly forwarded only to DataServer", () => {
@@ -182,10 +182,9 @@ test("unique class/current-range selection, prerequisites and unsupported policy
   }
   const changed = editable(rules.reset);
   changed[0]!.clearPlayerKills = 1;
-  assert.equal(
-    resetCharacter(current, current.Inventory, parseResetRules(changed), enabled, 0, 1000).reason,
-    "unsupported_policy",
-  );
+  const cleared = resetCharacter(current, current.Inventory, parseResetRules(changed), enabled, 0, 1000);
+  assert.equal(cleared.ok, true);
+  assert.deepEqual([cleared.PkLevel, cleared.PkCount, cleared.PkTime], [3, 0, 0]);
   changed[0]!.clearPlayerKills = 0;
   changed[0]!.classCode = 16;
   assert.equal(

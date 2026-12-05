@@ -38,6 +38,9 @@ function hero(Class = 0) {
     IsVip: 0,
     VipExpirationTime: 0,
     CtlCode: 0,
+    PkLevel: 3,
+    PkCount: 0,
+    PkTime: null,
   };
 }
 async function setup() {
@@ -58,21 +61,18 @@ async function setup() {
     if (login.result !== 1) throw Error("login failed");
     const lease = { account: login.account, owner, connection, token: login.token };
     await store.create({ ...lease, name: "GrandHero", classCode: 0 });
-    await f
-      .db("Character")
-      .where("Name", "GrandHero")
-      .update({
-        cLevel: 350,
-        Experience: 12345,
-        Resets: 55,
-        GrandResets: 2,
-        Strength: 100,
-        Dexterity: 100,
-        Vitality: 100,
-        Energy: 100,
-        LevelUpPoint: 50,
-        Money: 5000000,
-      });
+    await f.db("Character").where("Name", "GrandHero").update({
+      cLevel: 350,
+      Experience: 12345,
+      Resets: 55,
+      GrandResets: 2,
+      Strength: 100,
+      Dexterity: 100,
+      Vitality: 100,
+      Energy: 100,
+      LevelUpPoint: 50,
+      Money: 5000000,
+    });
     const selected = await store.select({ ...lease, name: "GrandHero" });
     return {
       ...f,

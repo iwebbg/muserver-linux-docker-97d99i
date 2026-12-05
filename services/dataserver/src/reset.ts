@@ -2,12 +2,14 @@ import { statFields, type StatHero } from "./add-stats.ts";
 import { characterTemplate } from "./character-template.ts";
 import type { GrandResetRule, ResetRule } from "./config/reset-rules.ts";
 import type { ResetCommandSettings } from "./config/reset-command.ts";
+export const resetPkFields = ["PkLevel", "PkCount", "PkTime"] as const;
 export const resetStateFields = [
   "cLevel",
   "Experience",
   "Resets",
   "GrandResets",
   ...statFields,
+  ...resetPkFields,
   "LevelUpPoint",
   "Money",
   "Life",
@@ -19,6 +21,9 @@ export interface ResetHero extends StatHero {
   Experience: number;
   Resets: number;
   GrandResets: number;
+  PkLevel: number | null;
+  PkCount: number | null;
+  PkTime: number | null;
 }
 /** DarksTeam documented formula IDs plus website PreviewCharacterReset's next-reset
  * multiplier. No binary parity is claimed. Ambiguous source IDs5/6 refuse.
@@ -63,6 +68,10 @@ function applyReset(
     !integer(hero.Resets, 2147483647) ||
     !integer(hero.GrandResets, 2147483647) ||
     !integer(hero.Money, 2000000000) ||
+    resetPkFields.some(
+      (key) =>
+        hero[key] !== null && (!Number.isInteger(hero[key]) || hero[key]! < -2147483648 || hero[key]! > 2147483647),
+    ) ||
     !integer(credits, 2147483647) ||
     !integer(hero.IsVip, 1) ||
     !integer(hero.VipExpirationTime, 2147483647) ||
@@ -100,7 +109,7 @@ function applyReset(
   if (nextCount > 2147483647 || (maximum(rule) !== -1 && nextCount > maximum(rule))) return refuse("reset_limit");
   if (grand && hero.Resets < requiredResets) return refuse("resets");
   if (hero.cLevel < tier.minLevel) return refuse("level");
-  if (tier.clearInventory || tier.requireItem || rule.clearPlayerKills || [5, 6].includes(tier.bonusPointsFormula))
+  if (tier.clearInventory || tier.requireItem || [5, 6].includes(tier.bonusPointsFormula))
     return refuse("unsupported_policy");
   const occupied = (first: number, end: number) => {
     for (let slot = first; slot < end; slot++)
@@ -145,6 +154,8 @@ function applyReset(
     reason: grand ? "grand_reset" : "reset",
     ...state,
     ...stats,
+    // UserPk.cpp PK_LEVEL_DEFAULT and the website PK-clear preview agree on3/0/0.
+    ...(rule.clearPlayerKills ? { PkLevel: 3, PkCount: 0, PkTime: 0 } : {}),
     cLevel: 1,
     Experience: 0,
     // Owner-confirmed contract, matching website resetsAfterGrandReset with

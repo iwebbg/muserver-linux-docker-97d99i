@@ -35,6 +35,8 @@ test("grandreset syntax takes no arguments and snapshot validation rejects denia
       Inventory: base.Inventory.toString("hex"),
       MagicList: base.MagicList.toString("hex"),
       PkLevel: 3,
+      PkCount: 0,
+      PkTime: null,
       CtlCode: 0,
       DbVersion: 1,
       MapDir: 0,

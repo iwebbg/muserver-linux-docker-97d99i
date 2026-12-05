@@ -53,6 +53,7 @@ const stateFields = [
   "Mana",
   "MaxLife",
   "MaxMana",
+  "PkLevel",
 ] as const;
 /** Successful reset closes the world actor; it must not fabricate a live stat refresh.
  * Validate the DataServer snapshot before acknowledging or clearing selection. */
@@ -66,6 +67,10 @@ export function validateResetReply(hero: Hero, result: any, revision: number, gr
     result.Inventory !== hero.Inventory ||
     result.revision !== revision + (result.ok ? 1 : 0) ||
     !integer(result.credits, 2147483647) ||
+    !integer(result.PkLevel, 2147483647) ||
+    [result.PkCount, result.PkTime].some(
+      (n) => n !== null && (!Number.isInteger(n) || n < -2147483648 || n > 2147483647),
+    ) ||
     !integer(result.Resets, 2147483647) ||
     !integer(result.GrandResets, 2147483647) ||
     !integer(result.Money, hero.Money) ||
@@ -78,6 +83,7 @@ export function validateResetReply(hero: Hero, result: any, revision: number, gr
     throw Error("Invalid reset command reply");
   if (result.ok) {
     if (
+      (result.PkLevel !== hero.PkLevel && (result.PkLevel !== 3 || result.PkCount !== 0 || result.PkTime !== 0)) ||
       result.cLevel !== 1 ||
       result.Experience !== 0 ||
       (grand ? result.GrandResets < 1 : result.Resets < 1) ||

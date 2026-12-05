@@ -253,7 +253,7 @@ files. JSON has no comments; use this field guide when editing.
 | `requiredItem.name`                                         | 1..64 printable ASCII characters; source descriptive name                         |
 | `requiredItem.level`                                        | 0..15                                                                             |
 | `requiredItem.count`                                        | 0..2147483647; zero allowed when neither tier requires an item                    |
-| `clearPlayerKills`                                          | Source numeric flag 0/1                                                           |
+| `clearPlayerKills`                                          | 0 preserves PK; 1 atomically sets PkLevel3/PkCount0/PkTime0                       |
 
 For example, change `normal.price` in the reset file to change that tier's
 reset fee after recreating DataServer. Keep `vip.price` as an independent value. `requiredItem` describes the
@@ -262,8 +262,10 @@ shared item requirement; each tier's `requireItem` flag controls applicability.
 Reset/grandreset execution now consumes the respective table through the supported contract in
 [RESET.md](RESET.md): Enable/syntax, unique matching rule, active VIP tier,
 minimum level, formulas0..4/7, pricing, point/credit rewards, optional base-stat
-reset and empty-inventory checks. Ambiguous matches, formula5/6, item requirements,
-inventory clearing and PK clearing refuse before mutation. The finite maximum
+reset and empty-inventory checks. Ambiguous matches, formula5/6, item requirements
+and inventory clearing refuse before mutation. Optional clearPlayerKills1
+clears PK to3/0/0 in the same transaction;0 preserves nullable/signed legacy PK.
+The finite maximum
 also caps the resulting reset count; this conservative boundary is documented.
 Native WORD/SQL limits are enforced before writes. Grandreset also requires and
 subtracts exactly the selected tier's requiredResets, preserving any surplus

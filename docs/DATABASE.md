@@ -240,3 +240,8 @@ Grandreset shares the same transaction/locks/027 receipt while using a distinct
 operation digest. It updates GrandResets and subtracts exactly the selected
 requiredResets from Resets (owner-confirmed51−50=1); fee/stats/points/credits commit
 or roll back with both counters. No public schema or migration changes.
+
+The optional reset/grandreset clearPlayerKills flag updates the existing public
+PkLevel/PkCount/PkTime fields to3/0/0 in the same transaction and027 snapshot.
+Default0 preserves nullable/signed legacy values; changed PK invalidates replay.
+No new migration, serial operation or public schema change. Details: RESET.md.

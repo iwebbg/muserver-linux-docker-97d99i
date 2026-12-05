@@ -53,14 +53,14 @@ and Money minus the exact fee. Exact-price money can become0. resetStats=1 resto
 the source level-one family attributes while retaining Class, evolution and
 GrandResets. resetStats=0 keeps attributes. Level-one unbuffed maxima use source
 class growth; current HP/MP are clamped down to those maxima without healing.
-The hero must be alive. Skills, quests, position, PK fields, inventory, warehouse
-and item serial state are preserved. No item minting or inventory clearing occurs.
+The hero must be alive. Skills, quests, position, inventory, warehouse and item
+serial state are preserved. PK fields follow clearPlayerKills below. No item minting or inventory clearing occurs.
 
 requireEmptyInventory0 skips the check,1 requires empty worn slots0..11 and2
-requires all76 slots empty, using the existing item10 empty marker. clearInventory,
-requireItem and clearPlayerKills must be0 for execution; configured nonzero values
-refuse without changing character, money or credits. Their destructive/item
-semantics remain future work. Unsupported formula IDs likewise refuse.
+requires all76 slots empty, using the existing item10 empty marker. clearInventory
+and requireItem must be0 for execution; configured nonzero values refuse without
+changing character, money, credits or PK. Their destructive/item semantics remain
+future work. Unsupported formula IDs likewise refuse.
 
 Price must fit0..2000000000 and rewards must fit their real destinations. Free
 points and final maxima must fit the native F3/03 WORD fields (<=65535); attributes
@@ -133,13 +133,45 @@ atomic027 receipt as reset. Its digest includes the distinct operation name;
 reset and grandreset cannot reuse each other's UUID receipt. GrandResets, the
 reset deduction, fee, stat/point outcome and credit bonus commit or roll back
 together. Unique case-folded credit rows retain spelling; missing rows are created
-only for positive rewards. Inventory, skills, quests, position and PK fields stay.
+only for positive rewards. Inventory, skills, quests and position stay; PK follows
+the same clearPlayerKills rule below.
 No migration or public schema change is needed.
 
 GameServer uses the same closed-NPC-window gate, one same-UUID retry after HTTP
 response loss, post-commit actor/selection cleanup and `c105f10201` roster/reentry
 sequence. A failed grandreset keeps the actor selected. No reward, close response
 or success notice precedes confirmed persistence.
+
+## Optional PK cleanup
+
+Both JSON rule tables support the existing top-level `clearPlayerKills` flag.
+The checked-in defaults remain0. For a selected matching rule,0 preserves all
+three public fields exactly (including nullable legacy values and signed counts),
+and1 writes `PkLevel=3`, `PkCount=0`, `PkTime=0`. This is a shared normal/VIP rule
+field; it applies to either selected tier. It is not a separate command or an
+extra `.env` switch. Edit the appropriate JSON and recreate DataServer.
+
+The neutral state follows source UserPk.cpp (`PK_LEVEL_DEFAULT`, count0/time0)
+and the website's PreviewCharacterPkClear/97d99i repository. Signed PkCount values
+can represent the source's hero state; flag0 must not normalize them. All three
+fields accept their legacy nullable signed-int representation in persistence.
+Invalid numeric state refuses without writes. The website preview's neutral
+result supports the reset flag; this does not implement its standalone PK-clear
+command or prove the customized Windows reset executable's behavior.
+
+PK changes commit with the reset/grandreset counters, fee, point/credit rewards
+and027 receipt. Every refusal preserves PK, including empty-equipment/inventory,
+level, money and unsupported policy refusals. SQL failures roll back all changes.
+The receipt snapshot now includes all three PK fields, so a later SQL PK change
+invalidates a cached replay. Old receipt snapshots without those fields refuse
+safely rather than issuing another reset or accepting an incomplete snapshot.
+
+GameServer validates the returned PK state before acknowledgement. A changed PK
+level must be the full neutral3/0/0 state. After normal actor cleanup and real
+roster/reentry, F3/03 offset44 carries the new PkLevel; there is no invented live
+PK/status packet. Protocol/decoder: character-packets.ts mapEntry and the read-only
+client's packages/protocol/src/map-entry.ts. Normal reset and grandreset both use
+this existing packet path.
 
 ## Focused evidence
 
@@ -161,6 +193,14 @@ flows keep reset disabled while grandreset succeeds, lose its first committed
 HTTP response, receive the real roster and reenter with confirmed level, points,
 base stats and money; SQL checks confirm the persisted reset/grandreset counters. This is native TCP acceptance; browser chat
 UI and Windows reset/grandreset execution remain unverified.
+
+`node tools/testing/limited-check.mjs reset-pk` runs25 focused checks: the affected
+reset/grandreset checks plus PK flag0/1, normal/VIP, nullable/signed state,
+malformed replies, SQL rollback, eight-way same-ID retry, changed-PK replay
+fencing and worn-versus-bag inventory prerequisites. Native reset and grandreset
+flows start at PK6, lose the first committed HTTP reply, return through the real
+roster and decode PK3 from F3/03 offset44 after reentry. Checked-in JSON defaults
+and original reference resources remain unchanged.
 
 All database seeding and mutations occur in temporary PostgreSQL instances.
 Physical chat UI, upgraded Windows executable parity, deployment, full simulation

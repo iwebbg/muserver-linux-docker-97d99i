@@ -204,7 +204,8 @@
   DataServer reset persistence. Validated .env Enable; JSON unique class/current
   range match, normal/active VIP tier, level/Zen checks, formulas0..4/7 and credits.
   Resets increment, level/EXP return to1/0, optional base stats and unbuffed maxima
-  reset without healing; items/skills/quests/position/PK/grandresets are preserved.
+  reset without healing; items/skills/quests/position/grandresets are preserved.
+  PK follows the opt-in rule below.
   Ambiguous rules, formulas5/6, item/clear policies and overflow refuse. Finite max
   conservatively caps the resulting count. SQL/027 receipt/revision, credit bonus
   and fee are atomic, with same-ID retry and no new migration. The actor is removed,
@@ -224,6 +225,16 @@
   grandreset, affected reset and shared command syntax; TypeScript passes. Native
   Wizard/Elf flows verify custom syntax, NPC refusal, reset disabled/grandreset
   enabled and persisted reentry after response loss. Supported limits: RESET.md.
+- Reset/grandreset PK option: clearPlayerKills1 writes public PkLevel3/PkCount0/
+  PkTime0 atomically with counters, Zen, points/credits and027 receipt; default0
+  preserves nullable/signed legacy PK. Every refusal and SQL rollback preserves
+  prior PK. Snapshots fence replay after an external PK edit. Native normal reset
+  and grandreset TCP flows verify PK6→3 through real roster/reentry and F3/03
+  offset44 after a lost committed HTTP response. Twenty-five focused reset-pk
+  checks include normal/VIP, no-op/clear flags, nullable/signed fields, malformed
+  reply rejection, rollback/concurrent replay and worn/bag inventory prerequisites;
+  TypeScript passes under audio. Source trace/limits: RESET.md. Original JSON
+  defaults/resources are unchanged; standalone PK-clear command remains pending.
 - Stat-add commands: `/addstr`, `/addagi`, `/addvit`, `/addene` consume owned free
   points atomically with fixed Zen cost and027 receipt/revision. Validated .env
   enable/min-level/price/max-points/max-stat/GM/VIP policy is DataServer-owned and
@@ -374,11 +385,11 @@ no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:6/10 — vault command,
+baseline:9035e7d (80 checks). Completed since baseline:7/10 — vault command,
 stat-add commands, DarksTeam command configuration and reset/grandreset JSON
-configuration, supported reset and supported grandreset commands. Current task
-evidence:20 grand-reset target tests and TypeScript under audio; no broad suite
-rerun.
+configuration, supported reset/grandreset commands and optional PK cleanup.
+Current task evidence:25 reset-pk tests and TypeScript under audio; no broad
+suite rerun.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous/destructive/item policies stay planned. Original .dat references stay
 read-only.

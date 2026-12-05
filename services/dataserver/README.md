@@ -117,3 +117,8 @@ atomic hero/credits/027 receipt writes; grandreset subtracts exactly requiredRes
 and preserves surplus. Independent Enable fields; distinct operation digests
 protect against reset/grandreset receipt reuse. Field guide:
 docs/CONFIGURATION.md; reset limits/transaction evidence: docs/RESET.md.
+
+Reset/grandreset clearPlayerKills1 atomically normalizes PkLevel/PkCount/PkTime
+to3/0/0 with rewards/counters/receipt. Default0 preserves nullable/signed values.
+All three fields participate in replay fencing and rollback; original JSON
+defaults are unchanged. This does not add a standalone PK-clear command. RESET.md.

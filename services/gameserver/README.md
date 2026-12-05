@@ -107,3 +107,8 @@ Grandreset uses its own configurable syntax and the same verified cleanup/reentr
 path, with independent Enable in DataServer. Supported rules/limits and native
 TCP evidence: docs/RESET.md. No live bulk stat refresh or full Windows-binary
 parity is claimed.
+
+Optional reset/grandreset PK cleanup is validated before acknowledgement and
+uses the existing post-cleanup roster/reentry path. F3/03 offset44 exposes PK3
+after a successful clear; failed commands keep the actor and PK. Native TCP
+coverage includes both commands and lost HTTP response retry; see docs/RESET.md.

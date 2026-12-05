@@ -6,6 +6,19 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "reset-pk": [
+    [
+      process.execPath,
+      "--test",
+      "--test-concurrency=1",
+      "services/dataserver/tests/reset.test.ts",
+      "services/dataserver/tests/grand-reset.test.ts",
+      "services/dataserver/tests/reset-pk.test.ts",
+      "services/gameserver/tests/reset.test.ts",
+      "services/gameserver/tests/grand-reset.test.ts",
+      "services/gameserver/tests/reset-pk.test.ts",
+    ],
+  ],
   "grand-reset": [
     [
       process.execPath,
@@ -122,6 +135,8 @@ const tasks = {
       "services/gameserver/tests/reset.test.ts",
       "services/dataserver/tests/grand-reset.test.ts",
       "services/gameserver/tests/grand-reset.test.ts",
+      "services/dataserver/tests/reset-pk.test.ts",
+      "services/gameserver/tests/reset-pk.test.ts",
       "services/gameserver/tests/add-stats.test.ts",
       "services/gameserver/tests/vault-select.test.ts",
       "services/gameserver/tests/command-config.test.ts",
