@@ -299,7 +299,10 @@ test("commit validators preserve every unrelated item byte and reject uncommitte
     Inventory: after.toString("hex"),
     changes: [{ slot: 0, durability: 0, removed: true }],
   };
-  assert.equal(combatCostReply(h, result, 0, { ammo: true, wear: null }).packets[0]!.toString("hex"), "c105280000");
+  assert.deepEqual(
+    combatCostReply(h, result, 0, { ammo: true, wear: null }).packets.map((p) => p.toString("hex")),
+    ["c1062a000000", "c105280000"],
+  );
   assert.throws(
     () =>
       combatCostReply(h, { ...result, Inventory: "00" + after.toString("hex").slice(2) }, 0, {
@@ -450,6 +453,9 @@ for (const lost of ["combat-cost", "experience"] as const)
           packets.some((p) => p.toString("hex") === "c105280000"),
           "last arrow removes slot0",
         );
+        const removedAt = packets.findIndex((p) => p.toString("hex") === "c105280000");
+        assert.ok(removedAt > 0);
+        assert.equal(packets[removedAt - 1]!.toString("hex"), "c1062a000000");
         assert.ok(packets.some((p) => p[2] === 0xf3 && p[3] === 5 && p.length === 18));
         assert.equal(packets.filter((p) => p[2] === 0x17).length, 1);
         assert.equal(otherPackets.filter((p) => p[2] === 0x17).length, 1);

@@ -20,6 +20,7 @@ const tasks = {
       process.execPath,
       "node_modules/prettier/bin/prettier.cjs",
       "--write",
+      "tools/development/validate-config.d.mts",
       "services/gameserver/src/pve-combat.ts",
       "services/gameserver/src/combat-replies.ts",
       "services/gameserver/src/monster-experience.ts",

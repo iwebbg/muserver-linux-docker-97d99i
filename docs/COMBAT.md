@@ -110,7 +110,8 @@ Zen, skill, HP or reward mutation is accepted by this operation.
 
 Elf crossbows4/8..14 and4/16 require bolts4/7 in the left hand; bows4/0..6 and4/17
 require arrows4/15 in the right. Missing/zero/wrong ammo refuses both changes.
-The last ammo clears its complete10-byte record; a broken weapon remains stored
+The last ammo sends2A(quantity0) then28(delete) and clears its complete10-byte record;
+a broken weapon remains stored
 at durability0. Other item bytes, serials and opaque bytes8/9 stay unchanged.
 Wear-only requests must select the source's physical hand; dual-wield Knight/MG
 can wear either hand. Source gObjWeaponDurDown omits left4/17 from the wear branch,

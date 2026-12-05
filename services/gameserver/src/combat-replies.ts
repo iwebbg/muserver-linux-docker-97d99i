@@ -32,7 +32,9 @@ export function combatCostReply(hero: Hero, result: any, revision: number, cost:
       throw Error("Invalid combat cost delta");
     if (removed) expected.fill(255, slot * 10, slot * 10 + 10);
     else expected[slot * 10 + 2] = durability;
-    packets.push(removed ? Buffer.from([0xc1, 5, 0x28, slot, 0]) : Buffer.from([0xc1, 6, 0x2a, slot, durability, 0]));
+    // UserAttack consumes the last ammo with2A(quantity0) BEFORE28(delete).
+    packets.push(Buffer.from([0xc1, 6, 0x2a, slot, durability, 0]));
+    if (removed) packets.push(Buffer.from([0xc1, 5, 0x28, slot, 0]));
   });
   if (expected.toString("hex") !== next.Inventory) throw Error("Invalid combat inventory delta");
   return { next, packets };
