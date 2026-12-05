@@ -417,13 +417,13 @@ no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
 full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:9035e7d (80 checks). Completed since baseline:10/10 — vault command,
-stat-add commands, DarksTeam command configuration and reset/grandreset JSON
-configuration, supported reset/grandreset commands, optional PK cleanup and
-inventory clearing, standalone PKClearCommand and M6 monster population. Current
-task evidence:12 monster/config tests and TypeScript under audio. Full regression
-is due now; npm run test:regression discovers all service/tool test files, then
-checks TypeScript, Compose and formatting through the same shared audio lease.
+baseline:1d33752 — all48 service/tool test files,166 tests passed, zero skipped;
+TypeScript, Compose and full Prettier check passed under the same audio lease.
+Resource receipt:108s, peak524MB, no OOM. No containers or persistent DB edits.
+Completed since baseline:0/10. The preceding ten-task cycle included vault/stat
+commands, command/reset JSON configuration, reset/grandreset, PK/inventory options,
+standalone PKClearCommand and M6 population. Future work uses focused checks until
+the next cadence boundary. Full command: npm run test:regression.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
 read-only.

@@ -91,3 +91,8 @@ ownership/read-only mounts and actual NativeSession Spider appearance/reentry
 are verified without fake client state. No browser rendering or Windows executable
 acceptance is claimed. Existing M4/M5 test fixtures explicitly disable monster
 population; M6 tests enable it and provide real operator resources.
+
+The ten-task regression at1d33752 passed all166 tests from48 service/tool files,
+TypeScript, Compose and full formatting under one audio lease (108s,524MB peak,
+no OOM). It supplements targeted M6 acceptance; it does not prove AI/combat or
+physical browser/Windows execution, which remain separate work.
