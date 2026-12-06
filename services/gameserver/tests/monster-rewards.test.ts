@@ -704,3 +704,108 @@ test(
     }
   },
 );
+async function kill(configure: (f: ReturnType<typeof fixture>, a: Actor) => void) {
+  const f = fixture(0, 1, true),
+    a = actor(),
+    awards: any[] = [],
+    requests: any[] = [];
+  a.awardExperience = (award) => {
+    awards.push(award);
+  };
+  try {
+    await f.world.ground.start(async (path, body: any) => {
+      if (path === "ground-claim") return { revision: 0, now: 0, items: [] };
+      requests.push(body);
+      return { revision: 0, results: body.drops.map(() => null) };
+    }, randomUUID());
+    configure(f, a);
+    f.world.add(a);
+    await f.world.combat.attack(a, 512, 0);
+    f.time(801);
+    f.world.tick();
+    await until(() => requests.length === 1 && awards.length === 1, "kill reward missing");
+    return { awards, requests, f, a };
+  } finally {
+    await f.world.close();
+  }
+}
+test("ZenDropSystem rows add independent extra Zen piles to a real ordinary kill", { timeout: 30000 }, async () => {
+  const { parseZenDrops } = await import("../src/config/zen-drops.ts");
+  const row = (extra: object = {}) => ({
+    minZen: 5000,
+    maxZen: 5000,
+    dropMap: 0,
+    exceptMap: null,
+    monster: 0,
+    minLevel: null,
+    maxLevel: null,
+    rate: 1000,
+    ...extra,
+  });
+  const plain = await kill(() => {}),
+    base = plain.requests[0].drops.map((d: any) => d.money ?? 0).sort();
+  const withZen = await kill((f) => {
+    f.world.zenDrops = parseZenDrops({ rules: [row(), row({ minZen: 7000, maxZen: 7000 }), row({ dropMap: 3 })] });
+  });
+  const piles = withZen.requests[0].drops.filter((d: any) => d.money === 5000 || d.money === 7000);
+  assert.deepEqual(piles.map((d: any) => d.money).sort(), [5000, 7000], "two matching rows, the map-3 row is skipped");
+  for (const pile of piles) assert.deepEqual([pile.map, pile.x, pile.y], [0, 182, 128], "dropped at the monster");
+  assert.equal(withZen.requests[0].drops.length, plain.requests[0].drops.length + 2);
+  assert.deepEqual(
+    withZen.requests[0].drops
+      .map((d: any) => d.money ?? 0)
+      .filter((m: number) => m !== 5000 && m !== 7000)
+      .sort(),
+    base,
+    "the ordinary drop is unchanged",
+  );
+  const none = await kill((f) => {
+    f.world.zenDrops = parseZenDrops({ rules: [row({ rate: 0 }), row({ exceptMap: 0 }), row({ monster: 1 })] });
+  });
+  assert.equal(none.requests[0].drops.length, plain.requests[0].drops.length);
+});
+test(
+  "DynamicExpSystem, ExpSystem map bonus and VIP bonus set the experience of a real kill",
+  { timeout: 30000 },
+  async () => {
+    const { parseExperienceRules } = await import("../src/config/experience.ts"),
+      { monsterExperience } = await import("../src/monster-experience.ts");
+    const expected = (award: any, rate: number, bonus = 0) =>
+      monsterExperience(1, 30, 0, award.damage, 1, rate, () => 0, bonus);
+    const none = await kill(() => {}),
+      baseRate = 1;
+    assert.equal(none.awards[0].experience, expected(none.awards[0], baseRate));
+    const exp = (map: number, dynamic: object) =>
+      parseExperienceRules(
+        { rules: [{ map, x1: 0, y1: 0, x2: 255, y2: 255, bonusExp: 4 }] },
+        { enabled: 1, rules: [dynamic] },
+      );
+    const bracket = { minLevel: 1, maxLevel: 10, minResets: 0, maxResets: 5, experience: 3 };
+    const dynamic = await kill((f) => {
+      f.world.experienceRules = exp(0, bracket);
+    });
+    assert.equal(
+      dynamic.awards[0].experience,
+      expected(dynamic.awards[0], 3, 4),
+      "the bracket replaces the rate, the map bonus adds",
+    );
+    const missed = await kill((f) => {
+      f.world.experienceRules = exp(5, bracket);
+    });
+    assert.equal(missed.awards[0].experience, expected(missed.awards[0], 3), "another map: no bonus");
+    const resets = await kill((f, a) => {
+      f.world.experienceRules = exp(0, bracket);
+      a.resets = 6;
+    });
+    assert.equal(
+      resets.awards[0].experience,
+      expected(resets.awards[0], 1, 4),
+      "outside the reset range the global rate stays",
+    );
+    const vip = await kill((f, a) => {
+      f.world.experienceRules = exp(0, bracket);
+      a.vipUntil = Math.trunc(Date.now() / 1000) + 3600;
+    });
+    assert.equal(vip.awards[0].experience, expected(vip.awards[0], 3, 4 + 100), "VIP adds its bonus on top");
+  },
+);

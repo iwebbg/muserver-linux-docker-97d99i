@@ -1,5 +1,9 @@
 # Current status
 
+- Test completion (task 22): ZenDropSystem now has a kill-level test: matching rows add independent piles at the monster, filtered rows add none, the ordinary drop is
+  unchanged. Completed task cadence:22/10 (owner-run regression pending).
+- Test completion (task 23): DynamicExpSystem bracket, ExpSystem map bonus, reset range and VIP bonus are checked against the awarded experience of a real kill.
+  Completed task cadence:23/10 (owner-run regression pending).
 - Test completion (task 21): the AllowKillersToUseShops gate was actually enforced by World.merchant (PK level 5+), so the flag now lifts that gate (the earlier
   server-side check could never run); unit tested together with the unchanged distance/map rules. Completed task cadence:21/10 (owner-run regression pending).
 - DarksTeam ZenDropSystem (task 20): config/monsters/ZenDropSystem.json (validated named rows) adds independently rolled extra Zen piles to ordinary monster drops. Unit tested
