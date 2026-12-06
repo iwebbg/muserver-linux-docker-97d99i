@@ -8,7 +8,9 @@
   native three-scroll learning/cast, duplicate refusal and lost-reply reentry.
   Other scrolls/orbs/grades and physical UI acceptance remain pending. Logs:
   ignored .local/scroll-*.log/.local/learn-scroll.log and audio receipts.
-  Completed task cadence:10/10; full regression pending.
+  Full regression:d6e62ae —393/393 tests across101 files, TypeScript, Compose
+  and full Prettier check pass under sequential audio jobs, zero OOM.
+  Completed task cadence:0/10 after the completed ten-task cycle.
 
 - M6 ordinary attack/spell speed detection: source shared counters, strict
   penalty/kick boundaries and DWORD wrap now gate animation and durable costs.
@@ -703,18 +705,22 @@ All tests, Chromium and temporary DB processes use the shared audio cgroup;
 no temporary test stack is left running. No production/site database is touched.
 
 Testing cadence (owner instruction): task-only checks during implementation;
-full regression after about10 completed roadmap tasks, not commits. Last broad
-baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skipped;
-TypeScript, Compose and full Prettier check passed under the same audio lease.
-Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
-Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:10/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen, durable generated item awards, ordinary delayed monster drops, targeted Wizard spells, shared ordinary attack/spell speed detection and durable ordinary scroll learning. The completed ten-task cycle covered normal
-monster respawn and targeting/chase, received-damage/armor-wear foundation,
-opt-in ordinary monster attacks, normal player respawn, delayed physical
-monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
-and deferred HP potions. Earlier durable costs/EXP and ordinary live PvE awards
-remain covered by this baseline. Future work uses focused checks until the next
-boundary. Full command: npm run test:regression.
+full regression after about10 completed roadmap tasks, not commits or M6 percent.
+Last broad baseline:d6e62ae — all101 service/tool test files covered exactly once,
+393/393 tests passed, zero failed/skipped/cancelled. TypeScript, Compose and full
+Prettier check passed. Full command remains npm run test:regression; it now uses
+two sequential shared-audio jobs with identical15GB/swap0/25% CPU limits and
+unchanged160s watchdog/180s cgroup runtime per job. Manifest equality/coverage
+checks prevent missing or repeated files. Two focused discovery/partition checks
+and nine vault checks pass; vault C3 evidence includes encrypted22/FE fee packets.
+Receipts:113.0s/83.1s (196.1s aggregate), peak617.8MB, zero OOM. Logs: ignored
+.local/m6-scrolls-regression-full.log and .local/checks/regression-1/2-*.json;
+matching file manifests are adjacent. No containers or persistent DB edits.
+Completed since baseline:0/10. The completed cycle sincebcdf7f4 (289 tests/77 files)
+covered resting recovery, attacked0/escape, manual ground transfers, atomic lethal
+penalties, ground Zen, generated item awards, delayed ordinary monster drops,
+targeted Wizard spells, shared attack/spell speed detection and ordinary scroll
+learning. Further work uses focused checks until the next ten-task boundary.
 /reset and /grandreset execute their documented supported subsets. Remaining
 ambiguous formula/item requirement policies stay planned. Original .dat references stay
 read-only.
@@ -722,4 +728,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is10/10; full regression is pending after ordinary scroll learning.
+harness or a verified capacity result. Task cadence is0/10 after the clean393-test regression.
