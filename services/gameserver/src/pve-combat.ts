@@ -221,6 +221,8 @@ export class PveCombat {
     const ammo =
       actor.hero.Class >> 4 === 2 &&
       ((right >= 136 && right < 143) || right === 144 || (left >= 128 && left < 135) || left === 145);
+    // Ice Age rolls its 40% hold (skipped while already held) before any damage draw.
+    const hold = skill !== 51 || (!this.world.monsterHardenActive(monster) && this.random() % 100 < 40);
     // The source consumes ammunition on misses as well as hits.
     const plain = resolveNormalHit(
       profile,
@@ -257,7 +259,7 @@ export class PveCombat {
     const stagger = monsterStaggerRoll(hit.damage, this.random);
     if ((ammo || wear !== null) && !(await actor.combatCost({ ammo, wear }))) return;
     if (key && step) counters.set(key, step.counter);
-    await this.landHit(actor, monster, hit, stagger, announce ? skill : undefined);
+    await this.landHit(actor, monster, hit, stagger, announce ? skill : undefined, hold);
   }
   /** Skill 16 Mana Shield on oneself (see mana-shield.ts for the corrected rules). */
   async manaShield(actor: Actor, target: number) {
@@ -669,6 +671,8 @@ export class PveCombat {
         world.equipmentChanged(actor, packet);
       }
     };
+    // Ice Age: the hold is committed with the durable cost and counts every landed (non-miss) hit.
+    if (spell === 51 && success) success = world.monsterHarden(monster, actor);
     // Accuracy misses return before attacked0 and the later m_Rest=0 assignment.
     if (hit.flags === 0x20) {
       actor.send(damagePacket(target, 0, hit.flags));
@@ -676,6 +680,7 @@ export class PveCombat {
       return;
     }
     world.monsterAttacked(monster, actor);
+    world.monsterHardenHit(monster);
     actor.rest = undefined;
     animation();
     if (hit.damage <= 0) {

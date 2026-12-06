@@ -227,3 +227,48 @@ test("Ice Age (51, orb 402): a 0x19 cast on a monster pays MP once and lands twi
   assert.equal(a.hero.Mana, 300 - skills.get(51)!.mana, "only Muse Elves may cast it");
   await w.close();
 });
+test("Ice Age holds a monster on a 40% roll for 7 hits or 7 seconds, once at a time, with a 1B cancel at release", async () => {
+  let now = 0,
+    roll = 39;
+  const w = world(
+      () => roll,
+      () => now,
+    ),
+    { a, packets } = prepared(w),
+    m = monster(1000000);
+  a.hero.Class = 33;
+  a.hero.Energy = 100;
+  a.hero.MagicList = Buffer.from([51, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  w.monsters.set(512, m);
+  w.add(a);
+  a.ability = 2000;
+  a.hero.Mana = 3000;
+  const held = () => w.monsterHardenActive(m),
+    cancels = () => packets.filter((p) => p[2] === 0x1b && p[3] === 51).length;
+  roll = 40;
+  await w.combat.spell(a, 51, 512);
+  assert.equal(held(), false, "a 40 roll fails the check");
+  assert.equal(m.viewState ?? 0, 0);
+  roll = 39;
+  await w.combat.spell(a, 51, 512);
+  assert.equal(held(), true);
+  assert.equal(m.viewState! & 0x20, 0x20);
+  assert.equal(packets.filter((p) => p[2] === 0x19 && p[3] === 51 && (p[6]! & 128) !== 0).length, 1, "success bit");
+  for (let hit = 0; hit < 5; hit++) await w.combat.spell(a, 51, 512);
+  assert.equal(held(), true, "six hits so far: the first applied it and consumed one use");
+  assert.equal(cancels(), 0);
+  await w.combat.spell(a, 51, 512);
+  assert.equal(held(), false, "seventh hit releases");
+  assert.equal(cancels(), 1);
+  assert.equal(m.viewState! & 0x20, 0);
+  await w.combat.spell(a, 51, 512);
+  assert.equal(held(), true, "can be held again after release");
+  now = 6999;
+  w.tick();
+  assert.equal(held(), true);
+  now = 7000;
+  w.tick();
+  assert.equal(held(), false, "released by time");
+  assert.equal(cancels(), 2);
+  await w.close();
+});

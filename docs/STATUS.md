@@ -1,5 +1,11 @@
 # Current status
 
+- M6 Ice Age hold (51): before the hit a 40% roll (skipped while held) holds the monster in place for 7 landed
+  hits or 7 s (no refresh); its route is dropped with a 0x11 position resend, it plans no movement but may
+  still attack, and a 1B cancel (51) ends it. View-state bit 0x20 is set on the transient field; respawns
+  reset it. Release uses a 7000 ms deadline, not per-second ticks. Focused shared-audio tests (melee task,
+  motion/cold/respawn/AI neighbours) and TypeScript pass. Completed task cadence:10/10.
+
 - M6 elf Ice Age (51, orb 402, Muse Elf): C3/19 on a monster pays MP/AG, then lands twice the normal ranged
   hit (arrow and weapon wear as a plain hit) with the 0x19 animation. The 40% hold-in-place effect is
   separate work. Focused shared-audio tests and TypeScript pass. Completed task cadence:9/10.

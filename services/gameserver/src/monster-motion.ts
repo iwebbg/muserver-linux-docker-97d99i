@@ -45,6 +45,7 @@ export class MonsterMotion {
   private readonly actors: ReadonlyMap<number, Actor>;
   private readonly playerStand: (map: number) => readonly number[];
   private readonly cold: (monster: Monster) => boolean;
+  private readonly held: (monster: Monster) => boolean;
   private readonly died: (monster: Monster, attacker: Actor) => void;
   private readonly attack: (monster: Monster, target: Actor) => void;
   private readonly positioned: (monster: Monster) => void;
@@ -71,8 +72,10 @@ export class MonsterMotion {
     attack: (monster: Monster, target: Actor) => void = () => {},
     died: (monster: Monster, attacker: Actor) => void = () => {},
     cold: (monster: Monster) => boolean = () => false,
+    held: (monster: Monster) => boolean = () => false,
   ) {
     this.cold = cold;
+    this.held = held;
     this.attack = attack;
     this.died = died;
     this.positioned = positioned;
@@ -257,6 +260,17 @@ export class MonsterMotion {
           (size) => this.roll(size),
         );
       });
+      // Skill 51 (m_SkillHarden): the path is dropped, the position resent, and nothing moves while held.
+      if (this.held(state.monster)) {
+        if (state.route) {
+          this.positioned(state.monster);
+          state.route = null;
+          state.pursuit = null;
+          state.pushed = false;
+        }
+        state.pending = null;
+        continue;
+      }
       const enemy = state.mind.enemy;
       if (
         enemy &&
@@ -341,7 +355,7 @@ export class MonsterMotion {
         state.mind.attack = false;
       }
       const destination = decision.destination;
-      if (!destination) continue;
+      if (!destination || this.held(m)) continue;
       state.goal = destination;
       if (destination.x < 0 || destination.y < 0 || destination.x > 255 || destination.y > 255) continue;
       const x = destination.x,

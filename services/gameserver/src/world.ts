@@ -1,6 +1,7 @@
 import { withWeaponSkills } from "./weapon-skills.ts";
 import { MonsterPoison } from "./monster-poison.ts";
 import { MonsterCold } from "./monster-cold.ts";
+import { MonsterHarden } from "./monster-harden.ts";
 import { GroundWorld } from "./ground.ts";
 import { RestRecovery } from "./rest-recovery.ts";
 import { PotionRecovery } from "./potion-recovery.ts";
@@ -99,6 +100,7 @@ export class World {
   private readonly clock: () => number;
   private readonly monsterMotion: MonsterMotion;
   private readonly cold: MonsterCold;
+  private readonly harden = new MonsterHarden();
   private readonly poison: MonsterPoison;
   private readonly monsterRespawn: MonsterRespawn;
   private readonly itemDefinitions: ReadonlyMap<number, Readonly<ItemDefinition>>;
@@ -160,6 +162,7 @@ export class World {
       (m, target) => this.combat.scheduleMonsterAttack(m, target),
       (m, killer) => this.monsterRewards?.dispatch(m, killer),
       (m) => this.cold.active(m),
+      (m) => this.harden.active(m),
     );
     this.monsterRespawn = new MonsterRespawn(
       {
@@ -176,6 +179,7 @@ export class World {
         held: (monster) => this.monsterRewards?.held(monster) ?? false,
         created: (previous, monster) => {
           this.cold.reset(previous, monster);
+          this.harden.reset(previous, monster);
           this.poison.reset(previous, monster);
           this.monsterMotion.respawn(previous, monster);
           this.monsterRewards?.respawn(previous, monster);
@@ -386,6 +390,24 @@ export class World {
     const applied = this.cold.apply(monster);
     if (applied) this.poison.attribute(monster, attacker);
     return applied;
+  }
+  monsterHardenActive(monster: Monster) {
+    return this.monsters.get(monster.id) === monster && this.harden.active(monster);
+  }
+  /** Commit the Ice Age hold only after durable costs and final identity checks. */
+  monsterHarden(monster: Monster, attacker: Actor) {
+    if (
+      this.monsters.get(monster.id) !== monster ||
+      this.actors.get(attacker.id) !== attacker ||
+      attacker.hero.Life <= 0 ||
+      attacker.hero.MapNumber !== monster.map
+    )
+      return false;
+    return this.harden.apply(monster, this.clock());
+  }
+  monsterHardenHit(monster: Monster) {
+    if (this.monsters.get(monster.id) === monster)
+      this.harden.hit(monster, (m, packet) => this.monsterEvent(m, packet));
   }
   monsterPoisonActive(monster: Monster) {
     return this.monsters.get(monster.id) === monster && this.poison.active(monster);
@@ -626,6 +648,7 @@ export class World {
   }
   async close() {
     this.cold.close();
+    this.harden.close();
     this.poison.close();
     this.monsterRewards?.close();
     await this.ground.close();
@@ -641,6 +664,7 @@ export class World {
       (m, packet) => this.monsterEvent(m, packet),
     );
     this.cold.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet), poisoned);
+    this.harden.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet));
     this.combat.tickShields();
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);

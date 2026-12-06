@@ -19,7 +19,10 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/sword-live.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/spell-core.test.ts"],
   ],
-  melee: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/melee-skill.test.ts"]],
+  melee: [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/melee-skill.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-harden.test.ts"],
+  ],
   teleport: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/teleport-skill.test.ts"]],
   "gate-format": [
     [

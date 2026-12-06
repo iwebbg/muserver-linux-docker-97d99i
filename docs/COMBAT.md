@@ -1251,7 +1251,7 @@ no shield is worn and ends the stance on any later targeted cast; here a refused
 partial (monster hits only, no PvP); Windows animation acceptance pending. Evidence: mana-shield test.
 
 Skill 51 Ice Age (Muse Elf, Orb 402) uses C3/19 on a monster: MP/AG are paid, then one normal ranged hit times 2 (arrow and weapon wear
-through the plain-hit cost, no knockback) with the 0x19 animation. Its hold-in-place effect is pending. Evidence: melee-skill test.
+through the plain-hit cost, no knockback) with the 0x19 animation. Before the hit a 40% roll (none while held) holds the monster for 7 landed hits or 7 s (no refresh): its route is dropped with a position resend, it plans no movement but may still attack, and a 1B cancel(51) ends it (release uses a 7000 ms deadline). Evidence: melee-skill and monster-harden tests.
 
 Skill 24 Multi Arrow (Elf, granted by a worn crossbow/bow with the skill bit) casts with C3/1E
 for 5 MP; each C3/1D target then takes a normal ranged hit with one arrow and the usual weapon
