@@ -783,6 +783,7 @@ export class PveCombat {
             monster.attributes.level,
             world.gameplay.experienceRate,
             this.random,
+            world.gameplay.partyExperience,
           )
         : null;
     const toAward = (row: { actor: Actor }, experience: number) => ({

@@ -1,5 +1,11 @@
 # Current status
 
+- Party experience percents are operator settings: MU_PARTY_EXP_2..5_PLAYERS (120/150/170/190) and
+  MU_PARTY_SET_EXP_2..5_PLAYERS (120/200/230/260, Wizard+Knight+Elf party) replace the numbers hardcoded in
+  monster-experience.ts (DTData/Party.ini [PartyExp]); validated 0..1000, forwarded by Compose, documented in
+  CONFIGURATION.md. The Party.ini [DevilSquarePartyExp] values wait for the Devil Square event. Focused shared-audio
+  tests (party, progression, compose) and TypeScript pass. Completed task cadence:1/10.
+
 - DarksTeam /move <name> is active: the name is matched against MoveSystem.json; level, reset, grand reset, VIP and
   zen gates and the debit run in the fenced DataServer `move-charge` (refusals use MSG196/202..205), the riding,
   wings and transformation-ring rules of gObjMoveGate map to MSG197..199, a random walkable cell of the

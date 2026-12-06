@@ -27,6 +27,7 @@ test("operator settings match DarksTeam defaults and reject invalid numeric valu
     experienceRate: 400,
     itemDropPercent: 70,
     tradeDisabledMaps: [],
+    partyExperience: { plain: [120, 150, 170, 190], set: [120, 200, 230, 260] },
   });
   const characters = readCharacterSettings({
     MU_STARTING_LEVEL_UP_POINTS: "123",
@@ -60,6 +61,12 @@ test("operator settings match DarksTeam defaults and reject invalid numeric valu
   assert.deepEqual(readGameplaySettings({ MU_TRADE_DISABLED_MAPS: "6,10" }).tradeDisabledMaps, [6, 10]);
   for (const value of ["6,", ",6", "17", "6,6", "a", "-1", " 6"])
     assert.throws(() => readGameplaySettings({ MU_TRADE_DISABLED_MAPS: value }), /MU_TRADE_DISABLED_MAPS/, value);
+  const party = readGameplaySettings({ MU_PARTY_EXP_3_PLAYERS: "0", MU_PARTY_SET_EXP_5_PLAYERS: "1000" });
+  assert.deepEqual(party.partyExperience, { plain: [120, 0, 170, 190], set: [120, 200, 230, 1000] });
+  for (const name of ["MU_PARTY_EXP_2_PLAYERS", "MU_PARTY_EXP_5_PLAYERS", "MU_PARTY_SET_EXP_3_PLAYERS"])
+    for (const value of ["", "-1", "1001", "1.5", " 8", "x"])
+      assert.throws(() => readGameplaySettings({ [name]: value }), new RegExp(name), value);
+  assert.ok(Object.isFrozen(party.partyExperience.plain));
   assert.ok(Object.isFrozen(characters) && Object.isFrozen(characters.pointsPerLevel));
 });
 test("client identity env overrides are validated independently and retain external encryption keys", async () => {

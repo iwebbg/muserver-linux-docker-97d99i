@@ -1,6 +1,7 @@
 import type { Actor } from "./world.ts";
 import type { Monster } from "./monsters.ts";
 import { legacyCombatRandom } from "./normal-combat.ts";
+import { DEFAULT_PARTY_EXPERIENCE } from "./config/gameplay.ts";
 /** The Linux entry/progression curve extends the source's initialized1..349 table to400. Its SIGNED
  * cap may be negative; never turn that into a grant. */
 export function experienceCap(level: number) {
@@ -16,6 +17,7 @@ export function partyExperience(
   monsterLevel: number,
   rate: number,
   random = legacyCombatRandom,
+  percents: { readonly plain: readonly number[]; readonly set: readonly number[] } = DEFAULT_PARTY_EXPERIENCE,
 ) {
   const n = members.length;
   if (
@@ -33,7 +35,7 @@ export function partyExperience(
     classes = new Set(members.map((m) => m.heroClass >> 4)),
     set = classes.has(0) && classes.has(1) && classes.has(2);
   let percent = 100;
-  if (n > 1) percent = set ? [120, 120, 200, 230, 260][n - 1]! : [120, 120, 150, 170, 190][n - 1]!;
+  if (n > 1) percent = (set ? percents.set : percents.plain)[n - 2]!;
   const partyLevel = n > 1 ? Math.trunc(totalLevel / n) : totalLevel;
   let level = Math.trunc(Math.imul(monsterLevel + 10, monsterLevel) / 4);
   if (monsterLevel + 10 < partyLevel) level = Math.trunc(Math.imul(level, monsterLevel + 10) / partyLevel);

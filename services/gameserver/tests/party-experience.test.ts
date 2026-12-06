@@ -24,3 +24,21 @@ test("party experience draws one random number and refuses unsupported input", (
   assert.throws(() => partyExperience([member(0)], 1, 1, 1), /Unsupported/);
   assert.throws(() => partyExperience([member(1)], 1, 1, 1, () => 40000), /random/);
 });
+test("party experience percents come from the operator policy", () => {
+  const percents = { plain: [100, 100, 100, 100], set: [100, 100, 100, 500] };
+  const plain = partyExperience([member(100), member(100), member(100)], 100, 100, 1, () => 0, percents);
+  assert.deepEqual(plain.experiences, [976, 976, 976], "100% instead of 150%");
+  const set = partyExperience(
+    [member(100), member(100, 16), member(100, 32), member(100), member(100)],
+    100,
+    100,
+    1,
+    () => 0,
+    percents,
+  );
+  assert.deepEqual(
+    set.experiences,
+    [2930, 2930, 2930, 2930, 2930],
+    "five-member set uses the SET table (500%: each member gets the whole share)",
+  );
+});
