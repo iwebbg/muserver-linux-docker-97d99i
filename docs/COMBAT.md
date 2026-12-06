@@ -1242,7 +1242,7 @@ test and the unchanged spell-core class/cost source parity.
 
 Skill 41 Twisting Slash (Knight/Magic Gladiator, Orb 391) is a melee skill on the 1E/1D path: each 1D target takes
 one normal physical hit times (200+energy/10)/100 (energy/30 for Magic Gladiators) with ordinary weapon wear, no 0x19
-animation and no knockback (source pushes only 19-23 and Lightning). Other melee 1E/1D skills (42, 43, 47, 52, 55) share
+animation and no knockback (source pushes only 19-23 and Lightning). Skill 42 (Orb 396, Blade Knight) uses (240+energy/10)/100. Other melee 1E/1D skills (43, 47, 52, 55) share
 `skillMultiplier` in spell-combat.ts. Activation: partial; Windows animation acceptance pending. Evidence: sword-skill test.
 
 Skill 24 Multi Arrow (Elf, granted by a worn crossbow/bow with the skill bit) casts with C3/1E

@@ -1917,7 +1917,7 @@ export class Characters {
     if (
       !input ||
       !this.catalog ||
-      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24, 26, 27, 28, 41].includes(
+      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24, 26, 27, 28, 41, 42].includes(
         input.skill,
       ) ||
       (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||

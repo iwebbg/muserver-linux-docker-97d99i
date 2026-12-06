@@ -1,5 +1,9 @@
 # Current status
 
+- M6 Hell Blast (42, orb 396, Blade Knight): melee 1E/1D skill, normal hit times (240+energy/10)/100.
+  New melee-skill.test.ts table (task `melee`). Focused shared-audio test and TypeScript pass.
+  Completed task cadence:3/10.
+
 - M6 Twisting Slash (41, orb 391, Knight/Magic Gladiator): the first melee skill on the 1E cast / 1D hit
   path (source allowlist); each target takes one normal hit times (200+energy/div)/100 with the usual
   weapon wear, no 0x19 animation and no knockback (the source pushes only skills 19-23 and Lightning).
