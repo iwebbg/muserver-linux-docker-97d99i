@@ -4,7 +4,7 @@
   and C3/1D hits (five per cast within 8s) damage viewport monsters with normal magic
   rules; scroll488 learns and joins Pasi (21 of29). Focused shared-audio checks and
   TypeScript pass. Other directional skills remain pending (docs/COMBAT.md).
-  Completed task cadence:10/10; full regression due next.
+  Full regression 11c43ba passed 470/470; completed task cadence:0/10.
 
 - M6 gates: C3/1C nonzero requests now warp between maps from
   config/gates/Gate.json (83 named source rows) with CheckGateLevel/
@@ -107,8 +107,8 @@
   native three-scroll learning/cast, duplicate refusal and lost-reply reentry.
   Other scrolls/orbs/grades and physical UI acceptance remain pending. Logs:
   ignored .local/scroll-*.log/.local/learn-scroll.log and audio receipts.
-  Full regression:d6e62ae —393/393 tests across101 files, TypeScript, Compose
-  and full Prettier check pass under sequential audio jobs, zero OOM.
+  Full regression:11c43ba —470/470 tests (two audio halves), TypeScript, Compose and
+  Prettier pass under sequential audio jobs, zero OOM. Earlier d6e62ae: 393/393.
 
 - M6 ordinary attack/spell speed detection: source shared counters, strict
   penalty/kick boundaries and DWORD wrap now gate animation and durable costs.
