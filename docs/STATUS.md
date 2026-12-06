@@ -1,5 +1,10 @@
 # Current status
 
+- M6 Fire Slash defense down (55): before each 1D hit a 45% roll (retCalcSkillResistance double) lowers the
+  monster's defense by 10% for 10 s (renewed by repeats), announced with a 0x19 animation and ended by a 1B
+  cancel to viewers; viewport state bit 0x40 is not sent. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:6/10.
+
 - M6 Fire Slash (55, orb 400, Magic Gladiator): melee 1E/1D skill, normal hit times (230+energy/30)/100.
   The target defense reduction (10 s) is separate work. Focused shared-audio test and TypeScript pass.
   Completed task cadence:5/10.

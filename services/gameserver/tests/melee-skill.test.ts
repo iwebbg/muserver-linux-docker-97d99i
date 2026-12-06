@@ -144,9 +144,50 @@ for (const [id, orb, heroClass, energy, percent] of melee)
     assert.ok(normal.damage > 0 && expected > normal.damage);
     assert.equal(100000 - first.life, expected);
     assert.equal(100000 - second.life, expected);
-    assert.equal(packets.filter((p) => p[2] === 0x19).length, 0, "1D hits send no 0x19 animation");
+    assert.equal(
+      packets.filter((p) => p[2] === 0x19).length,
+      id === 55 ? 2 : 0,
+      "only Fire Slash announces its defense drop",
+    );
     a.hero.Class = 0;
     await w.combat.cast(a, id, 183, 128, 0);
     assert.equal(a.hero.Mana, 300 - skills.get(id)!.mana, "wizards cannot cast it");
     await w.close();
   });
+test("Fire Slash lowers monster defense by 10% for 10 s on a 45% roll made before the hit, renewed by repeats", async () => {
+  let now = 0,
+    roll = 0;
+  const w = world(
+      () => roll,
+      () => now,
+    ),
+    { a, packets } = prepared(w),
+    base = monster(100000),
+    m = { ...base, attributes: { ...base.attributes, defense: 95 } };
+  a.hero.Class = 48;
+  a.hero.Energy = 90;
+  a.hero.MagicList = Buffer.from([55, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  w.monsters.set(512, m);
+  w.add(a);
+  a.ability = 200;
+  const defense = () => (w.combat as unknown as { targetOf(m: Monster): { defense: number } }).targetOf(m).defense;
+  assert.equal(defense(), 95);
+  roll = 45;
+  await w.combat.cast(a, 55, 183, 128, 0);
+  await w.combat.beattack(a, 55, [512]);
+  assert.equal(defense(), 95, "a 45 roll fails the resistance check");
+  assert.equal(packets.filter((p) => p[2] === 0x19).length, 0);
+  roll = 44;
+  await w.combat.beattack(a, 55, [512]);
+  assert.equal(defense(), 86, "95 - trunc(95*10/100)");
+  const animation = packets.filter((p) => p[2] === 0x19);
+  assert.equal(animation.length, 1);
+  assert.equal(animation[0]![3], 55);
+  now = 9999;
+  w.combat.tickShields();
+  assert.equal(defense(), 86);
+  now = 10000;
+  w.combat.tickShields();
+  assert.equal(defense(), 95, "expired");
+  await w.close();
+});

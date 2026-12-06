@@ -61,6 +61,7 @@ export class PveCombat {
   private readonly counters = new WeakMap<Actor, Map<string, number>>();
   /** gObj UseMagicTime/UseMagicCount: any committed cast authorizes up to five 0x1D packets for 8s. */
   private readonly casts = new WeakMap<Actor, { at: number; count: number }>();
+  private readonly softened = new Map<Monster, number>();
   private readonly shields = new Map<Actor, { percent: number; until: number }>();
   /** Elf Defense (27) and Attack (28) buffs on the caster: bonus value and expiry. */
   private readonly buffs = new Map<Actor, Map<number, { value: number; until: number }>>();
@@ -216,7 +217,13 @@ export class PveCombat {
       actor.hero.Class >> 4 === 2 &&
       ((right >= 136 && right < 143) || right === 144 || (left >= 128 && left < 135) || left === 145);
     // The source consumes ammunition on misses as well as hits.
-    const plain = resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random, this.buff(actor, 28));
+    const plain = resolveNormalHit(
+      profile,
+      actor.hero.cLevel,
+      this.targetOf(monster),
+      this.random,
+      this.buff(actor, 28),
+    );
     const hit =
       skill === undefined
         ? plain
@@ -349,9 +356,30 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
+  /** Fire Slash (MaGumSkillDefenseDown, retCalcSkillResistance double): 45% of the time the monster
+   * loses 10% defense for 10 s before the hit lands; a repeat renews the timer. */
+  private reduceDefense(actor: Actor, monster: Monster) {
+    if (this.random() % 100 >= 45) return;
+    this.softened.set(monster, this.clock() + 10000);
+    const packet = spellAnimationPacket(55, actor.id, monster.id, true);
+    actor.send(packet);
+    this.world.equipmentChanged(actor, packet);
+  }
+  /** Combat attributes with the Fire Slash defense reduction (m_Defense - m_Defense*10/100). */
+  private targetOf(monster: Monster) {
+    if (!this.softened.has(monster)) return monster.attributes;
+    const defense = monster.attributes.defense;
+    return { ...monster.attributes, defense: defense - Math.trunc((defense * 10) / 100) };
+  }
   /** Expired shields send the source 1B cancel to the owner and viewers. */
   tickShields() {
     const now = this.clock();
+    for (const [monster, until] of this.softened)
+      if (now >= until) {
+        this.softened.delete(monster);
+        if (this.world.monsters.get(monster.id) === monster && monster.life > 0)
+          this.world.monsterEvent(monster, magicCancelPacket(55, monster.id));
+      }
     for (const [actor, set] of this.buffs)
       for (const [skill, buff] of set)
         if (now >= buff.until) {
@@ -409,8 +437,8 @@ export class PveCombat {
         ? (({ damage, ...rest }) => ({
             ...rest,
             damage: swordSkillDamage(damage, actor.hero.Energy, actor.hero.Class),
-          }))(resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random, this.buff(actor, 28)))
-        : resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
+          }))(resolveNormalHit(profile, actor.hero.cLevel, this.targetOf(monster), this.random, this.buff(actor, 28)))
+        : resolveSpellHit(profile, actor.hero.cLevel, skill, this.targetOf(monster), this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],
       slot = physical
@@ -516,11 +544,12 @@ export class PveCombat {
       const monster = world.combatTarget(actor, target),
         profile = world.combatProfile(actor);
       if (!monster || !profile || !actor.awardExperience) continue;
+      if (skillId === 55) this.reduceDefense(actor, monster);
       if (skillId === 24 || meleeDurationSpells.has(skillId)) {
         await this.strike(actor, monster, profile, skillId === 24 ? undefined : skillId);
         continue;
       }
-      const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
+      const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, this.targetOf(monster), this.random),
         bytes = Buffer.from(actor.hero.Inventory, "hex"),
         right = profile.items[0],
         slot = hit.wearWeapon && right && right.definition >= 160 && right.definition < 192 ? 0 : null;

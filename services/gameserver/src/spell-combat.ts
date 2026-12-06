@@ -73,7 +73,7 @@ export function spellAttack(packet: Buffer, wireType: number) {
 /** ProtocolAttack GCMagicAttackNumberSend, encrypted by the socket owner. */
 export function spellAnimationPacket(skill: number, caster: number, target: number, success = true) {
   if (
-    !targetedSpells.has(skill) ||
+    !(targetedSpells.has(skill) || skill === 55) ||
     ![caster, target].every((id) => Number.isInteger(id) && id >= 0 && id <= 5599) ||
     typeof success !== "boolean"
   )
