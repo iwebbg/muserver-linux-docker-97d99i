@@ -617,3 +617,10 @@ constant for both). The trade-window Zen limit is a separate constant and is unc
 
 MU_ALLOW_KILLERS_TO_MOVE / MU_ALLOW_KILLERS_TO_USE_SHOPS (0 / 0): active. With 0 a murderer (PK level 6 or more, the level the existing /move check used) is refused by /move (MSG201 instead of the
 generic MSG194) and /tracemarry, and an NPC shop does not open for it (silently, as other refused talks); vaults stay open. Shop use is not covered by a live test.
+
+## ZenDropSystem (config/monsters/ZenDropSystem.json)
+
+Host path config/monsters/ZenDropSystem.json (read-only mount `/config/monsters`, MU_MONSTERS_DIR): rows with `minZen`, `maxZen`, `dropMap`, `exceptMap`, `monster`, `minLevel`, `maxLevel`, `rate`
+(null = the source's -1; `monster` is the definition number; levels are the monster level; rate is out of 1000). Active for ordinary monster kills: each matching row rolls independently
+(assumption) and drops a uniform amount between minZen and maxZen as an extra Zen pile at the monster, through the same delayed, fenced ground award as other drops. The shipped file keeps the
+one original row. Unit tested; no live kill test of an extra pile.

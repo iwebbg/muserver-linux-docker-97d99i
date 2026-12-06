@@ -18,6 +18,7 @@ import { readMarrySettings } from "./marry-command.ts";
 import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
 import { readBroadcastCommand } from "./post-command.ts";
 import { readTimeCommandSettings } from "./time-command.ts";
+import { readZenDrops } from "./config/zen-drops.ts";
 import { readExperienceRules } from "./config/experience.ts";
 import { readGameplaySettings } from "./config/gameplay.ts";
 import { log } from "./logger.ts";
@@ -46,6 +47,7 @@ const world = await World.load(
   readAttackSpeedSettings(process.env),
   process.env.MU_GATES_DIR ?? "/config/gates",
 );
+world.zenDrops = await readZenDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters");
 world.experienceRules = await readExperienceRules(process.env.MU_EXPERIENCE_DIR ?? "/config/experience");
 log("info", "monster_population_loaded", { count: world.monsters.size });
 if (world.unplacedMonsterSpawns.length)

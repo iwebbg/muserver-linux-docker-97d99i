@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam ZenDropSystem (task 20): config/monsters/ZenDropSystem.json (validated named rows) adds independently rolled extra Zen piles to ordinary monster drops. Unit tested
+  (filters, rates, amounts); not tested through a live kill. Focused shared-audio tests and TypeScript pass. Completed task cadence:20/10 (owner-run regression pending).
 - DarksTeam AllowKillersToMove / AllowKillersToUseShops (task 19): MU_ALLOW_KILLERS_TO_MOVE and MU_ALLOW_KILLERS_TO_USE_SHOPS with MSG201 for /move. /move live tested; the shop
   gate is untested end to end. Focused shared-audio tests and TypeScript pass. Completed task cadence:19/10 (owner-run regression pending).
 - DarksTeam MaxZenInVault (task 18): MU_MAX_ZEN_IN_VAULT replaces the vault Zen constant in the DataServer transfer and the GameServer reply check. Unit tested.

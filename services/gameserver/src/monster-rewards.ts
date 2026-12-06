@@ -4,6 +4,7 @@ import type { Monster, MonsterDefinition } from "./monsters.ts";
 import type { MonsterDropSettings } from "./config/monster-drops.ts";
 import { buildCommonDropList, buildExcellentDropList, type DropTemplate } from "./monster-drop-lists.ts";
 import { resolveMonsterDrop } from "./monster-drop.ts";
+import { rollZenDrops } from "./config/zen-drops.ts";
 import { legacyCombatRandom } from "./normal-combat.ts";
 import { log } from "./logger.ts";
 /** Population-owned ordinary monsters; special event/quest lifecycles are separate.
@@ -145,6 +146,11 @@ export class MonsterRewards {
               w.dropDefinitions(),
               this.random,
             ),
+      extraZen = rollZenDrops(
+        w.zenDrops,
+        { definition: monster.definition, level: monster.attributes.level, map: monster.map },
+        this.random,
+      ).map((money) => ({ x: monster.x, y: monster.y, money })),
       drops = [
         ...(result.item
           ? [
@@ -157,7 +163,7 @@ export class MonsterRewards {
               },
             ]
           : []),
-        ...result.zen
+        ...[...result.zen, ...(monster.definition === 43 ? [] : extraZen)]
           .filter((row) => row.x >= 0 && row.x <= 255 && row.y >= 0 && row.y <= 255)
           .map((row) => ({ map: monster.map, ...row })),
       ];

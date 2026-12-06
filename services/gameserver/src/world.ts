@@ -31,6 +31,7 @@ import { MonsterMotion } from "./monster-motion.ts";
 import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts";
 import { readMonsterResources, spawnMonsters, monsterPacket, type Monster, type MonsterSpawn } from "./monsters.ts";
 import { pkLevelPacket } from "./pk-clear.ts";
+import type { ZenDropRule } from "./config/zen-drops.ts";
 import { ExperienceRules } from "./config/experience.ts";
 import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
 import { merchantsFromSpawns, merchantPacket, type Merchant } from "./merchants.ts";
@@ -116,6 +117,8 @@ export class World {
   readonly ground: GroundWorld;
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
+  /** ZenDropSystem rows (operator JSON); none by default. */
+  zenDrops: readonly ZenDropRule[] = [];
   /** Dynamic / map-bonus experience tables (operator JSON); defaults to none. */
   experienceRules = new ExperienceRules();
   private messages?: Messages;

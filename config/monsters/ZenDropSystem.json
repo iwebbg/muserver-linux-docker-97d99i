@@ -1,0 +1,15 @@
+{
+  "_comment": "DarksTeam DTData/ZenDropSystem.txt: extra Zen dropped by a killed monster. Each row matching the monster rolls rate/1000 (independent rows, an assumption) and drops a uniform amount between minZen and maxZen at the monster's position. null = the source's -1 (any map / no except map / any monster / no level limit); monster is the monster definition number; the level columns are the monster level. Edit directly and recreate GameServer.",
+  "rules": [
+    {
+      "minZen": 5000000,
+      "maxZen": 10000000,
+      "dropMap": 10,
+      "exceptMap": null,
+      "monster": 77,
+      "minLevel": null,
+      "maxLevel": null,
+      "rate": 10
+    }
+  ]
+}
