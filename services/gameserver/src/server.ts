@@ -41,6 +41,7 @@ import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
 import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
 import { newsRotation, type NewsSystem } from "./config/news.ts";
+import { afkCheck, type AntiAfkSettings } from "./config/anti-afk.ts";
 import { readEntryNotices, type EntryNotices } from "./entry-notices.ts";
 import { readExitSettings, type ExitSettings } from "./exit-command.ts";
 import { charInfoLines, readCharInfoSettings, type CharInfoSettings } from "./charinfo-command.ts";
@@ -145,6 +146,9 @@ export function createGameServer(
     /** MU_MAX_ZEN_IN_VAULT (the DataServer owns the real limit; this validates its replies). */
     vaultMaxZen?: number;
     news?: NewsSystem;
+    antiAfk?: AntiAfkSettings;
+    /** Test hook: milliseconds between AFK checks instead of checkMinutes. */
+    afkIntervalMs?: number;
     /** Test hook: milliseconds between news sections instead of repeatMinutes. */
     newsIntervalMs?: number;
     gmoveEnabled?: boolean;
@@ -354,6 +358,8 @@ export function createGameServer(
       return result as { Inventory: string };
     };
     let saveTimer: ReturnType<typeof setInterval> | undefined;
+    let afkTimer: ReturnType<typeof setInterval> | undefined;
+    let afkActive = true;
     const send = (packet: Buffer) => {
       if (!socket.destroyed) {
         if (
@@ -412,6 +418,7 @@ export function createGameServer(
       if (!lease && !actor) return;
       releasing = (async () => {
         clearInterval(saveTimer);
+        clearInterval(afkTimer);
         const current = actor;
         if (current) characters?.world.remove(current);
         try {
@@ -1421,9 +1428,53 @@ export function createGameServer(
               });
             }, 1000);
             saveTimer.unref();
+            const afk = characters.antiAfk,
+              afkState = { warnings: 0 };
+            if (afk?.enabled) {
+              const watched = actor;
+              afkTimer = setInterval(
+                () => {
+                  if (
+                    closed ||
+                    closing ||
+                    actor !== watched ||
+                    watched.hero.Life <= 0 ||
+                    characters.world.actors.get(watched.id) !== watched
+                  )
+                    return;
+                  const verdict = afkCheck(afk, afkState, {
+                    active: afkActive,
+                    vip: vipActive(watched.vipUntil),
+                    map: watched.hero.MapNumber,
+                    x: watched.hero.MapPosX,
+                    y: watched.hero.MapPosY,
+                  });
+                  afkActive = false;
+                  if (verdict.kind === "ok") return;
+                  if (verdict.kind === "warn") {
+                    if (afk.showWarnings) {
+                      send(commandNotice(messages.text(312)));
+                      send(commandNotice(messages.text(313, verdict.count, afk.maxWarnings)));
+                    }
+                    return;
+                  }
+                  send(commandNotice(messages.text(afk.action === 0 ? 314 : 315, verdict.count, afk.maxWarnings)));
+                  if (afk.action === 1) {
+                    accepting = false;
+                    socket.end();
+                    return;
+                  }
+                  const town = characters.world.townPosition();
+                  if (town) characters.world.warp(watched, town.map, town.x, town.y, town.direction);
+                },
+                characters.afkIntervalMs ?? afk.checkMinutes * 60000,
+              );
+              afkTimer.unref();
+            }
             return;
           }
           if (actor && characters) {
+            afkActive = true;
             if (actor.hero.Life <= 0) return; // Only heartbeat and normal close/switch above remain valid.
             if (plain[2] === 0xf3 && plain[3] === 6) {
               const stat = statAllocation(plain, wire[0]!),

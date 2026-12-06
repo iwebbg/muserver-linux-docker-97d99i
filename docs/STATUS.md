@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam Common.ini [AntiAfk] + AfkSafeZones.txt (task 29): MU_ANTI_AFK_* with config/commands/AfkSafeZones.json; per-connection check timer, MSG312-315, warp to town or disconnect. Disabled by default; the AFK definition is an
+  assumption (see CONFIGURATION.md). Unit and live tested. Focused shared-audio tests and TypeScript pass. Completed task cadence:29/10 (owner-run regression pending).
 - DarksTeam Common.ini [ExcellentItemDrop] (task 28): MU_EXCELLENT_DROP_MIN/MAX_OPTIONS bound the excellent option count of monster drops (0/0 = source roll). Unit tested.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:28/10 (owner-run regression pending).
 - DarksTeam Common.ini [ManaShield] (task 27): MU_MANA_SHIELD_* settings parametrize the Mana Shield percent and duration (source defaults, cap, operator divisors). Unit tested.

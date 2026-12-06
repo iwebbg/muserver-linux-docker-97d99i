@@ -569,6 +569,10 @@ export class World {
     const h = actor.hero;
     return playerRespawnPosition(h.MapNumber, h.MapPosX, h.MapPosY, h.MapDir, this.terrain, this.respawnRandom);
   }
+  /** A walkable Lorencia town position (the Anti-AFK warp target). */
+  townPosition(): RespawnPosition | null {
+    return playerRespawnPosition(0, 0, 0, 0, this.terrain, this.respawnRandom);
+  }
   playerRevived(actor: Actor, hero: Hero, revision: number, packet: Buffer) {
     if (
       this.actors.get(actor.id) !== actor ||
