@@ -1,5 +1,10 @@
 # Current status
 
+- M6 DataServer `wing-wear` operation (UserMagic gObjSecondDurDown): a worn plain first-generation wing loses one
+  durability point, fenced by lease revision and inventory hash and replay-safe; no wing or a spent wing changes
+  nothing. Not yet called by the GameServer (it must count the source's 565 ten-second calls first). Focused
+  shared-audio test and TypeScript pass. Completed task cadence:6/10.
+
 - M6 first-generation wings (12/0..2, ids 384..386) are counted in combat: GameServer profile slot 7 adds the wing's
   defense before the halving and the +4/level damage (12/2) or magic (12/1) option, luck adds the critical chance, a
   broken wing adds no option. The DataServer validators (received-damage, combat-cost, potion, one character op) now

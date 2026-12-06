@@ -1297,6 +1297,84 @@ export class Characters {
       return reply;
     });
   }
+  /** UserMagic gObjSecondDurDown: the worn wing loses one durability point. The caller counts the source's
+   * 565 ten-second calls; the durable change is fenced like the other single-item operations and refused
+   * (no change, no revision) when no plain first-generation wing with durability is worn. */
+  async wingWear(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      inventoryHash: string;
+    },
+  ) {
+    if (
+      !this.catalog ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(JSON.stringify(["wing-wear", input.name, input.epoch, input.revision, input.inventoryHash]))
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== hero.Inventory.toString("hex")
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      let wing;
+      try {
+        wing = storedInventory(hero.Inventory, this.catalog!).find((row) => row.slot === 7);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const ok = !!wing && plainWing(wing) && wing.bytes[2]! > 0,
+        next = Buffer.from(hero.Inventory);
+      if (ok) next[72] = next[72]! - 1;
+      const revision = lease.inventory_revision + (ok ? 1 : 0),
+        reply = {
+          ok,
+          reason: ok ? null : "no_wing",
+          Inventory: next.toString("hex"),
+          durability: ok ? next[72]! : null,
+          revision,
+        };
+      if (ok) await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Inventory: next });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
   /** Elf Heal received from a party member: adds Life (capped at MaxLife) to the receiver's own
    * durable character. Fenced like helperCost; the caster pays its mana separately. */
   async lifeHeal(
