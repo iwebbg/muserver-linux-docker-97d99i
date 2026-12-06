@@ -30,6 +30,8 @@ import { merchantsFromSpawns, merchantPacket, type Merchant } from "./merchants.
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { appearance, type Hero } from "./character-packets.ts";
+import { manaRegenerationPacket } from "./mana-regeneration.ts";
+import { spellVitals } from "./spell-cost.ts";
 import { readGates, gateDestination, gateRequiredLevel, type Gate } from "./gates.ts";
 export interface Actor {
   id: number;
@@ -834,6 +836,81 @@ export class World {
     reply(destination.map, destination.x, destination.y, destination.direction);
     this.refresh();
     return true;
+  }
+  /** CGTeleportRecv MoveNumber 0 + gObjCheckTeleportArea + gObjTeleportMagicUse. The
+   * area check precedes learning and cost; refusal returns the old coordinates as
+   * encrypted 1C, while unlearned/unaffordable casts are silent. The 0x19 animation
+   * is broadcast at the old position before the owner-only move. */
+  async teleportSkill(actor: Actor, x: number, y: number) {
+    const skill = this.skillDefinitions.get(6);
+    if (this.actors.get(actor.id) !== actor || actor.travel || !skill || !actor.spellCost) return;
+    this.sync(actor);
+    const refuse = () =>
+        actor.send(
+          Buffer.from([
+            0xc1,
+            8,
+            0x1c,
+            0,
+            actor.hero.MapNumber,
+            actor.hero.MapPosX,
+            actor.hero.MapPosY,
+            actor.hero.MapDir,
+          ]),
+        ),
+      allowed = () => {
+        const h = actor.hero,
+          terrain = this.terrain.get(h.MapNumber);
+        return (
+          Boolean(terrain) &&
+          h.MapNumber <= 16 &&
+          x >= h.MapPosX - 8 &&
+          x <= h.MapPosX + 8 &&
+          y >= h.MapPosY - 8 &&
+          y <= h.MapPosY + 8 &&
+          terrain![y * 256 + x] === 0 &&
+          (terrain![h.MapPosY * 256 + h.MapPosX]! & 1) === 0
+        );
+      };
+    if (!allowed()) return refuse();
+    const vitals = spellVitals(
+      { ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") },
+      actor.ability ?? 0,
+      skill,
+    );
+    if (!vitals.ok) {
+      if (vitals.reason === "not_enough_mana" || vitals.reason === "not_enough_ability")
+        actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+      return;
+    }
+    try {
+      if (!(await actor.spellCost({ skill: 6, wear: null }))) return;
+      // The committed cost stays spent if the actor moved, died or left during the DB wait.
+      if (this.actors.get(actor.id) !== actor || actor.travel || actor.hero.Life <= 0 || !allowed()) return;
+      this.broadcast(
+        actor,
+        Buffer.from([0xc1, 8, 0x19, 6, actor.id >>> 8, actor.id & 255, actor.id >>> 8, actor.id & 255]),
+      );
+      actor.rest = undefined;
+      actor.viewState = 0;
+      actor.hero.MapPosX = x;
+      actor.hero.MapPosY = y;
+      actor.revision++;
+      this.routes.set(actor, {
+        nodes: [{ x, y, direction: actor.hero.MapDir }],
+        virtualAt: this.clock(),
+        stepAt: this.clock(),
+        index: 0,
+      });
+      // gObjViewportListProtocolDestroy: rebuild the caster's own viewport at the new cell.
+      actor.visible.clear();
+      this.monsterViews.delete(actor);
+      this.merchantViews.delete(actor);
+      this.ground.forget(actor);
+      this.refresh();
+    } finally {
+      if (this.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
   }
   /** F3/12 after a gate reply: the client has loaded the map, so rebuild the viewport. */
   travelReady(actor: Actor) {

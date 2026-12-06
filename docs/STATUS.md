@@ -9,6 +9,11 @@
   Teleport skill/Mass Teleport, /move, Devil Square and Blood Castle gates stay
   pending (docs/GATES.md). Completed task cadence:8/10.
 
+- M6 Teleport: C3/1C MoveNumber 0 now casts skill 6 for Wizard/Soul Master with
+  source area checks before learning/cost, atomic MP/AG, encrypted 0x19/1C replies,
+  viewport rebuild and durable position; scroll485 learns and joins Pasi (20 of29).
+  Focused shared-audio checks and TypeScript pass. Completed task cadence:9/10.
+
 - M6 Poison1: owned targeted Wizard/Soul Master/MG casts now check poison
   resistance before accuracy, skip RNG for active poison and apply the 20-call
   status only after atomic MP/AG/staff cost, never refreshing it across waits.

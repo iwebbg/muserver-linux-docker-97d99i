@@ -1,6 +1,6 @@
 # Gates and map travel
 
-Status: active for nonzero C3/1C gate requests. Skill 6 Teleport (MoveNumber 0),
+Status: active for nonzero C3/1C gate requests and skill 6 Teleport (MoveNumber 0).
 Mass Teleport and /move remain pending. Data: config/gates/Gate.json (83 source rows).
 
 Source: Gate.cpp CGate::CheckGateLevel/GetGate, UserGate.cpp gObjMoveGate/
@@ -39,3 +39,20 @@ including blocked cells and RNG draw counts); gate-travel.test.ts covers success
 refusals, Magic Gladiator, Devil Square, Atlans/Icarus and path slack; gate-live.test.ts
 uses the native session with encrypted request/reply, peer viewport and reentry.
 Physical Windows acceptance remains pending.
+
+## Skill 6 Teleport
+
+Source: CGTeleportRecv MoveNumber 0, gObjCheckTeleportArea, gObjMagicManaUse/BPUse,
+gObjTeleportMagicUse. Plain scroll 485 (energy 88) learns atomically and joins Pasi
+(20 of 29 rows, buy 6100/sell 2000); only Wizard/Soul Master may cast. Order:
+destination within 8 tiles, map <= 16, destination attribute exactly 0 and caster
+tile not safe; refusal replies encrypted C3/1C [0, map, x, y, dir] with the old
+position and spends nothing. Unlearned or unaffordable casts are silent (the owner
+only receives the MP/AG packet). Otherwise the existing atomic MP/AG endpoint is
+charged (staff wear not applied), the encrypted 0x19 animation [6, caster, caster]
+is broadcast at the old viewport, the actor moves, its own viewport is rebuilt and
+peers receive normal departure/arrival. A move, death or disconnect during the SQL
+wait keeps the committed cost but skips the teleport. Blood Castle gate limits,
+Teleport/transformation interlocks and the post-teleport movement lock are pending.
+Evidence: teleport-skill.test.ts (three world cases and native encrypted lost-reply
+cast/refusal/persistence) plus the 1176 scroll-learning and 1336 price source states.

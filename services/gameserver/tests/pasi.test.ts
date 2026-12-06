@@ -152,7 +152,7 @@ test(
         money = initialMoney;
       const open = async () => {
         c.talkToShop(npc.id);
-        await until(() => c.snapshot().npcConversation?.items?.length === 19, "Pasi stock missing");
+        await until(() => c.snapshot().npcConversation?.items?.length === 20, "Pasi stock missing");
       };
       const buy = async (id: number) => {
         const offer = c.snapshot().npcConversation.items.find((i: any) => i.definition === id);
@@ -181,6 +181,7 @@ test(
         [481, 2],
         [486, 7],
         [480, 1],
+        [485, 6],
       ]) {
         const slot = await buy(id!),
           before = await f.db("Character").where("Name", "PasiHero").first();
@@ -203,7 +204,7 @@ test(
       }
       assert.deepEqual(f.commerceAttempts[0], f.commerceAttempts[1]);
       assert.deepEqual(f.scrollAttempts[0], f.scrollAttempts[1]);
-      assert.equal(f.scrollAttempts.length, 7);
+      assert.equal(f.scrollAttempts.length, 8);
       const duplicate = await buy(483),
         dupRow = await f.db("Character").where("Name", "PasiHero").first();
       serials.push(dupRow.Inventory.readUInt32BE(duplicate * 10 + 3));
@@ -253,9 +254,9 @@ test(
         () => c.snapshot().shopSale?.pending === false && c.snapshot().entry.money === money,
         "staff sale missing",
       );
-      assert.equal(new Set(serials).size, 8);
+      assert.equal(new Set(serials).size, 9);
       const reservations = await f.db.withSchema("mu_runtime").table("item_serials");
-      assert.equal(reservations.length, 8);
+      assert.equal(reservations.length, 9);
       for (const serial of serials)
         assert.equal((await f.db.withSchema("mu_runtime").table("item_locations").where("serial", serial)).length, 0);
       c.disconnect();
@@ -269,7 +270,7 @@ test(
       assert.equal(c.snapshot().entry.mana, 22);
       assert.deepEqual(
         c.snapshot().skills.map((s: any) => s.definition),
-        [17, 4, 11, 3, 2, 7, 1],
+        [17, 4, 11, 3, 2, 7, 1, 6],
       );
       assert.equal((await auditItemLocations(f.db)).ok, true);
     } finally {
