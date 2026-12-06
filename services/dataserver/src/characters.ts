@@ -1375,8 +1375,8 @@ export class Characters {
       return reply;
     });
   }
-  /** Elf Heal received from a party member: adds Life (capped at MaxLife) to the receiver's own
-   * durable character. Fenced like helperCost; the caster pays its mana separately. */
+  /** Life gained from a party member's Elf Heal or from a worn wing's regeneration option: adds Life (float32,
+   * capped at MaxLife) to the receiver's own durable character. Fenced like helperCost; the caster pays its mana separately. */
   async lifeHeal(
     input: Lease & {
       name: string;
@@ -1397,8 +1397,9 @@ export class Characters {
       input.life <= 0 ||
       input.life > 2147483647 ||
       input.life !== Math.fround(input.life) ||
-      !Number.isInteger(input.heal) ||
-      input.heal < 1 ||
+      !Number.isFinite(input.heal) ||
+      input.heal !== Math.fround(input.heal) ||
+      input.heal <= 0 ||
       input.heal > 65535 ||
       typeof input.inventoryHash !== "string" ||
       !/^[a-f0-9]{64}$/.test(input.inventoryHash)

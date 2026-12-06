@@ -1,5 +1,9 @@
 # Current status
 
+- M6 DataServer `life-heal` now accepts a fractional float32 heal (0 < heal <= 65535) so a wing's regeneration
+  percentage can use it; the Elf member heal is unchanged. Focused shared-audio test and TypeScript pass.
+  Completed task cadence:8/10.
+
 - M6 wing durability use is active: every tenth second of a selection a worn plain first-generation wing adds 1 to
   an in-memory counter and loses one durability point (durable `wing-wear`, item-durability notice 0x2A) after the
   565th call, about every 94 minutes, like the source's m_DurabilitySmall. The wing-wear and member-heal closures

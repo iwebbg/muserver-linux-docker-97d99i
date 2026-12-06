@@ -50,12 +50,18 @@ test("life heal adds Life up to MaxLife atomically, fences stale state and repla
     assert.equal((await row()).Life, 80, "a replay heals nothing more");
     const capped = await call(1, 80, 60);
     assert.deepEqual([capped.Life, capped.revision], [100, 2], "capped at MaxLife");
+    await f.db("Character").where("Name", "HealMate").update({ Life: 10 });
+    const fraction = await call(2, 10, 1.5);
+    assert.deepEqual([fraction.Life, fraction.revision], [11.5, 3], "a regeneration percentage can be fractional");
+    await f.db("Character").where("Name", "HealMate").update({ Life: 100 });
     await assert.rejects(call(1, 100, 5), { status: 409 }, "stale revision");
-    await assert.rejects(call(2, 90, 5), { status: 409 }, "stale Life");
+    await assert.rejects(call(3, 90, 5), { status: 409 }, "stale Life");
     await assert.rejects(call(2, 100, 0), { status: 400 });
-    await assert.rejects(call(2, 100, 70000), { status: 400 });
-    await assert.rejects(call(2, 100, 5, { inventoryHash: "0".repeat(64) }), { status: 409 });
-    await assert.rejects(call(2, 100, 5, { token: "0".repeat(64) }), { status: 403 });
+    await assert.rejects(call(2, 100, -1), { status: 400 });
+    await assert.rejects(call(2, 100, 0.1), { status: 400 }, "the heal must be a float32 value");
+    await assert.rejects(call(3, 100, 70000), { status: 400 });
+    await assert.rejects(call(3, 100, 5, { inventoryHash: "0".repeat(64) }), { status: 409 });
+    await assert.rejects(call(3, 100, 5, { token: "0".repeat(64) }), { status: 403 });
   } finally {
     await f.close();
   }
