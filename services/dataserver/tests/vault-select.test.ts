@@ -58,6 +58,7 @@ test("vault command policy rejects blank/invalid values and keeps DarksTeam supp
     minLevel: 1,
     price: 100000,
     maxBank: 3,
+    maxZen: 100000000,
     onlyGm: false,
     onlyVip: false,
     minResets: 0,
