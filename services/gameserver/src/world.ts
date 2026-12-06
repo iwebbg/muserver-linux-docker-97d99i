@@ -5,6 +5,8 @@ import { MonsterHarden } from "./monster-harden.ts";
 import { GroundWorld } from "./ground.ts";
 import { RestRecovery } from "./rest-recovery.ts";
 import { WingWear } from "./wing-wear.ts";
+import { readMessagesSync, type Messages } from "./config/messages.ts";
+import { commandNotice } from "./vault-command.ts";
 import { WingRegeneration } from "./wing-regeneration.ts";
 import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
@@ -104,6 +106,7 @@ export class World {
   readonly ground: GroundWorld;
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
+  private messages?: Messages;
   readonly combat: PveCombat;
   readonly parties: PartyService;
   readonly trades: TradeService;
@@ -193,6 +196,11 @@ export class World {
           return definition ? { bytes: Buffer.from(bytes), width: definition.width, height: definition.height } : null;
         },
         tradeAllowed: (map) => !this.gameplay.tradeDisabledMaps.includes(map),
+        tradeDenied: (actor, map) => {
+          // Messages.ini MSG264..273 name Lorencia, Dungeon, Devias, Noria, Lost Tower, Exile, Stadium, Atlans, Tarkan, Icarus.
+          const id = map >= 0 && map <= 8 ? 264 + map : map === 10 ? 273 : 0;
+          if (id) actor.send(commandNotice((this.messages ??= readMessagesSync()).text(id)));
+        },
         settle: (settlement) =>
           this.tradeSettle
             ? this.tradeSettle(settlement)

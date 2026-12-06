@@ -38,6 +38,8 @@ export interface TradeHost {
   settle?: (settlement: TradeSettlement) => Promise<1 | 2>;
   /** Operator policy (DTData/TradeSystem.ini): may players trade on this map? Absent: every map. */
   tradeAllowed?: (map: number) => boolean;
+  /** The requester is told why a disabled map refuses (DTData/Messages.ini MSG264..273). */
+  tradeDenied?: (actor: Actor, map: number) => void;
 }
 interface Session {
   peer: Actor;
@@ -77,7 +79,9 @@ export class TradeService {
     if (!this.live(actor)) return;
     const target = this.host.actors.get(targetId);
     if (!target || target === actor || !this.live(target) || !this.host.near(actor, target)) return;
-    if (target.hero.MapNumber === 9 || this.host.tradeAllowed?.(target.hero.MapNumber) === false) return;
+    if (target.hero.MapNumber === 9) return;
+    if (this.host.tradeAllowed?.(target.hero.MapNumber) === false)
+      return void this.host.tradeDenied?.(actor, target.hero.MapNumber);
     if (this.sessions.has(actor) || this.host.busy(actor))
       return void actor.send(tradeResponsePacket(3, target.hero.Name, 0, 0));
     if (this.sessions.has(target) || this.host.busy(target))

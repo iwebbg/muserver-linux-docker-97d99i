@@ -244,6 +244,11 @@ test("operator-disabled trade maps ignore requests like map 9", async () => {
   (world as any).gameplay = { ...world.gameplay, tradeDisabledMaps: [0] };
   world.trades.request(a, b.id);
   assert.equal(b.of(0x36).length + Number(world.trades.has(a)), 0, "no invitation on a disabled map");
+  assert.equal(
+    a.packets.at(-1)!.toString("ascii", 4, a.packets.at(-1)!.length - 1),
+    "Trading is disabled in Lorencia!",
+    "the requester is told why",
+  );
   (world as any).gameplay = { ...world.gameplay, tradeDisabledMaps: [6] };
   world.trades.request(a, b.id);
   assert.equal(b.of(0x36).length, 1, "other maps still trade");

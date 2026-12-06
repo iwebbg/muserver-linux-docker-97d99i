@@ -1,5 +1,9 @@
 # Current status
 
+- Trade on an operator-disabled map now tells the requester with the DarksTeam notice "Trading is disabled in
+  <map>!" (Messages.ini MSG264..273, found in the table; the earlier "reply unconfirmed" note is resolved). Focused
+  shared-audio tests and TypeScript pass. Completed task cadence:5/10.
+
 - DarksTeam messages: /pkclear replies use MSG26..31 (the refusal reply carries the level or the computed price as
   `limit`; the VIP and price-limit refusals keep our text). The /vault usage text shows the operator-configured
   command name instead of the fixed "/vault" of MSG121. /reset and /grandreset texts still to move. Focused
