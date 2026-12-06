@@ -240,6 +240,18 @@ test(
       assert.deepEqual([target.hero.MapNumber, target.hero.MapPosX, target.hero.MapPosY], [0, 100, 101]);
       assert.deepEqual(await husband.say("/moveall 0 90 91"), ["Moved 1 player."]);
       assert.deepEqual([target.hero.MapPosX, target.hero.MapPosY], [90, 91]);
+      // /banchar and /unbanchar
+      assert.deepEqual(await wife.say("/banchar MarryHusb"), ["Only Game Masters can use banchar command."]);
+      assert.deepEqual(await husband.say("/banchar"), ["Usage: /banchar <player name>."]);
+      assert.deepEqual(await husband.say("/banchar MarryWife"), ["MarryWife has been banned."]);
+      assert.equal((await row("MarryWife")).CtlCode & 1, 1);
+      await until(
+        () => ![...world.actors.values()].some((a) => a.hero.Name === "MarryWife"),
+        "the banned player is disconnected",
+      );
+      assert.deepEqual(await husband.say("/unbanchar MarryWife"), ["MarryWife has been unbanned."]);
+      assert.equal((await row("MarryWife")).CtlCode & 1, 0);
+      assert.deepEqual(await husband.say("/banchar Nobody"), ["No such character."]);
     } finally {
       for (const c of clients) c.disconnect?.();
       await f.close();

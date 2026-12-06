@@ -1552,6 +1552,27 @@ export class Characters {
       return reply;
     });
   }
+  /** /banchar and /unbanchar: sets or clears the blocked bit (CtlCode & 1) of the named character, which
+   * the next selection refuses. Only that bit changes. */
+  async setCharBan(input: Lease & { name: string; epoch: string; target: string; banned: 0 | 1 }) {
+    if (
+      typeof input?.target !== "string" ||
+      !/^[\x21-\x7e]{1,10}$/.test(input.target) ||
+      (input.banned !== 0 && input.banned !== 1)
+    )
+      throw new DataFailure(400);
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const rows = await trx("Character").where({ Name: input.target }).forUpdate().select("Name", "CtlCode");
+      if (rows.length > 1 || (rows.length === 1 && !Number.isInteger(rows[0].CtlCode))) throw new DataFailure(409);
+      if (rows.length === 1)
+        await trx("Character")
+          .where({ Name: input.target })
+          .update({ CtlCode: input.banned ? rows[0].CtlCode | 1 : rows[0].CtlCode & ~1 });
+      return { ok: rows.length === 1, target: rows[0]?.Name ?? input.target, banned: input.banned };
+    });
+  }
   /** Fixed-price chat commands (/online, /post, /buy, /sell, /clearinventory): the same fenced gates and debit as
    * /move, keyed by the command name; the success reason is "charged". */
   async commandCharge(input: ChargeInput & { command: string }) {

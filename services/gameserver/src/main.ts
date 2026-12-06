@@ -66,6 +66,8 @@ const app = createGameServer(
     moveAllEnabled: readEnableFlag(process.env, "MU_MOVEALL_COMMAND_ENABLED"),
     gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),
     banPostEnabled: readEnableFlag(process.env, "MU_BANPOST_COMMAND_ENABLED"),
+    banCharEnabled: readEnableFlag(process.env, "MU_BANCHAR_COMMAND_ENABLED"),
+    unbanCharEnabled: readEnableFlag(process.env, "MU_UNBANCHAR_COMMAND_ENABLED"),
     unbanPostEnabled: readEnableFlag(process.env, "MU_UNBANPOST_COMMAND_ENABLED"),
     onlineCommand: {
       ...readFixedCommand(process.env, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 }),

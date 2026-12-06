@@ -581,3 +581,8 @@ _TRACE_SYNTAX (/divorce, /marrystatus, /tracemarry): active. /divorce clears IsM
 may be offline); /marrystatus shows the spouse and whether they are online; /tracemarry warps next to the online spouse after the cooldown, refused in
 blocked maps (MSG316). Not implemented: /getmarry (no source semantics), the trace level check (MSG50/319) and the event-map refusal (MSG48/49).
 A refused status (AllowOnlineMarry = 0) uses MSG114 (assumption).
+
+## /banchar, /unbanchar
+
+MU_BANCHAR_COMMAND_ENABLED / _SYNTAX, MU_UNBANCHAR_COMMAND_ENABLED / _SYNTAX (1 / /banchar, 1 / /unbanchar): active for Game Masters with the banchar / unbanchar
+column in config/commands/GMSystem.json; the blocked bit (Character.CtlCode & 1) is set or cleared durably and an online target is disconnected.

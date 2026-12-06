@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam /banchar and /unbanchar (task 13): GMSystem-permissioned durable CtlCode bit 1 set/clear, online target disconnected, selection already
+  refuses blocked characters. Live tested. Focused shared-audio tests and TypeScript pass. Completed task cadence:13/10 (owner-run regression pending).
 - DarksTeam /divorce, /marrystatus, /tracemarry (task 12): durable divorce of both rows, online status, cooldown trace next to the spouse with
   blocked maps. /getmarry and the trace level/event-map refusals are not implemented. Live tested with two clients. Focused shared-audio tests and
   TypeScript pass. Completed task cadence:12/10 (owner-run regression pending).

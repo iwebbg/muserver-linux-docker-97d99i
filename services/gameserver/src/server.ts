@@ -127,6 +127,8 @@ export function createGameServer(
     sellCommand?: BroadcastCommandSettings;
     banPostEnabled?: boolean;
     unbanPostEnabled?: boolean;
+    banCharEnabled?: boolean;
+    unbanCharEnabled?: boolean;
     moveAllEnabled?: boolean;
     marryCommand?: MarrySettings;
     charInfo?: CharInfoSettings;
@@ -152,6 +154,8 @@ export function createGameServer(
       readBroadcastCommand({}, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     banPostEnabled = characters?.banPostEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
+    banCharEnabled = characters?.banCharEnabled ?? true,
+    unbanCharEnabled = characters?.unbanCharEnabled ?? true,
     moveAllEnabled = characters?.moveAllEnabled ?? true,
     charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
     traceReady = new WeakMap<Actor, number>(),
@@ -1476,12 +1480,36 @@ export function createGameServer(
                   banned: 1 as const,
                   enabled: banPostEnabled,
                   ids: [158, 159, 160, 161, 162],
+                  operation: "set-post-ban",
+                  permission: "banpost" as const,
+                  base: "/banpost",
                 },
                 {
                   syntax: commandSyntax.unbanPost,
                   banned: 0 as const,
                   enabled: unbanPostEnabled,
                   ids: [163, 164, 165, 166, 162],
+                  operation: "set-post-ban",
+                  permission: "unbanpost" as const,
+                  base: "/unbanpost",
+                },
+                {
+                  syntax: commandSyntax.banChar,
+                  banned: 1 as const,
+                  enabled: banCharEnabled,
+                  ids: [167, 168, 169, 170, 171],
+                  operation: "set-char-ban",
+                  permission: "banchar" as const,
+                  base: "/banchar",
+                },
+                {
+                  syntax: commandSyntax.unbanChar,
+                  banned: 0 as const,
+                  enabled: unbanCharEnabled,
+                  ids: [172, 173, 174, 175, 176],
+                  operation: "set-char-ban",
+                  permission: "unbanchar" as const,
+                  base: "/unbanchar",
                 },
               ]) {
                 const line = textCommand(text, ban.syntax);
@@ -1496,18 +1524,18 @@ export function createGameServer(
                   send(commandNotice(messages.text(only)));
                   return;
                 }
-                if (!gameMasters.can(current.hero.Name, ban.banned ? "banpost" : "unbanpost")) {
+                if (!gameMasters.can(current.hero.Name, ban.permission)) {
                   send(commandNotice(messages.text(denied)));
                   return;
                 }
                 if (!/^[\x21-\x7e]{1,10}$/.test(line.text)) {
-                  send(commandNotice(messages.text(usage).replace(ban.banned ? "/banpost" : "/unbanpost", ban.syntax)));
+                  send(commandNotice(messages.text(usage).replace(ban.base, ban.syntax)));
                   return;
                 }
                 let result;
                 for (let attempt = 0; attempt < 2; attempt++) {
                   try {
-                    result = await data("set-post-ban", {
+                    result = await data(ban.operation, {
                       ...lease,
                       name: current.hero.Name,
                       epoch: current.epoch,
@@ -1522,6 +1550,11 @@ export function createGameServer(
                 if (closed || closing || actor !== current) return;
                 if (typeof result?.ok !== "boolean" || typeof result.target !== "string")
                   throw Error("Invalid post ban reply");
+                if (result.ok && ban.operation === "set-char-ban" && ban.banned) {
+                  // A blocked character may not stay in the game: its connection is closed.
+                  const online = [...characters.world.actors.values()].find((a) => a.hero.Name === result.target);
+                  if (online && online !== current) online.disconnect();
+                }
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
                 return;
               }

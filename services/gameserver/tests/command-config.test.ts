@@ -36,6 +36,8 @@ test("syntax fallback uses DarksTeam defaults; blanks/trailing source spaces wor
     banPost: "/banpost",
     unbanPost: "/unbanpost",
     buyVip: "/buyvip",
+    unbanChar: "/unbanchar",
+    banChar: "/banchar",
     traceMarry: "/tracemarry",
     marryStatus: "/marrystatus",
     divorce: "/divorce",
