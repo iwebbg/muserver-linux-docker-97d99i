@@ -533,3 +533,32 @@ test("CalCharacter.json blocking and defense divisors change the player profile"
   assert.equal(tuned.blocking - base.blocking, Math.trunc(400 / 4) - Math.trunc(400 / 3));
   assert.ok(tuned.defense < base.defense, "a larger defense divisor lowers the defense");
 });
+test("CalCharacter.json damage divisors change the physical min/max of each hand", () => {
+  const table = (change: object) => ({
+      classes: DEFAULT_CAL_CHARACTER.map((c, i) => ({
+        class: ["Wizard", "Knight", "Elf", "Gladiator"][i],
+        ...c,
+        ...(i === 1 ? change : {}),
+      })),
+    }),
+    knight = hero(16);
+  knight.Strength = 400;
+  const base = deriveCombatProfile(knight, definitions, settings)!,
+    tuned = deriveCombatProfile(
+      knight,
+      definitions,
+      readCombatSettings(
+        {},
+        parseCalCharacter(
+          table({
+            damage: { minRight: 5, maxRight: 2, minLeft: 7, maxLeft: 4 },
+            bowDamage: DEFAULT_CAL_CHARACTER[1].bowDamage,
+          }),
+        ),
+      ),
+    )!;
+  assert.equal(tuned.rightMin - base.rightMin, Math.trunc(400 / 5) - Math.trunc(400 / 7));
+  assert.equal(tuned.rightMax - base.rightMax, Math.trunc(400 / 2) - Math.trunc(400 / 4));
+  assert.equal(tuned.leftMin, base.leftMin, "the left hand keeps its own divisors");
+  assert.equal(tuned.leftMax, base.leftMax);
+});

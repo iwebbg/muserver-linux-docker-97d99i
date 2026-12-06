@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam CalCharacter.ini [AttackDamage] (task 35): damage/bowDamage divisors (min/max, right/left hand) of CalCharacter.json applied to the player combat profile. Unit tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:35/10 (owner-run regression pending).
 - DarksTeam CalCharacter.ini [SuccessfulBlocking]/[Defense] (task 34): blockingAgi/defenseAgi divisors of CalCharacter.json applied to the player combat profile. Unit tested.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:34/10 (owner-run regression pending).
 - DarksTeam CalCharacter.ini [AttackSpeed]/[MagicSpeed] (task 33): config/commands/CalCharacter.json per-class Agility divisors (source values shipped). Unit tested. Focused shared-audio tests and TypeScript pass.

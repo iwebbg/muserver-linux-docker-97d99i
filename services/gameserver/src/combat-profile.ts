@@ -201,12 +201,13 @@ export function deriveCombatProfile(
   const bow = (r >= 136 && r < 143) || r === 144 || (l >= 128 && l < 135) || l === 145;
   const wing = items[7],
     numerator = bow ? d : base === 2 ? s + d : s,
-    minimum = trunc(numerator / (base === 0 && !bow ? 8 : 7)) + (wing?.additionalDamage ?? 0),
-    maximum = trunc(numerator / 4) + (wing?.additionalDamage ?? 0);
-  let rightMin = minimum + (right?.damageMin ?? 0) + (right?.additionalDamage ?? 0),
-    rightMax = maximum + (right?.damageMax ?? 0) + (right?.additionalDamage ?? 0),
-    leftMin = minimum + (left?.damageMin ?? 0) + (left?.additionalDamage ?? 0),
-    leftMax = maximum + (left?.damageMax ?? 0) + (left?.additionalDamage ?? 0);
+    damageDivisors = bow ? settings.calc[base]!.bowDamage : settings.calc[base]!.damage,
+    wingDamage = wing?.additionalDamage ?? 0,
+    stat = (divisor: number) => trunc(numerator / divisor) + wingDamage;
+  let rightMin = stat(damageDivisors.minRight) + (right?.damageMin ?? 0) + (right?.additionalDamage ?? 0),
+    rightMax = stat(damageDivisors.maxRight) + (right?.damageMax ?? 0) + (right?.additionalDamage ?? 0),
+    leftMin = stat(damageDivisors.minLeft) + (left?.damageMin ?? 0) + (left?.additionalDamage ?? 0),
+    leftMax = stat(damageDivisors.maxLeft) + (left?.damageMax ?? 0) + (left?.additionalDamage ?? 0);
   const magicMin = trunc(e / 9) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0),
     magicMax = trunc(e / 4) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0);
   const realWeapon = (id: number) => id >= 0 && id < 192 && id !== 135 && id !== 143;
