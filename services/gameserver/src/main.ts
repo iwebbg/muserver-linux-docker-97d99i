@@ -8,7 +8,8 @@ import { readMonsterSettings } from "./config/monsters.ts";
 import { readCommandSyntax } from "./config/commands.ts";
 import { readMoveSystem } from "./config/move-system.ts";
 import { readGmSystem } from "./config/gm-system.ts";
-import { readFixedCommand } from "./fixed-command.ts";
+import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
+import { readBroadcastCommand } from "./post-command.ts";
 import { readTimeCommandSettings } from "./time-command.ts";
 import { readGameplaySettings } from "./config/gameplay.ts";
 import { log } from "./logger.ts";
@@ -51,6 +52,9 @@ const app = createGameServer(
     moveSystem: await readMoveSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     gameMasters: await readGmSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     clearInventoryCommand: readFixedCommand(process.env, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
+    postCommand: readBroadcastCommand(process.env, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),
+    banPostEnabled: readEnableFlag(process.env, "MU_BANPOST_COMMAND_ENABLED"),
+    unbanPostEnabled: readEnableFlag(process.env, "MU_UNBANPOST_COMMAND_ENABLED"),
     onlineCommand: {
       ...readFixedCommand(process.env, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 }),
       minResets: 0,

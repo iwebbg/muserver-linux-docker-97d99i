@@ -37,7 +37,14 @@ import {
   parseTradeRequest,
 } from "./trade-packets.ts";
 import type { MoveDestination } from "./config/move-system.ts";
-import { bareCommand, readFixedCommand, type FixedCommandSettings } from "./fixed-command.ts";
+import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
+import {
+  broadcastPacket,
+  broadcastTextLimit,
+  postDelayMessage,
+  readBroadcastCommand,
+  type BroadcastCommandSettings,
+} from "./post-command.ts";
 import { GameMasters, parseGmSystem } from "./config/gm-system.ts";
 import { moveCell, moveChargeMessage, moveCommand, moveRefusal } from "./move-command.ts";
 import { readTimeCommandSettings, timeCommand, timeCommandMessage, type TimeCommandSettings } from "./time-command.ts";
@@ -101,6 +108,9 @@ export function createGameServer(
     gameMasters?: GameMasters;
     onlineCommand?: FixedCommandSettings;
     clearInventoryCommand?: FixedCommandSettings;
+    postCommand?: BroadcastCommandSettings;
+    banPostEnabled?: boolean;
+    unbanPostEnabled?: boolean;
   },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
@@ -111,9 +121,24 @@ export function createGameServer(
     clearSettings =
       characters?.clearInventoryCommand ??
       readFixedCommand({}, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
+    postSettings =
+      characters?.postCommand ??
+      readBroadcastCommand({}, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),
+    banPostEnabled = characters?.banPostEnabled ?? true,
+    unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     gameMasters = characters?.gameMasters ?? parseGmSystem({ enabled: 1, gameMasters: [] }),
     onlineSettings =
       characters?.onlineCommand ?? readFixedCommand({}, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 });
+  const isGm = (target: Actor) => (target.hero.CtlCode & 8) !== 0 || gameMasters.isGameMaster(target.hero.Name);
+  const broadcasts = [
+    {
+      name: "post",
+      syntax: commandSyntax.post,
+      fallback: "/post",
+      settings: postSettings,
+      ids: { disabled: 1, usage: 2, level: 3, money: 4, gm: 5, resets: 6, banned: 7, credits: 8 },
+    },
+  ];
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
@@ -168,6 +193,7 @@ export function createGameServer(
       lease: { account: string; owner: string; connection: string; token: string } | null = null,
       renewing = false;
     let heartbeat: ReturnType<typeof setInterval> | undefined;
+    let lastPostAt = 0;
     let inventoryRevision = 0;
     let outgoingSequence = 0;
     let conversation: { merchant: number; expires: number } | null = null;
@@ -185,8 +211,9 @@ export function createGameServer(
       current: Actor,
       command: string,
       rule: Pick<FixedCommandSettings, "price" | "minLevel" | "minResets" | "requiredCredits">,
-      texts: { level: number; money: number; resets?: number; credits?: number },
+      texts: { level: number; money: number; resets?: number; credits?: number; banned?: number },
       operation = "command-charge",
+      extra: { postBan?: 1 } = {},
     ) => {
       characters?.world.sync(current);
       const request = {
@@ -203,6 +230,7 @@ export function createGameServer(
         minGrandResets: 0,
         minCredits: rule.requiredCredits,
         vipOnly: 0,
+        ...extra,
       };
       let result;
       for (let attempt = 0; attempt < 2; attempt++) {
@@ -225,12 +253,11 @@ export function createGameServer(
         throw Error("Invalid command charge reply");
       inventoryRevision = result.revision;
       if (!result.ok) {
-        const id = { level: texts.level, money: texts.money, resets: texts.resets, credits: texts.credits }[
-          result.reason as "level" | "money" | "resets" | "credits"
-        ];
-        if (id === undefined || !Number.isSafeInteger(result.limit) || result.limit < 0)
-          throw Error("Invalid command charge refusal");
-        send(commandNotice(messages.text(id, result.limit)));
+        const id = texts[result.reason as "level" | "money" | "resets" | "credits" | "banned"];
+        if (id === undefined) throw Error("Invalid command charge refusal");
+        if (result.reason === "banned") send(commandNotice(messages.text(id)));
+        else if (!Number.isSafeInteger(result.limit) || result.limit < 0) throw Error("Invalid command charge refusal");
+        else send(commandNotice(messages.text(id, result.limit)));
         return null;
       }
       if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
@@ -1333,6 +1360,104 @@ export function createGameServer(
                 );
                 return;
               }
+              for (const channel of broadcasts) {
+                const line = textCommand(text, channel.syntax);
+                if (!line) continue;
+                const current = actor,
+                  settings = channel.settings,
+                  body = line.text;
+                if (!settings.enabled) {
+                  send(commandNotice(messages.text(channel.ids.disabled)));
+                  return;
+                }
+                if (body === "" || body.length > broadcastTextLimit(settings.color) || !/^[\x20-\x7e]+$/.test(body)) {
+                  send(commandNotice(messages.text(channel.ids.usage).replace(channel.fallback, channel.syntax)));
+                  return;
+                }
+                if (settings.onlyForGm && !isGm(current)) {
+                  send(commandNotice(messages.text(channel.ids.gm)));
+                  return;
+                }
+                const wait = Math.ceil((lastPostAt + settings.delay * 1000 - Date.now()) / 1000);
+                if (channel.name === "post" && settings.delay > 0 && wait > 0) {
+                  send(commandNotice(postDelayMessage(messages, wait)));
+                  return;
+                }
+                const paid = await fixedCharge(
+                  current,
+                  channel.name,
+                  settings,
+                  {
+                    level: channel.ids.level,
+                    money: channel.ids.money,
+                    resets: channel.ids.resets,
+                    credits: channel.ids.credits,
+                    ...(channel.ids.banned ? { banned: channel.ids.banned } : {}),
+                  },
+                  "command-charge",
+                  channel.name === "post" ? { postBan: 1 } : {},
+                );
+                if (!paid || characters.world.actors.get(current.id) !== current) return;
+                if (channel.name === "post") lastPostAt = Date.now();
+                const packet = broadcastPacket(settings.color, current.hero.Name, body);
+                for (const other of characters.world.actors.values()) other.send(packet);
+                return;
+              }
+              for (const ban of [
+                {
+                  syntax: commandSyntax.banPost,
+                  banned: 1 as const,
+                  enabled: banPostEnabled,
+                  ids: [158, 159, 160, 161, 162],
+                },
+                {
+                  syntax: commandSyntax.unbanPost,
+                  banned: 0 as const,
+                  enabled: unbanPostEnabled,
+                  ids: [163, 164, 165, 166, 162],
+                },
+              ]) {
+                const line = textCommand(text, ban.syntax);
+                if (!line) continue;
+                const current = actor,
+                  [disabled, only, usage, done, denied] = ban.ids as [number, number, number, number, number];
+                if (!ban.enabled) {
+                  send(commandNotice(messages.text(disabled)));
+                  return;
+                }
+                if (!isGm(current)) {
+                  send(commandNotice(messages.text(only)));
+                  return;
+                }
+                if (!gameMasters.can(current.hero.Name, ban.banned ? "banpost" : "unbanpost")) {
+                  send(commandNotice(messages.text(denied)));
+                  return;
+                }
+                if (!/^[\x21-\x7e]{1,10}$/.test(line.text)) {
+                  send(commandNotice(messages.text(usage).replace(ban.banned ? "/banpost" : "/unbanpost", ban.syntax)));
+                  return;
+                }
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("set-post-ban", {
+                      ...lease,
+                      name: current.hero.Name,
+                      epoch: current.epoch,
+                      target: line.text,
+                      banned: ban.banned,
+                    });
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (typeof result?.ok !== "boolean" || typeof result.target !== "string")
+                  throw Error("Invalid post ban reply");
+                send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
               const online = bareCommand(text, commandSyntax.online);
               if (online !== "unsupported") {
                 if (online === "usage") {
@@ -1340,7 +1465,7 @@ export function createGameServer(
                   return;
                 }
                 const current = actor,
-                  mine = gameMasters.isGameMaster(current.hero.Name);
+                  mine = isGm(current);
                 if (!onlineSettings.enabled) {
                   send(commandNotice(messages.text(99)));
                   return;
@@ -1354,7 +1479,7 @@ export function createGameServer(
                 let players = 0,
                   masters = 0;
                 for (const other of characters.world.actors.values())
-                  if (gameMasters.isGameMaster(other.hero.Name)) masters++;
+                  if (isGm(other)) masters++;
                   else players++;
                 send(commandNotice(messages.text(103, players, masters)));
                 return;
@@ -1370,7 +1495,7 @@ export function createGameServer(
                   send(commandNotice(messages.text(104)));
                   return;
                 }
-                if (clearSettings.onlyForGm && !gameMasters.isGameMaster(current.hero.Name)) {
+                if (clearSettings.onlyForGm && !isGm(current)) {
                   send(commandNotice(messages.text(107)));
                   return;
                 }

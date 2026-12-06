@@ -117,6 +117,8 @@ interface ChargeInput extends Lease {
   minGrandResets: number;
   /** Optional minimum MEMB_CREDITS balance (a threshold like the vault's RequiredCredits, never a debit). */
   minCredits?: number;
+  /** Refuse (reason "banned", before the price) a character whose Character.BanPost flag is set (/post). */
+  postBan?: 0 | 1;
   vipOnly: 0 | 1;
 }
 export class Characters {
@@ -1317,6 +1319,25 @@ export class Characters {
   async moveCharge(input: ChargeInput & { destination: string }) {
     return this.fixedCharge("move-charge", "moved", input?.destination, input);
   }
+  /** /banpost and /unbanpost: sets Character.BanPost of the named character (online or not). The caller is
+   * authenticated by its lease; the operation is idempotent, so it needs no replay record. ok is false when no
+   * such character exists. */
+  async setPostBan(input: Lease & { name: string; epoch: string; target: string; banned: 0 | 1 }) {
+    if (
+      typeof input?.target !== "string" ||
+      !/^[\x21-\x7e]{1,10}$/.test(input.target) ||
+      (input.banned !== 0 && input.banned !== 1)
+    )
+      throw new DataFailure(400);
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const rows = await trx("Character").where({ Name: input.target }).forUpdate().select("Name", "BanPost");
+      if (rows.length > 1) throw new DataFailure(409);
+      if (rows.length === 1) await trx("Character").where({ Name: input.target }).update({ BanPost: input.banned });
+      return { ok: rows.length === 1, target: rows[0]?.Name ?? input.target, banned: input.banned };
+    });
+  }
   /** Fixed-price chat commands (/online, /post, /buy, /sell, /clearinventory): the same fenced gates and debit as
    * /move, keyed by the command name; the success reason is "charged". */
   async commandCharge(input: ChargeInput & { command: string }) {
@@ -1352,6 +1373,7 @@ export class Characters {
       !bounded(input.minResets, 2147483647) ||
       !bounded(input.minGrandResets, 2147483647) ||
       !bounded(input.minCredits ?? 0, 2147483647) ||
+      (input.postBan !== undefined && input.postBan !== 0 && input.postBan !== 1) ||
       (input.vipOnly !== 0 && input.vipOnly !== 1)
     )
       throw new DataFailure(400);
@@ -1371,6 +1393,7 @@ export class Characters {
           input.minGrandResets,
           minCredits,
           input.vipOnly,
+          input.postBan ?? 0,
         ]),
       )
       .digest();
@@ -1432,9 +1455,11 @@ export class Characters {
                 ? ["credits", minCredits]
                 : input.vipOnly === 1 && !vip
                   ? ["vip", null]
-                  : hero.Money < input.price
-                    ? ["money", input.price]
-                    : [success, null];
+                  : input.postBan === 1 && hero.BanPost !== 0
+                    ? ["banned", null]
+                    : hero.Money < input.price
+                      ? ["money", input.price]
+                      : [success, null];
       const ok = reason === success,
         Money = hero.Money - (ok ? input.price : 0),
         revision = lease.inventory_revision + (ok ? 1 : 0),

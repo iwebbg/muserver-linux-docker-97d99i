@@ -8,6 +8,9 @@ export interface CommandSyntax {
   readonly move: string;
   readonly online: string;
   readonly clearInventory: string;
+  readonly post: string;
+  readonly banPost: string;
+  readonly unbanPost: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
  * numeric Enable fields remain validated by their owning DataServer policy. */
@@ -33,6 +36,9 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     move: syntax("MU_MOVE_COMMAND_SYNTAX", "/move"),
     online: syntax("MU_ONLINE_COMMAND_SYNTAX", "/online"),
     clearInventory: syntax("MU_CLEAR_INVENTORY_COMMAND_SYNTAX", "/clearinventory"),
+    post: syntax("MU_POST_COMMAND_SYNTAX", "/post"),
+    banPost: syntax("MU_BANPOST_COMMAND_SYNTAX", "/banpost"),
+    unbanPost: syntax("MU_UNBANPOST_COMMAND_SYNTAX", "/unbanpost"),
   };
   const names = [
     result.vault,
@@ -44,6 +50,9 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.move,
     result.online,
     result.clearInventory,
+    result.post,
+    result.banPost,
+    result.unbanPost,
   ].map((name) => name.toLowerCase());
   if (new Set(names).size !== names.length) throw Error("Duplicate command syntax");
   return Object.freeze({ ...result, add: Object.freeze(result.add) });

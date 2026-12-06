@@ -1,5 +1,14 @@
 # Current status
 
+- DarksTeam /post, /banpost, /unbanpost: MU_POST_COMMAND_* (enable, level, price, GM-only, resets, credits, colour,
+  delay, syntax) and MU_BANPOST/UNBANPOST_COMMAND_*, texts MSG1..10 and MSG158..166. /post takes its price in the
+  fenced `command-charge` (a set Character.BanPost refuses first, MSG7), then sends the line to every online
+  character; the delay is per connection. /banpost and /unbanpost set Character.BanPost durably through the new
+  DataServer `set-post-ban` for a Game Master whose GMSystem.json row has the permission (a Game Master is also a
+  character with CtlCode bit 8, matching the existing OnlyForGM checks). Socket-tested with a real client (usage,
+  ban, delay, banned refusal, unban, level). Unconfirmed: how the source maps Color 0..3 to chat channels (we use a
+  whisper packet, "~", "@" prefixes and the blue notice) and the refusal order; "No such character." is our text.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:4/10.
 - DarksTeam /clearinventory: MU_CLEAR_INVENTORY_COMMAND_ENABLED/MIN_LEVEL/PRICE/ONLY_FOR_GM/MIN_RESETS/
   REQUIRED_CREDITS/SYNTAX, replies MSG104..110. One fenced DataServer `clear-inventory` transaction (the
   command-charge gates, including the MEMB_CREDITS threshold) debits the price and empties the 64 bag slots; the

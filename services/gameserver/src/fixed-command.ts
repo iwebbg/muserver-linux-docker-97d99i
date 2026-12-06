@@ -38,3 +38,9 @@ export function textCommand(text: string, syntax: string): { text: string } | nu
   if (text !== syntax && !text.startsWith(syntax + " ")) return null;
   return { text: text.slice(syntax.length).trim() };
 }
+/** A plain 0/1 Enable switch (BanPostCommand, UnBanPostCommand). */
+export function readEnableFlag(env: NodeJS.ProcessEnv, name: string) {
+  const value = env[name] ?? "1";
+  if (value !== "0" && value !== "1") throw Error(`Invalid ${name}`);
+  return value === "1";
+}
