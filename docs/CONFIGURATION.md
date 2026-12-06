@@ -643,3 +643,5 @@ with MSG277 / MSG278 (remaining milliseconds) and consumes nothing; the delay is
 MU_MANA_SHIELD_AGILITY_DIVISOR / _ENERGY_DIVISOR / _START_SECONDS / _DURATION_DIVISOR / _MAX_PERCENT (50 / 200 / 60 / 40 / 100): active for the Wizard Mana Shield. The ini names
 (AgilityPercent, EnergyPercent, StartTime, DurationPointsPerSecond, MaximumPercentage) match the source's constants 200, 60 and 40, so they are read as the divisors of the source formula
 (assumption); the 50 for Dexterity is the source value while DarksTeam's ini ships 80.
+
+MU_EXCELLENT_DROP_MIN_OPTIONS / MU_EXCELLENT_DROP_MAX_OPTIONS (0 / 0): active for excellent monster drops. 0/0 keeps the source NewOptionRand; otherwise the count of distinct option bits is uniform in [min, max] (1-6, min <= max). DarksTeam's ini ships 1/2 but that is not the default, to keep the source roll.

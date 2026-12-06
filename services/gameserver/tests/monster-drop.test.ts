@@ -15,7 +15,7 @@ import {
   dropBaseDurability,
   type DropTemplate,
 } from "../src/monster-drop-lists.ts";
-import { resolveMonsterDrop, excellentDropOptions } from "../src/monster-drop.ts";
+import { resolveMonsterDrop, excellentDropOptions, readExcellentOptionRange } from "../src/monster-drop.ts";
 import { buildMonsterDropReference } from "./monster-drop-reference.ts";
 const items = await readItemDefinitions("config/items"),
   settings = { devilSquareEnabled: true, eyesRate: 3, keyRate: 3 };
@@ -303,4 +303,27 @@ test("rejected constant RNG is bounded by the supplied source's outer attempt gu
   });
   assert.deepEqual(rows, []);
   assert.equal(calls, 9000000);
+});
+test("MU_EXCELLENT_DROP_*_OPTIONS bounds the number of distinct excellent option bits; unset keeps the source roll", () => {
+  const bits = (n: number) => n.toString(2).replace(/0/g, "").length;
+  assert.equal(readExcellentOptionRange({}), undefined);
+  const range = readExcellentOptionRange({ MU_EXCELLENT_DROP_MIN_OPTIONS: "2", MU_EXCELLENT_DROP_MAX_OPTIONS: "3" })!;
+  assert.deepEqual(range, { min: 2, max: 3 });
+  let seed = 1;
+  const random = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff), (seed >> 8) & 0x7fff);
+  const seen = new Set<number>();
+  for (let i = 0; i < 300; i++) {
+    const value = excellentDropOptions(random, range);
+    assert.ok(value > 0 && value < 64);
+    seen.add(bits(value));
+  }
+  assert.deepEqual([...seen].sort(), [2, 3]);
+  assert.equal(bits(excellentDropOptions(random, { min: 6, max: 6 })), 6);
+  for (const bad of [
+    { MU_EXCELLENT_DROP_MIN_OPTIONS: "0", MU_EXCELLENT_DROP_MAX_OPTIONS: "2" },
+    { MU_EXCELLENT_DROP_MIN_OPTIONS: "3", MU_EXCELLENT_DROP_MAX_OPTIONS: "2" },
+    { MU_EXCELLENT_DROP_MIN_OPTIONS: "1", MU_EXCELLENT_DROP_MAX_OPTIONS: "7" },
+    { MU_EXCELLENT_DROP_MIN_OPTIONS: "x" },
+  ])
+    assert.throws(() => readExcellentOptionRange(bad), /Invalid/);
 });

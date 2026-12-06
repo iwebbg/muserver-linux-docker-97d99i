@@ -142,6 +142,7 @@ export class MonsterRewards {
                 moneyBonus: 0,
                 common: this.common.get(monster.attributes.level) ?? [],
                 excellent: this.excellent.get(monster) ?? [],
+                excellentOptions: w.excellentOptions,
               },
               w.dropDefinitions(),
               this.random,

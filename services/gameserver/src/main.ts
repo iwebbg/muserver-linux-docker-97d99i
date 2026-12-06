@@ -1,3 +1,4 @@
+import { readExcellentOptionRange } from "./monster-drop.ts";
 import { readAttackSpeedSettings } from "./config/attack-speed.ts";
 import { readMonsterDropSettings } from "./config/monster-drops.ts";
 import { readManaRegenerationSettings } from "./config/mana-regeneration.ts";
@@ -51,6 +52,7 @@ const world = await World.load(
 );
 world.manaShield = readManaShieldSettings(process.env);
 world.allowKillersToUseShops = readKillerRules(process.env).shops;
+world.excellentOptions = readExcellentOptionRange(process.env);
 world.zenDrops = await readZenDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters");
 world.experienceRules = await readExperienceRules(process.env.MU_EXPERIENCE_DIR ?? "/config/experience");
 log("info", "monster_population_loaded", { count: world.monsters.size });
