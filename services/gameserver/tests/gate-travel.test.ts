@@ -140,7 +140,16 @@ test("Magic Gladiators use two thirds of the destination gate level while Devil 
   f.terrain.set(9, Buffer.alloc(65536));
   [mg, dw, square].forEach((a) => f.world.add(a));
   assert.equal(f.world.moveGate(mg, 1), true, "level 12 = trunc(20/3)*2");
+  dw.packets.length = 0;
   assert.equal(f.world.moveGate(dw, 1), false);
+  assert.ok(
+    dw.packets.some((p) => p.toString("ascii", 4, p.length - 1) === "You must be at least level 20 to teleport there."),
+    "MSG319 tells the destination level",
+  );
+  assert.ok(
+    mg.packets.every((p) => !p.toString("ascii").includes("teleport there")),
+    "an allowed gate sends no notice",
+  );
   square.packets.length = 0;
   assert.equal(f.world.moveGate(square, 58), false);
   assert.equal(square.packets.length, 0, "source returns without a reply");

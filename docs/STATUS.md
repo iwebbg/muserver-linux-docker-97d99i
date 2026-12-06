@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MSG319 (task 47): a gate request refused for the destination gate's level now tells the required level. Unit tested in the gate travel suite.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:47/10 (owner-run regression pending).
 - DarksTeam /drop GM command (task 46): MU_DROP_COMMAND_ENABLED/_SYNTAX, GMSystem `drop` permission, MSG153-157; the item is created by the serial ground-award path at the GM's feet. Live native-client test (item bytes in the ground table, refusals).
   Focused shared-audio tests, compose and TypeScript pass. Completed task cadence:46/10 (owner-run regression pending).
 - DarksTeam DecreaseElfArrows (task 45): MU_DECREASE_ELF_ARROWS=0 stops Elf bow attacks from spending an arrow (default 1 = source). Unit tested with the durable cost counted.

@@ -680,3 +680,9 @@ MU_DROP_COMMAND_ENABLED / _SYNTAX (1 / /drop): `/drop GROUP ID LEVEL SKILL LUCK 
 The item (group 0..15, id 0..31, level 0..15, skill/luck 0/1, add 0..7, excellent bits 0..63; unknown items or out-of-range numbers answer the MSG155 usage) is created through the normal serial
 ground-award path at the Game Master's feet with no looting owner, and MSG156 confirms. Assumptions: ADD is the item option level (+4 per step, 0..7); the usual Convert rules still drop flags the item cannot
 carry; the durability is the monster drop's base durability. The highest monster slot (4799) is the durable reward source of these drops (a world with a monster in that slot refuses the command).
+
+## Gate level notice (MSG319)
+
+No setting. When a gate request is refused because the destination gate's level requirement is higher than the player's level (Magic Gladiators use two thirds), the player now also gets MSG319 "You must be
+at least level %d to teleport there." with that level before the usual refusal reply. Assumption: DarksTeam sends MSG319 for the destination gate level of C3/1C gate requests (the text names no other
+trigger); the other refusals stay silent as in the base source. Unit tested.

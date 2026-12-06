@@ -971,6 +971,10 @@ export class World {
     )
       return fail();
     const required = gateRequiredLevel(this.gates.get(destination.gate)!, h.Class >> 4 === 3);
+    // DarksTeam Messages.ini MSG319: the destination's level requirement is told to the player (the base source
+    // refuses silently).
+    if (required !== 0 && h.cLevel < required)
+      actor.send(commandNotice((this.messages ??= readMessagesSync()).text(319, required)));
     if (
       busy ||
       h.Life <= 0 ||
