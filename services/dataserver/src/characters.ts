@@ -1591,6 +1591,15 @@ export class Characters {
       return next;
     });
   }
+  /** /resetskills: the fixed charge, and on success the MagicList returns to the class template (the skills a
+   * new character of the base class owns); learned skills are lost, the learning scrolls are not refunded. */
+  async resetSkills(input: ChargeInput) {
+    return this.fixedCharge("reset-skills", "reset", "skills", input, undefined, undefined, (hero) => {
+      const template = characterTemplate((hero.Class >> 4) << 4);
+      if (!template) throw new DataFailure(409);
+      return Buffer.from(template.MagicList);
+    });
+  }
   /** /buyvip: the fenced charge with the MU_VIP_* gates (level, resets, grand resets, credits threshold, zen);
    * an active VIP is refused with its expiry as the limit, a purchase sets IsVip and VipExpirationTime (now + days).
    * The request carries only the lease and the fences: every number comes from the DataServer's own settings. */
@@ -1622,6 +1631,7 @@ export class Characters {
     input: ChargeInput,
     effect?: (inventory: Buffer) => Buffer,
     purchase?: VipSettings,
+    magic?: (hero: { Class: number }) => Buffer,
   ) {
     const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
     if (
@@ -1673,7 +1683,8 @@ export class Characters {
         hero.Inventory.length !== 760 ||
         !Number.isInteger(hero.Money) ||
         hero.Money < 0 ||
-        hero.Money > 2000000000
+        hero.Money > 2000000000 ||
+        (magic && (!Buffer.isBuffer(hero.MagicList) || hero.MagicList.length !== 60))
       )
         throw new DataFailure(409);
       const inventory = hero.Inventory.toString("hex");
@@ -1683,7 +1694,8 @@ export class Characters {
           !Buffer.isBuffer(lease.item_operation_hash) ||
           !lease.item_operation_hash.equals(digest) ||
           cached?.Inventory !== inventory ||
-          cached.Money !== hero.Money
+          cached.Money !== hero.Money ||
+          (magic && cached.MagicList !== hero.MagicList.toString("hex"))
         )
           throw new DataFailure(409);
         return cached;
@@ -1736,6 +1748,7 @@ export class Characters {
       const Money = hero.Money - (ok ? input.price : 0),
         revision = lease.inventory_revision + (ok ? 1 : 0),
         next = ok && effect ? effect(hero.Inventory) : hero.Inventory,
+        nextMagic: Buffer | undefined = magic ? (ok ? magic(hero) : hero.MagicList) : undefined,
         reply = {
           ok,
           reason,
@@ -1743,14 +1756,16 @@ export class Characters {
           Money,
           Inventory: next.toString("hex"),
           revision,
+          ...(nextMagic ? { MagicList: nextMagic.toString("hex") } : {}),
           ...(purchase ? { vipUntil: vipUntil ?? (vip ? hero.VipExpirationTime : 0) } : {}),
         };
-      if (ok && (input.price > 0 || next !== hero.Inventory || vipUntil !== null))
+      if (ok && (input.price > 0 || next !== hero.Inventory || vipUntil !== null || nextMagic !== undefined))
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({
             Money,
             ...(next !== hero.Inventory ? { Inventory: next } : {}),
+            ...(nextMagic && !nextMagic.equals(hero.MagicList) ? { MagicList: nextMagic } : {}),
             ...(vipUntil !== null ? { IsVip: 1, VipExpirationTime: vipUntil } : {}),
           });
       await trx

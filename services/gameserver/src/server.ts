@@ -128,6 +128,7 @@ export function createGameServer(
     /** MU_VIP_DURATION_DAYS (only the success text uses it; the DataServer owns the real value). */
     vipSettings?: { durationDays: number };
     clearInventoryCommand?: FixedCommandSettings;
+    resetSkillsCommand?: FixedCommandSettings;
     postCommand?: BroadcastCommandSettings;
     buyCommand?: BroadcastCommandSettings;
     sellCommand?: BroadcastCommandSettings;
@@ -164,6 +165,9 @@ export function createGameServer(
     clearSettings =
       characters?.clearInventoryCommand ??
       readFixedCommand({}, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
+    resetSkillsSettings =
+      characters?.resetSkillsCommand ??
+      readFixedCommand({}, "MU_RESETSKILLS_COMMAND", { minLevel: 1, price: 10000000 }),
     postSettings =
       characters?.postCommand ??
       readBroadcastCommand({}, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),
@@ -338,7 +342,8 @@ export function createGameServer(
       if (closed || closing || actor !== current) return null;
       if (
         typeof result?.ok !== "boolean" ||
-        (operation === "command-charge" && result.Inventory !== current.hero.Inventory) ||
+        ((operation === "command-charge" || operation === "reset-skills") &&
+          result.Inventory !== current.hero.Inventory) ||
         result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
         !Number.isInteger(result.Money) ||
         result.Money < 0 ||
@@ -2104,6 +2109,49 @@ export function createGameServer(
                 current.hero.Inventory = result.Inventory;
                 send(inventory(current.hero));
                 send(commandNotice(messages.text(110)));
+                return;
+              }
+              const resetSkills = bareCommand(text, commandSyntax.resetSkills);
+              if (resetSkills !== "unsupported") {
+                if (resetSkills === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.resetSkills}.`));
+                  return;
+                }
+                const current = actor;
+                if (!resetSkillsSettings.enabled) {
+                  send(commandNotice(messages.text(320)));
+                  return;
+                }
+                if (resetSkillsSettings.onlyForGm && !isGm(current)) {
+                  send(commandNotice(messages.text(323)));
+                  return;
+                }
+                if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
+                  send(commandNotice("Close your NPC window first."));
+                  return;
+                }
+                const magic = Buffer.from(current.hero.MagicList, "hex"),
+                  learned = Array.from({ length: 20 }, (_, slot) => magic[slot * 3]!).some(
+                    (skill, slot) => skill !== 255 && !(slot === 0 && skill === 17 && current.hero.Class >> 4 === 0),
+                  );
+                if (!learned) {
+                  send(commandNotice(messages.text(324)));
+                  return;
+                }
+                const result = await fixedCharge(
+                  current,
+                  "reset-skills",
+                  resetSkillsSettings,
+                  { level: 321, money: 322 },
+                  "reset-skills",
+                );
+                if (!result || characters.world.actors.get(current.id) !== current) return;
+                const next = (result as { MagicList?: unknown }).MagicList;
+                if (typeof next !== "string" || !/^[0-9a-f]{120}$/.test(next))
+                  throw Error("Invalid reset skills reply");
+                current.hero.MagicList = next;
+                send(skills(current.hero, characters.world.heroMagic(current.hero)));
+                send(commandNotice(messages.text(325)));
                 return;
               }
               const move = moveCommand(text, commandSyntax.move, moveTable);

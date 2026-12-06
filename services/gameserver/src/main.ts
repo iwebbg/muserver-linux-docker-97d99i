@@ -72,6 +72,7 @@ const app = createGameServer(
     vipSettings: { durationDays: readVipDuration(process.env) },
     gameMasters: await readGmSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     clearInventoryCommand: readFixedCommand(process.env, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
+    resetSkillsCommand: readFixedCommand(process.env, "MU_RESETSKILLS_COMMAND", { minLevel: 1, price: 10000000 }),
     postCommand: readBroadcastCommand(process.env, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),
     buyCommand: readBroadcastCommand(process.env, "MU_BUY_COMMAND", { minLevel: 50, price: 100000, color: 2 }, false),
     sellCommand: readBroadcastCommand(process.env, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),

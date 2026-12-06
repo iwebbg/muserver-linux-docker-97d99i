@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam [ResetSkillsCommand] (task 32): /resetskills (MU_RESETSKILLS_COMMAND_*) with a fenced charge that restores the class MagicList; MSG320-325. Live tested. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:32/10 (owner-run regression pending).
 - DarksTeam TradeSystem.ini (task 31): MU_TRADE_IN_<MAP> switches refuse trade requests per map with MSG264-273. Unit and live tested. Focused shared-audio tests and TypeScript pass.
   Completed task cadence:31/10 (owner-run regression pending).
 - AllowKillersToMove live test (task 30): a murderer's /move is accepted and charged when MU_ALLOW_KILLERS_TO_MOVE is on (the refusal case already existed). Focused shared-audio tests and TypeScript pass.

@@ -143,3 +143,77 @@ test("AllowKillersToMove lets a murderer use /move and pays the price", { timeou
     await f.close();
   }
 });
+test(
+  "/resetskills charges, restores the class skills and refuses when nothing was learned",
+  { timeout: 40000 },
+  async () => {
+    const terrain = new Map([0].map((map) => [map, Buffer.alloc(65536)])),
+      world = new World(terrain, undefined, undefined, readSimulationSettings({ MU_MONSTER_AI_ENABLED: "0" })),
+      f = await worldFixture({ world }),
+      clients: any[] = [];
+    try {
+      const { NativeSession } = await source("/apps/desktop/session.ts"),
+        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+        { rollingEncode } = await source("/packages/protocol/src/game-login.ts"),
+        { decodeSystemNotice } = await source("/packages/protocol/src/system-notice.ts"),
+        profile = await readBundledLoginProfile(clientRoot),
+        packets: Buffer[] = [],
+        client = new NativeSession(
+          { host: "127.0.0.1", port: f.csPort },
+          profile,
+          () => {},
+          (name: string) => Buffer.from(name, "ascii"),
+          undefined,
+          undefined,
+          terrain.get(0),
+        ),
+        receive = client.receive.bind(client),
+        row = () => f.db("Character").where("Name", "SkillReset").first();
+      clients.push(client);
+      client.receive = (packet: Uint8Array, sequence: number | null) => {
+        packets.push(Buffer.from(packet));
+        receive(packet, sequence);
+      };
+      await client.refresh();
+      await client.chooseServer(0);
+      await until(() => client.snapshot().phase === "login", "login ready");
+      client.login("Audio", "TestPass");
+      await until(() => client.snapshot().phase === "characters", "roster ready");
+      client.createCharacter("SkillReset", 0);
+      await until(() => client.snapshot().characters.length === 1, "create ready");
+      const magic = Buffer.from((await row()).MagicList);
+      assert.equal(magic[0], 17, "a new Dark Wizard owns Energy Ball");
+      const learned = Buffer.from(magic);
+      learned.set([4, 0, 0], 3);
+      await f.db("Character").where("Name", "SkillReset").update({ Money: 15000000, MagicList: learned });
+      client.chooseCharacter(0);
+      await until(() => client.snapshot().phase === "selected", "entry ready");
+      const notice = async (text: string) => {
+        packets.length = 0;
+        client.send(rollingEncode(plain(text), profile.rolling));
+        await until(() => packets.some((p) => p[0] === 0xc1 && p[2] === 0x0d), "notice missing");
+        return Buffer.from(decodeSystemNotice(packets.find((p) => p[2] === 0x0d)!)!.textBytes).toString("ascii");
+      };
+      await f.db("Character").where("Name", "SkillReset").update({ Money: 5000000 });
+      [...world.actors.values()].find((a) => a.hero.Name === "SkillReset")!.hero.Money = 5000000;
+      assert.equal(await notice("/resetskills"), "You need 10000000 zen to reset your skills.");
+      assert.deepEqual(Buffer.from((await row()).MagicList), learned, "a refusal changes nothing");
+      const hero = [...world.actors.values()].find((a) => a.hero.Name === "SkillReset")!.hero;
+      await f.db("Character").where("Name", "SkillReset").update({ Money: 15000000 });
+      hero.Money = 15000000;
+      assert.equal(await notice("/resetskills"), "Your skills has been successfully resetted.");
+      assert.ok(
+        packets.some((p) => p[0] === 0xc1 && p[2] === 0xf3 && p[3] === 0x11),
+        "the skill list is sent again",
+      );
+      const after = await row();
+      assert.deepEqual(Buffer.from(after.MagicList), magic);
+      assert.equal(after.Money, 5000000);
+      assert.equal(await notice("/resetskills"), "You don't have any skills.");
+      assert.equal((await row()).Money, 5000000, "nothing is charged when there is nothing to reset");
+    } finally {
+      for (const c of clients) c.disconnect?.();
+      await f.close();
+    }
+  },
+);

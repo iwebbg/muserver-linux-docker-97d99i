@@ -25,6 +25,7 @@ export interface CommandSyntax {
   readonly marryStatus: string;
   readonly divorce: string;
   readonly charInfo: string;
+  readonly resetSkills: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
  * numeric Enable fields remain validated by their owning DataServer policy. */
@@ -63,6 +64,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     marryStatus: syntax("MU_MARRY_STATUS_SYNTAX", "/marrystatus"),
     divorce: syntax("MU_MARRY_DIVORCE_SYNTAX", "/divorce"),
     charInfo: syntax("MU_CHARINFO_COMMAND_SYNTAX", "/charinfo"),
+    resetSkills: syntax("MU_RESETSKILLS_COMMAND_SYNTAX", "/resetskills"),
     moveAll: syntax("MU_MOVEALL_COMMAND_SYNTAX", "/moveall"),
     gmove: syntax("MU_GMOVE_COMMAND_SYNTAX", "/gmove"),
     marry: syntax("MU_MARRY_COMMAND_SYNTAX", "/marry"),
@@ -91,6 +93,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.marryStatus,
     result.divorce,
     result.charInfo,
+    result.resetSkills,
     result.moveAll,
     result.gmove,
     result.marry,
