@@ -152,7 +152,13 @@ export class PveCombat {
       return;
     }
     // gObjAttack: an active blocking stance halves hits above 1 before the Mana Shield absorbs.
-    const halved = this.blocking.has(actor) && hit.damage > 1 ? hit.damage >> 1 : hit.damage,
+    const blocked = this.blocking.has(actor) && hit.damage > 1 ? hit.damage >> 1 : hit.damage,
+      // gObjAngelSprite: a Guardian Angel with durability keeps 8/10 of hits above 1 (float32 product).
+      pet = wornHelper(Buffer.from(actor.hero.Inventory, "hex")),
+      halved =
+        pet?.definition === 416 && pet.durability > 0 && blocked > 1
+          ? Math.trunc(Math.fround(Math.fround(blocked * 8) / 10))
+          : blocked,
       shield = this.shields.get(actor),
       absorbed = shield ? absorbWithManaShield(shield.percent, actor.hero.Mana, halved) : null,
       damage = absorbed ? absorbed.damage : halved,

@@ -1,5 +1,9 @@
 # Current status
 
+- M6 Guardian Angel (13/0): a worn Angel with durability keeps 8/10 of monster hits above 1 (gObjAngelSprite,
+  float32), applied after the blocking stance and before Mana Shield. Its +50 Life and durability wear are
+  pending. Focused shared-audio test and TypeScript pass. Completed task cadence:2/10.
+
 - M6 Fury of Light (47, orb 397, Knight/Magic Gladiator) and helper-slot admission: a plain Guardian Angel,
   Satan, Horn of Unilia or Dinorant (no level/luck/option/excellent bits) no longer voids the combat profile or
   the dataserver combat-cost/received-damage/potion guards (Angel still refuses potions: its +50 Life is

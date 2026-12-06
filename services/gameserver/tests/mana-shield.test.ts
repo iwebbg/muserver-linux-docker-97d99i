@@ -268,3 +268,29 @@ test("skill 18 Defense needs a worn skill-bit shield, halves monster hits for 4 
   assert.equal(owner.hero.Mana, 1000 - skills.get(18)!.mana, "wizards cannot use it");
   await world.close();
 });
+test("a Guardian Angel with durability keeps 80% of monster hits above 1; Satan, Unilia and a spent Angel do not reduce them", async () => {
+  const f = fixture(),
+    { world, owner } = f,
+    wear = (definition: number, durability: number) => {
+      const bytes = Buffer.alloc(760, 255);
+      bytes.set([definition & 255, 0, durability, 0, 0, 0, 0, definition > 255 ? 128 : 0, 0, 0], 80);
+      owner.hero.Inventory = bytes.toString("hex");
+    };
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  const plain = owner.hits.at(-1).damage;
+  assert.ok(plain > 100);
+  wear(416, 20);
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.equal(owner.hits.at(-1).damage, Math.trunc(Math.fround(Math.fround(plain * 8) / 10)));
+  for (const [id, durability] of [
+    [417, 20],
+    [418, 20],
+    [419, 20],
+    [416, 0],
+  ] as const) {
+    wear(id, durability);
+    await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+    assert.equal(owner.hits.at(-1).damage, plain, `${id}/${durability}`);
+  }
+  await world.close();
+});
