@@ -1,7 +1,7 @@
 import { checkAttackSpeed, initialAttackSpeedState, type AttackSpeedState } from "./attack-speed.ts";
 import { readAttackSpeedSettings, type AttackSpeedSettings } from "./config/attack-speed.ts";
 import { log } from "./logger.ts";
-import { resolveSpellHit, spellAnimationPacket, targetedSpells } from "./spell-combat.ts";
+import { lightningEffect, resolveSpellHit, spellAnimationPacket, targetedSpells } from "./spell-combat.ts";
 import { spellVitals } from "./spell-cost.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import type { NormalHit } from "./normal-combat.ts";
@@ -215,7 +215,8 @@ export class PveCombat {
     );
     if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
     if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
-    const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
+    const success = skillId !== 3 || lightningEffect(monster.attributes.resistances[2]!, this.random),
+      hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],
       slot = hit.wearWeapon && right && right.definition >= 160 && right.definition < 192 ? 0 : null;
@@ -236,12 +237,19 @@ export class PveCombat {
     if (!(await actor.spellCost({ skill: skillId, wear: step?.wear ? 0 : null }))) return;
     if (key && step) counters.set(key, step.counter);
     try {
-      await this.landHit(actor, monster, hit, stagger, skillId);
+      await this.landHit(actor, monster, hit, stagger, skillId, success);
     } finally {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
-  private async landHit(actor: Actor, monster: Monster, hit: NormalHit, stagger: boolean, spell?: number) {
+  private async landHit(
+    actor: Actor,
+    monster: Monster,
+    hit: NormalHit,
+    stagger: boolean,
+    spell?: number,
+    success = true,
+  ) {
     const world = this.world,
       target = monster.id;
     // A shot accepted before a DB wait may find its target already killed.
@@ -253,9 +261,10 @@ export class PveCombat {
       !actor.awardExperience
     )
       return;
+    if (spell === 3 && success) world.monsterKnockback(monster, actor);
     const animation = () => {
       if (spell !== undefined) {
-        const packet = spellAnimationPacket(spell, actor.id, target);
+        const packet = spellAnimationPacket(spell, actor.id, target, success);
         actor.send(packet);
         world.equipmentChanged(actor, packet);
       }

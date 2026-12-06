@@ -278,17 +278,18 @@ Exact source quirks, activation and remaining event/summon scope: COMBAT.md.
 
 ## Prepared delayed knockback2
 
-MonsterMotion now supports owner-injected message2 on the shared ten-slot queue.
+MonsterMotion supports Lightning3 and owner-injected message2 on the shared ten-slot queue.
 The150ms reaction checks live identities/current caster direction, terrain and
 stand occupancy, and sends plain11 after accepted displacement. Full queues
 replace the first active2 entry without the requested delay; this applies to
-new0/4/1/2 messages equally. No supported skill currently produces message2.
+new0/4/1/2 messages equally. Lightning queues2 after a committed cost, including accuracy misses, when thunder
+resistance permits its effect. Other producers remain pending.
 
 Existing monster paths keep their absolute points and400/520ms clock as in
 MoveMonsterProc; source position11 TX/TY/stand survives until a new path. Worker
 tokens from before displacement are fenced even if the monster returns to its
 old XY. Stand updates are shared within the tick. Corpses, stale owners, event
 maps11..16, traps/summons and disabled simulation do not move in this ordinary
-scope. MU_MONSTER_AI_ENABLED governs the prepared reaction, with no new scalar
-or table. Source arithmetic/queue/native packet evidence and explicit producer
+scope. MU_MONSTER_AI_ENABLED governs the reaction, with no new scalar
+or table. Source arithmetic/queue/native packet evidence and explicit scope
 limitations: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-knockback-message2).

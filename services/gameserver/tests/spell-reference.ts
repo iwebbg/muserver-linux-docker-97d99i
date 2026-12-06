@@ -3,7 +3,10 @@ import { join } from "node:path";
 import { spawnSync } from "node:child_process";
 /** Actual Wizard damage, CMagicInf and attack accuracy/minimum bodies.
  * SEH is adapted for g++; validated tests never take division-error paths. */
-export async function buildSpellReference(directory: string, mode: "damage" | "cost" | "flow" = "damage") {
+export async function buildSpellReference(
+  directory: string,
+  mode: "damage" | "cost" | "flow" | "lightning" = "damage",
+) {
   const root = "/home/zdev/Documents/GitHub/MU-0.97d-Full/Source/MuServer/gameserver/GameServer/",
     attack = (await readFile(root + "Source/UserAttack.cpp", "utf8")).replace(/\r/g, ""),
     magic = (await readFile(root + "Source/MagicInf.cpp", "utf8")).replace(/\r/g, ""),
@@ -21,8 +24,12 @@ export async function buildSpellReference(directory: string, mode: "damage" | "c
     a = attack.indexOf("BOOL bAllMiss = FALSE;"),
     b = attack.indexOf("// 방어스킬 사용시", a);
   if (a < 0 || b < a) throw Error("Missing magic hit block");
+  const effectStart = attack.indexOf("if( skill == AT_SKILL_THUNDER ||"),
+    effectEnd = attack.indexOf("if( skill == AT_SKILL_POISON )", effectStart),
+    effect = mode === "lightning" ? attack.slice(effectStart, effectEnd) : "";
+  if (mode === "lightning" && (effectStart < 0 || effectEnd < effectStart)) throw Error("Missing Lightning source");
   const block = attack.slice(a, b),
-    constants = [...new Set(block.match(/\bAT_[A-Z_0-9]+\b/g) ?? [])],
+    constants = [...new Set((block + effect).match(/\bAT_[A-Z_0-9]+\b/g) ?? [])],
     constantText = constants
       .map((key) => {
         const n = new RegExp("\\b" + key + "\\s*=\\s*(\\d+)").exec(publicHeader)?.[1];
@@ -65,10 +72,14 @@ class CMagicInf{public:BYTE m_Level=0,m_Skill=255;int m_DamageMin=0,m_DamageMax=
 ${body(magic, "int CMagicInf::Set(BYTE aSkill,")}
 ${windows(body(magic, "int CMagicInf::GetDamage()"))}
 struct CItem{int m_Type=-1,m_Magic=0,m_Level=0;float m_CurrentDurabilityState=0;BOOL IsItem(){return m_Type>=0;}int IsWingOpGetOnePercentDamage(){return 0;}};
-struct Obj{${fields.map((f) => `int ${f}=0;`).join("")}float Mana=0;int BP=0,UseMagicNumber=255,UseMagicTime=0,UseMagicCount=5;char Name[11]{};CItem pInventory[12];};using LPOBJECTSTRUCT=Obj*;Obj gObj[1];
-int recordedFlags=0;bool wore=false;void GCDamageSend(int,int,int,int,int f){recordedFlags=f;}void GCMagicAttackNumberSend(LPOBJECTSTRUCT,int,int,int){}void gObjWeaponDurDown(LPOBJECTSTRUCT,LPOBJECTSTRUCT,int){wore=true;}int gObjGetAttackDamage(LPOBJECTSTRUCT,int,BYTE&){return 0;}
+struct Obj{${fields.map((f) => `int ${f}=0;`).join("")}BYTE m_Resistance[4]{};float Mana=0;int BP=0,UseMagicNumber=255,UseMagicTime=0,UseMagicCount=5;char Name[11]{};CItem pInventory[12];};using LPOBJECTSTRUCT=Obj*;Obj gObj[1];
+int recordedFlags=0,recordedSuccess=1,queued=0;
+#define RESISTANCE_THUNDER 2
+void gObjAddMsgSendDelay(LPOBJECTSTRUCT,int code,int,int delay){if(code!=2||delay!=150)throw 1;queued++;}
+${body(attack, "BOOL retResistance(")}
+bool wore=false;void GCDamageSend(int,int,int,int,int f){recordedFlags=f;}void GCMagicAttackNumberSend(LPOBJECTSTRUCT,int,int,int success){recordedSuccess=success;}void gObjWeaponDurDown(LPOBJECTSTRUCT,LPOBJECTSTRUCT,int){wore=true;}int gObjGetAttackDamage(LPOBJECTSTRUCT,int,BYTE&){return 0;}
 ${windows(damage)}
-int resolve(LPOBJECTSTRUCT lpObj,LPOBJECTSTRUCT lpTargetObj,int skill,CMagicInf*lpMagic){int AttackDamage=0,magicsend=1,skillSuccess=1;BYTE MsgDamage=0;${windows(block)}recordedFlags=MsgDamage;return AttackDamage;}
+int resolve(LPOBJECTSTRUCT lpObj,LPOBJECTSTRUCT lpTargetObj,int skill,CMagicInf*lpMagic){int AttackDamage=0,magicsend=1,skillSuccess=1;BYTE MsgDamage=0;${effect}${windows(block)}recordedSuccess=skillSuccess;recordedFlags=MsgDamage;return AttackDamage;}
 using DWORD=uint32_t;DWORD GetTickCount(){return 1234;}
 int running=0,sentMana=-99,sentAbility=-99;
 void GCManaSend(int,short mana,BYTE,BYTE,WORD bp){sentMana=(uint16_t)mana;sentAbility=bp;}
@@ -77,8 +88,8 @@ ${body(use, "int CObjUseSkill::GetUseMana(")}
 ${body(use, "int CObjUseSkill::GetUseBP(")}
 ${body(use, "void CObjUseSkill::UseSkill(int aIndex, int aTargetIndex,")}
 `;
-  if (mode === "damage")
-    code += `int main(){int n;std::cin>>n;while(n--){Obj a,b;a.Type=OBJTYPE_CHARACTER;int skill,d;std::cin>>a.Level>>a.Strength>>a.Dexterity>>a.Class>>a.m_MagicDamageMin>>a.m_MagicDamageMax>>a.m_CriticalDamage>>b.m_Defense>>b.m_SuccessfulBlocking>>a.pInventory[0].m_Type>>a.pInventory[0].m_Magic>>a.pInventory[0].m_Level>>a.pInventory[0].m_CurrentDurabilityState>>skill>>d;MagicDamageC.m_Damage[skill]=d;CMagicInf info;info.Set(skill,0);randoms.resize(16);for(int&v:randoms)std::cin>>v;draws=0;recordedFlags=0;wore=false;int damage=resolve(&a,&b,skill,&info);std::cout<<damage<<" "<<recordedFlags<<" "<<wore<<" "<<draws<<"\\n";}}`;
+  if (mode === "damage" || mode === "lightning")
+    code += `int main(){int n;std::cin>>n;while(n--){Obj a,b;a.Type=OBJTYPE_CHARACTER;int skill,d;${mode === "lightning" ? "int resistance;std::cin>>resistance;b.m_Resistance[2]=resistance;" : ""}std::cin>>a.Level>>a.Strength>>a.Dexterity>>a.Class>>a.m_MagicDamageMin>>a.m_MagicDamageMax>>a.m_CriticalDamage>>b.m_Defense>>b.m_SuccessfulBlocking>>a.pInventory[0].m_Type>>a.pInventory[0].m_Magic>>a.pInventory[0].m_Level>>a.pInventory[0].m_CurrentDurabilityState>>skill>>d;MagicDamageC.m_Damage[skill]=d;CMagicInf info;info.Set(skill,0);randoms.resize(16);for(int&v:randoms)std::cin>>v;draws=0;recordedFlags=0;recordedSuccess=1;queued=0;wore=false;int damage=resolve(&a,&b,skill,&info);std::cout<<damage<<" "<<recordedFlags<<" "<<wore<<" "<<draws${mode === "lightning" ? '<<" "<<recordedSuccess<<" "<<queued' : ""}<<"\\n";}}`;
   else if (mode === "cost")
     code += `int main(){int n;std::cin>>n;while(n--){MagicDamageC=CMagicDamage{};int id,d,level,mana,bp,range,energy,base,evolved;BYTE classes[4];std::cin>>id>>d>>level>>mana>>bp>>range>>energy;for(BYTE &c:classes){int v;std::cin>>v;c=v;}char name[]="Skill";MagicDamageC.Set(name,id,d,level,mana,bp,range,classes,energy);std::cin>>base>>evolved>>gObj[0].Mana>>gObj[0].BP;gObj[0].Type=OBJTYPE_CHARACTER;CMagicInf info;info.Set(id,0);CObjUseSkill use;std::cout<<info.m_DamageMin<<" "<<info.m_DamageMax<<" "<<MagicDamageC.m_RequireEnergy[id]<<" "<<MagicDamageC.SkillGetRequireClass(base,evolved,id)<<" "<<use.GetUseMana(0,&info)<<" "<<use.GetUseBP(0,&info)<<"\\n";}}`;
   else

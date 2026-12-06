@@ -804,18 +804,19 @@ places Pasi at Lorencia(118,113), direction3. Native C2/13 and encrypted talk30
 use that real NPC role. Existing map/distance<=5/PK<=4/window-expiry checks apply.
 No fixed runtime object ID is promised: supported merchants keep spawn order.
 
-Pasi now offers16 of shop2's29 rows: five Pad armor pieces, four staffs, four
-shields and three active plain scrolls. All29 rows retain their source grid
+Pasi now offers17 of shop2's29 rows: five Pad armor pieces, four staffs, four
+shields and four active plain scrolls. All29 rows retain their source grid
 footprints, including unoffered scrolls. Round Shield's invalid skill request
 keeps the existing native conversion; other worn skill effects remain refused.
-Only Meteor Scroll15/1 (481), Fireball15/3 (483), Power Wave15/10 (490) are offered
-and sold. Other scrolls/orbs/options/grades remain inactive. These three can also
+Only Meteor Scroll15/1 (481), Lightning15/2 (482), Fireball15/3 (483),
+Power Wave15/10 (490) are offered
+and sold. Other scrolls/orbs/options/grades remain inactive. These four can also
 be sold to the other active ordinary shops, matching the generic source shop path.
 
 CItem::Value's positive BuyMoney branch returns before wear. Item.json price is
 that raw field: independently round buy and raw-price/3 sale, without a zero-
 durability discount. Default buy/sell Zen: Meteor10900/3600, Fireball300/100,
-Power Wave1100/380. Durability0 is valid; each scroll is one serialized1x2 item,
+Power Wave1100/380, Lightning2900/990. Durability0 is valid; each scroll is one serialized1x2 item,
 never a stack. Plain flags0/options128 and a positive fixed price1..2147483647
 are required. Zero/missing fixed prices are outside the reviewed price slice;
 no fallback formula is guessed. Exact funds may reach zero; sales retain the

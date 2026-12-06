@@ -190,3 +190,89 @@ test("lethal stagger occupies shared slot before death1; eight pending attacked 
     await world.close();
   }
 });
+
+for (const mode of ["hit", "resisted", "miss", "denied", "stale", "lethal"] as const)
+  test(`Lightning ${mode}: resistance precedes accuracy; message2 follows committed cost and precedes attacked0`, async () => {
+    const draws: number[] = [],
+      events: string[] = [],
+      packets: Buffer[] = [];
+    const world = new World(
+      new Map([[0, Buffer.alloc(65536)]]),
+      () => 0,
+      undefined,
+      readSimulationSettings(),
+      undefined,
+      items,
+      undefined,
+      () => {
+        const value = draws.length === 0 && mode === "resisted" ? 1 : mode === "miss" && draws.length > 0 ? 3 : 0;
+        draws.push(value);
+        return value;
+      },
+      undefined,
+      undefined,
+      undefined,
+      skills,
+    );
+    const a = caster(),
+      base = monster(mode === "lethal" ? 1 : 100),
+      m: Monster = {
+        ...base,
+        attributes: {
+          ...base.attributes,
+          resistances: [0, 0, 1, 0],
+          ...(mode === "miss" ? { blocking: 2147483647 } : {}),
+        },
+      };
+    a.hero.MagicList = Buffer.from([3, 0, 0, ...Array(57).fill(255)]).toString("hex");
+    a.send = (p) => {
+      if ([0x19, 0x27].includes(p[2]!)) packets.push(p);
+    };
+    a.rest = 108;
+    let release!: () => void;
+    const gate = new Promise<void>((yes) => {
+      release = yes;
+    });
+    a.spellCost = async (cost) => {
+      events.push("cost");
+      await gate;
+      if (mode === "denied") return false;
+      return charge(a)(cost);
+    };
+    world.monsterKnockback = () => {
+      events.push("push");
+      return true;
+    };
+    world.monsterAttacked = () => {
+      events.push("attacked");
+      return true;
+    };
+    try {
+      world.monsters.set(512, m);
+      world.add(a);
+      const cast = world.combat.spell(a, 3, 512);
+      assert.deepEqual(events, ["cost"]);
+      assert.equal(draws.length, mode === "miss" ? 2 : 5);
+      if (mode === "stale") world.monsters.set(512, { ...m });
+      release();
+      await cast;
+      if (mode === "denied" || mode === "stale") {
+        assert.deepEqual(events, ["cost"]);
+        assert.equal(m.life, 100);
+      } else {
+        assert.deepEqual(events, [
+          "cost",
+          ...(mode === "resisted" ? [] : ["push"]),
+          ...(mode === "miss" ? [] : ["attacked"]),
+        ]);
+        const animation = packets.find((p) => p[2] === 0x19)!;
+        assert.equal(animation.toString("hex"), mode === "resisted" ? "c108190312c00200" : "c108190312c08200");
+        assert.equal(a.rest, mode === "miss" ? 108 : undefined);
+        assert.equal(m.life < 100, mode !== "miss");
+      }
+      assert.equal(a.hero.Mana, mode === "denied" ? 60 : 45);
+    } finally {
+      release();
+      await world.close();
+    }
+  });

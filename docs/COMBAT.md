@@ -657,7 +657,7 @@ The safe/map/view checks always apply here, including when the original
 IsIgnorePacketHackDetect default0 would merely log an invalid-area request.
 That is an explicit server admission policy, not disabled-source-hack parity.
 The source speed-detection penalty/count state machine is active for this admitted
-ordinary path and the four targeted spells; default DarksTeam ignore/kick flags
+ordinary path and the five targeted spells; default DarksTeam ignore/kick flags
 remain0. Its source semantics and operator settings are documented below.
 
 Peers receive C1/18 attack animation; the attacker already animates locally.
@@ -904,11 +904,11 @@ and Compose pass. Logs: ignored .local/attack-speed-*.log and audio resource rec
 
 ## Ordinary targeted Wizard spells
 
-C3/19 now admits owned Meteorite2, Fire Ball4, Power Wave11 and Energy Ball17
+C3/19 now admits owned Meteorite2, Lightning3, Fire Ball4, Power Wave11 and Energy Ball17
 for ordinary Wizard/Soul Master and Magic Gladiator profiles against ordinary
 monsters. Casting checks the source class rule and owned MagicList; learning-level
 and energy requirements are not reapplied to an already-owned skill. Starter17
-therefore works at level1. Three ordinary scrolls now teach2/4/11 as documented
+therefore works at level1. Four ordinary scrolls now teach2/3/4/11 as documented
 below. Other skills/learning items, weapon/area skills, buffs,
 PvP and monster spells remain pending. The existing combat profile still refuses
 unsupported equipment/effects.
@@ -916,8 +916,8 @@ unsupported equipment/effects.
 Operator table config/skills/Skill.json preserves all45 DarksTeam skill(Kor).txt
 rows as named objects. Both services load independent validated snapshots through
 read-only /config/skills mounts; recreate both after edits. Damage, MP/AG cost and
-class rules affect these four handlers; requiredLevel/energyRate also feed the
-three active scroll-learning requirements below. Other rows and range fields are
+class rules affect these five handlers; requiredLevel/energyRate also feed the
+four active scroll-learning requirements below. Other rows and range fields are
 retained without activating their handlers. CGMagicAttack does not use a server
 skill-table radius; existing viewport/terrain admission applies. Original client
 BMD range/input preflight remains separate. Reference resources and compiled
@@ -930,7 +930,8 @@ gObjGetAttackDamageWizard/gObjAttack. The independently audited original targete
 sender produces six decoded bytes, despite the old C++ struct's unused Dis field.
 Decoded request17/target512: c10619110200, accepted only from encrypted C3.
 Animation17/caster4800/target512: c108191112c08200 before C3 encryption; the high
-bit of the target marks accepted animation, including an accuracy miss. Owner and
+bit of the target marks the skill effect success, including an accuracy miss;
+Lightning resistance can clear it while damage still applies. Owner and
 visible peers receive encrypted19. The socket owner supplies its own sequence.
 
 Damage uses normal target defense; right-staff wear uses magicDefense. Only the
@@ -966,7 +967,7 @@ lethal level-up, lost cost/EXP replies, restart/reentry and serial audits.
 ## Durable ordinary scroll learning
 
 Encrypted native26 with bag slot12..75 and target0 now teaches Meteorite2 from
-15/1 (definition481), Fire Ball4 from15/3 (483), and Power Wave11 from15/10
+15/1 (definition481), Lightning3 from15/2 (482), Fire Ball4 from15/3 (483), and Power Wave11 from15/10
 (490). Only plain level0 scrolls are active; zero durability is valid and the
 whole item is consumed. Wizard/Soul Master/MG follow both Item.json and Skill.json
 class rules. Other scrolls/orbs/options and their handlers remain pending;
@@ -1009,7 +1010,7 @@ a newly learned Fire Ball cast, duplicate refusal and lost-reply reentry. These
 prove the server/transport path; physical Windows/browser learning UI is unverified.
 Logs: ignored .local/scroll-*.log and .local/learn-scroll.log, plus audio receipts.
 
-The three active scrolls can now be purchased from source Pasi254/shop2 in
+The four active scrolls can now be purchased from source Pasi254/shop2 in
 Lorencia. Staff stock uses the same combined base durability as this combat
 profile; actual purchase/learn/equip/cast/wear/sale/reentry is checked under
 audio. Commerce scope, operator paths and source price evidence: ITEMS.md.
@@ -1017,10 +1018,27 @@ audio. Commerce scope, operator paths and source price evidence: ITEMS.md.
 ## Prepared ordinary monster knockback message2
 
 The world owner can now queue source message2 with150ms delay on the same
-MAXMESSAGE10 slots as attacked0/stagger4/death1. This is a foundation for Lightning
-and other verified producers; no player skill, weapon effect or monster spell
-currently produces2, and no new client request is acknowledged. Existing cast
-handlers and their skill allowlists are unchanged.
+MAXMESSAGE10 slots as attacked0/stagger4/death1. Owned Wizard/Soul Master/MG
+Lightning3 now produces2 through ordinary encrypted targeted19. Other weapon,
+player-skill and monster-spell producers remain pending.
+
+UserAttack.cpp retResistance(RESISTANCE_THUNDER=2) runs before accuracy. BYTE
+resistance0 consumes no draw; otherwise raw rand()%(r+1)==0 permits the effect.
+Resistance prevents2 and clears only the C3/19 target high success bit; ordinary
+damage, MP/AG and staff wear still apply. An accuracy miss can still queue2.
+Example caster4800/target512: c108190312c08200 succeeds; c108190312c00200 resists.
+The world freezes resistance, damage/wear and stagger draws before the durable
+spell-cost wait, then queues2 before attacked0/stagger4/death1 only after cost
+success and final actor/monster identity checks. Replayed cost receipts cannot
+replay the cast. Refused costs or a replaced target produce no knockback/damage.
+Lethal2 drains without moving the corpse. Existing Skill.json and Monster.json
+own all numeric policy; AI disabling suppresses physics, not ordinary combat.
+
+Focused evidence includes1200 compiled Lightning effect+damage/RNG states,
+six owner lifecycle cases, atomic SQL rollback/replay/races for3 and17, native
+lost-cost two-viewer/late-entry push and Pasi buy/learn/staff cast/reentry.
+These are protocol/source checks; physical Windows animation acceptance remains
+pending. Logs: ignored .local/lightning-*.log and audio receipts.
 
 user.cpp gObjAddMsgSendDelay/MsgProc and gObjMonster.cpp case2 select the behavior.
 First free slot wins; at capacity the first active2 slot may be replaced by any

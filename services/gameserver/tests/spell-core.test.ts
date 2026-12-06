@@ -19,7 +19,7 @@ import {
   spellVitals as dataVitals,
   remainingSpellResources as dataResources,
 } from "../../dataserver/src/spell-cost.ts";
-import { spellAttack, spellAnimationPacket, resolveSpellHit } from "../src/spell-combat.ts";
+import { spellAttack, spellAnimationPacket, resolveSpellHit, lightningEffect } from "../src/spell-combat.ts";
 import { readItemDefinitions } from "../src/items/definitions.ts";
 import { deriveCombatProfile } from "../src/combat-profile.ts";
 import { readCombatSettings } from "../src/config/combat.ts";
@@ -179,78 +179,90 @@ test(
     }
   },
 );
-test(
-  "magic hits preserve damage/critical RNG order and staff durability across1200 actual-source states",
-  { timeout: 30000 },
-  async () => {
-    const temp = await mkdtemp(join(tmpdir(), "mu-spell-damage-"));
-    try {
-      const binary = await buildSpellReference(temp),
-        inputs: string[] = [],
-        expected: string[] = [];
-      let seed = 38117;
-      const roll = () => {
-        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
-        return seed >>> 17;
-      };
-      for (let i = 0; i < 1200; i++) {
-        const h = hero(i % 3 === 0 ? 48 : 0);
-        h.cLevel = 1 + (roll() % 400);
-        h.Strength = 18 + (roll() % 2000);
-        h.Dexterity = roll() % 1000;
-        h.Energy = roll() % 30000;
-        if (i % 5 !== 0) {
-          const id = 160 + (roll() % 10),
-            d = items.get(id);
-          if (d) {
-            const bytes = Buffer.from(h.Inventory, "hex"),
-              lv = roll() % 12;
-            bytes.set([id, (lv << 3) | (i % 2 ? 4 : 0), [0, 1, 5, 15, 100][i % 5]!, 0, 0, 0, 0, 0, 0, 0], 0);
-            h.Inventory = bytes.toString("hex");
+for (const mode of ["damage", "lightning"] as const)
+  test(
+    `${mode} hits preserve resistance/damage/critical RNG order and staff durability across1200 actual-source states`,
+    { timeout: 30000 },
+    async () => {
+      const temp = await mkdtemp(join(tmpdir(), "mu-spell-damage-"));
+      try {
+        const binary = await buildSpellReference(temp, mode),
+          inputs: string[] = [],
+          expected: string[] = [];
+        let seed = 38117;
+        const roll = () => {
+          seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+          return seed >>> 17;
+        };
+        for (let i = 0; i < 1200; i++) {
+          const h = hero(i % 3 === 0 ? 48 : 0);
+          h.cLevel = 1 + (roll() % 400);
+          h.Strength = 18 + (roll() % 2000);
+          h.Dexterity = roll() % 1000;
+          h.Energy = roll() % 30000;
+          if (i % 5 !== 0) {
+            const id = 160 + (roll() % 10),
+              d = items.get(id);
+            if (d) {
+              const bytes = Buffer.from(h.Inventory, "hex"),
+                lv = roll() % 12;
+              bytes.set([id, (lv << 3) | (i % 2 ? 4 : 0), [0, 1, 5, 15, 100][i % 5]!, 0, 0, 0, 0, 0, 0, 0], 0);
+              h.Inventory = bytes.toString("hex");
+            }
           }
+          const profile = deriveCombatProfile(h, items, readCombatSettings())!;
+          assert.ok(profile);
+          const staff = profile.items[0],
+            skill = skills.get([2, 3, 4, 11, 17][i % 5]!)!,
+            target = { defense: roll() % 3000, blocking: i % 3 === 0 ? profile.attackRate + 100 : roll() % 300 },
+            randoms = Array.from({ length: 16 }, roll);
+          let at = 0;
+          const resistance = i % 4 === 0 ? 0 : i % 256,
+            success = mode !== "lightning" || skill.id !== 3 || lightningEffect(resistance, () => randoms[at++]!),
+            hit = resolveSpellHit(profile, h.cLevel, skill, target, () => randoms[at++]!);
+          inputs.push(
+            [
+              ...(mode === "lightning" ? [resistance] : []),
+              h.cLevel,
+              h.Strength,
+              h.Dexterity,
+              h.Class >> 4,
+              profile.magicMin,
+              profile.magicMax,
+              profile.criticalPercent,
+              target.defense,
+              target.blocking,
+              staff?.definition ?? -1,
+              staff?.magic ?? 0,
+              staff?.level ?? 0,
+              staff?.durabilityLoss ?? 0,
+              skill.id,
+              skill.damage,
+              ...randoms,
+            ].join(" "),
+          );
+          expected.push(
+            [
+              hit.damage,
+              hit.flags,
+              Number(hit.wearWeapon),
+              at,
+              ...(mode === "lightning" ? [+success, +(skill.id === 3 && success)] : []),
+            ].join(" "),
+          );
         }
-        const profile = deriveCombatProfile(h, items, readCombatSettings())!;
-        assert.ok(profile);
-        const staff = profile.items[0],
-          skill = skills.get([2, 4, 11, 17][i % 4]!)!,
-          target = { defense: roll() % 3000, blocking: i % 3 === 0 ? profile.attackRate + 100 : roll() % 300 },
-          randoms = Array.from({ length: 16 }, roll);
-        let at = 0;
-        const hit = resolveSpellHit(profile, h.cLevel, skill, target, () => randoms[at++]!);
-        inputs.push(
-          [
-            h.cLevel,
-            h.Strength,
-            h.Dexterity,
-            h.Class >> 4,
-            profile.magicMin,
-            profile.magicMax,
-            profile.criticalPercent,
-            target.defense,
-            target.blocking,
-            staff?.definition ?? -1,
-            staff?.magic ?? 0,
-            staff?.level ?? 0,
-            staff?.durabilityLoss ?? 0,
-            skill.id,
-            skill.damage,
-            ...randoms,
-          ].join(" "),
-        );
-        expected.push([hit.damage, hit.flags, Number(hit.wearWeapon), at].join(" "));
+        const run = spawnSync(binary, [], {
+          input: [inputs.length, ...inputs].join("\n") + "\n",
+          encoding: "utf8",
+          timeout: 5000,
+        });
+        assert.equal(run.status, 0, run.stderr || String(run.error));
+        assert.deepEqual(run.stdout.trim().split("\n"), expected);
+      } finally {
+        await rm(temp, { recursive: true, force: true });
       }
-      const run = spawnSync(binary, [], {
-        input: [inputs.length, ...inputs].join("\n") + "\n",
-        encoding: "utf8",
-        timeout: 5000,
-      });
-      assert.equal(run.status, 0, run.stderr || String(run.error));
-      assert.deepEqual(run.stdout.trim().split("\n"), expected);
-    } finally {
-      await rm(temp, { recursive: true, force: true });
-    }
-  },
-);
+    },
+  );
 
 test(
   "actual UseSkill restores captured MP/AG after RunningSkill refills them, including fractional and refused costs",

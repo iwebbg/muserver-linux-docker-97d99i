@@ -72,7 +72,7 @@ test(
         sell: 660,
       });
       for (const patch of [
-        { id: 482 },
+        { id: 485 },
         { group: 14 },
         { serial: false },
         { width: 2 },
@@ -100,19 +100,19 @@ test(
     }
   },
 );
-test("Pasi offers13 reviewed equipment rows and3 active scrolls with original Windows resource prices and source grid gaps", async () => {
+test("Pasi offers13 reviewed equipment rows and4 active scrolls with original Windows resource prices and source grid gaps", async () => {
   const stock = shopStock(catalog, 2),
     { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
     { itemPrice } = await source("/packages/game/src/item-price.ts"),
     metadata = await readInventoryMetadata("/home/zdev/Downloads/DarksTeam 97d99i Client");
-  assert.equal(stock.length, 16);
+  assert.equal(stock.length, 17);
   assert.equal(stock.filter((s) => definition(s.bytes) < 480).length, 13);
   const scrolls = stock.filter((s) => definition(s.bytes) >= 480);
   assert.deepEqual(
     scrolls.map((s) => definition(s.bytes)),
-    [483, 490, 481],
+    [483, 490, 482, 481],
   );
-  assert.ok(scrolls[2]!.slot > scrolls[1]!.slot + 1, "inactive Lightning/Teleport rows retain their source footprints");
+  assert.ok(scrolls[3]!.slot > scrolls[2]!.slot + 1, "inactive Teleport rows retain their source footprints");
   assert.deepEqual(
     scrolls.map((s) => [
       definition(s.bytes),
@@ -122,6 +122,7 @@ test("Pasi offers13 reviewed equipment rows and3 active scrolls with original Wi
     [
       [483, 300, 100],
       [490, 1100, 380],
+      [482, 2900, 990],
       [481, 10900, 3600],
     ],
   );
@@ -246,7 +247,7 @@ test(
       assert.equal((await post("stock", { ...request, shop: 1 })).status, 400);
       const response = await post("stock", request);
       assert.equal(response.status, 200);
-      assert.equal(((await response.json()) as any).items.length, 16);
+      assert.equal(((await response.json()) as any).items.length, 17);
       await f.db.raw(
         "CREATE FUNCTION public.reject_scroll_buy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END; $$",
       );

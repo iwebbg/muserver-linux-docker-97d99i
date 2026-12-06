@@ -152,7 +152,7 @@ test(
         money = initialMoney;
       const open = async () => {
         c.talkToShop(npc.id);
-        await until(() => c.snapshot().npcConversation?.items?.length === 16, "Pasi stock missing");
+        await until(() => c.snapshot().npcConversation?.items?.length === 17, "Pasi stock missing");
       };
       const buy = async (id: number) => {
         const offer = c.snapshot().npcConversation.items.find((i: any) => i.definition === id);
@@ -177,6 +177,7 @@ test(
       for (const [id, skill] of [
         [483, 4],
         [490, 11],
+        [482, 3],
         [481, 2],
       ]) {
         const slot = await buy(id!),
@@ -200,7 +201,7 @@ test(
       }
       assert.deepEqual(f.commerceAttempts[0], f.commerceAttempts[1]);
       assert.deepEqual(f.scrollAttempts[0], f.scrollAttempts[1]);
-      assert.equal(f.scrollAttempts.length, 4);
+      assert.equal(f.scrollAttempts.length, 5);
       const duplicate = await buy(483),
         dupRow = await f.db("Character").where("Name", "PasiHero").first();
       serials.push(dupRow.Inventory.readUInt32BE(duplicate * 10 + 3));
@@ -224,10 +225,10 @@ test(
           c.snapshot().inventory.some((i: any) => i.slot === 0 && i.definition === 160),
         "staff equip missing",
       );
-      const skillSlot = c.snapshot().skills.find((s: any) => s.definition === 4).slot;
+      const skillSlot = c.snapshot().skills.find((s: any) => s.definition === 3).slot;
       c.castAtMonster(skillSlot, 512);
       await until(
-        () => c.snapshot().entry.mana === 57 && c.snapshot().targetSkill?.pending === false,
+        () => c.snapshot().entry.mana === 45 && c.snapshot().targetSkill?.pending === false,
         "learned staff cast missing",
       );
       assert.ok(sim.monster.life < 5000);
@@ -249,9 +250,9 @@ test(
         () => c.snapshot().shopSale?.pending === false && c.snapshot().entry.money === money,
         "staff sale missing",
       );
-      assert.equal(new Set(serials).size, 5);
+      assert.equal(new Set(serials).size, 6);
       const reservations = await f.db.withSchema("mu_runtime").table("item_serials");
-      assert.equal(reservations.length, 5);
+      assert.equal(reservations.length, 6);
       for (const serial of serials)
         assert.equal((await f.db.withSchema("mu_runtime").table("item_locations").where("serial", serial)).length, 0);
       c.disconnect();
@@ -262,10 +263,10 @@ test(
       c = await connect();
       assert.equal(c.snapshot().inventory.length, 0);
       assert.equal(c.snapshot().entry.money, money);
-      assert.equal(c.snapshot().entry.mana, 57);
+      assert.equal(c.snapshot().entry.mana, 45);
       assert.deepEqual(
         c.snapshot().skills.map((s: any) => s.definition),
-        [17, 4, 11, 2],
+        [17, 4, 11, 3, 2],
       );
       assert.equal((await auditItemLocations(f.db)).ok, true);
     } finally {

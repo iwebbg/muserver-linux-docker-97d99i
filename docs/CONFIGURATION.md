@@ -119,7 +119,7 @@ advertise unimplemented systems as enabled configuration switches.
 Pasi NPC254/shop2 is active in Lorencia. Existing config/shops/shop2.json owns
 stock, config/monsters/Spawns.json owns location, and config/items/Item.json owns
 scroll price (source raw BuyMoney) and staff durability/magicDurability. Default
-stock offers13 equipment rows plus the three active scrolls15/1,15/3,15/10;
+stock offers13 equipment rows plus the four active scrolls15/1,15/2,15/3,15/10;
 unsupported rows retain their grid space. Scroll prices must be positive for
 this commerce slice; .env gains no extra scalar or switch. Recreate DataServer
 for stock/prices, GameServer for NPC changes, both services for item metadata.
@@ -147,9 +147,12 @@ mechanics, with no new scalar setting. Nonmiss attacked0 messages share capacity
 with stagger4. It does not enable monster damage, summons or event AI. Source
 quirks, packet/queue contracts and evidence: COMBAT.md and MONSTERS.md.
 
-Prepared delayed monster knockback2 also follows MU_MONSTER_AI_ENABLED. The
-world-owned queue/position path is implemented, but no current skill/effect
-produces it; editing .env does not enable Lightning. Source150ms/shared-slot/
+Lightning3 delayed monster knockback2 follows MU_MONSTER_AI_ENABLED. Existing
+Monster.json resistances[2] supplies BYTE thunder resistance: zero uses no RNG;
+otherwise raw rand()%(resistance+1)==0 permits the effect. Resistance clears
+the cast success bit and prevents knockback; damage and MP/AG/staff costs remain.
+Disabling AI suppresses displacement while ordinary spell combat stays active.
+Source150ms/shared-slot/
 stand/path mechanics require no new scalar or JSON table. Recreate GameServer
 for simulation setting changes. Scope and transport evidence: COMBAT.md.
 
@@ -494,9 +497,9 @@ are integers. Class0 disallows,1 allows base/evolved,2 allows first evolution.
 Unknown/missing fields, duplicate IDs and documents above1MiB refuse. Optional
 _comment fields do not affect gameplay or the canonical cross-service fingerprint.
 
-Only targeted2/4/11/17 have active cast handlers, for already-owned Wizard/MG skills.
+Only targeted2/3/4/11/17 have active cast handlers, for already-owned Wizard/MG skills.
 Damage, mana, abilityCost and classRequirements are active there. Ordinary plain
-scrolls15/1,15/3,15/10 now teach2/4/11 atomically through encrypted item-use26.
+scrolls15/1,15/2,15/3,15/10 now teach2/3/4/11 atomically through encrypted item-use26.
 Their Skill.json requiredLevel/energyRate compute the source Energy requirement;
 requiredLevel is not a separate hero-level check. Both skill and Item.json class
 rules apply; scroll Item.json strength/agility/level feed item requirements.

@@ -1,7 +1,7 @@
 import type { CombatProfile } from "./combat-profile.ts";
 import { legacyCombatRandom, type NormalHit } from "./normal-combat.ts";
 import type { SkillDefinition } from "./skills/definitions.ts";
-export const targetedSpells: ReadonlySet<number> = new Set([2, 4, 11, 17]);
+export const targetedSpells: ReadonlySet<number> = new Set([2, 3, 4, 11, 17]);
 /** The original client sends six decoded bytes in C3/19. Dis from the old
  * seven-byte struct is not sent by its independently audited targeted sender. */
 export function spellAttack(packet: Buffer, wireType: number) {
@@ -91,4 +91,14 @@ export function resolveSpellHit(
   const floor = Math.trunc(level / 10);
   if (damage < floor) damage = Math.max(1, floor);
   return Object.freeze({ damage, flags: critical ? 0x80 : 0, wearWeapon });
+}
+
+/** UserAttack::retResistance(RESISTANCE_THUNDER): zero consumes no RNG.
+ * Resistance suppresses message2 and the animation success bit, not damage. */
+export function lightningEffect(resistance: number, random = legacyCombatRandom): boolean {
+  if (!Number.isInteger(resistance) || resistance < 0 || resistance > 255) throw Error("Invalid thunder resistance");
+  if (resistance === 0) return true;
+  const value = random();
+  if (!Number.isInteger(value) || value < 0 || value > 32767) throw Error("Invalid resistance random source");
+  return value % (resistance + 1) === 0;
 }
