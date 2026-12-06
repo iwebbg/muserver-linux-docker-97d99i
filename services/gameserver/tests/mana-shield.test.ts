@@ -202,7 +202,7 @@ test("elf Defense and Attack buffs affect only the caster for 60 s and cancel at
   await world.combat.elfBuff(owner, 28, owner.id);
   for (const a of [owner, peer])
     assert.deepEqual(
-      a.packets.filter((p) => p[2] === 0x19 && p[3] >= 27).map((p) => p[3]),
+      a.packets.filter((p) => p[2] === 0x19 && p[3]! >= 27).map((p) => p[3]),
       [27, 28],
     );
   await world.combat.monsterAttack(world.monsters.get(512)!, owner);

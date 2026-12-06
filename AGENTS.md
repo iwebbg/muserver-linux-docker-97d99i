@@ -63,3 +63,5 @@ original reference files remain read-only. Command Enable/Syntax and simple
 scalar settings still use .env.
 New tuning options need tests and honest activation status; do not silently
 hardcode them in gameplay logic. Base class/reference constants may stay in code.
+Do not port bugs from the original source: implement the correct behavior and record each correction
+and each deliberately retained quirk in docs/SOURCE_BUG_FIXES.md for the final review.
