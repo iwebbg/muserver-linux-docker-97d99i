@@ -1,7 +1,9 @@
 import { createHash } from "node:crypto";
 import { skillClassAllowed, skillRequiredEnergy, skillFingerprint, type SkillDefinition } from "./definitions.ts";
 import type { ItemDefinition } from "../items/definitions.ts";
-export const learnableScrolls: ReadonlySet<number> = new Set([480, 481, 482, 483, 485, 486, 488, 490]);
+export const learnableScrolls: ReadonlySet<number> = new Set([
+  480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 492, 493,
+]);
 export interface ScrollLearner {
   Class: number;
   Life: number;
@@ -19,7 +21,7 @@ export function scrollFingerprint(item: Readonly<ItemDefinition>, skill: SkillDe
     .digest("hex");
 }
 /** ProtocolUseItem CGUseItemRecv + UserMagic gObjMagicAdd, plain level0
- * Poison/Meteorite/Lightning/Fire Ball/Ice/Power Wave scrolls. Learning checks energy, not hero level.
+ * Poison/Meteorite/Lightning/Fire Ball/Flame/Teleport/Ice/Twister/Evil Spirits/Hell Fire/Power Wave/Blast/Inferno scrolls. Learning checks energy, not hero level.
  * Other scroll/orb handlers and nonzero item options remain separate work. */
 export function learnScroll(hero: ScrollLearner, slot: number, item: Readonly<ItemDefinition>, skill: SkillDefinition) {
   if (!/^([a-f0-9]{2}){760}$/.test(hero.Inventory) || !/^([a-f0-9]{2}){60}$/.test(hero.MagicList))

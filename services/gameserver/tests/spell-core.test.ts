@@ -236,7 +236,9 @@ for (const mode of ["damage", "lightning", "ice", "poison"] as const)
           const profile = deriveCombatProfile(h, items, readCombatSettings())!;
           assert.ok(profile);
           const staff = profile.items[0],
-            skill = skills.get(mode === "ice" ? 7 : mode === "poison" ? 1 : [1, 2, 3, 4, 7, 9, 11, 17][i % 8]!)!,
+            skill = skills.get(
+              mode === "ice" ? 7 : mode === "poison" ? 1 : [1, 2, 3, 4, 5, 7, 8, 9, 10, 11, 13, 14, 17][i % 13]!,
+            )!,
             target = { defense: roll() % 3000, blocking: i % 3 === 0 ? profile.attackRate + 100 : roll() % 300 },
             randoms = Array.from({ length: 16 }, roll);
           let at = 0;

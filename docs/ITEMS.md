@@ -804,13 +804,13 @@ places Pasi at Lorencia(118,113), direction3. Native C2/13 and encrypted talk30
 use that real NPC role. Existing map/distance<=5/PK<=4/window-expiry checks apply.
 No fixed runtime object ID is promised: supported merchants keep spawn order.
 
-Pasi now offers21 of shop2's29 rows: five Pad armor pieces, four staffs, four
-shields and eight active plain scrolls. All29 rows retain their source grid
+Pasi now offers26 of shop2's29 rows: five Pad armor pieces, four staffs, four
+shields and thirteen active plain scrolls. All29 rows retain their source grid
 footprints, including unoffered scrolls. Round Shield's invalid skill request
 keeps the existing native conversion; other worn skill effects remain refused.
-Only Poison Scroll15/0 (480), Teleport15/5 (485), Evil Spirits15/8 (488), Meteor Scroll15/1 (481), Lightning15/2 (482), Fireball15/3 (483),
+Only Poison Scroll15/0 (480), Teleport15/5 (485), Flame15/4 (484), Twister15/7 (487), Evil Spirits15/8 (488), Hell Fire15/9 (489), Blast15/12 (492), Inferno15/13 (493), Meteor Scroll15/1 (481), Lightning15/2 (482), Fireball15/3 (483),
 Ice15/6 (486), Power Wave15/10 (490) are offered
-and sold. Other scrolls/orbs/options/grades remain inactive. These eight can also
+and sold. Other scrolls/orbs/options/grades remain inactive. These thirteen can also
 be sold to the other active ordinary shops, matching the generic source shop path.
 
 CItem::Value's positive BuyMoney branch returns before wear. Item.json price is

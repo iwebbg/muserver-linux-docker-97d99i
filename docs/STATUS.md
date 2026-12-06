@@ -1,5 +1,12 @@
 # Current status
 
+- M6 directional skills: Flame, Twister, Hell Fire, Blast and Inferno now use the
+  1E/1D path with scrolls484/487/489/492/493 learned atomically and sold by Pasi
+  (26 of29 rows); Aqua Beam stays refused by the source allowlist. Focused
+  shared-audio tests (1200 damage states over 13 skills, 2184 learning states, 1624
+  prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
+  Completed task cadence:1/10.
+
 - M6 Evil Spirits: encrypted C3/1E casts now pay MP atomically and notify viewers,
   and C3/1D hits (five per cast within 8s) damage viewport monsters with normal magic
   rules; scroll488 learns and joins Pasi (21 of29). Focused shared-audio checks and

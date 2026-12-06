@@ -18,7 +18,7 @@ import { worldFixture, source } from "../../gameserver/tests/world-fixture.ts";
 const catalog = await readItemCatalog(""),
   definition = (bytes: Buffer) => bytes[0]! | ((bytes[7]! & 128) << 1);
 test(
-  "scroll fixed BuyMoney path matches1384 literal CItem::Value states including zero durability and raw-price sale rounding",
+  "scroll fixed BuyMoney path matches1624 literal CItem::Value states including zero durability and raw-price sale rounding",
   { timeout: 30000 },
   async () => {
     const temp = await mkdtemp(join(tmpdir(), "mu-scroll-price-"));
@@ -48,12 +48,12 @@ test(
         input.push([id, price]);
         expected.push([actual.buy, actual.sell]);
       };
-      for (const id of [480, 481, 482, 483, 485, 486, 488, 490])
+      for (const id of [480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 492, 493])
         for (const price of [1, 2, 3, 99, 100, 101, 299, 300, 306, 999, 1000, 1001, 1152, 1999, 10914, 2147483647])
           for (const durability of [0, 127, 255]) add(id, price, durability);
       for (let i = 0; i < 1000; i++)
         add(
-          [480, 481, 482, 483, 485, 486, 488, 490][i % 8]!,
+          [480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 492, 493][i % 13]!,
           1 + ((Math.imul(i + 1, 1103515245) >>> 0) % 2147483647),
           i % 256,
         );
@@ -70,13 +70,13 @@ test(
           .map((line) => line.split(" ").map(Number)),
         expected,
       );
-      assert.equal(expected.length, 1384);
+      assert.equal(expected.length, 1624);
       assert.deepEqual(scrollPrice({ ...catalog.definitions.get(483)!, price: 1999 }, 0, 128, 0), {
         buy: 1900,
         sell: 660,
       });
       for (const patch of [
-        { id: 484 },
+        { id: 494 },
         { group: 14 },
         { serial: false },
         { width: 2 },
@@ -104,17 +104,17 @@ test(
     }
   },
 );
-test("Pasi offers13 reviewed equipment rows and8 active scrolls with original Windows resource prices and source grid gaps", async () => {
+test("Pasi offers13 reviewed equipment rows and13 active scrolls with original Windows resource prices and source grid gaps", async () => {
   const stock = shopStock(catalog, 2),
     { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
     { itemPrice } = await source("/packages/game/src/item-price.ts"),
     metadata = await readInventoryMetadata("/home/zdev/Downloads/DarksTeam 97d99i Client");
-  assert.equal(stock.length, 21);
+  assert.equal(stock.length, 26);
   assert.equal(stock.filter((s) => definition(s.bytes) < 480).length, 13);
   const scrolls = stock.filter((s) => definition(s.bytes) >= 480);
   assert.deepEqual(
     scrolls.map((s) => definition(s.bytes)),
-    [483, 490, 482, 485, 481, 486, 480, 488],
+    [483, 490, 482, 485, 481, 486, 480, 484, 487, 488, 489, 492, 493],
   );
   for (let i = 1; i < scrolls.length; i++)
     assert.ok(scrolls[i]!.slot > scrolls[i - 1]!.slot, "active scroll rows keep source grid order");
@@ -132,7 +132,12 @@ test("Pasi offers13 reviewed equipment rows and8 active scrolls with original Wi
       [481, 10900, 3600],
       [486, 17500, 5800],
       [480, 28900, 9600],
+      [484, 44100, 14700],
+      [487, 63700, 21200],
       [488, 117600, 39200],
+      [489, 194100, 64700],
+      [492, 428000, 142600],
+      [493, 647600, 215800],
     ],
   );
   for (const s of stock) {
@@ -256,7 +261,7 @@ test(
       assert.equal((await post("stock", { ...request, shop: 1 })).status, 400);
       const response = await post("stock", request);
       assert.equal(response.status, 200);
-      assert.equal(((await response.json()) as any).items.length, 21);
+      assert.equal(((await response.json()) as any).items.length, 26);
       await f.db.raw(
         "CREATE FUNCTION public.reject_scroll_buy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END; $$",
       );

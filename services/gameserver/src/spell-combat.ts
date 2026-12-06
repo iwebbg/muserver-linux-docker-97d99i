@@ -3,7 +3,7 @@ import { legacyCombatRandom, type NormalHit } from "./normal-combat.ts";
 import type { SkillDefinition } from "./skills/definitions.ts";
 export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 17]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
-export const durationSpells: ReadonlySet<number> = new Set([9]);
+export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 13, 14]);
 /** CObjUseSkill::UseSkill(x,y,dir) notice, encrypted by the socket owner. */
 export function durationCastPacket(skill: number, caster: number, x: number, y: number, direction: number) {
   if (

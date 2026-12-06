@@ -52,11 +52,11 @@ test("source-derived potion prices match Windows resource-backed display, stock 
   assert.equal(commerce(initial, 82, catalog, 5, "buy", 0).reason, "insufficient_money");
   assert.equal(commerce(initial, 1000, catalog, 5, "buy", 119).reason, "unsupported_stock");
   const inactive = Buffer.from(initial);
-  testItem(484, 0x01020304).copy(inactive, 600);
+  testItem(494, 0x01020304).copy(inactive, 600);
   assert.equal(
     commerce(inactive, 1000, catalog, 5, "sell", 60).reason,
     "unsupported_price",
-    "Flame Scroll is inactive",
+    "Mass Teleport Scroll is inactive",
   );
   assert.equal(commerce(initial, 1000, catalog, 5, "sell", 0).ok, false);
   const full = Buffer.alloc(760, 255);

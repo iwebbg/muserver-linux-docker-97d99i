@@ -1224,8 +1224,12 @@ requirement: any committed cast within 8s authorizes five 1D packets. A skill th
 may not use disconnects; repeated target IDs disconnect; the speed penalty drops
 packets; each live ordinary monster in the owner's viewport takes normal magic damage
 with per-hit staff wear and ordinary kill/EXP/drop handling, with no 0x19 animation.
-Only skill 9 is enabled (durationSpells); Flame, Twister, Hell Fire, Aqua Beam, Blast
-and Inferno still need their own area/effect rules. Plain scroll488 (energy 220) learns
-and joins Pasi (21 of29 rows, buy117600/sell39200). Evidence: 1344 scroll-learning,
+Skills 5 Flame, 8 Twister, 9 Evil Spirits, 10 Hell Fire, 13 Blast and 14 Inferno are
+enabled (durationSpells): the source 1D allowlist gives them no skill-specific server
+rule beyond normal magic damage. Skill 12 Aqua Beam is absent from that allowlist, so
+its cast spends nothing and its hits are ignored. Plain scrolls 484/487/488/489/492/493
+learn atomically and Pasi now offers 26 of29 rows (Evil Spirits buy117600/sell39200;
+Flame 44100/14700, Twister 63700/21200, Hell Fire 194100/64700, Blast 428000/142600,
+Inferno 647600/215800). Area/knockback/status effects beyond damage are not source-backed. Evidence: 1344 scroll-learning,
 1384 price and 1200 damage source states, two world tests and a native encrypted
 lost-reply cast/hit/reentry test. Physical Windows acceptance remains pending.
