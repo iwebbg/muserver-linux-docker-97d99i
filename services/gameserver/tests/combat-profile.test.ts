@@ -122,7 +122,7 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     equip(h, 0, 0);
     const data = Buffer.from(h.Inventory, "hex");
     if (mode === "excellent") data[7]! |= 1;
-    if (mode === "accessory") equip(h, 7, 385);
+    if (mode === "accessory") equip(h, 7, 387); // second-generation wings stay unsupported
     if (mode === "unknown") data[0] = Array.from({ length: 224 }, (_, id) => id).find((id) => !definitions.has(id))!;
     if (mode === "stat") h.Strength = 32768;
     if (mode === "additional") {
@@ -133,6 +133,49 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     if (!["accessory", "slot"].includes(mode)) h.Inventory = data.toString("hex");
     assert.equal(deriveCombatProfile(h, definitions, settings), null, mode);
   }
+});
+test("first-generation wings add defense and their damage or magic option; other wings and options are refused", () => {
+  const base = (Class: number) => {
+      const h = hero(Class);
+      h.Strength = 400;
+      h.Energy = 400;
+      h.Dexterity = 100;
+      return h;
+    },
+    plain = deriveCombatProfile(base(16), definitions, settings)!;
+  const fairy = deriveCombatProfile(equip(base(16), 7, 384, 3, 255), definitions, settings)!;
+  assert.equal(
+    fairy.defense - plain.defense,
+    Math.trunc((25 + 19) / 2) - Math.trunc(25 / 2),
+    "Fairy Wings +3: 10 + 3*3 added before the halving",
+  );
+  assert.equal(fairy.rightMax, plain.rightMax, "12/0 has no combat option");
+  const heaven = deriveCombatProfile(equip(base(16), 7, 385, 0, 255, 0, 2), definitions, settings)!;
+  assert.deepEqual(
+    [heaven.magicMin - plain.magicMin, heaven.magicMax - plain.magicMax],
+    [8, 8],
+    "12/1 +2 option = +8 magic",
+  );
+  assert.equal(heaven.rightMax, plain.rightMax);
+  const satan = deriveCombatProfile(equip(base(16), 7, 386, 0, 255, 0, 3), definitions, settings)!;
+  assert.deepEqual(
+    [satan.rightMin - plain.rightMin, satan.rightMax - plain.rightMax, satan.leftMax - plain.leftMax],
+    [12, 12, 12],
+    "12/2 +3 option = +12 damage on both hands",
+  );
+  assert.equal(satan.magicMax, plain.magicMax);
+  const luck = deriveCombatProfile(equip(base(16), 7, 384, 0, 255, 1), definitions, settings)!;
+  assert.equal(luck.criticalPercent - plain.criticalPercent, 4, "a lucky wing adds the critical chance");
+  const broken = deriveCombatProfile(equip(base(16), 7, 386, 0, 0, 0, 3), definitions, settings)!;
+  assert.equal(broken.rightMax, plain.rightMax, "a broken wing adds no option");
+  for (const id of [387, 390, 392])
+    assert.equal(deriveCombatProfile(equip(base(16), 7, id), definitions, settings), null, `${id} stays unsupported`);
+  const excellent = base(16);
+  equip(excellent, 7, 384, 0, 255);
+  const data = Buffer.from(excellent.Inventory, "hex");
+  data[77]! |= 1;
+  excellent.Inventory = data.toString("hex");
+  assert.equal(deriveCombatProfile(excellent, definitions, settings), null, "excellent bits stay unsupported");
 });
 test("a plain pet or mount in the helper slot is admitted without changing any combat value; options refuse it", () => {
   const h = hero(16);

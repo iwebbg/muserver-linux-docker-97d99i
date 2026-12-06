@@ -1,5 +1,12 @@
 # Current status
 
+- M6 first-generation wings (12/0..2, ids 384..386) in the GameServer combat profile: slot 7 adds the wing's defense
+  before the halving and the +4/level damage (12/2) or magic (12/1) option to both hands / magic range, luck adds the
+  critical chance, a broken wing adds no option. Second-generation wings, excellent bits and other slot-7 items stay
+  refused. The DataServer item validators (received-damage, combat-cost, ...) still refuse a worn wing, so combat
+  fails closed for a winged character until they accept it (next task). Focused shared-audio tests and TypeScript
+  pass. Completed task cadence:4/10.
+
 - M6 Elf Heal on a visible party member: the caster pays, the member's own connection commits the Life through
   `life-heal`, both hear the cast. Strangers, dead members and non-visible members are refused for free. Unit-tested
   (mana-shield) and the DataServer op tested; no socket test of a member heal yet. Focused shared-audio tests and

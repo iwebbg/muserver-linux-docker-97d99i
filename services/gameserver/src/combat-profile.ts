@@ -59,7 +59,9 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
   const level = (bytes[1]! >> 3) & 15,
     additional = (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0),
     ammo = definition.id === 135 || definition.id === 143;
-  if (bytes.length !== 10 || definition.group > 11 || level > 11 || additional > 4 || bytes[7]! & 63) return null;
+  const wing = definition.group === 12 && definition.index <= 2;
+  if (bytes.length !== 10 || (definition.group > 11 && !wing) || level > 11 || additional > 4 || bytes[7]! & 63)
+    return null;
   const u16 = (value: number) => value & 65535,
     u8 = (value: number) => value & 255;
   const bonus = level * 3 + (level >= 10 ? (level - 9) * 2 - 1 : 0);
@@ -103,9 +105,10 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
     magic,
     durabilityLoss: loss,
     critical: durability > 0 && bytes[1]! & 4 ? 4 : 0,
-    additionalDamage: definition.group < 5 ? special(4) : 0,
-    additionalMagic: definition.group === 5 ? special(4) : 0,
-    additionalDefense: definition.group >= 7 ? special(4) : 0,
+    // First-generation wings (12/0..2): 12/1 improves magic, 12/2 damage, 12/0 life regeneration (no combat value).
+    additionalDamage: definition.group < 5 || (wing && definition.index === 2) ? special(4) : 0,
+    additionalMagic: definition.group === 5 || (wing && definition.index === 1) ? special(4) : 0,
+    additionalDefense: definition.group >= 7 && definition.group <= 11 ? special(4) : 0,
     additionalBlocking: definition.group === 6 ? special(5) : 0,
   });
 }
@@ -139,11 +142,12 @@ export function deriveCombatProfile(
       items.push(null); // Guardian Angel/Satan/Unilia/Dinorant: effects are applied by the combat handlers.
       continue;
     }
+    if (slot === 7 && !(definition && definition.group === 12 && definition.index <= 2)) return null;
     if (
       !definition ||
-      slot > 6 ||
-      definition.group > 11 ||
-      (slot >= 2 && definition.group !== slot + 5) ||
+      slot > 7 ||
+      (slot < 7 && definition.group > 11) ||
+      (slot >= 2 && slot < 7 && definition.group !== slot + 5) ||
       (slot < 2 && definition.group > 6)
     )
       return null;
@@ -159,15 +163,16 @@ export function deriveCombatProfile(
     r = right?.definition ?? -1,
     l = left?.definition ?? -1;
   const bow = (r >= 136 && r < 143) || r === 144 || (l >= 128 && l < 135) || l === 145;
-  const numerator = bow ? d : base === 2 ? s + d : s,
-    minimum = trunc(numerator / (base === 0 && !bow ? 8 : 7)),
-    maximum = trunc(numerator / 4);
+  const wing = items[7],
+    numerator = bow ? d : base === 2 ? s + d : s,
+    minimum = trunc(numerator / (base === 0 && !bow ? 8 : 7)) + (wing?.additionalDamage ?? 0),
+    maximum = trunc(numerator / 4) + (wing?.additionalDamage ?? 0);
   let rightMin = minimum + (right?.damageMin ?? 0) + (right?.additionalDamage ?? 0),
     rightMax = maximum + (right?.damageMax ?? 0) + (right?.additionalDamage ?? 0),
     leftMin = minimum + (left?.damageMin ?? 0) + (left?.additionalDamage ?? 0),
     leftMax = maximum + (left?.damageMax ?? 0) + (left?.additionalDamage ?? 0);
-  const magicMin = trunc(e / 9) + (right?.additionalMagic ?? 0),
-    magicMax = trunc(e / 4) + (right?.additionalMagic ?? 0);
+  const magicMin = trunc(e / 9) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0),
+    magicMax = trunc(e / 4) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0);
   const realWeapon = (id: number) => id >= 0 && id < 192 && id !== 135 && id !== 143;
   const weaponSpeed =
       realWeapon(r) && realWeapon(l)
@@ -193,7 +198,8 @@ export function deriveCombatProfile(
   let defense =
     trunc(d / (base === 2 ? 10 : base === 1 ? 3 : 4)) +
     items.slice(2, 7).reduce((sum, item) => sum + itemDefense(item), 0) +
-    itemDefense(left);
+    itemDefense(left) +
+    itemDefense(wing);
   if (full && high + ten >= 5) defense += trunc(defense / (high >= 5 ? 10 : 20));
   defense = trunc((defense * 10) / 20);
   const ammoBonus = (value: number, level: number) =>
