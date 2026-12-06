@@ -23,7 +23,7 @@ export function parseMessages(json: unknown): Messages {
     table.set(id as number, text);
   }
   return Object.freeze({
-    text(id, ...args) {
+    text(id: number, ...args: (number | string)[]) {
       const template = table.get(id);
       if (template === undefined) throw Error(`Unknown message ${id}`);
       let next = 0;
