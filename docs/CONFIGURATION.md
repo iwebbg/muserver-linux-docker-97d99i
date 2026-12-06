@@ -591,3 +591,9 @@ column in config/commands/GMSystem.json; the blocked bit (Character.CtlCode & 1)
 
 MU_EXIT_COMMAND_ENABLED / _TYPE / _ONLY_FOR_VIPS / _SYNTAX (1 / 0 / 0 / /exit): active. TYPE 0 closes the connection after 5 seconds (the state is saved by the
 normal connection close), 1 at once; refused with MSG84 while dead, travelling or inside an NPC window (assumption: the source conditions are in the DLL).
+
+## Entry notices
+
+MU_CONNECT_NOTICE (empty = none), MU_GM_NOTICE_ENABLED (1): active. Every entering player sees the connect notice and, while MU_VIP_ENABLED is 1 and no VIP is
+active, the /buyvip hint (MSG236); a Game Master with a GMSystem.json row sees the row's expiry (MSG262, day.month.year), an expired row shows MSG311, and a Game
+Master's entry is announced to everyone (MSG260) while MU_GM_NOTICE_ENABLED is 1. The original ConnectNotice default (a DarksTeam advertisement) is not shipped.

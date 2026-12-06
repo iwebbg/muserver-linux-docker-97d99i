@@ -46,6 +46,10 @@ export class GameMasters {
     const today = now.getUTCFullYear() * 10000 + (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
     return today <= row.expireYear * 10000 + row.expireMonth * 100 + row.expireDay ? row : undefined;
   }
+  /** True when the name has a row that has run out (the entry shows MSG311). */
+  expired(name: string, now = new Date()) {
+    return this.enabled && this.rows.has(name.toLowerCase()) && !this.find(name, now);
+  }
   isGameMaster(name: string, now = new Date()) {
     return this.find(name, now) !== undefined;
   }

@@ -11,6 +11,7 @@ import { readVipDuration } from "./vip-command.ts";
 import { readGmSystem } from "./config/gm-system.ts";
 import { readCharInfoSettings } from "./charinfo-command.ts";
 import { readExitSettings } from "./exit-command.ts";
+import { readEntryNotices } from "./entry-notices.ts";
 import { readMarrySettings } from "./marry-command.ts";
 import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
 import { readBroadcastCommand } from "./post-command.ts";
@@ -64,6 +65,7 @@ const app = createGameServer(
     sellCommand: readBroadcastCommand(process.env, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     charInfo: readCharInfoSettings(process.env),
     exitCommand: readExitSettings(process.env),
+    entryNotices: readEntryNotices(process.env),
     marryCommand: readMarrySettings(process.env),
     moveAllEnabled: readEnableFlag(process.env, "MU_MOVEALL_COMMAND_ENABLED"),
     gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),

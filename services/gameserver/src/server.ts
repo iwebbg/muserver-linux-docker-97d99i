@@ -39,6 +39,7 @@ import {
 import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
 import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
+import { readEntryNotices, type EntryNotices } from "./entry-notices.ts";
 import { readExitSettings, type ExitSettings } from "./exit-command.ts";
 import { charInfoLines, readCharInfoSettings, type CharInfoSettings } from "./charinfo-command.ts";
 import {
@@ -134,6 +135,7 @@ export function createGameServer(
     marryCommand?: MarrySettings;
     charInfo?: CharInfoSettings;
     exitCommand?: ExitSettings;
+    entryNotices?: EntryNotices;
     gmoveEnabled?: boolean;
   },
 ) {
@@ -159,6 +161,7 @@ export function createGameServer(
     banCharEnabled = characters?.banCharEnabled ?? true,
     unbanCharEnabled = characters?.unbanCharEnabled ?? true,
     moveAllEnabled = characters?.moveAllEnabled ?? true,
+    entryNoticeSettings = characters?.entryNotices ?? { connectNotice: "", gmLoginNotice: false, vipHint: false },
     exitSettings = characters?.exitCommand ?? readExitSettings(),
     charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
     traceReady = new WeakMap<Actor, number>(),
@@ -1362,6 +1365,15 @@ export function createGameServer(
             characters.world.add(actor);
             if (result.vipExpired === true) send(commandNotice(messages.text(263)));
             else if (vipActive(actor.vipUntil)) send(commandNotice(messages.text(233, vipDate(actor.vipUntil!))));
+            else if (entryNoticeSettings.vipHint) send(commandNotice(messages.text(236)));
+            if (entryNoticeSettings.connectNotice) send(commandNotice(entryNoticeSettings.connectNotice));
+            const gmRow = gameMasters.find(actor.hero.Name);
+            if (gmRow) send(commandNotice(messages.text(262, gmRow.expireDay, gmRow.expireMonth, gmRow.expireYear)));
+            else if (gameMasters.expired(actor.hero.Name)) send(commandNotice(messages.text(311)));
+            if (entryNoticeSettings.gmLoginNotice && isGm(actor)) {
+              const line = commandNotice(messages.text(260, actor.hero.Name));
+              for (const other of characters.world.actors.values()) other.send(line);
+            }
             log("info", "character_entered", {
               connection,
               account: lease.account,

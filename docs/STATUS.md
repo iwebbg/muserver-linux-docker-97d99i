@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam entry notices (task 15): ConnectNotice, GM login announcement (MSG260), GM row expiry (MSG262/311) and the VIP hint (MSG236). Live tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:15/10 (owner-run regression pending).
 - DarksTeam /exit (task 14): delayed or immediate connection close through the normal close path, OnlyForVIPs, MSG83/84. Live tested (type 1).
   Focused shared-audio tests and TypeScript pass. Completed task cadence:14/10 (owner-run regression pending).
 - DarksTeam /banchar and /unbanchar (task 13): GMSystem-permissioned durable CtlCode bit 1 set/clear, online target disconnected, selection already

@@ -7,6 +7,7 @@ import { readSimulationSettings } from "../src/config/simulation.ts";
 import { parseGmSystem } from "../src/config/gm-system.ts";
 import { parseGmove, parseMoveAll } from "../src/gm-move.ts";
 import { hasHeartOfLove, marryRefusal, readMarrySettings, type MarryParty } from "../src/marry-command.ts";
+import { readEntryNotices } from "../src/entry-notices.ts";
 import { readExitSettings } from "../src/exit-command.ts";
 import { readMessagesSync } from "../src/config/messages.ts";
 import { readCommandSyntax } from "../src/config/commands.ts";
@@ -70,6 +71,9 @@ test("marry rules, Heart of Love detection, settings and the GM move operands", 
   assert.ok(!hasHeartOfLove(Buffer.alloc(760, 255).toString("hex")));
   assert.deepEqual([readExitSettings({}).force, readExitSettings({ MU_EXIT_COMMAND_TYPE: "1" }).force], [false, true]);
   assert.throws(() => readExitSettings({ MU_EXIT_COMMAND_ENABLED: "2" }), /MU_EXIT_COMMAND_ENABLED/);
+  assert.equal(readEntryNotices({}).connectNotice, "");
+  assert.throws(() => readEntryNotices({ MU_CONNECT_NOTICE: "bad\u00e9" }), /MU_CONNECT_NOTICE/);
+  assert.throws(() => readEntryNotices({ MU_GM_NOTICE_ENABLED: "2" }), /MU_GM_NOTICE_ENABLED/);
   assert.deepEqual(parseGmove("Bob 2 10 20"), { name: "Bob", map: 2, x: 10, y: 20 });
   assert.equal(parseGmove("Bob 2 10"), null);
   assert.equal(parseGmove("Bob 2 10 256"), null);
@@ -89,6 +93,7 @@ test(
       f = await worldFixture({
         world,
         gameOptions: {
+          entryNotices: readEntryNotices({ MU_CONNECT_NOTICE: "Welcome here", MU_VIP_ENABLED: "1" }),
           exitCommand: readExitSettings({ MU_EXIT_COMMAND_TYPE: "1" }),
           gameMasters: parseGmSystem({
             enabled: 1,
@@ -188,6 +193,15 @@ test(
           MapPosY: 16,
         }),
         row = (name: string) => f.db("Character").where("Name", name).first();
+      await until(
+        () =>
+          ["Welcome here", "[GM System] Your GM status expires on 1.1.2100.", "MarryHusb has logged in!"].every(
+            (line) => husband.texts().includes(line),
+          ),
+        "entry notices",
+      );
+      assert.ok(husband.texts().includes("- Use /buyvip to buy a vip membership now!"));
+      assert.ok(!wife.texts().includes("[GM System] Your GM status expires on 1.1.2100."));
       assert.deepEqual(await husband.say("/marry"), ["Usage: /marry <player name>."]);
       assert.deepEqual(await husband.say("/marry Nobody"), ["Nobody is offline or doesnt exist."]);
       assert.deepEqual(await husband.say("/marry MarryHusb"), ["Are you kidding me?"]);
