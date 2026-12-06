@@ -630,3 +630,10 @@ one original row. Unit tested; no live kill test of an extra pile.
 Host path config/commands/CharacterStatLimits.json (read-only mount `/config/commands`, MU_COMMANDS_DIR, DataServer): one row per class code (0, 1, 16, 17, 32, 33, 48) with `Strength`, `Dexterity`,
 `Vitality`, `Energy`. Active for point allocation and /addstr, /addagi, /addvit, /addene: the cap of a stat is the class row bounded by MU_MAX_STAT (a class without a row uses MU_MAX_STAT).
 The shipped rows keep the original 32767. The 'limit' of a stat_limit refusal is that cap. Unit tested; no live client test.
+
+## Potion percents and usage delay (Common.ini [Heal] / [Mana])
+
+MU_POTION_APPLE_PERCENT / _SMALL_LIFE_PERCENT / _MEDIUM_LIFE_PERCENT / _LARGE_LIFE_PERCENT (15 / 30 / 40 / 50), MU_POTION_SMALL_MANA_PERCENT / _MEDIUM_MANA_PERCENT / _LARGE_MANA_PERCENT
+(20 / 30 / 40) and MU_POTION_HEAL_DELAY_MS / MU_POTION_MANA_DELAY_MS (150 / 150, 0 = none): active in DataServer and GameServer (same variables). The defaults for the percents are the 97d source
+values that the bit-exact potion tests were built from; DarksTeam's Common.ini ships apple 10, small 20, medium 30, large 40 (set those to match it). A potion used inside the delay is refused
+with MSG277 / MSG278 (remaining milliseconds) and consumes nothing; the delay is tracked per connection and kind.

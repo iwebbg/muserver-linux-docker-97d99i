@@ -8,6 +8,7 @@ import { ordinaryDeathItem } from "./death-item.ts";
 import { ordinaryDeathPenalty } from "./death-penalty.ts";
 import { validateGround, dropResult, pickupRefused, pickupResult } from "./ground.ts";
 import { restVitals, restPackets, restRecoveryReply } from "./rest-recovery.ts";
+import { readPotionSettings, type PotionSettings } from "./config/potions.ts";
 import { potionReply, potionRefused, potionRecoveryReply } from "./potion.ts";
 import { maximumAbility, regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { statAllocation, statAllocationReply } from "./stat-allocation.ts";
@@ -139,6 +140,7 @@ export function createGameServer(
     entryNotices?: EntryNotices;
     /** Most logged-in connections (0 = no limit). */
     maxOnline?: number;
+    potions?: PotionSettings;
     allowKillers?: { move: boolean; shops: boolean };
     /** MU_MAX_ZEN_IN_VAULT (the DataServer owns the real limit; this validates its replies). */
     vaultMaxZen?: number;
@@ -172,6 +174,7 @@ export function createGameServer(
     moveAllEnabled = characters?.moveAllEnabled ?? true,
     entryNoticeSettings = characters?.entryNotices ?? { connectNotice: "", gmLoginNotice: false, vipHint: false },
     maxOnline = characters?.maxOnline ?? 0,
+    potionSettings = characters?.potions ?? readPotionSettings(),
     allowKillers = characters?.allowKillers ?? { move: false, shops: false },
     vaultMaxZen = characters?.vaultMaxZen ?? 100000000,
     authenticated = new Set<string>(),
@@ -282,6 +285,8 @@ export function createGameServer(
     let conversation: { merchant: number; expires: number } | null = null;
     let vault: VaultSnapshot | null = null;
     let warehouseMoney: number | null = null;
+    /** performance.now() after which the next healing (0) / mana (1) potion may be used (Common.ini UsageDelay). */
+    const potionReadyAt: [number, number] = [0, 0];
     let actor: Actor | null = null,
       listed = new Set<string>(),
       scheduledRevision = 0,
@@ -2602,6 +2607,14 @@ export function createGameServer(
                 for (const packet of reply.packets) send(packet);
                 return;
               }
+              const kind = definition < 452 ? 0 : 1,
+                remaining = Math.ceil(potionReadyAt[kind]! - performance.now());
+              if (remaining > 0) {
+                send(potionRefused(current.hero.Life));
+                send(commandNotice(messages.text(kind === 0 ? 277 : 278, remaining)));
+                return;
+              }
+              const before = current.hero.Inventory;
               let result;
               for (let attempt = 0; attempt < 2; attempt++) {
                 try {
@@ -2619,8 +2632,12 @@ export function createGameServer(
                 slot,
                 current.ability!,
                 characters.world.itemDefinition(definition),
+                potionSettings,
               );
               current.hero = reply.next;
+              if (reply.next.Inventory !== before)
+                potionReadyAt[definition < 452 ? 0 : 1] =
+                  performance.now() + (definition < 452 ? potionSettings.healDelayMs : potionSettings.manaDelayMs);
               if (reply.fillLife) current.potionFill = reply.fillLife;
               inventoryRevision = result.revision;
               for (const packet of reply.packets) send(packet);

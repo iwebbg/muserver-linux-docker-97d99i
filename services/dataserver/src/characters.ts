@@ -26,6 +26,7 @@ import {
 } from "./config/reset-command.ts";
 import type { ResetRuleTables } from "./config/reset-rules.ts";
 import { addStats, statFields, statStateFields } from "./add-stats.ts";
+import { readPotionSettings, type PotionSettings } from "./config/potions.ts";
 import { statCap } from "./config/stat-limits.ts";
 import { readAddCommandSettings, type AddCommandSettings } from "./config/add-command.ts";
 import { readVaultCommandSettings, type VaultCommandSettings } from "./config/vault-command.ts";
@@ -137,6 +138,7 @@ export class Characters {
   private readonly skillDefinitions: ReadonlyMap<number, SkillDefinition>;
   private readonly pkClearCommand: PkClearSettings;
   private readonly vipSystem: VipSettings;
+  private readonly potionSettings: PotionSettings;
   constructor(
     database: Knex,
     catalog?: ItemCatalog,
@@ -150,7 +152,9 @@ export class Characters {
     groundSettings: GroundSettings = readGroundSettings(),
     skillDefinitions: ReadonlyMap<number, SkillDefinition> = new Map(),
     vipSystem: VipSettings = readVipSettings(),
+    potionSettings: PotionSettings = readPotionSettings(),
   ) {
+    this.potionSettings = potionSettings;
     this.vipSystem = vipSystem;
     this.skillDefinitions = skillDefinitions;
     this.ground = new GroundStore(database, catalog, groundSettings);
@@ -908,7 +912,7 @@ export class Characters {
         createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
       )
         throw new DataFailure(409);
-      const result = usePotion(hero.Inventory, hero, this.catalog!, input.slot),
+      const result = usePotion(hero.Inventory, hero, this.catalog!, input.slot, this.potionSettings),
         reply = { ...result, revision: lease.inventory_revision + (result.ok ? 1 : 0) };
       if (result.ok)
         await trx("Character")

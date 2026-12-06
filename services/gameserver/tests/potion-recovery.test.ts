@@ -9,6 +9,7 @@ import { readItemDefinitions } from "../src/items/definitions.ts";
 import { readSimulationSettings } from "../src/config/simulation.ts";
 import { characterTemplate } from "../../dataserver/src/character-template.ts";
 import type { Hero } from "../src/character-packets.ts";
+import { readPotionSettings } from "../src/config/potions.ts";
 import { source, clientRoot, until, worldFixture } from "./world-fixture.ts";
 function hero(): Hero {
   const t = characterTemplate(0)!;
@@ -121,7 +122,11 @@ test(
         undefined,
         items,
       ),
-      f = await worldFixture({ world, dropFirstPotionRecoveryReply: true }),
+      f = await worldFixture({
+        world,
+        dropFirstPotionRecoveryReply: true,
+        gameOptions: { potions: readPotionSettings({ MU_POTION_HEAL_DELAY_MS: "0", MU_POTION_MANA_DELAY_MS: "0" }) },
+      }),
       clients: any[] = [];
     try {
       const { NativeSession } = await source("/apps/desktop/session.ts"),

@@ -11,6 +11,7 @@ import { readVipDuration } from "./vip-command.ts";
 import { readGmSystem } from "./config/gm-system.ts";
 import { readCharInfoSettings } from "./charinfo-command.ts";
 import { readExitSettings } from "./exit-command.ts";
+import { readPotionSettings } from "./config/potions.ts";
 import { readEntryNotices } from "./entry-notices.ts";
 import { readKillerRules, readMaxOnline, readVaultMaxZen } from "./entry-notices.ts";
 import { readNews } from "./config/news.ts";
@@ -75,6 +76,7 @@ const app = createGameServer(
     news: await readNews(process.env.MU_MESSAGES_DIR ?? "/config/messages"),
     vaultMaxZen: readVaultMaxZen(process.env),
     allowKillers: readKillerRules(process.env),
+    potions: readPotionSettings(process.env),
     marryCommand: readMarrySettings(process.env),
     moveAllEnabled: readEnableFlag(process.env, "MU_MOVEALL_COMMAND_ENABLED"),
     gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),

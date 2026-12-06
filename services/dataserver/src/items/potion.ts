@@ -1,10 +1,17 @@
+import { readPotionSettings, type PotionSettings } from "../config/potions.ts";
 import { plainHelper, plainWing } from "./helper.ts";
 import { wingBonus } from "./wing-bonus.ts";
 import { storedInventory } from "./inventory.ts";
 import type { ItemCatalog } from "./catalog.ts";
 /** ProtocolUseItem14/0..3 creates transient FillLife; UserUseItem drains it. */
-export function potionLife(maximum: number, level: number, definition: number, value: number) {
-  const rate = [15, 30, 40, 50][definition - 448];
+export function potionLife(
+  maximum: number,
+  level: number,
+  definition: number,
+  value: number,
+  rates: readonly number[] = readPotionSettings().life,
+) {
+  const rate = rates[definition - 448];
   if (
     rate === undefined ||
     !Number.isFinite(maximum) ||
@@ -51,8 +58,15 @@ export function recoverPotion(life: number, maximum: number, fill: PotionFill) {
 }
 
 /** ProtocolUseItem.cpp CGUseItemRecv14/4..6. AddMana is zero in this slice. */
-export function potionMana(mana: number, maximum: number, level: number, definition: number, value: number) {
-  const rate = [20, 30, 40][definition - 452];
+export function potionMana(
+  mana: number,
+  maximum: number,
+  level: number,
+  definition: number,
+  value: number,
+  rates: readonly number[] = readPotionSettings().mana,
+) {
+  const rate = rates[definition - 452];
   if (
     rate === undefined ||
     ![mana, maximum].every((n) => Number.isFinite(n) && n >= 0 && n <= 2147483647) ||
@@ -77,6 +91,7 @@ export function usePotion(
   hero: { Class: number; Life: number; Mana: number; MaxMana: number; MaxLife: number; cLevel: number },
   catalog: ItemCatalog,
   slot: number,
+  settings: PotionSettings = readPotionSettings(),
 ) {
   const refused = (reason: string) => ({
     ok: false,
@@ -125,8 +140,22 @@ export function usePotion(
     fillLife: number | null = null;
   try {
     if (item.definition < 452)
-      fillLife = potionLife(hero.MaxLife + bonus.life, hero.cLevel, item.definition, item.metadata.value);
-    else Mana = potionMana(hero.Mana, hero.MaxMana + bonus.mana, hero.cLevel, item.definition, item.metadata.value);
+      fillLife = potionLife(
+        hero.MaxLife + bonus.life,
+        hero.cLevel,
+        item.definition,
+        item.metadata.value,
+        settings.life,
+      );
+    else
+      Mana = potionMana(
+        hero.Mana,
+        hero.MaxMana + bonus.mana,
+        hero.cLevel,
+        item.definition,
+        item.metadata.value,
+        settings.mana,
+      );
   } catch {
     return refused("unsupported_mana");
   }

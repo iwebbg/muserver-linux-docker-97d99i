@@ -4,6 +4,7 @@ import { readPkClearSettings } from "./config/pk-clear.ts";
 import { readGrandResetCommandSettings, readResetCommandSettings } from "./config/reset-command.ts";
 import { readResetRuleTables } from "./config/reset-rules.ts";
 import { readAddCommandSettings } from "./config/add-command.ts";
+import { readPotionSettings } from "./config/potions.ts";
 import { readStatLimits } from "./config/stat-limits.ts";
 import { readVaultCommandSettings } from "./config/vault-command.ts";
 import { readVipSettings } from "./config/vip.ts";
@@ -60,6 +61,7 @@ const app = createDataServer(
     groundSettings,
     await readSkillDefinitions(process.env.MU_SKILLS_DIR ?? "/config/skills"),
     readVipSettings(process.env),
+    readPotionSettings(process.env),
   ),
   secret,
   () => database.raw("SELECT 1"),

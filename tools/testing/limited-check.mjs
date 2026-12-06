@@ -781,6 +781,7 @@ const tasks = {
       "--test-concurrency=1",
       "services/dataserver/tests/potion.test.ts",
       "services/gameserver/tests/potion.test.ts",
+      "services/gameserver/tests/potion-settings.test.ts",
     ],
   ],
   "mana-potion-format": [

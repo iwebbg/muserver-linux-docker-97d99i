@@ -1,10 +1,17 @@
+import { readPotionSettings, type PotionSettings } from "./config/potions.ts";
 import { withWingBonus } from "./wing-bonus.ts";
 import { validateHero, type Hero } from "./character-packets.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import type { ItemDefinition } from "./items/definitions.ts";
 /** ProtocolUseItem14/0..3 creates transient FillLife; UserUseItem drains it. */
-export function potionLife(maximum: number, level: number, definition: number, value: number) {
-  const rate = [15, 30, 40, 50][definition - 448];
+export function potionLife(
+  maximum: number,
+  level: number,
+  definition: number,
+  value: number,
+  rates: readonly number[] = readPotionSettings().life,
+) {
+  const rate = rates[definition - 448];
   if (
     rate === undefined ||
     !Number.isFinite(maximum) ||
@@ -51,8 +58,15 @@ export function recoverPotion(life: number, maximum: number, fill: PotionFill) {
 }
 
 /** ProtocolUseItem.cpp CGUseItemRecv14/4..6. AddMana is zero in this slice. */
-export function potionMana(mana: number, maximum: number, level: number, definition: number, value: number) {
-  const rate = [20, 30, 40][definition - 452];
+export function potionMana(
+  mana: number,
+  maximum: number,
+  level: number,
+  definition: number,
+  value: number,
+  rates: readonly number[] = readPotionSettings().mana,
+) {
+  const rate = rates[definition - 452];
   if (
     rate === undefined ||
     ![mana, maximum].every((n) => Number.isFinite(n) && n >= 0 && n <= 2147483647) ||
@@ -84,6 +98,7 @@ export function potionReply(
   slot: number,
   ability: number,
   item: Readonly<ItemDefinition> | undefined,
+  settings: PotionSettings = readPotionSettings(),
 ) {
   if (
     !result ||
@@ -118,9 +133,11 @@ export function potionReply(
     next.Mana !==
       (definition < 452
         ? hero.Mana
-        : potionMana(hero.Mana, withWingBonus(hero).MaxMana, hero.cLevel, definition, item.value)) ||
+        : potionMana(hero.Mana, withWingBonus(hero).MaxMana, hero.cLevel, definition, item.value, settings.mana)) ||
     result.fillLife !==
-      (definition < 452 ? potionLife(withWingBonus(hero).MaxLife, hero.cLevel, definition, item.value) : null)
+      (definition < 452
+        ? potionLife(withWingBonus(hero).MaxLife, hero.cLevel, definition, item.value, settings.life)
+        : null)
   )
     throw Error("Invalid potion delta");
   if (quantity) bytes[offset + 2] = quantity;

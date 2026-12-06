@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { potionReply, potionRefused } from "../src/potion.ts";
 import { readItemDefinitions } from "../src/items/definitions.ts";
 import { characterTemplate } from "../../dataserver/src/character-template.ts";
+import { readPotionSettings } from "../src/config/potions.ts";
 import { source, clientRoot, until, worldFixture } from "./world-fixture.ts";
 import type { Hero } from "../src/character-packets.ts";
 function inventory() {
@@ -64,7 +65,10 @@ test(
   "real encrypted native potion requests survive a lost commit reply, clear the item latch and reconnect durably",
   { timeout: 30000 },
   async () => {
-    const f = await worldFixture({ dropFirstPotionReply: true }),
+    const f = await worldFixture({
+        dropFirstPotionReply: true,
+        gameOptions: { potions: readPotionSettings({ MU_POTION_HEAL_DELAY_MS: "0", MU_POTION_MANA_DELAY_MS: "0" }) },
+      }),
       clients: any[] = [];
     try {
       const { NativeSession } = await source("/apps/desktop/session.ts"),
