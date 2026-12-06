@@ -2256,7 +2256,7 @@ export class Characters {
       ].includes(input.skill) ||
       (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||
       (input.wear === 1 && (input.skill < 19 || input.skill > 23) && input.skill !== 49) ||
-      (input.skill === 26) !== (input.heal !== undefined) ||
+      (input.heal !== undefined && input.skill !== 26) ||
       (input.heal !== undefined &&
         (!Number.isInteger(input.heal) ||
           input.heal < 1 ||

@@ -52,6 +52,8 @@ export interface Actor {
   restRecovery?: () => Promise<void> | void;
   /** Satan (3) or Dinorant (1) Life cost of one hit, committed before the damage lands. */
   helperCost?: (cost: 1 | 3) => Promise<boolean>;
+  /** Life added by a party member's Heal, committed on this connection's own character. */
+  healed?: (heal: number) => Promise<boolean>;
   /** Trade settlement of the connection that owns this actor (the second ready flag runs it). */
   tradeSettle?: (settlement: TradeSettlement) => Promise<1 | 2>;
   /** This connection's lease and fences for a trade settlement. */

@@ -424,6 +424,42 @@ export function createGameServer(
       send(refill);
       return true;
     };
+    const healed = async (current: Actor, heal: number) => {
+      if (closed || closing || !lease || actor !== current || !(current.hero.Life > 0)) return false;
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        life: current.hero.Life,
+        heal,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("life-heal", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return false;
+      if (
+        result?.ok !== true ||
+        result.Life !== Math.min(current.hero.MaxLife, Math.fround(current.hero.Life + heal)) ||
+        result.Inventory !== current.hero.Inventory ||
+        result.revision !== inventoryRevision + 1
+      )
+        throw Error("Invalid life heal reply");
+      inventoryRevision = result.revision;
+      current.hero = { ...current.hero, Life: result.Life };
+      const refill = Buffer.from([0xc1, 7, 0x26, 0xff, 0, 0, 0]);
+      refill.writeUInt16BE(Math.trunc(result.Life) & 65535, 4);
+      send(refill);
+      return true;
+    };
     const spellCost = async (current: Actor, cost: SpellCost) => {
       if (closed || closing || !lease || actor !== current) return false;
       const skill = characters!.world.skillDefinition(cost.skill);
@@ -1058,6 +1094,7 @@ export function createGameServer(
             selected.spellCost = (cost) => spellCost(selected, cost);
             selected.combatCost = (cost) => combatCost(selected, cost);
             selected.helperCost = (cost) => helperCost(selected, cost);
+            selected.healed = (heal) => healed(selected, heal);
             selected.tradeSettle = (settlement) => tradeSettle(selected, settlement);
             selected.tradeLease = () => tradeLease(selected);
             selected.tradeApply = (side) => tradeApply(selected, side);

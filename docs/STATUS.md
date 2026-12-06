@@ -1,5 +1,10 @@
 # Current status
 
+- M6 Elf Heal on a visible party member: the caster pays, the member's own connection commits the Life through
+  `life-heal`, both hear the cast. Strangers, dead members and non-visible members are refused for free. Unit-tested
+  (mana-shield) and the DataServer op tested; no socket test of a member heal yet. Focused shared-audio tests and
+  TypeScript pass. Completed task cadence:3/10.
+
 - M6 DataServer `life-heal` operation (Elf Heal received by a party member): adds Life capped at MaxLife on the
   receiver's own durable character, fenced by lease revision, Life and inventory hash, replay-safe. Not yet called
   by the GameServer. Focused shared-audio test and TypeScript pass. Completed task cadence:2/10.

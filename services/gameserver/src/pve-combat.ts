@@ -397,19 +397,22 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
-  /** Skill 26 Heal (Elf) on oneself: (level+1)*5 + energy/5 Life up to the maximum. The source
-   * accepts any player index at any distance and no party; only the caster is accepted here. */
+  /** Skill 26 Heal (Elf) on oneself or a visible member of the caster's party: (level+1)*5 + energy/5
+   * Life up to the maximum. The source accepts any player index at any distance and no party; that is
+   * not ported. A member's Life is committed on the member's own connection after the caster pays. */
   async heal(actor: Actor, target: number) {
     const world = this.world;
+    if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0 || actor.travel || !actor.spellCost) return;
+    world.sync(actor);
+    const receiver = world.actors.get(target);
     if (
-      world.actors.get(actor.id) !== actor ||
-      actor.hero.Life <= 0 ||
-      actor.travel ||
-      !actor.spellCost ||
-      target !== actor.id
+      !receiver ||
+      receiver.hero.Life <= 0 ||
+      receiver.travel ||
+      (receiver !== actor &&
+        (!receiver.healed || !world.parties.sameParty(actor, receiver) || !actor.visible.has(receiver.id)))
     )
       return;
-    world.sync(actor);
     const skill = world.skillDefinition(26),
       profile = world.combatProfile(actor);
     if (!skill || !profile) return;
@@ -420,11 +423,13 @@ export class PveCombat {
       slot = Array.from({ length: 20 }, (_, i) => level[i * 3]).indexOf(26),
       heal = ((slot < 0 ? 0 : level[slot * 3 + 1]! & 7) + 1) * 5 + Math.trunc(actor.hero.Energy / 5);
     try {
-      if (!(await actor.spellCost({ skill: 26, wear: null, heal }))) return;
-      if (world.actors.get(actor.id) !== actor) return;
-      const packet = spellAnimationPacket(26, actor.id, actor.id, true);
-      actor.send(packet);
-      world.equipmentChanged(actor, packet);
+      if (!(await actor.spellCost(receiver === actor ? { skill: 26, wear: null, heal } : { skill: 26, wear: null })))
+        return;
+      if (world.actors.get(actor.id) !== actor || world.actors.get(receiver.id) !== receiver) return;
+      if (receiver !== actor && (receiver.hero.Life <= 0 || !(await receiver.healed!(heal)))) return;
+      const packet = spellAnimationPacket(26, actor.id, receiver.id, true);
+      receiver.send(packet);
+      world.equipmentChanged(receiver, packet);
     } finally {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }

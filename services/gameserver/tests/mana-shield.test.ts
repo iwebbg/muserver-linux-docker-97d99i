@@ -373,3 +373,32 @@ test("elf Defense and Attack can be cast on a visible party member with the 10% 
   );
   await world.close();
 });
+test("Heal can be cast on a visible party member, who gets the Life on its own connection while the caster pays", async () => {
+  const f = fixture(),
+    { world, owner, peer } = f,
+    gains: number[] = [];
+  owner.hero.Class = 32;
+  owner.hero.Energy = 400;
+  owner.hero.MagicList = Buffer.from([26, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  peer.hero.Life = 50000;
+  peer.healed = async (heal) => {
+    gains.push(heal);
+    peer.hero.Life += heal;
+    return true;
+  };
+  await world.combat.heal(owner, peer.id);
+  assert.deepEqual(gains, [], "a stranger outside the party is refused without cost");
+  assert.equal(owner.hero.Mana, 1000);
+  world.parties.request(owner, peer.id);
+  world.parties.answer(peer, true, owner.id);
+  world.tick();
+  await world.combat.heal(owner, peer.id);
+  assert.deepEqual(gains, [5 + 80], "(level 0 + 1) * 5 + energy 400 / 5");
+  assert.equal(owner.hero.Mana, 1000 - skills.get(26)!.mana, "the caster pays the mana");
+  for (const a of [owner, peer])
+    assert.equal(a.packets.filter((p) => p[2] === 0x19 && p[3] === 26).length, 1, "each side hears the cast once");
+  peer.hero.Life = 0;
+  await world.combat.heal(owner, peer.id);
+  assert.equal(gains.length, 1, "a dead member cannot be healed");
+  await world.close();
+});
