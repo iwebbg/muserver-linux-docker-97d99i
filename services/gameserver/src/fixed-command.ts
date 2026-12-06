@@ -5,6 +5,7 @@ export interface FixedCommandSettings {
   readonly minLevel: number;
   readonly price: number;
   readonly onlyForGm: boolean;
+  readonly onlyForVips: boolean;
   readonly minResets: number;
   readonly requiredCredits: number;
 }
@@ -25,6 +26,7 @@ export function readFixedCommand(
     minLevel: integer("MIN_LEVEL", defaults.minLevel, 1, 400),
     price: integer("PRICE", defaults.price, 0, 2000000000),
     onlyForGm: flag("ONLY_FOR_GM", 0),
+    onlyForVips: flag("ONLY_FOR_VIPS", 0),
     minResets: integer("MIN_RESETS", defaults.minResets ?? 0, 0, 2147483647),
     requiredCredits: integer("REQUIRED_CREDITS", defaults.requiredCredits ?? 0, 0, 2147483647),
   });

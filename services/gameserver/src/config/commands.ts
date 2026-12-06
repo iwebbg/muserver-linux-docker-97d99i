@@ -13,6 +13,7 @@ export interface CommandSyntax {
   readonly sell: string;
   readonly banPost: string;
   readonly unbanPost: string;
+  readonly buyVip: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
  * numeric Enable fields remain validated by their owning DataServer policy. */
@@ -43,6 +44,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     sell: syntax("MU_SELL_COMMAND_SYNTAX", "/sell"),
     banPost: syntax("MU_BANPOST_COMMAND_SYNTAX", "/banpost"),
     unbanPost: syntax("MU_UNBANPOST_COMMAND_SYNTAX", "/unbanpost"),
+    buyVip: syntax("MU_BUYVIP_COMMAND_SYNTAX", "/buyvip"),
   };
   const names = [
     result.vault,
@@ -59,6 +61,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.sell,
     result.banPost,
     result.unbanPost,
+    result.buyVip,
   ].map((name) => name.toLowerCase());
   if (new Set(names).size !== names.length) throw Error("Duplicate command syntax");
   return Object.freeze({ ...result, add: Object.freeze(result.add) });

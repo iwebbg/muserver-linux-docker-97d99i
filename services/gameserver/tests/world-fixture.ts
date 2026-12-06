@@ -9,6 +9,7 @@ import type { CommandSyntax } from "../src/config/commands.ts";
 import type { AddCommandSettings } from "../../dataserver/src/config/add-command.ts";
 import type { VaultCommandSettings } from "../../dataserver/src/config/vault-command.ts";
 import type { CharacterSettings } from "../../dataserver/src/config/characters.ts";
+import type { VipSettings } from "../../dataserver/src/config/vip.ts";
 import { nativePostgres } from "../../../tools/testing/native-postgres.mjs";
 import { createDatabase } from "../../dataserver/src/database/client.ts";
 import { migrateDatabase } from "../../dataserver/src/database/migrations.ts";
@@ -73,6 +74,7 @@ export async function worldFixture(
     dropFirstVaultPasswordReply?: boolean;
     catalog?: ItemCatalog;
     characterSettings?: CharacterSettings;
+    vipSettings?: VipSettings;
     vaultCommandSettings?: VaultCommandSettings;
     addCommandSettings?: AddCommandSettings;
     commandSyntax?: CommandSyntax;
@@ -193,6 +195,7 @@ export async function worldFixture(
         options.pkClearSettings,
         options.groundSettings,
         options.skills ?? (await readSkillDefinitions()),
+        options.vipSettings,
       ),
       secret,
       () => db.raw("SELECT 1"),

@@ -6,6 +6,8 @@ export interface GameplaySettings {
   readonly tradeDisabledMaps: readonly number[];
   /** DTData/Party.ini [PartyExp]: experience percent for 2..5 members (index 0 = 2 members). `set` applies when
    * the party holds a Wizard, a Knight and an Elf line (SetPartyExp*). */
+  /** DTData/VipSystem.ini BonusExp (added to the experience rate of an active VIP; 0 when the system is off). */
+  readonly vipBonusExperience: number;
   readonly partyExperience: { readonly plain: readonly number[]; readonly set: readonly number[] };
 }
 export const DEFAULT_PARTY_EXPERIENCE = Object.freeze({
@@ -41,6 +43,7 @@ export function readGameplaySettings(env: NodeJS.ProcessEnv = {}): GameplaySetti
     experienceRate: integer("MU_EXPERIENCE_RATE", 400, 0, 100000),
     itemDropPercent: integer("MU_ITEM_DROP_PERCENT", 70, 0, 100),
     tradeDisabledMaps: list("MU_TRADE_DISABLED_MAPS"),
+    vipBonusExperience: integer("MU_VIP_ENABLED", 1, 0, 1) === 1 ? integer("MU_VIP_BONUS_EXP", 100, 0, 100000) : 0,
     partyExperience: Object.freeze({
       plain: percents("MU_PARTY_EXP", DEFAULT_PARTY_EXPERIENCE.plain),
       set: percents("MU_PARTY_SET_EXP", DEFAULT_PARTY_EXPERIENCE.set),

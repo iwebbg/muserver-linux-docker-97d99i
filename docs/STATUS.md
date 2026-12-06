@@ -1,5 +1,12 @@
 # Current status
 
+- DarksTeam VipSystem.ini (task 8): /buyvip (Enable/MinLevel/Zen/Duration/RequiredCredits/MinResets/MinGrandResets from
+  validated MU_VIP_* settings) debits the zen and sets Character.IsVip/VipExpirationTime in one fenced DataServer
+  operation (lease, revision, hash, replay); an active VIP is refused with its expiry. A VIP expired at entry is cleared.
+  VIP Bonus Exp adds to the monster experience rate (additive, assumption); money drops keep the plain rate. OnlyForVIPs
+  now works for /time and the fixed-charge commands. Type=1 (per-account VIP) is refused at startup. Unconfirmed: the
+  expiry date format and BonusExp semantics. Tested (settings, texts, DataServer path through a live /buyvip, VIP-gated
+  /online); no real-client run. Focused shared-audio tests and TypeScript pass. Completed task cadence:8/10.
 - Wing max Life/Mana (AT_PLUS_WING_MAXLIFE/MAXMANA): a worn second-generation wing (12/3..6) with the 0x01 / 0x02
   excellent bit adds 50 + 5 * item level to the maximum Life / Mana (the 0x04 +1% damage bit is accepted and has no
   effect, as in the source). The combat profile exposes addLife/addMana; the DataServer validators and the wing

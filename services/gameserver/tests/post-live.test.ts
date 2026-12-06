@@ -36,6 +36,7 @@ test("post lines are built per colour and settings are validated", () => {
     minLevel: 50,
     price: 100000,
     onlyForGm: false,
+    onlyForVips: false,
     minResets: 0,
     requiredCredits: 0,
     color: 0,

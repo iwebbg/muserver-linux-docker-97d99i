@@ -58,6 +58,7 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/move-live.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/online-live.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/post-live.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/vip-live.test.ts"],
   ],
   messages: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/messages.test.ts"],

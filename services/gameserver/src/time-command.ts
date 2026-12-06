@@ -3,8 +3,10 @@ export interface TimeCommandSettings {
   readonly enabled: boolean;
   /** DTData/Commands.ini [TimeCommand] Type: 0 server time (UTC), 1 the server's local time. */
   readonly type: 0 | 1;
+  /** [TimeCommand] OnlyForVIPs: MSG234 for everyone without an active VIP. */
+  readonly onlyForVips: boolean;
 }
-/** MU_TIME_COMMAND_ENABLED (default 1) and MU_TIME_COMMAND_TYPE (default 0). OnlyForVIPs is not offered yet. */
+/** MU_TIME_COMMAND_ENABLED (default 1) and MU_TIME_COMMAND_TYPE (default 0). OnlyForVIPs is MU_TIME_COMMAND_ONLY_FOR_VIPS. */
 export function readTimeCommandSettings(env: NodeJS.ProcessEnv = {}): TimeCommandSettings {
   const flag = (name: string, fallback: string) => {
     const value = env[name] ?? fallback;
@@ -14,6 +16,7 @@ export function readTimeCommandSettings(env: NodeJS.ProcessEnv = {}): TimeComman
   return Object.freeze({
     enabled: flag("MU_TIME_COMMAND_ENABLED", "1") === 1,
     type: flag("MU_TIME_COMMAND_TYPE", "0"),
+    onlyForVips: flag("MU_TIME_COMMAND_ONLY_FOR_VIPS", "0") === 1,
   });
 }
 /** The command takes no arguments: "/time" is the command, "/time x" is a usage error. */

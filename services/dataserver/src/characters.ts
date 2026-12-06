@@ -35,6 +35,7 @@ import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { plainHelper, plainWing } from "./items/helper.ts";
 import { withWingBonus } from "./items/wing-bonus.ts";
+import { readVipSettings, type VipSettings } from "./config/vip.ts";
 import { tradeInventories } from "./items/trade.ts";
 import { moveInventory, storedInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
@@ -134,6 +135,7 @@ export class Characters {
   private readonly grandResetCommand: ResetCommandSettings;
   private readonly skillDefinitions: ReadonlyMap<number, SkillDefinition>;
   private readonly pkClearCommand: PkClearSettings;
+  private readonly vipSystem: VipSettings;
   constructor(
     database: Knex,
     catalog?: ItemCatalog,
@@ -146,7 +148,9 @@ export class Characters {
     pkClearCommand: PkClearSettings = readPkClearSettings(),
     groundSettings: GroundSettings = readGroundSettings(),
     skillDefinitions: ReadonlyMap<number, SkillDefinition> = new Map(),
+    vipSystem: VipSettings = readVipSettings(),
   ) {
+    this.vipSystem = vipSystem;
     this.skillDefinitions = skillDefinitions;
     this.ground = new GroundStore(database, catalog, groundSettings);
     this.pkClearCommand = pkClearCommand;
@@ -332,9 +336,21 @@ export class Characters {
         vault_authorization: null,
       });
       await trx("AccountCharacter").where("Id", input.account).update({ GameIDC: input.name });
+      // An expired VIP is switched off once and reported once (MSG263) at the next entry.
+      const entered = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      const vipExpired =
+        hero.IsVip === 1 && Number.isInteger(hero.VipExpirationTime) && hero.VipExpirationTime <= entered;
+      if (vipExpired) {
+        await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ IsVip: 0 });
+        hero.IsVip = 0;
+      }
       const options = await trx("OptionData").where("Name", input.name).first();
       return {
         hero: serialize(hero),
+        // The character's VIP expiry (0 = never bought) so the GameServer can grant the bonus and notices; the
+        // GameServer compares it with its own clock, the DataServer re-checks every gated operation itself.
+        vipUntil: hero.IsVip === 1 && Number.isInteger(hero.VipExpirationTime) ? hero.VipExpirationTime : 0,
+        vipExpired,
         levelRules: {
           startingLevelUpPoints: this.settings.startingLevelUpPoints,
           pointsPerLevel: this.settings.pointsPerLevel[hero.Class >> 4],
@@ -1362,12 +1378,37 @@ export class Characters {
       return next;
     });
   }
+  /** /buyvip: the fenced charge with the MU_VIP_* gates (level, resets, grand resets, credits threshold, zen);
+   * an active VIP is refused with its expiry as the limit, a purchase sets IsVip and VipExpirationTime (now + days).
+   * The request carries only the lease and the fences: every number comes from the DataServer's own settings. */
+  async buyVip(
+    input: Lease & { name: string; epoch: string; request: string; revision: number; inventoryHash: string },
+  ) {
+    const policy = this.vipSystem;
+    return this.fixedCharge(
+      "buy-vip",
+      "bought",
+      "vip",
+      {
+        ...input,
+        price: policy.zen,
+        minLevel: policy.minLevel,
+        minResets: policy.minResets,
+        minGrandResets: policy.minGrandResets,
+        minCredits: policy.requiredCredits,
+        vipOnly: 0,
+      },
+      undefined,
+      policy,
+    );
+  }
   private async fixedCharge(
     kind: string,
     success: string,
     target: unknown,
     input: ChargeInput,
     effect?: (inventory: Buffer) => Buffer,
+    purchase?: VipSettings,
   ) {
     const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
     if (
@@ -1440,11 +1481,8 @@ export class Characters {
         createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
       )
         throw new DataFailure(409);
-      const vip =
-        hero.IsVip === 1 &&
-        Number.isInteger(hero.VipExpirationTime) &&
-        hero.VipExpirationTime >
-          Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      const now = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now),
+        vip = hero.IsVip === 1 && Number.isInteger(hero.VipExpirationTime) && hero.VipExpirationTime > now;
       let credits = 0;
       if (minCredits > 0) {
         const rows = await trx("MEMB_CREDITS")
@@ -1455,8 +1493,16 @@ export class Characters {
           throw new DataFailure(409);
         credits = rows[0]?.credits ?? 0;
       }
+      const gate = purchase
+        ? !purchase.enabled
+          ? ["disabled", null]
+          : vip
+            ? ["already", hero.VipExpirationTime]
+            : null
+        : null;
       const [reason, limit] =
-        hero.cLevel < input.minLevel
+        gate ??
+        (hero.cLevel < input.minLevel
           ? ["level", input.minLevel]
           : (hero.Resets ?? 0) < input.minResets
             ? ["resets", input.minResets]
@@ -1470,16 +1516,30 @@ export class Characters {
                     ? ["banned", null]
                     : hero.Money < input.price
                       ? ["money", input.price]
-                      : [success, null];
+                      : [success, null]);
       const ok = reason === success,
-        Money = hero.Money - (ok ? input.price : 0),
+        vipUntil = ok && purchase ? Math.trunc(now) + purchase.durationDays * 86400 : null;
+      if (vipUntil !== null && vipUntil > 2147483647) throw new DataFailure(409);
+      const Money = hero.Money - (ok ? input.price : 0),
         revision = lease.inventory_revision + (ok ? 1 : 0),
         next = ok && effect ? effect(hero.Inventory) : hero.Inventory,
-        reply = { ok, reason, limit, Money, Inventory: next.toString("hex"), revision };
-      if (ok && (input.price > 0 || next !== hero.Inventory))
+        reply = {
+          ok,
+          reason,
+          limit,
+          Money,
+          Inventory: next.toString("hex"),
+          revision,
+          ...(purchase ? { vipUntil: vipUntil ?? (vip ? hero.VipExpirationTime : 0) } : {}),
+        };
+      if (ok && (input.price > 0 || next !== hero.Inventory || vipUntil !== null))
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
-          .update({ Money, ...(next !== hero.Inventory ? { Inventory: next } : {}) });
+          .update({
+            Money,
+            ...(next !== hero.Inventory ? { Inventory: next } : {}),
+            ...(vipUntil !== null ? { IsVip: 1, VipExpirationTime: vipUntil } : {}),
+          });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

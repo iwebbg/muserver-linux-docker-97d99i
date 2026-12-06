@@ -50,6 +50,8 @@ export interface Actor {
   visible: Set<number>;
   send: (packet: Buffer) => void;
   disconnect: () => void;
+  /** Character.VipExpirationTime (epoch seconds) while the VIP is bought, else 0; compared with the clock at use. */
+  vipUntil?: number;
   rest?: 108 | 109 | 110;
   viewState?: number;
   restCount?: number;

@@ -88,6 +88,7 @@ import {
 } from "./character-packets.ts";
 import { World, type Actor } from "./world.ts";
 import { maximumPackets, wingBonus, withWingBonus } from "./wing-bonus.ts";
+import { buyVipMessages, vipActive, vipDate } from "./vip-command.ts";
 export interface AuthReply {
   result: number;
   account?: string;
@@ -108,6 +109,8 @@ export function createGameServer(
     moveSystem?: ReadonlyMap<string, MoveDestination>;
     gameMasters?: GameMasters;
     onlineCommand?: FixedCommandSettings;
+    /** MU_VIP_DURATION_DAYS (only the success text uses it; the DataServer owns the real value). */
+    vipSettings?: { durationDays: number };
     clearInventoryCommand?: FixedCommandSettings;
     postCommand?: BroadcastCommandSettings;
     buyCommand?: BroadcastCommandSettings;
@@ -136,6 +139,7 @@ export function createGameServer(
     banPostEnabled = characters?.banPostEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     gameMasters = characters?.gameMasters ?? parseGmSystem({ enabled: 1, gameMasters: [] }),
+    vipSettings = characters?.vipSettings ?? { durationDays: 7 },
     onlineSettings =
       characters?.onlineCommand ?? readFixedCommand({}, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 });
   const isGm = (target: Actor) => (target.hero.CtlCode & 8) !== 0 || gameMasters.isGameMaster(target.hero.Name);
@@ -233,7 +237,7 @@ export function createGameServer(
     const fixedCharge = async (
       current: Actor,
       command: string,
-      rule: Pick<FixedCommandSettings, "price" | "minLevel" | "minResets" | "requiredCredits">,
+      rule: Pick<FixedCommandSettings, "price" | "minLevel" | "minResets" | "requiredCredits" | "onlyForVips">,
       texts: { level: number; money: number; resets?: number; credits?: number; banned?: number },
       operation = "command-charge",
       extra: { postBan?: 1 } = {},
@@ -252,7 +256,7 @@ export function createGameServer(
         minResets: rule.minResets,
         minGrandResets: 0,
         minCredits: rule.requiredCredits,
-        vipOnly: 0,
+        vipOnly: rule.onlyForVips ? 1 : 0,
         ...extra,
       };
       let result;
@@ -276,9 +280,10 @@ export function createGameServer(
         throw Error("Invalid command charge reply");
       inventoryRevision = result.revision;
       if (!result.ok) {
-        const id = texts[result.reason as "level" | "money" | "resets" | "credits" | "banned"];
+        const id =
+          result.reason === "vip" ? 234 : texts[result.reason as "level" | "money" | "resets" | "credits" | "banned"];
         if (id === undefined) throw Error("Invalid command charge refusal");
-        if (result.reason === "banned") send(commandNotice(messages.text(id)));
+        if (result.reason === "banned" || result.reason === "vip") send(commandNotice(messages.text(id)));
         else if (!Number.isSafeInteger(result.limit) || result.limit < 0) throw Error("Invalid command charge refusal");
         else send(commandNotice(messages.text(id, result.limit)));
         return null;
@@ -1293,6 +1298,7 @@ export function createGameServer(
               visible: new Set(),
               send,
               disconnect: () => socket.destroy(),
+              vipUntil: Number.isSafeInteger(result.vipUntil) && result.vipUntil > 0 ? result.vipUntil : 0,
             };
             const selected = actor;
             selected.restRecovery = () => queueRestRecovery(selected);
@@ -1315,6 +1321,8 @@ export function createGameServer(
             saving = Promise.resolve();
             for (const packet of packets) send(packet);
             characters.world.add(actor);
+            if (result.vipExpired === true) send(commandNotice(messages.text(263)));
+            else if (vipActive(actor.vipUntil)) send(commandNotice(messages.text(233, vipDate(actor.vipUntil!))));
             log("info", "character_entered", {
               connection,
               account: lease.account,
@@ -1374,6 +1382,10 @@ export function createGameServer(
               }
               const time = timeCommand(text, commandSyntax.time);
               if (time !== "unsupported") {
+                if (time === "time" && timeSettings.enabled && timeSettings.onlyForVips && !vipActive(actor.vipUntil)) {
+                  send(commandNotice(messages.text(234)));
+                  return;
+                }
                 send(
                   commandNotice(
                     time === "usage"
@@ -1479,6 +1491,56 @@ export function createGameServer(
                 if (typeof result?.ok !== "boolean" || typeof result.target !== "string")
                   throw Error("Invalid post ban reply");
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
+              const buyVip = bareCommand(text, commandSyntax.buyVip);
+              if (buyVip !== "unsupported") {
+                if (buyVip === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.buyVip}.`));
+                  return;
+                }
+                const current = actor;
+                characters.world.sync(current);
+                const request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+                };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("buy-vip", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (
+                  typeof result?.ok !== "boolean" ||
+                  result.Inventory !== current.hero.Inventory ||
+                  result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+                  !Number.isInteger(result.Money) ||
+                  result.Money < 0 ||
+                  !Number.isInteger(result.vipUntil) ||
+                  result.vipUntil < 0 ||
+                  (result.ok && result.Money > current.hero.Money)
+                )
+                  throw Error("Invalid buy-vip reply");
+                inventoryRevision = result.revision;
+                if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
+                current.hero.Money = result.Money;
+                if (result.ok) current.vipUntil = result.vipUntil;
+                for (const line of buyVipMessages(
+                  result,
+                  messages,
+                  characters.world.gameplay.vipBonusExperience,
+                  vipSettings.durationDays,
+                ))
+                  send(commandNotice(line));
                 return;
               }
               const online = bareCommand(text, commandSyntax.online);

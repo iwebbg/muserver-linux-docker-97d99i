@@ -18,6 +18,8 @@ export function partyExperience(
   rate: number,
   random = legacyCombatRandom,
   percents: { readonly plain: readonly number[]; readonly set: readonly number[] } = DEFAULT_PARTY_EXPERIENCE,
+  /** Per-member experience rates (VIP bonus); the monster's money always uses `rate`. */
+  memberRates?: readonly number[],
 ) {
   const n = members.length;
   if (
@@ -54,14 +56,16 @@ export function partyExperience(
       total = (total + (raw % maximum)) | 0;
     }
   }
-  const scale = (value: number) => {
-    const scaled = Math.fround(Math.fround(value) * Math.fround(rate));
+  const scale = (value: number, by = rate) => {
+    const scaled = Math.fround(Math.fround(value) * Math.fround(by));
     return scaled > 0 && scaled < 2147483648 ? Math.trunc(scaled) : 0;
   };
-  const experiences = members.map((m) => {
+  if (memberRates && (memberRates.length !== n || memberRates.some((r) => !Number.isInteger(r) || r < 0 || r > 100000)))
+    throw Error("Unsupported party experience state");
+  const experiences = members.map((m, i) => {
     let exp = Math.trunc(Math.trunc(Math.imul(Math.imul(total, percent), m.level) / totalLevel) / 100);
     if (m.map >= 11 && m.map <= 16) exp = Math.trunc(Math.imul(exp, 60) / 100);
-    return scale(Math.min(exp, experienceCap(m.level)));
+    return scale(Math.min(exp, experienceCap(m.level)), memberRates?.[i] ?? rate);
   });
   return { money: scale(total), experiences };
 }
@@ -75,9 +79,26 @@ export function monsterExperience(
   maxLife: number,
   rate: number,
   random = legacyCombatRandom,
+  /** The VIP bonus: the hero's own experience uses rate + bonusRate (capped at 100000); {@link monsterBaseExperience}
+   * gives the unbonused value the monster's money is built from. */
+  bonusRate = 0,
+) {
+  return monsterExperienceOf(heroLevel, monsterLevel, map, damage, maxLife, rate, random, bonusRate).experience;
+}
+/** monsterExperience plus the value at the plain rate (for the dropped money). One random draw, as the source. */
+export function monsterExperienceOf(
+  heroLevel: number,
+  monsterLevel: number,
+  map: number,
+  damage: number,
+  maxLife: number,
+  rate: number,
+  random = legacyCombatRandom,
+  bonusRate = 0,
 ) {
   if (
-    ![heroLevel, monsterLevel, map, damage, maxLife, rate].every(Number.isInteger) ||
+    ![heroLevel, monsterLevel, map, damage, maxLife, rate, bonusRate].every(Number.isInteger) ||
+    bonusRate < 0 ||
     heroLevel < 1 ||
     heroLevel > 400 ||
     monsterLevel < 0 ||
@@ -106,11 +127,15 @@ export function monsterExperience(
   }
   experience = Math.trunc(Math.imul(damage, experience) / maxLife);
   if (map >= 11) experience = Math.trunc(Math.imul(experience, 60) / 100);
-  const cap = experienceCap(heroLevel);
-  experience = Math.fround(Math.fround(Math.min(experience, cap)) * Math.fround(rate));
+  const cap = experienceCap(heroLevel),
+    value = Math.min(experience, cap);
   // Source float->int overflow has no portable C++ result. Refuse an award
   // outside positive signed32 rather than silently minting a wrapped reward.
-  return experience > 0 && experience < 2147483648 ? Math.trunc(experience) : 0;
+  const scale = (by: number) => {
+    const scaled = Math.fround(Math.fround(value) * Math.fround(by));
+    return scaled > 0 && scaled < 2147483648 ? Math.trunc(scaled) : 0;
+  };
+  return { experience: scale(Math.min(100000, rate + bonusRate)), base: scale(rate) };
 }
 type Hit = { actor: Actor; damage: number; at: number };
 /** gObjMonsterSetHitDamage/UserDel:40 stable rows, individual max-life caps,

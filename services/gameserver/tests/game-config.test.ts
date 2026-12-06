@@ -27,6 +27,7 @@ test("operator settings match DarksTeam defaults and reject invalid numeric valu
     experienceRate: 400,
     itemDropPercent: 70,
     tradeDisabledMaps: [],
+    vipBonusExperience: 100,
     partyExperience: { plain: [120, 150, 170, 190], set: [120, 200, 230, 260] },
   });
   const characters = readCharacterSettings({

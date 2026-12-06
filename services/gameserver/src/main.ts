@@ -7,6 +7,7 @@ import { readSimulationSettings } from "./config/simulation.ts";
 import { readMonsterSettings } from "./config/monsters.ts";
 import { readCommandSyntax } from "./config/commands.ts";
 import { readMoveSystem } from "./config/move-system.ts";
+import { readVipDuration } from "./vip-command.ts";
 import { readGmSystem } from "./config/gm-system.ts";
 import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
 import { readBroadcastCommand } from "./post-command.ts";
@@ -50,6 +51,7 @@ const app = createGameServer(
     commandSyntax,
     timeCommand: readTimeCommandSettings(process.env),
     moveSystem: await readMoveSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
+    vipSettings: { durationDays: readVipDuration(process.env) },
     gameMasters: await readGmSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     clearInventoryCommand: readFixedCommand(process.env, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
     postCommand: readBroadcastCommand(process.env, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),

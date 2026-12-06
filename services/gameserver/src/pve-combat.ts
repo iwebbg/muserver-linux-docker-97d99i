@@ -27,7 +27,8 @@ import { absorbWithManaShield, magicCancelPacket, manaShieldEffect } from "./man
 import { resolveMonsterHit, ordinaryMonsterAttack } from "./monster-combat.ts";
 import { monsterDirection } from "./monster-ai.ts";
 import { armorWearSlot, armorWearStep, normalWearSlot, weaponWearStep } from "./combat-wear.ts";
-import { MonsterContributions, monsterExperience, monsterDropMoney, partyExperience } from "./monster-experience.ts";
+import { MonsterContributions, monsterExperienceOf, monsterDropMoney, partyExperience } from "./monster-experience.ts";
+import { vipActive } from "./vip-command.ts";
 import {
   resolveNormalHit,
   attackActionPacket,
@@ -763,7 +764,8 @@ export class PveCombat {
     world.monsterEvent(monster, deathPacket(target));
     // Source prunes actual current positions before division, not route endpoints.
     for (const a of world.actors.values()) world.sync(a);
-    const contributors = ledger.eligible(this.clock());
+    const contributors = ledger.eligible(this.clock()),
+      bonusFor = (member: Actor) => (vipActive(member.vipUntil) ? world.gameplay.vipBonusExperience : 0);
     const party = world.parties.book.partyOf(actor),
       near = party
         ? world.parties.book.members(party).filter((m) => {
@@ -784,6 +786,7 @@ export class PveCombat {
             world.gameplay.experienceRate,
             this.random,
             world.gameplay.partyExperience,
+            near.map((m) => Math.min(100000, world.gameplay.experienceRate + bonusFor(m))),
           )
         : null;
     const toAward = (row: { actor: Actor }, experience: number) => ({
@@ -795,25 +798,29 @@ export class PveCombat {
         experience,
       },
     });
+    // The VIP bonus raises a player's own experience; the monster's money keeps the plain rate.
+    const baseExperience = new Map<Actor, number>();
     const awards = (
       shared
         ? near.map((m, i) => toAward({ actor: m }, shared.experiences[i]!))
-        : contributors.map((row) =>
-            toAward(
-              row,
-              monsterExperience(
-                row.actor.hero.cLevel,
-                monster.attributes.level,
-                monster.map,
-                row.damage,
-                monster.maxLife,
-                world.gameplay.experienceRate,
-                this.random,
-              ),
-            ),
-          )
+        : contributors.map((row) => {
+            const parts = monsterExperienceOf(
+              row.actor.hero.cLevel,
+              monster.attributes.level,
+              monster.map,
+              row.damage,
+              monster.maxLife,
+              world.gameplay.experienceRate,
+              this.random,
+              bonusFor(row.actor),
+            );
+            baseExperience.set(row.actor, parts.base);
+            return toAward(row, parts.experience);
+          })
     ).filter(({ award }) => award.experience > 0);
-    const money = shared ? shared.money : monsterDropMoney(awards.map((row) => row.award.experience));
+    const money = shared
+      ? shared.money
+      : monsterDropMoney(awards.map((row) => baseExperience.get(row.actor) ?? row.award.experience));
     let finish = () => {};
     const ready = new Promise<void>((resolve) => {
         finish = resolve;
