@@ -116,6 +116,16 @@ Keep large item/terrain/shop/event tables in their corresponding folders. Multi-
 command rule tables follow the file-based policy below. Do not
 advertise unimplemented systems as enabled configuration switches.
 
+Pasi NPC254/shop2 is active in Lorencia. Existing config/shops/shop2.json owns
+stock, config/monsters/Spawns.json owns location, and config/items/Item.json owns
+scroll price (source raw BuyMoney) and staff durability/magicDurability. Default
+stock offers13 equipment rows plus the three active scrolls15/1,15/3,15/10;
+unsupported rows retain their grid space. Scroll prices must be positive for
+this commerce slice; .env gains no extra scalar or switch. Recreate DataServer
+for stock/prices, GameServer for NPC changes, both services for item metadata.
+Existing read-only mounts apply; original files remain references. Source pricing,
+activation and native evidence: [ITEMS.md](ITEMS.md#lorencia-pasi-and-active-scroll-commerce).
+
 ## Natural MP/AG recovery
 
 MU_MANA_REGEN_ENABLED defaults1 and accepts only0/1. GameServer validates it

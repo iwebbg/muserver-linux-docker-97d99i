@@ -1,5 +1,17 @@
 # Current status
 
+- M5/M6 Pasi254/shop2: source Lorencia NPC at118,113 now offers13 equipment
+  rows and plain Meteor/Fireball/Power Wave scrolls, preserving all29 source
+  row footprints. Scroll fixed BuyMoney and combined staff durability feed
+  atomic commerce/serial ownership and existing wear/repair. Seven focused audio
+  checks include1144 compiled price/96 staff source states, original Windows
+  resource prices, SQL rollback/replay/races and native buy/learn/staff equip/
+  cast/wear/sale/reentry with lost replies. Adjacent NPC/commerce/equipment/
+  repair/learning/combat and TypeScript checks pass, zero OOM. No new scalar,
+  table, migration or reference edits. Logs: ignored .local/scroll-commerce*.log/
+  .local/pasi*.log and audio receipts. Other scrolls/effects and physical UI
+  acceptance remain pending. Completed task cadence:1/10.
+
 - M6 ordinary scroll learning: encrypted26 now teaches Meteorite2/Fire Ball4/
   Power Wave11 from plain15/1,15/3,15/10 with atomic Inventory/MagicList and027
   receipt/revision. Existing JSON tables own class/requirement policy; no scalar
@@ -10,7 +22,6 @@
   ignored .local/scroll-*.log/.local/learn-scroll.log and audio receipts.
   Full regression:d6e62ae —393/393 tests across101 files, TypeScript, Compose
   and full Prettier check pass under sequential audio jobs, zero OOM.
-  Completed task cadence:0/10 after the completed ten-task cycle.
 
 - M6 ordinary attack/spell speed detection: source shared counters, strict
   penalty/kick boundaries and DWORD wrap now gate animation and durable costs.
@@ -716,7 +727,8 @@ and nine vault checks pass; vault C3 evidence includes encrypted22/FE fee packet
 Receipts:113.0s/83.1s (196.1s aggregate), peak617.8MB, zero OOM. Logs: ignored
 .local/m6-scrolls-regression-full.log and .local/checks/regression-1/2-*.json;
 matching file manifests are adjacent. No containers or persistent DB edits.
-Completed since baseline:0/10. The completed cycle sincebcdf7f4 (289 tests/77 files)
+Completed since baseline:1/10 — Pasi/active scroll commerce and source staff
+durability integration. The completed cycle sincebcdf7f4 (289 tests/77 files)
 covered resting recovery, attacked0/escape, manual ground transfers, atomic lethal
 penalties, ground Zen, generated item awards, delayed ordinary monster drops,
 targeted Wizard spells, shared attack/spell speed detection and ordinary scroll
@@ -728,4 +740,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is0/10 after the clean393-test regression.
+harness or a verified capacity result. Task cadence is1/10 after the clean393-test regression.

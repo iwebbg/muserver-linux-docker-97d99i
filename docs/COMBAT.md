@@ -1008,3 +1008,8 @@ races, serial audits, exact packet decoding and native TCP three-scroll learning
 a newly learned Fire Ball cast, duplicate refusal and lost-reply reentry. These
 prove the server/transport path; physical Windows/browser learning UI is unverified.
 Logs: ignored .local/scroll-*.log and .local/learn-scroll.log, plus audio receipts.
+
+The three active scrolls can now be purchased from source Pasi254/shop2 in
+Lorencia. Staff stock uses the same combined base durability as this combat
+profile; actual purchase/learn/equip/cast/wear/sale/reentry is checked under
+audio. Commerce scope, operator paths and source price evidence: ITEMS.md.

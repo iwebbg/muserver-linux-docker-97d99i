@@ -19,6 +19,8 @@ export function nativeWeaponSkill(metadata: Readonly<ItemDefinition>): number | 
 }
 /** ItemGetDurability: ordinary equipment0..11; ammo has separate pricing. */
 export function equipmentDurability(metadata: Readonly<ItemDefinition>, level: number, excellent = 0): number | null {
+  // OpenItemScript adds MagicDurability for groups0..5 before ItemGetDurability.
+  const base = metadata.durability + (metadata.group <= 5 ? metadata.magicDurability : 0);
   if (
     metadata.group < 0 ||
     metadata.group > 11 ||
@@ -26,7 +28,7 @@ export function equipmentDurability(metadata: Readonly<ItemDefinition>, level: n
     !Number.isInteger(level) ||
     level < 0 ||
     level > 11 ||
-    metadata.durability < 1 ||
+    base < 1 ||
     !Number.isInteger(excellent) ||
     excellent < 0 ||
     excellent > 63 ||
@@ -34,9 +36,7 @@ export function equipmentDurability(metadata: Readonly<ItemDefinition>, level: n
   )
     return null;
   const value =
-    metadata.durability +
-    (level < 5 ? level : level === 10 ? 17 : level === 11 ? 21 : level * 2 - 4) +
-    (excellent ? 15 : 0);
+    base + (level < 5 ? level : level === 10 ? 17 : level === 11 ? 21 : level * 2 - 4) + (excellent ? 15 : 0);
   return value <= 255 ? value : null;
 }
 /** CItem::Value: equipment0..11. Skill adds150%, luck25%, additional1..4

@@ -54,7 +54,9 @@ spawn rows are frozen. Only the single GameServer world owns live coordinates/HP
 ## Active merchant NPCs from the shared spawn table
 
 The existing implemented merchants now consume section0 of Spawns.json as well:
-253/map0→shop5,251/map0→shop0,243/map3→shop9 and240/maps0/2/3/4→vault11. Existing
+253/map0→shop5,251/map0→shop0,243/map3→shop9,254/map0→shop2 and
+240/maps0/2/3/4→vault11. Pasi254 at(118,113) offers the active ITEMS.md stock.
+Existing
 IDs, order, coordinates, stock mapping and viewport bytes match the source-text
 reference. Supported merchants require distance0, direction0..7, byte XY, unique
 map/XY and at most100 entries. Other NPC/event roles remain inactive.

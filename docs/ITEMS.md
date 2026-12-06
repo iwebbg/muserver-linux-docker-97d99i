@@ -67,7 +67,8 @@ MonsterSetBase.txt section0; user.cpp gObjSetMonster maps her to shop5. GameServ
 sends native C2/13 NPC viewport records, checks same map, distance<=5 on each axis,
 PkLevel<=4, a live conversation and60-second expiry before accepting C3/32 or33.
 Close31, disconnect and a new character selection cannot retain an open interface.
-Potion Girl and Blacksmith are spawned; other shops/NPCs await their implemented behavior.
+Potion Girl, Blacksmith, Noria Craftsman and Lorencia Pasi are active; other
+shops/NPCs await their implemented behavior.
 
 DataServer offers shop5's14 plain potions and four additional+4 armor entries. It
 packs the full source list with CShop::InsertItem's8x15 row-major algorithm before
@@ -795,3 +796,49 @@ branch now feed the durable mixed award. Sixteen producer checks include actual
 native ordinary/excellent/Zen kill pickups, two lost creation replies plus lost
 EXP/pickup replies, and durable reentry/audits. Event/quest overrides and box
 opening remain pending; full activation/identity/latency scope is in COMBAT.md.
+
+## Lorencia Pasi and active scroll commerce
+
+Source user.cpp gObjSetMonster maps NPC254 to shop2; the existing Spawns.json
+places Pasi at Lorencia(118,113), direction3. Native C2/13 and encrypted talk30
+use that real NPC role. Existing map/distance<=5/PK<=4/window-expiry checks apply.
+No fixed runtime object ID is promised: supported merchants keep spawn order.
+
+Pasi now offers16 of shop2's29 rows: five Pad armor pieces, four staffs, four
+shields and three active plain scrolls. All29 rows retain their source grid
+footprints, including unoffered scrolls. Round Shield's invalid skill request
+keeps the existing native conversion; other worn skill effects remain refused.
+Only Meteor Scroll15/1 (481), Fireball15/3 (483), Power Wave15/10 (490) are offered
+and sold. Other scrolls/orbs/options/grades remain inactive. These three can also
+be sold to the other active ordinary shops, matching the generic source shop path.
+
+CItem::Value's positive BuyMoney branch returns before wear. Item.json price is
+that raw field: independently round buy and raw-price/3 sale, without a zero-
+durability discount. Default buy/sell Zen: Meteor10900/3600, Fireball300/100,
+Power Wave1100/380. Durability0 is valid; each scroll is one serialized1x2 item,
+never a stack. Plain flags0/options128 and a positive fixed price1..2147483647
+are required. Zero/missing fixed prices are outside the reviewed price slice;
+no fallback formula is guessed. Exact funds may reach zero; sales retain the
+existing carried-Zen cap and permanent serial reservations.
+
+Staff stock/pricing/repair now uses OpenItemScript's Durability+MagicDurability
+before ItemGetDurability, matching the active combat profile and generated-item
+codec. Source Skull Staff+9 maximum is34. This enables its existing equipment,
+spell wear and repair paths without changing owned item bytes/maxima in SQL.
+No other new equipment effect or migration is introduced.
+
+Edit existing host config/shops/shop2.json for stock, Item.json for metadata/raw
+fixed prices and Spawns.json for location. Existing read-only mounts and service
+recreation apply; no new .env switch or table. Unsupported rows remain holes.
+Purchases/sales reuse atomic027 receipts,028 serial reservations and031 locations.
+Native32/33 and balance22 follow the durable commit; a lost reply retries once
+with the same UUID. Skill learning remains the separate atomic item-use26 path.
+
+Seven focused audio checks include1144 compiled literal BuyMoney states,96
+compiled source staff maxima, original Windows resource prices for all16 rows,
+bag geometry/custom-price/SQL rollback/replay/race/serial checks, NPC gates and
+real native purchase -> learn -> staff equip -> Fire Ball -> wear -> sale ->
+reentry with lost commerce and learning replies. The browser/Windows physical
+shop/learning UI is not independently accepted. Logs: ignored
+.local/scroll-commerce*.log/.local/pasi*.log and audio receipts. Adjacent NPC,
+commerce/equipment/repair, learning/combat checks and TypeScript pass.

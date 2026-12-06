@@ -1,3 +1,4 @@
+import { learnableScrolls } from "../skills/learning.ts";
 import { equipmentDurability, equipmentPrice, nativeWeaponSkill } from "./equipment-price.ts";
 import type { ItemCatalog, ItemDefinition } from "./catalog.ts";
 import { storedInventory } from "./inventory.ts";
@@ -49,13 +50,35 @@ export function ammoPrice(metadata: Readonly<ItemDefinition>, flags: number, opt
   sell -= Math.trunc(sell * 0.6 * wear);
   return { buy: round(gold), sell: round(sell) };
 }
+/** CItem::Value returns from the positive BuyMoney branch before durability
+ * wear. Plain supported scrolls have zero base durability and are whole items,
+ * never potion stacks. A missing fixed price is outside this reviewed slice. */
+export function scrollPrice(metadata: Readonly<ItemDefinition>, flags: number, options: number, durability: number) {
+  if (
+    !learnableScrolls.has(metadata.id) ||
+    metadata.group !== 15 ||
+    !metadata.serial ||
+    metadata.width !== 1 ||
+    metadata.height !== 2 ||
+    flags !== 0 ||
+    options !== 128 ||
+    !Number.isInteger(durability) ||
+    durability < 0 ||
+    durability > 255 ||
+    !Number.isInteger(metadata.price) ||
+    metadata.price < 1 ||
+    metadata.price > 2147483647
+  )
+    return null;
+  return { buy: round(metadata.price), sell: round(Math.trunc(metadata.price / 3)) };
+}
 export interface Stock {
   slot: number;
   bytes: Buffer;
   buy: number;
 }
 /** Shop.cpp CShop::InsertItem:8x15 row-major anchors, including unsupported rows.
- * Verified plain potions/ammo and ordinary plain/skill/luck equipment are offered. */
+ * Verified plain potions/ammo/active scrolls and ordinary equipment are offered. */
 export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
   const occupied = new Set<number>(),
     result: Stock[] = [];
@@ -87,6 +110,7 @@ export function shopStock(catalog: ItemCatalog, shop: number): Stock[] {
       price =
         potionPrice(metadata, flags, options, quantity) ??
         ammoPrice(metadata, flags, options, quantity) ??
+        scrollPrice(metadata, flags, options, quantity) ??
         equipmentPrice(metadata, flags, options, quantity);
     // Base Shop.cpp has no excellent column. Require explicit durability for
     // customized excellent stock until the upgraded loader's default is verified.
@@ -117,7 +141,7 @@ export function commerce(
     quantityUpdate: null,
   });
   if (!Number.isSafeInteger(money) || money < 0 || money > MAX_ZEN) throw Error("invalid_money");
-  if (![0, 5, 9].includes(shop)) return refuse("unsupported_shop");
+  if (![0, 2, 5, 9].includes(shop)) return refuse("unsupported_shop");
   let items;
   try {
     items = storedInventory(bytes, catalog);
@@ -132,6 +156,7 @@ export function commerce(
     const price =
       potionPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) ??
       ammoPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) ??
+      scrollPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!) ??
       equipmentPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!);
     if (item.metadata.serial && [0, 0xffffffff].includes(item.bytes.readUInt32BE(3))) return refuse("invalid_serial");
     if (!price) return refuse("unsupported_price");

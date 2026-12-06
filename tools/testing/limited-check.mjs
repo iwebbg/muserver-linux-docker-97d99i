@@ -6,6 +6,32 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "scroll-commerce": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/scroll-commerce.test.ts"],
+  ],
+  pasi: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/pasi.test.ts"]],
+  "pasi-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/items/equipment-price.ts",
+      "services/dataserver/src/items/commerce.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/tests/scroll-commerce.test.ts",
+      "services/gameserver/src/merchants.ts",
+      "services/gameserver/tests/pasi.test.ts",
+      "tools/testing/limited-check.mjs",
+      "README.md",
+      "docs/ITEMS.md",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/MONSTERS.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
+
   "scroll-core": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/scroll-core.test.ts"],
   ],

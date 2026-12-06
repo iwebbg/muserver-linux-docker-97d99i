@@ -64,7 +64,9 @@ MaxLevel and per-class point policy now feed the durable EXP/level-up API.
 Normal PvE kill/contribution awards now use the durable EXP API; ordinary drops are active within COMBAT.md scope. Owned targeted Wizard/MG spells2/4/11/17 are active with durable MP/staff costs;
 source speed-detection counters/penalties and opt-in kicking cover normal attacks
 and these spells, with DarksTeam ignore/kick defaults0. Plain scrolls15/1,15/3,15/10
-now teach2/4/11 with atomic Inventory/MagicList persistence; other skills and
+now teach2/4/11 with atomic Inventory/MagicList persistence. Source Pasi254/shop2
+now supplies those scrolls and13 equipment rows, including source staff durability;
+other skills and
 full combat remain M6 work. Item/shop/event bag/skill tables use commented named JSON in config/items, shops,
 eventitembags and skills; terrain stays binary in config/maps. config:validate checks all
 four table types; event/drop activation remains separate. Reset/grandreset JSON rules with named fields are loaded and

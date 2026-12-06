@@ -203,7 +203,9 @@ inventory moves plus ordinary equipment0..6, and Potion Girl plain-potion
 buy/sell with whole-batch shop merges and Blacksmith armor/sword/shield
 buy/sell with reserved serials, native skill conversion and additional/excellent
 trade prices. Potion Girl also offers its four original additional armor pieces.
-Noria Craftsman offers17 verified entries, including plain arrows/bolts. Ammo
+Pasi254/shop2 offers13 equipment rows and the three active Wizard scrolls, with
+atomic purchase/learning and source staff durability. Noria Craftsman offers17
+verified entries, including plain arrows/bolts. Ammo
 purchases use separate bag cells; partial sales follow source wear pricing.
 Plain potion bag stacks can merge partially or fully up to3; arrows/bolts up to255.
 The inventory-stacks task verifies real TCP receipts and reconnect. The current web client preflight

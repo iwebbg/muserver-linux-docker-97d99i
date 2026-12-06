@@ -56,7 +56,9 @@ export function merchantsFromSpawns(rows: readonly MonsterSpawn[]): Merchant[] {
             ? 5
             : definition === 251 && map === 0
               ? 0
-              : null;
+              : definition === 254 && map === 0
+                ? 2
+                : null;
     if (shop === null) continue;
     if (
       distance !== 0 ||
