@@ -7,7 +7,6 @@ import {
   physicalSpells,
   meleeDurationSpells,
   skillDamage,
-  swordSkillDamage,
   durationCastPacket,
   blockingPacket,
   durationSpells,
@@ -500,11 +499,11 @@ export class PveCombat {
           : skillId === 1
             ? poisonEffect(monster.attributes.resistances[1]!, world.monsterPoisonActive(monster), this.random)
             : skillId !== 3 || resistanceEffect(monster.attributes.resistances[2]!, this.random),
-      physical = physicalSpells.has(skillId),
+      physical = physicalSpells.has(skillId) || skillId === 49,
       hit = physical
         ? (({ damage, ...rest }) => ({
             ...rest,
-            damage: swordSkillDamage(damage, actor.hero.Energy, actor.hero.Class),
+            damage: skillDamage(skillId, damage, actor.hero.Energy, actor.hero.Class),
           }))(resolveNormalHit(profile, actor.hero.cLevel, this.targetOf(monster), this.random, this.buff(actor, 28)))
         : resolveSpellHit(profile, actor.hero.cLevel, skill, this.targetOf(monster), this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),

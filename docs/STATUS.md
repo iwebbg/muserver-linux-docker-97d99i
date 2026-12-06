@@ -1,5 +1,10 @@
 # Current status
 
+- M6 Spit Fire (49, granted by a worn Dinorant, Blade Knight/Dark Knight class rule of Skill.json): C3/19 on a
+  monster pays MP, lands the normal hit times (230+energy/div)/100 with weapon wear and the 0x19 animation, no
+  knockback. The Dinorant's own +15% damage for 1 Life per hit stays pending. Focused shared-audio tests and
+  TypeScript pass. Completed task cadence:5/10.
+
 - M6 helper wear: a plain Guardian Angel/Satan/Unilia/Dinorant (no level, luck, option or excellent bits)
   can now be moved between the bag and the helper slot (8) only; peers receive the 0x25 equipment change and
   the appearance record already carried the helper. Weapons and optioned pets stay refused. Focused

@@ -315,3 +315,37 @@ test("Fury of Light (47, orb 397) multiplies the hit only while a Dinorant (225)
     await w.close();
   }
 });
+test("Spit Fire (49) comes only from a worn Dinorant and lands the sword-style multiplier without knockback", async () => {
+  const { skillDamage } = await import("../src/spell-combat.ts"),
+    { resolveNormalHit } = await import("../src/normal-combat.ts"),
+    w = world(),
+    { a, packets } = prepared(w);
+  a.hero.Class = 16;
+  a.hero.Energy = 100;
+  a.hero.MagicList = Buffer.alloc(60, 255).toString("hex");
+  a.ability = 200;
+  a.spellCost = async (cost) => {
+    const r = spellVitals({ ...a.hero, MagicList: w.magicList(a) }, a.ability ?? 0, skills.get(cost.skill)!);
+    a.hero.Mana = r.Mana;
+    a.ability = r.Ability;
+    return r.ok;
+  };
+  const bytes = Buffer.alloc(760, 255);
+  a.hero.Inventory = bytes.toString("hex");
+  const m = monster(100000);
+  w.monsters.set(512, m);
+  w.add(a);
+  await w.combat.spell(a, 49, 512);
+  assert.equal(m.life, 100000, "not owned without the mount");
+  bytes.set([419 & 255, 0, 255, 0, 0, 0, 0, 128, 0, 0], 80);
+  a.hero.Inventory = bytes.toString("hex");
+  assert.ok(w.magicList(a).includes(49), "the Dinorant grants Spit Fire");
+  const normal = resolveNormalHit(w.combatProfile(a)!, a.hero.cLevel, m.attributes, () => 0);
+  await w.combat.spell(a, 49, 512);
+  assert.equal(a.hero.Mana, 300 - skills.get(49)!.mana);
+  assert.ok(normal.damage > 0);
+  assert.equal(100000 - m.life, skillDamage(49, normal.damage, 100, 16));
+  assert.equal(skillDamage(49, 100, 100, 16), 240);
+  assert.equal(packets.filter((p) => p[2] === 0x19 && p[3] === 49).length, 1);
+  await w.close();
+});
