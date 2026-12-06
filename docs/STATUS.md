@@ -1,5 +1,11 @@
 # Current status
 
+- M5 trade packets (trade-packets.ts, not yet routed): server 0x36 invitation (the only encrypted C3), 0x37 response
+  (20 bytes: result, name, level LE16, guild LE32), 0x38/0x39 partner offer cells (32 = 8x4), 0x3A/0x3B money, 0x3C
+  ready, 0x3D result; client parsers for C3 0x36/0x3C/0x3D and plain 0x37/0x3A with the 100,000,000 money cap in the
+  service. Checked against the web client decoders. Trade stays inactive until the service and the durable swap land.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:5/10.
+
 - M6 helper attack effects: a worn Satan adds 30% to each hit for 3 Life and a Dinorant 15% for 1 Life (before the
   skill multiplier). The Life cost is committed first through the new DataServer `helper-cost` operation (lease
   revision, Life and inventory fences, replay-safe) and refreshes the client Life; a cost that would leave 0 Life
