@@ -392,9 +392,15 @@ export class PveCombat {
   private reduceDefense(actor: Actor, monster: Monster) {
     if (this.random() % 100 >= 45) return;
     this.softened.set(monster, this.clock() + 10000);
+    monster.viewState = (monster.viewState ?? 0) | 0x40;
     const packet = spellAnimationPacket(55, actor.id, monster.id, true);
     actor.send(packet);
     this.world.equipmentChanged(actor, packet);
+  }
+  /** Respawn: the new monster object keeps nothing of the Fire Slash defense drop. */
+  resetMonster(previous: Monster, next: Monster) {
+    this.softened.delete(previous);
+    next.viewState = (next.viewState ?? 0) & ~0x40;
   }
   /** Combat attributes with the Fire Slash defense reduction (m_Defense - m_Defense*10/100). */
   private targetOf(monster: Monster) {
@@ -410,6 +416,7 @@ export class PveCombat {
     for (const [monster, until] of this.softened)
       if (now >= until) {
         this.softened.delete(monster);
+        monster.viewState = (monster.viewState ?? 0) & ~0x40;
         if (this.world.monsters.get(monster.id) === monster && monster.life > 0)
           this.world.monsterEvent(monster, magicCancelPacket(55, monster.id));
       }

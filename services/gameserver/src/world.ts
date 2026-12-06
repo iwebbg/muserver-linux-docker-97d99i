@@ -180,6 +180,7 @@ export class World {
         created: (previous, monster) => {
           this.cold.reset(previous, monster);
           this.harden.reset(previous, monster);
+          this.combat.resetMonster(previous, monster);
           this.poison.reset(previous, monster);
           this.monsterMotion.respawn(previous, monster);
           this.monsterRewards?.respawn(previous, monster);

@@ -1,5 +1,9 @@
 # Current status
 
+- M6 Fire Slash view state: the monster's transient viewState bit 0x40 now follows the 10 s defense drop, so
+  late-entering clients see it in the monster viewport record; expiry and respawn clear it. Focused
+  shared-audio tests and TypeScript pass. Completed task cadence:11/10 (full regression follows).
+
 - M6 Ice Age hold (51): before the hit a 40% roll (skipped while held) holds the monster in place for 7 landed
   hits or 7 s (no refresh); its route is dropped with a 0x11 position resend, it plans no movement but may
   still attack, and a 1B cancel (51) ends it. View-state bit 0x20 is set on the transient field; respawns
@@ -22,7 +26,7 @@
 
 - M6 Fire Slash defense down (55): before each 1D hit a 45% roll (retCalcSkillResistance double) lowers the
   monster's defense by 10% for 10 s (renewed by repeats), announced with a 0x19 animation and ended by a 1B
-  cancel to viewers; viewport state bit 0x40 is not sent. Focused shared-audio tests and TypeScript pass.
+  cancel to viewers. Focused shared-audio tests and TypeScript pass.
   Completed task cadence:6/10.
 
 - M6 Fire Slash (55, orb 400, Magic Gladiator): melee 1E/1D skill, normal hit times (230+energy/30)/100.

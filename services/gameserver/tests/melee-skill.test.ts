@@ -181,6 +181,7 @@ test("Fire Slash lowers monster defense by 10% for 10 s on a 45% roll made befor
   roll = 44;
   await w.combat.beattack(a, 55, [512]);
   assert.equal(defense(), 86, "95 - trunc(95*10/100)");
+  assert.equal(m.viewState! & 0x40, 0x40, "late viewers see the source state bit");
   const animation = packets.filter((p) => p[2] === 0x19);
   assert.equal(animation.length, 1);
   assert.equal(animation[0]![3], 55);
@@ -190,6 +191,15 @@ test("Fire Slash lowers monster defense by 10% for 10 s on a 45% roll made befor
   now = 10000;
   w.combat.tickShields();
   assert.equal(defense(), 95, "expired");
+  assert.equal(m.viewState! & 0x40, 0, "bit cleared at expiry");
+  roll = 0;
+  await w.combat.cast(a, 55, 183, 128, 0);
+  await w.combat.beattack(a, 55, [512]);
+  assert.equal(defense(), 86);
+  const next = { ...m };
+  w.combat.resetMonster(m, next);
+  assert.equal(next.viewState! & 0x40, 0, "a respawned monster starts clean");
+  assert.equal(defense(), 95, "the old object no longer counts");
   await w.close();
 });
 test("the dataserver spell-cost allowlist accepts every skill the gameserver can cast", async () => {
