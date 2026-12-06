@@ -108,7 +108,7 @@ export function usePotion(
   )
     return refused("unsupported_potion");
   // Unimplemented worn effects could change AddMana: don't consume against a guessed maximum.
-  if (rows.some((r) => r.slot < 12 && (r.slot > 6 || r.metadata.group > 11 || r.bytes[1]! & 128 || r.bytes[7]! & 63)))
+  if (rows.some((r) => r.slot < 12 && (r.slot > 6 || r.metadata.group > 11 || r.bytes[7]! & 63)))
     return refused("unsupported_equipment_effects");
   let Mana = hero.Mana,
     fillLife: number | null = null;

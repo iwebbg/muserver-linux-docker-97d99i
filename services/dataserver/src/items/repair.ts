@@ -63,7 +63,7 @@ export function repairInventory(
     repairs = [] as { slot: number; durability: number; money: number }[];
   let balance = money;
   for (const item of rows.filter((item) => slot === 255 || item.slot === slot)) {
-    if (item.slot < 12 && (item.slot > 6 || item.bytes[1]! & 128 || item.bytes[7]! & 63)) continue;
+    if (item.slot < 12 && (item.slot > 6 || item.bytes[7]! & 63)) continue;
     if (item.metadata.serial && [0, 0xffffffff].includes(item.bytes.readUInt32BE(3))) continue;
     const cost = repairPrice(item.metadata, item.bytes[1]!, item.bytes[7]!, item.bytes[2]!, mode);
     if (cost === null || cost <= 0 || balance - cost < 1) continue;

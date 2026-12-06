@@ -91,13 +91,16 @@ test("received damage refuses stale HP/inventory, GM, dead and unsupported equip
   ] as const)
     assert.equal(receiveDamage(bad, hero, catalog, injury(bad, wear)).reason, "invalid_armor_wear");
   for (const [offset, mask] of [
-    [11, 128],
+    [11, 96],
     [17, 1],
   ] as const) {
     const bad = inventory();
     bad[offset]! |= mask;
     assert.equal(receiveDamage(bad, hero, catalog, injury(bad)).reason, "unsupported_equipment_effects");
   }
+  const skilled = inventory();
+  skilled[11]! |= 128; // the skill bit only grants a skill
+  assert.notEqual(receiveDamage(skilled, hero, catalog, injury(skilled)).reason, "unsupported_equipment_effects");
   const bad = inventory(2, 0);
   assert.equal(receiveDamage(bad, hero, catalog, injury(bad, null)).reason, "unsupported_equipment_effects");
   const unknown = inventory(1, 510);

@@ -20,7 +20,7 @@ export function dropGroundItem(bytes: Buffer, catalog: ItemCatalog, slot: number
     (!gear && !plainPotion && !ordinaryBag) ||
     b[7]! & 63 ||
     (gear && ((b[1]! >> 3) & 15) > 4) ||
-    (slot < 12 && (slot > 6 || !gear || b[1]! & 128)) ||
+    (slot < 12 && (slot > 6 || !gear)) ||
     (plainPotion && b[2] === 0)
   )
     throw Error("unsupported_ground_item");

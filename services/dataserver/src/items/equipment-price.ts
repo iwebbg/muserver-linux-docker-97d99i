@@ -1,21 +1,12 @@
+import { weaponSkill } from "../weapon-skills.ts";
 import type { ItemDefinition } from "./catalog.ts";
 const round = (gold: number) =>
   gold >= 1000 ? Math.trunc(gold / 100) * 100 : gold >= 100 ? Math.trunc(gold / 10) * 10 : gold;
 /** CItem::Convert Option1 plus Include/public.h AT_SKILL_* values.
  * A shop's skill column is a request; it does not grant skills to every item. */
 export function nativeWeaponSkill(metadata: Readonly<ItemDefinition>): number | null {
-  const id = metadata.id;
-  if (metadata.classes[3] && id === 18) return 23;
-  if (metadata.classes[1]) {
-    if (id >= 196 && id < 224) return 18;
-    if ([4, 7, 8].includes(id)) return 21;
-    if ([3, 6, 9, 11, 17, 100].includes(id)) return 20;
-    if ([5, 10, 13, 14, 16, 96, 103, 104, 105].includes(id)) return 22;
-    if (id === 12 || (id >= 34 && id < 64) || [65, 67, 68].includes(id)) return 19;
-    if ([15, 69, 70].includes(id)) return 23;
-  }
-  if (metadata.classes[2] && id >= 128 && id < 160 && id !== 135 && id !== 143) return 24;
-  return null;
+  const skill = weaponSkill(metadata.id, metadata.classes, true);
+  return skill === 49 ? null : skill;
 }
 /** ItemGetDurability: ordinary equipment0..11; ammo has separate pricing. */
 export function equipmentDurability(metadata: Readonly<ItemDefinition>, level: number, excellent = 0): number | null {

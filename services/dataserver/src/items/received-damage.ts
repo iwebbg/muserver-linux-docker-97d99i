@@ -43,7 +43,6 @@ export function receiveDamage(
           r.metadata.group > 11 ||
           (r.slot >= 2 && r.metadata.group !== r.slot + 5) ||
           (r.slot < 2 && r.metadata.group > 6) ||
-          r.bytes[1]! & 128 ||
           r.bytes[7]! & 63 ||
           ((r.bytes[1]! >> 3) & 15) > 11 ||
           (r.bytes[1]! & 3) + (r.bytes[7]! & 64 ? 4 : 0) > 4),

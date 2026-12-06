@@ -12,6 +12,7 @@ const tasks = {
   ],
   sword: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/sword-skill.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/sword-live.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/spell-core.test.ts"],
   ],
   teleport: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/teleport-skill.test.ts"]],
@@ -32,6 +33,7 @@ const tasks = {
       "services/gameserver/tests/duration-spell.test.ts",
       "services/gameserver/tests/duration-live.test.ts",
       "services/gameserver/tests/sword-skill.test.ts",
+      "services/gameserver/tests/sword-live.test.ts",
       "services/gameserver/src/weapon-skills.ts",
       "services/dataserver/src/weapon-skills.ts",
       "services/gameserver/src/pve-combat.ts",

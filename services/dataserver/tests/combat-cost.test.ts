@@ -72,7 +72,7 @@ test("combat costs reject stale, missing/wrong ammo, wrong wear hand, broken and
   assert.equal(consumeCombatCost(broken, 32, catalog, cost(broken)).reason, "invalid_weapon_wear");
   const skill = inventory();
   skill[11]! |= 128;
-  assert.equal(consumeCombatCost(skill, 32, catalog, cost(skill)).reason, "unsupported_equipment_effects");
+  assert.notEqual(consumeCombatCost(skill, 32, catalog, cost(skill)).reason, "unsupported_equipment_effects");
   const misplaced = inventory();
   misplaced.set([0, 0, 10, 0, 0, 0, 0, 0, 0, 0], 20);
   const refused = consumeCombatCost(misplaced, 32, catalog, cost(misplaced));

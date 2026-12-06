@@ -7,6 +7,13 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 skill-weapon equipment: a native socket test (knight with a worn skill weapon, C3/19
+  skill 19) found that the dataserver refused every equipment effect with the skill bit in
+  spell/combat cost, received damage, potions, repair and equipped drops; those guards now
+  accept the bit (it only grants a skill) and the dataserver price table reuses the shared
+  weapon-skill rule. The live test also checks that the granted skill is never stored.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:6/10.
+
 - M6 sword-skill damage fix: skills 19-23 now multiply the normal hit by
   (200 + energy/10)/100 (energy/30 for Magic Gladiators) after its minimum, as the source
   gObjAttack does; the first activation had omitted it. Spin Attack has no area effect in the

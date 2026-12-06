@@ -1,0 +1,161 @@
+import { requireBudget } from "../../../tools/testing/budget.mjs";
+await requireBudget();
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { World } from "../src/world.ts";
+import { readSkillDefinitions } from "../src/skills/definitions.ts";
+import { readItemDefinitions } from "../src/items/definitions.ts";
+import { readMonsterResources, type Monster } from "../src/monsters.ts";
+import { readSimulationSettings } from "../src/config/simulation.ts";
+import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
+import { auditItemLocations } from "../../dataserver/src/items/audit.ts";
+const items = await readItemDefinitions("config/items"),
+  skills = await readSkillDefinitions(),
+  resources = await readMonsterResources("config/monsters");
+/** A worn item with the skill bit: (0,12) grants Falling Slash through weapon-skills.ts. */
+function weapon(definition: number) {
+  const bytes = Buffer.alloc(760, 255);
+  bytes.set([definition, 128, 30, 0, 0, 0, 1, 0, 0, 0], 0);
+  return bytes;
+}
+function fixture(hp = 500) {
+  let now = 0;
+  const terrain = Buffer.alloc(65536),
+    world = new World(
+      new Map([[0, terrain]]),
+      () => now,
+      undefined,
+      readSimulationSettings({ MU_MONSTER_AI_ENABLED: "0" }),
+      () => 0,
+      items,
+      undefined,
+      () => 0,
+      undefined,
+      undefined,
+      undefined,
+      skills,
+    ),
+    monster: Monster = {
+      id: 512,
+      definition: 0,
+      attributes: {
+        ...resources.definitions.get(0)!,
+        attribute: 0,
+        level: 30,
+        defense: 0,
+        blocking: 0,
+        magicDefense: 0,
+        moveRange: 0,
+        regenTime: 1,
+      },
+      spawn: { section: 0, definition: 0, map: 0, distance: 0, x: 183, y: 128, direction: 0 },
+      map: 0,
+      x: 183,
+      y: 128,
+      direction: 0,
+      life: hp,
+      maxLife: hp,
+    };
+  world.monsters.set(512, monster);
+  return {
+    world,
+    monster,
+    terrain,
+    time: (value: number) => {
+      now = value;
+    },
+  };
+}
+
+async function clientFactory(f: any, sim: ReturnType<typeof fixture>, clients: any[]) {
+  const { NativeSession } = await source("/apps/desktop/session.ts"),
+    { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+    profile = await readBundledLoginProfile(clientRoot);
+  return async (create = false, account = "Audio") => {
+    const c = new NativeSession(
+      { host: "127.0.0.1", port: f.csPort },
+      profile,
+      () => {},
+      (s: string) => Buffer.from(s, "ascii"),
+      undefined,
+      undefined,
+      sim.terrain,
+    );
+    clients.push(c);
+    await c.refresh();
+    await c.chooseServer(0);
+    await until(() => c.snapshot().phase === "login", "login missing");
+    c.login(account, "TestPass");
+    await until(() => c.snapshot().phase === "characters", "roster missing");
+    if (create) {
+      c.createCharacter(account === "Audio" ? "EvilHero" : "Observer", 0);
+      await until(() => c.snapshot().characters.length === 1, "create missing");
+      if (account === "Audio")
+        await f
+          .db("Character")
+          .where("Name", "EvilHero")
+          .update({
+            Class: 16,
+            MagicList: Buffer.alloc(60, 255),
+            Energy: 100,
+            Mana: 300,
+            MaxMana: 300,
+            Inventory: weapon(12),
+          });
+    }
+    c.chooseCharacter(0);
+    await until(
+      () =>
+        c.snapshot().phase === "selected" &&
+        c.snapshot().creatures?.some((m: any) => m.id === 512) &&
+        c.snapshot().inventory !== null,
+      "monster viewport missing",
+    );
+    return c;
+  };
+}
+test(
+  "a worn skill weapon lists its skill at login and a native C3/19 cast pays MP, damages the monster and persists MP",
+  { timeout: 30000 },
+  async () => {
+    const sim = fixture(100000),
+      f = await worldFixture({ world: sim.world }),
+      clients: any[] = [];
+    try {
+      const connect = await clientFactory(f, sim, clients),
+        c = await connect(true),
+        own: Buffer[] = [],
+        recv = c.receive.bind(c),
+        { weaponSkillRequest } = await source("/packages/protocol/src/skill-cast.ts"),
+        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+        profile = await readBundledLoginProfile(clientRoot);
+      c.receive = (p: Uint8Array, s: number | null) => {
+        own.push(Buffer.from(p));
+        recv(p, s);
+      };
+      assert.equal(
+        (await f.db("Character").where("Name", "EvilHero").first()).MagicList.compare(Buffer.alloc(60, 255)),
+        0,
+      );
+      c.send(weaponSkillRequest(19, 512, c.outgoingSequence, profile));
+      c.outgoingSequence = (c.outgoingSequence + 1) & 255;
+      await until(() => c.snapshot().entry.mana === 291, "sword skill MP commit missing");
+      assert.ok(sim.monster.life < 100000);
+      assert.ok(
+        own.some((p) => p[2] === 0x19),
+        "0x19 animation reaches the owner",
+      );
+      c.disconnect();
+      await until(
+        () => ![...sim.world.actors.values()].some((a) => a.hero.Name === "EvilHero"),
+        "caster leave missing",
+      );
+      const row = await f.db("Character").where("Name", "EvilHero").first();
+      assert.equal(row.Mana, 291);
+      assert.equal(row.MagicList.compare(Buffer.alloc(60, 255)), 0, "the weapon skill is never stored");
+    } finally {
+      clients.forEach((c) => c.disconnect());
+      await f.close();
+    }
+  },
+);
