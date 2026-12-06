@@ -36,6 +36,7 @@ import {
   parseTradeReady,
   parseTradeRequest,
 } from "./trade-packets.ts";
+import { readMessagesSync, type Messages } from "./config/messages.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
 import {
@@ -85,10 +86,11 @@ export function createGameServer(
   authUrl: string,
   secret: string,
   serverName = "MU97d",
-  characters?: { url: string; world: World; commandSyntax?: CommandSyntax },
+  characters?: { url: string; world: World; commandSyntax?: CommandSyntax; messages?: Messages },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
-  const commandSyntax = characters?.commandSyntax ?? readCommandSyntax();
+  const commandSyntax = characters?.commandSyntax ?? readCommandSyntax(),
+    messages = characters?.messages ?? readMessagesSync();
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
@@ -1385,11 +1387,7 @@ export function createGameServer(
                 return;
               }
               if (command.kind !== "select") {
-                send(
-                  commandNotice(
-                    command.kind === "usage" ? `Usage: ${commandSyntax.vault} <number>.` : "Unsupported chat command.",
-                  ),
-                );
+                send(commandNotice(command.kind === "usage" ? messages.text(121) : "Unsupported chat command."));
                 return;
               }
               if (conversation !== null) {
@@ -1417,7 +1415,7 @@ export function createGameServer(
               if (closed || closing || actor !== current) return;
               const changed = result?.reason === "selected",
                 ok = ["selected", "already_selected"].includes(result?.reason),
-                message = vaultCommandMessage(result?.reason, result?.bank, commandSyntax.vault);
+                message = vaultCommandMessage(result?.reason, result?.bank, messages, result?.limit ?? null);
               if (
                 typeof result?.ok !== "boolean" ||
                 result.ok !== ok ||

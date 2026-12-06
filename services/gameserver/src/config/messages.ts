@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 export interface Messages {
@@ -40,4 +41,8 @@ export function parseMessages(json: unknown): Messages {
 }
 export async function readMessages(directory = "config/messages") {
   return parseMessages(JSON.parse(await readFile(resolve(directory, "Messages.json"), "utf8")));
+}
+/** For servers built without an explicit table: MU_MESSAGES_DIR or config/messages. */
+export function readMessagesSync(directory = process.env.MU_MESSAGES_DIR ?? "config/messages") {
+  return parseMessages(JSON.parse(readFileSync(resolve(directory, "Messages.json"), "utf8")));
 }

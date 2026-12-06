@@ -31,3 +31,16 @@ test("a malformed table is refused", () => {
   ])
     assert.throws(() => parseMessages(bad), /Invalid/);
 });
+test("vault refusals use the DarksTeam texts with the policy value the DataServer names", async () => {
+  const { vaultCommandMessage } = await import("../src/vault-command.ts"),
+    m = await readMessages();
+  assert.equal(vaultCommandMessage("disabled", 0, m), "Vault command is currently disabled.");
+  assert.equal(vaultCommandMessage("level", 0, m, 100), "You must be at least level 100 to use the vault command.");
+  assert.equal(vaultCommandMessage("money", 0, m, 100000), "You need 100000 zen to use the vault command.");
+  assert.equal(vaultCommandMessage("gm", 0, m), "Only Game Masters can use the vault command.");
+  assert.equal(vaultCommandMessage("resets", 0, m, 3), "You must have at least 3 resets to use the vault command.");
+  assert.equal(vaultCommandMessage("credits", 0, m, 7), "You need 7 credits to use the vault command.");
+  assert.equal(vaultCommandMessage("bank_limit", 0, m), "Usage: /vault <number>.");
+  assert.equal(vaultCommandMessage("selected", 4, m), "You have opened vault number 4.");
+  assert.throws(() => vaultCommandMessage("level", 0, m), /limit/);
+});

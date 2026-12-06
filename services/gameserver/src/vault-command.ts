@@ -1,3 +1,4 @@
+import type { Messages } from "./config/messages.ts";
 /** ProtocolChat.cpp PChatProc: C1/00 name10,text<=59,NUL, rolling input.
  * Supplied name is ignored; the selected actor owns the operation. */
 export function commandText(packet: Buffer): string {
@@ -31,28 +32,33 @@ export function commandNotice(text: string) {
   packet.write(text, 4, "ascii");
   return packet;
 }
-export function vaultCommandMessage(reason: string, bank: number, syntax = "/vault") {
+/** DTData/Messages.ini MSG115..123; the vault, already-selected and VIP refusals have no DarksTeam text. */
+export function vaultCommandMessage(reason: string, bank: number, messages: Messages, limit: number | null = null) {
+  const needed = () => {
+    if (!Number.isSafeInteger(limit) || limit! < 0) throw Error("Invalid vault command limit");
+    return limit!;
+  };
   switch (reason) {
     case "selected":
-      return `Vault number ${bank} selected.`;
+      return messages.text(123, bank);
     case "already_selected":
       return `Vault number ${bank} is already selected.`;
     case "disabled":
-      return "Vault command is currently disabled.";
+      return messages.text(115);
     case "level":
-      return "Your level is too low for the vault command.";
+      return messages.text(116, needed());
     case "money":
-      return "Not enough Zen for the vault command.";
+      return messages.text(117, needed());
     case "gm":
-      return "Only Game Masters can use the vault command.";
+      return messages.text(118);
     case "vip":
       return "Only VIP players can use the vault command.";
     case "resets":
-      return "You need more resets to use the vault command.";
+      return messages.text(119, needed());
     case "credits":
-      return "You need more credits to use the vault command.";
+      return messages.text(120, needed());
     case "bank_limit":
-      return `Usage: ${syntax} <number>.`;
+      return messages.text(121);
     default:
       throw Error("Invalid vault command result");
   }

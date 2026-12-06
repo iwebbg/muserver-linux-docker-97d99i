@@ -192,7 +192,7 @@ for (const [classCode, stats, vitals] of [
         assert.equal(await command(client, "/addstr 1"), "Close your NPC window first.");
         assert.equal(f.addStatsAttempts.length, attempts);
         client.closeNpcConversation();
-        assert.equal(await command(client, "/vault 2"), "Vault number 2 selected.");
+        assert.equal(await command(client, "/vault 2"), "You have opened vault number 2.");
         client.disconnect();
         await until(
           async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,

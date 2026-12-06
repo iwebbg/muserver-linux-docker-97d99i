@@ -1802,6 +1802,17 @@ export class Characters {
       const reply = {
         ok,
         reason,
+        /** The policy value a refusal names (level, zen, resets, credits), for the DarksTeam message text. */
+        limit:
+          reason === "level"
+            ? policy.minLevel
+            : reason === "money"
+              ? policy.price
+              : reason === "resets"
+                ? policy.minResets
+                : reason === "credits"
+                  ? policy.requiredCredits
+                  : null,
         Inventory: bytes.toString("hex"),
         Money: hero.Money - (changed ? policy.price : 0),
         bank: changed ? input.bank : row.MultiVault,

@@ -2,8 +2,10 @@
 
 - DarksTeam command messages: config/messages/Messages.json holds the 329 MSG rows of DTData/Messages.ini (named
   id/text rows) and `readMessages` fills their %d/%02d/%s placeholders in order. The existing /vault, /add*,
-  /pkclear and /reset notices used invented texts; they move to this table in the next tasks. Loader and table
-  tested; not wired into the server yet. Completed task cadence:1/10.
+  /pkclear and /reset notices used invented texts; they move to this table task by task. /vault now uses MSG115..123
+  (the DataServer reply carries the policy value as `limit`; "already selected" and the VIP refusal have no
+  DarksTeam text and keep ours); the table is mounted at /config/messages (MU_MESSAGES_DIR). Tested; /add*, /pkclear
+  and /reset still use their old texts. Completed task cadence:2/10.
 
 - M5 trade now honours DarksTeam's DTData/TradeSystem.ini through MU_TRADE_DISABLED_MAPS (default empty = every
   map except 9): a request on a disabled map is ignored like map 9; the binary's reply is unconfirmed (the .ini was

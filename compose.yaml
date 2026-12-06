@@ -219,6 +219,7 @@ services:
       MU_ITEMS_DIR: /config/items
       MU_SKILLS_DIR: /config/skills
       MU_GATES_DIR: /config/gates
+      MU_MESSAGES_DIR: /config/messages
       MU_ATTACK_SPEED_TIME_LIMIT: ${MU_ATTACK_SPEED_TIME_LIMIT-800}
       MU_MINIMUM_ATTACK_SPEED_TIME: ${MU_MINIMUM_ATTACK_SPEED_TIME-200}
       MU_DEC_TIME_PER_ATTACK_SPEED: ${MU_DEC_TIME_PER_ATTACK_SPEED-5.33}
@@ -252,6 +253,7 @@ services:
       - ./config/items:/config/items:ro
       - ./config/skills:/config/skills:ro
       - ./config/gates:/config/gates:ro
+      - ./config/messages:/config/messages:ro
       - ./config/monsters:/config/monsters:ro
       - ./config/maps:/config/maps:ro
       - ./config/eventitembags:/config/eventitembags:ro

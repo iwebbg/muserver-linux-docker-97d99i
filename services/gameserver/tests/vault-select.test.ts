@@ -175,7 +175,7 @@ test(
       let client = await connect();
       assert.equal(await command(client, "/vault 0"), "Usage: /vault <number>.");
       assert.equal(f.vaultSelectAttempts.length, 0);
-      assert.equal(await command(client, "/vault 2"), "Vault number 2 selected.");
+      assert.equal(await command(client, "/vault 2"), "You have opened vault number 2.");
       assert.equal(packets[0]!.toString("hex"), "c10822fe000002bc");
       assert.equal(client.snapshot().entry.money, 700);
       assert.equal(f.vaultSelectAttempts.length, 2);
@@ -193,7 +193,7 @@ test(
       await until(() => client.snapshot().warehouseItemMove?.pending === false, "withdrawal after select missing");
       assert.equal(client.snapshot().entry.money, 699);
       client.closeNpcConversation();
-      assert.equal(await command(client, "/vault 1"), "Vault number 1 selected.");
+      assert.equal(await command(client, "/vault 1"), "You have opened vault number 1.");
       assert.equal(client.snapshot().entry.money, 399);
       client.disconnect();
       await until(
