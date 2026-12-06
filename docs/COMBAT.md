@@ -1250,6 +1250,9 @@ to the viewport and, for 4 s, monster hits above 1 are halved (`>>1`) before the
 no shield is worn and ends the stance on any later targeted cast; here a refused cast is free and only time ends it. Activation:
 partial (monster hits only, no PvP); Windows animation acceptance pending. Evidence: mana-shield test.
 
+Skill 51 Ice Age (Muse Elf, Orb 402) uses C3/19 on a monster: MP/AG are paid, then one normal ranged hit times 2 (arrow and weapon wear
+through the plain-hit cost, no knockback) with the 0x19 animation. Its hold-in-place effect is pending. Evidence: melee-skill test.
+
 Skill 24 Multi Arrow (Elf, granted by a worn crossbow/bow with the skill bit) casts with C3/1E
 for 5 MP; each C3/1D target then takes a normal ranged hit with one arrow and the usual weapon
 wear. Activation: partial; no 0x19 animation (the source sends none for 1D), per-shot serial speed

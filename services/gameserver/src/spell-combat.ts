@@ -30,6 +30,8 @@ export function skillMultiplier(skill: number, energy: number, heroClass: number
       return 230 + Math.trunc(energy / 10);
     case 55:
       return 230 + Math.trunc(energy / 30);
+    case 51:
+      return 200;
     case 52:
       return 250;
     default:
@@ -42,7 +44,7 @@ export function skillDamage(skill: number, damage: number, energy: number, heroC
   return damage <= 0 ? damage : Math.trunc(Math.imul(damage, percent) / 100);
 }
 export const targetedSpells: ReadonlySet<number> = new Set([
-  1, 2, 3, 4, 7, 11, 16, 17, 26, 27, 28, 18, 19, 20, 21, 22, 23,
+  1, 2, 3, 4, 7, 11, 16, 17, 26, 27, 28, 18, 19, 20, 21, 22, 23, 51,
 ]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
 export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 12, 13, 14, 24, ...meleeDurationSpells]);

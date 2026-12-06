@@ -213,6 +213,7 @@ export class PveCombat {
     monster: Monster,
     profile: NonNullable<ReturnType<World["combatProfile"]>>,
     skill?: number,
+    announce = false,
   ) {
     if (!actor.combatCost) return;
     const right = profile.items[0]?.definition ?? -1,
@@ -256,7 +257,7 @@ export class PveCombat {
     const stagger = monsterStaggerRoll(hit.damage, this.random);
     if ((ammo || wear !== null) && !(await actor.combatCost({ ammo, wear }))) return;
     if (key && step) counters.set(key, step.counter);
-    await this.landHit(actor, monster, hit, stagger);
+    await this.landHit(actor, monster, hit, stagger, announce ? skill : undefined);
   }
   /** Skill 16 Mana Shield on oneself (see mana-shield.ts for the corrected rules). */
   async manaShield(actor: Actor, target: number) {
@@ -458,6 +459,17 @@ export class PveCombat {
     const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
     if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
     if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
+    if (skillId === 51) {
+      // Ice Age is a normal gObjAttack with its own multiplier: ammunition and weapon wear as a plain hit.
+      try {
+        if (!(await actor.spellCost({ skill: 51, wear: null }))) return;
+        await this.strike(actor, monster, profile, 51, true);
+      } finally {
+        if (world.actors.get(actor.id) === actor)
+          actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+      }
+      return;
+    }
     const success =
         skillId === 7
           ? coldEffect(monster.attributes.resistances[0]!, world.monsterColdActive(monster), this.random)

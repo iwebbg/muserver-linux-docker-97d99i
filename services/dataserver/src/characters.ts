@@ -1918,8 +1918,8 @@ export class Characters {
       !input ||
       !this.catalog ||
       ![
-        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 41, 42, 43, 52,
-        55,
+        1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 16, 17, 18, 19, 20, 21, 22, 23, 24, 26, 27, 28, 41, 42, 43, 51,
+        52, 55,
       ].includes(input.skill) ||
       (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||
       (input.wear === 1 && (input.skill < 19 || input.skill > 23)) ||

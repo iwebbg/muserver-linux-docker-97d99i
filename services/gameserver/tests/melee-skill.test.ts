@@ -201,3 +201,29 @@ test("the dataserver spell-cost allowlist accepts every skill the gameserver can
   for (const id of [...durationSpells, ...targetedSpells].filter((id) => id !== 15))
     assert.ok(list.includes(id), `dataserver spell-cost must accept skill ${id}`);
 });
+test("Ice Age (51, orb 402): a 0x19 cast on a monster pays MP once and lands twice the normal ranged hit with its animation", async () => {
+  const { skillDamage } = await import("../src/spell-combat.ts"),
+    { resolveNormalHit } = await import("../src/normal-combat.ts"),
+    { learnedSkillId } = await import("../src/skills/learning.ts"),
+    w = world(),
+    { a, packets } = prepared(w);
+  assert.equal(learnedSkillId(402), 51);
+  a.hero.Class = 33;
+  a.hero.Energy = 100;
+  a.hero.MagicList = Buffer.from([51, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  const m = monster(100000);
+  w.monsters.set(512, m);
+  w.add(a);
+  a.ability = 200;
+  const normal = resolveNormalHit(w.combatProfile(a)!, a.hero.cLevel, m.attributes, () => 0);
+  await w.combat.spell(a, 51, 512);
+  assert.equal(a.hero.Mana, 300 - skills.get(51)!.mana);
+  assert.ok(normal.damage > 0);
+  assert.equal(100000 - m.life, skillDamage(51, normal.damage, 100, 33));
+  assert.equal(100000 - m.life, normal.damage * 2);
+  assert.equal(packets.filter((p) => p[2] === 0x19 && p[3] === 51).length, 1);
+  a.hero.Class = 32;
+  await w.combat.spell(a, 51, 512);
+  assert.equal(a.hero.Mana, 300 - skills.get(51)!.mana, "only Muse Elves may cast it");
+  await w.close();
+});

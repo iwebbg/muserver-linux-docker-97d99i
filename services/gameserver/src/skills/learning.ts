@@ -14,6 +14,7 @@ export const learnableOrbs: ReadonlyMap<number, number> = new Map([
   [396, 42],
   [400, 55],
   [401, 52],
+  [402, 51],
   [403, 43],
 ]);
 export function learnedSkillId(definition: number): number | null {
