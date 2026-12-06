@@ -4,6 +4,13 @@ import type { ItemDefinition } from "../items/catalog.ts";
 export const learnableScrolls: ReadonlySet<number> = new Set([
   480, 481, 482, 483, 484, 485, 486, 487, 488, 489, 490, 492, 493, 495,
 ]);
+/** Orbs teach their source skill (MagicInf.cpp GetSkillNumberInex, group 12). Unmapped group-12
+ * items are refused; the source would have taught Poison for them. */
+export const learnableOrbs: ReadonlyMap<number, number> = new Map([[392, 26]]);
+export function learnedSkillId(definition: number): number | null {
+  if (learnableScrolls.has(definition)) return definition - 479;
+  return learnableOrbs.get(definition) ?? null;
+}
 export interface ScrollLearner {
   Class: number;
   Life: number;
@@ -40,9 +47,9 @@ export function learnScroll(hero: ScrollLearner, slot: number, item: Readonly<It
     offset = slot * 10,
     definition = bytes[offset]! | ((bytes[offset + 7]! & 128) << 1);
   if (
-    !learnableScrolls.has(definition) ||
+    learnedSkillId(definition) === null ||
     item.id !== definition ||
-    skill.id !== definition - 479 ||
+    skill.id !== learnedSkillId(definition) ||
     bytes[offset + 1] !== 0 ||
     (bytes[offset + 7]! & 127) !== 0
   )

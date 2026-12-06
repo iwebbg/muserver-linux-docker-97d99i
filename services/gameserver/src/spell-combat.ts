@@ -9,7 +9,7 @@ export function swordSkillDamage(damage: number, energy: number, heroClass: numb
   if (damage <= 0) return damage;
   return Math.trunc(Math.imul(damage, 200 + Math.trunc(energy / (heroClass >> 4 === 3 ? 30 : 10))) / 100);
 }
-export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 16, 17, 19, 20, 21, 22, 23]);
+export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 16, 17, 26, 19, 20, 21, 22, 23]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
 export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 13, 14, 24]);
 /** CObjUseSkill::UseSkill(x,y,dir) notice, encrypted by the socket owner. */

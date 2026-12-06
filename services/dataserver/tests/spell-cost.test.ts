@@ -86,6 +86,8 @@ for (const spell of [17, 3, 7, 1, 6, 9, 5, 8, 10, 13, 14])
         assert.equal((await post(input, false)).status, 401);
         for (const edit of [
           { skill: 12 },
+          { skill: 26 },
+          { heal: 5, life: 100 },
           { wear: 1 },
           { wear: undefined },
           { ability: -1 },

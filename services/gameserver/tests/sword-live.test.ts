@@ -245,3 +245,47 @@ test(
     }
   },
 );
+test(
+  "an elf learns Heal from an orb over the socket, casts it on itself and the Life gain persists with the MP cost",
+  { timeout: 30000 },
+  async () => {
+    const sim = fixture(100000),
+      bag = Buffer.alloc(760, 255);
+    bag.set([136, 0, 1, 0, 0, 0, 9, 128, 0, 0], 12 * 10); // Orb of Heal, definition 392
+    const f = await worldFixture({ world: sim.world }),
+      clients: any[] = [];
+    try {
+      const connect = await clientFactory(f, sim, clients, {
+          Class: 32,
+          Energy: 400,
+          Life: 50,
+          MaxLife: 500,
+          Inventory: bag,
+          MagicList: Buffer.alloc(60, 255),
+        }),
+        c = await connect(true),
+        { potionUseRequest } = await source("/packages/protocol/src/item-use.ts"),
+        { elfSupportRequest } = await source("/packages/protocol/src/skill-cast.ts"),
+        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+        profile = await readBundledLoginProfile(clientRoot),
+        send = (packet: Uint8Array) => {
+          c.send(packet);
+          c.outgoingSequence = (c.outgoingSequence + 1) & 255;
+        },
+        row = () => f.db("Character").where("Name", "EvilHero").first();
+      send(potionUseRequest(12, c.outgoingSequence, profile));
+      await until(async () => (await row()).MagicList[0] === 26, "orb learning missing");
+      assert.equal((await row()).Inventory[12 * 10], 255, "the orb is consumed with the learning");
+      const id = [...sim.world.actors.values()].find((a) => a.hero.Name === "EvilHero")!.id,
+        before = (await row()).Mana;
+      send(elfSupportRequest(26, id, c.outgoingSequence, profile, 0));
+      await until(async () => (await row()).Life > 50, "Heal commit missing");
+      const after = await row();
+      assert.equal(after.Life, 50 + 5 + 80, "(level+1)*5 + energy/5");
+      assert.ok(after.Mana < before);
+    } finally {
+      clients.forEach((c) => c.disconnect());
+      await f.close();
+    }
+  },
+);

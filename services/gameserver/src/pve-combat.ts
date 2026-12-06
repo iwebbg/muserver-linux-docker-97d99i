@@ -41,6 +41,8 @@ export interface ExperienceAward {
 export interface SpellCost {
   readonly skill: number;
   readonly wear: 0 | 1 | null;
+  /** Elf Heal: Life gained, committed with the cost. */
+  readonly heal?: number;
 }
 export interface CombatCost {
   ammo: boolean;
@@ -255,6 +257,38 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
+  /** Skill 26 Heal (Elf) on oneself: (level+1)*5 + energy/5 Life up to the maximum. The source
+   * accepts any player index at any distance and no party; only the caster is accepted here. */
+  async heal(actor: Actor, target: number) {
+    const world = this.world;
+    if (
+      world.actors.get(actor.id) !== actor ||
+      actor.hero.Life <= 0 ||
+      actor.travel ||
+      !actor.spellCost ||
+      target !== actor.id
+    )
+      return;
+    world.sync(actor);
+    const skill = world.skillDefinition(26),
+      profile = world.combatProfile(actor);
+    if (!skill || !profile) return;
+    const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
+    if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
+    if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
+    const level = Buffer.from(actor.hero.MagicList, "hex"),
+      slot = Array.from({ length: 20 }, (_, i) => level[i * 3]).indexOf(26),
+      heal = ((slot < 0 ? 0 : level[slot * 3 + 1]! & 7) + 1) * 5 + Math.trunc(actor.hero.Energy / 5);
+    try {
+      if (!(await actor.spellCost({ skill: 26, wear: null, heal }))) return;
+      if (world.actors.get(actor.id) !== actor) return;
+      const packet = spellAnimationPacket(26, actor.id, actor.id, true);
+      actor.send(packet);
+      world.equipmentChanged(actor, packet);
+    } finally {
+      if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
   /** Expired shields send the source 1B cancel to the owner and viewers. */
   tickShields() {
     const now = this.clock();
@@ -279,7 +313,8 @@ export class PveCombat {
       !actor.spellCost ||
       !actor.awardExperience ||
       !targetedSpells.has(skillId) ||
-      skillId === 16
+      skillId === 16 ||
+      skillId === 26
     )
       return;
     world.sync(actor);

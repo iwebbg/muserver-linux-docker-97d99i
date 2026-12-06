@@ -1253,3 +1253,8 @@ when both have no party (-1 == -1), MP was spent even when the effect was refuse
 `(WORD)mana/100*2` was free below 100 mana and wrapped above 65535. Party members need a party system;
 until then only the caster is accepted. Activation: partial; PvP damage, Windows animation acceptance
 and party targets are pending. Evidence: mana-shield, sword-live (native) and received-damage tests.
+
+Skill 26 Heal (Elf, Orb of Heal 392) heals only the caster by (level+1)*5 + energy/5 up to MaxLife. The source
+has no party, range or target validation (any player index, anywhere) and is not ported; party/other targets need
+a party system. Life and the MP/AG cost commit in one dataserver transaction. Activation: partial (self only).
+Evidence: sword-skill and sword-live (native orb learn + cast) tests.

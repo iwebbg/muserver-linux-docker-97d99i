@@ -235,3 +235,41 @@ test("sword skills multiply the normal hit by (200+energy/10)/100, Magic Gladiat
   assert.ok(normal.damage > 0 && 100000 - m.life >= normal.damage * 2);
   await w.close();
 });
+test("elf Heal heals only the caster up to the maximum, costs MP once and is class gated", async () => {
+  const { learnedSkillId, learnScroll } = await import("../src/skills/learning.ts"),
+    w = world(),
+    { a, packets } = prepared(w),
+    peer = prepared(w).a;
+  peer.id = 4801;
+  peer.hero.Name = "Peer";
+  a.hero.Class = 32;
+  a.hero.Energy = 100;
+  a.hero.Life = 10;
+  a.hero.MaxLife = 100;
+  a.hero.MagicList = Buffer.from([26, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  a.spellCost = async (cost) => {
+    const r = spellVitals({ ...a.hero, MagicList: w.magicList(a) }, a.ability ?? 0, skills.get(cost.skill)!);
+    if (!r.ok) return false;
+    a.hero.Mana = r.Mana;
+    a.ability = r.Ability;
+    if (cost.heal !== undefined) a.hero.Life = Math.min(a.hero.MaxLife, Math.fround(a.hero.Life + cost.heal));
+    return true;
+  };
+  w.add(a);
+  w.add(peer);
+  await w.combat.heal(a, peer.id);
+  assert.equal(a.hero.Life, 10, "another player is refused for free");
+  assert.equal(a.hero.Mana, 300);
+  await w.combat.heal(a, a.id);
+  assert.equal(a.hero.Life, 35, "(0+1)*5 + 100/5");
+  assert.equal(a.hero.Mana, 300 - skills.get(26)!.mana);
+  assert.ok(packets.some((p) => p[2] === 0x19 && p[3] === 26));
+  a.hero.Class = 0;
+  await w.combat.heal(a, a.id);
+  assert.equal(a.hero.Life, 35, "class gate");
+  assert.equal(learnedSkillId(392), 26);
+  assert.equal(learnedSkillId(399), null, "unmapped group-12 items teach nothing (the source taught Poison)");
+  assert.equal(learnedSkillId(480), 1);
+  assert.equal(typeof learnScroll, "function");
+  await w.close();
+});

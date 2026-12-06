@@ -1,4 +1,4 @@
-import { learnScroll, learnableScrolls, scrollFingerprint } from "./skills/learning.ts";
+import { learnScroll, learnedSkillId, scrollFingerprint } from "./skills/learning.ts";
 import { spellVitals } from "./spell-cost.ts";
 import { skillFingerprint, type SkillDefinition } from "./skills/definitions.ts";
 import { ordinaryDeathPenalty } from "./death-penalty.ts";
@@ -687,7 +687,7 @@ export class Characters {
     if (
       !input ||
       !this.catalog ||
-      !learnableScrolls.has(input.definition) ||
+      learnedSkillId(input.definition) === null ||
       !Number.isInteger(input.slot) ||
       input.slot < 12 ||
       input.slot >= 76 ||
@@ -701,7 +701,7 @@ export class Characters {
     )
       throw new DataFailure(400);
     const item = this.catalog.definitions.get(input.definition),
-      skill = this.skillDefinitions.get(input.definition - 479);
+      skill = this.skillDefinitions.get(learnedSkillId(input.definition)!);
     if (!item || !skill || scrollFingerprint(item, skill) !== input.learningHash) throw new DataFailure(409);
     const digest = createHash("sha256")
       .update(
@@ -1909,14 +1909,25 @@ export class Characters {
       inventoryHash: string;
       ability: number;
       wear: 0 | 1 | null;
+      /** Elf Heal: Life gained by the caster, committed with the MP/AG cost. */
+      heal?: number;
+      life?: number;
     },
   ) {
     if (
       !input ||
       !this.catalog ||
-      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24].includes(input.skill) ||
+      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24, 26].includes(input.skill) ||
       (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||
       (input.wear === 1 && (input.skill < 19 || input.skill > 23)) ||
+      (input.skill === 26) !== (input.heal !== undefined) ||
+      (input.heal !== undefined &&
+        (!Number.isInteger(input.heal) ||
+          input.heal < 1 ||
+          input.heal > 65535 ||
+          !Number.isFinite(input.life) ||
+          input.life! <= 0 ||
+          input.life! > 2147483647)) ||
       !Number.isSafeInteger(input.revision) ||
       input.revision < 0 ||
       !Number.isInteger(input.ability) ||
@@ -1941,6 +1952,8 @@ export class Characters {
           input.inventoryHash,
           input.ability,
           input.wear,
+          input.heal ?? null,
+          input.life ?? null,
         ]),
       )
       .digest();
@@ -1956,13 +1969,15 @@ export class Characters {
           !Buffer.isBuffer(lease.item_operation_hash) ||
           !lease.item_operation_hash.equals(digest) ||
           cached?.Inventory !== hero.Inventory.toString("hex") ||
-          cached.Mana !== hero.Mana
+          cached.Mana !== hero.Mana ||
+          (input.heal !== undefined && cached.Life !== hero.Life)
         )
           throw new DataFailure(409);
         return cached;
       }
       if (lease.inventory_revision !== input.revision || lease.inventory_revision >= 2147483647)
         throw new DataFailure(409);
+      if (input.heal !== undefined && (hero.Life !== input.life || !(hero.Life > 0))) throw new DataFailure(409);
       let vitals;
       try {
         vitals = spellVitals(
@@ -1998,11 +2013,15 @@ export class Characters {
           Inventory: ok ? delta.Inventory : hero.Inventory.toString("hex"),
           Mana: ok ? vitals.Mana : hero.Mana,
           Ability: ok ? vitals.Ability : input.ability,
+          ...(input.heal !== undefined
+            ? { Life: ok ? Math.min(hero.MaxLife, Math.fround(hero.Life + input.heal)) : hero.Life }
+            : {}),
           changes: ok ? delta.changes : [],
           revision: lease.inventory_revision + (ok ? 1 : 0),
         };
       if (ok) {
         const update: Record<string, unknown> = { Mana: reply.Mana };
+        if (input.heal !== undefined) update.Life = (reply as { Life: number }).Life;
         if (input.wear !== null) update.Inventory = Buffer.from(reply.Inventory, "hex");
         await trx("Character").where({ AccountID: input.account, Name: input.name }).update(update);
       }

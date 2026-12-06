@@ -7,6 +7,15 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 elf Heal (26) and orb learning: using Orb of Heal (392) teaches skill 26 atomically with
+  the existing learning endpoint (orbs map through GetSkillNumberInex; unmapped group-12 items
+  teach nothing, the source taught Poison). C3/19 Heal on oneself pays MP/AG and adds
+  (level+1)*5 + energy/5 Life up to the maximum, committed in the same dataserver transaction
+  as the cost (Life fenced against the stored value). Only the caster is accepted (the source
+  heals any player index at any range). Native socket test: learn, cast, persisted Life/MP.
+  Defense/Attack buffs, summon orbs and other orbs remain pending. Focused shared-audio tests
+  and TypeScript pass. Completed task cadence:9/10.
+
 - M6 Mana Shield (skill 16, scroll 495 "Defense Up", Pasi 27 rows): C3/19 on oneself pays
   MP/AG, broadcasts the 0x19 animation and absorbs (10 + dex/50 + energy/200)% of monster
   hits for 60 + energy/40 s; each absorption costs mana, committed atomically with the HP

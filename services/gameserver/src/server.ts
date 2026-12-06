@@ -1,4 +1,4 @@
-import { learnableScrolls, scrollFingerprint } from "./skills/learning.ts";
+import { learnedSkillId, scrollFingerprint } from "./skills/learning.ts";
 import { scrollReply } from "./scroll.ts";
 import { spellAttack } from "./spell-combat.ts";
 import { spellVitals } from "./spell-cost.ts";
@@ -267,6 +267,7 @@ export function createGameServer(
           request: randomUUID(),
           revision: inventoryRevision,
           ...cost,
+          ...(cost.heal !== undefined ? { life: current.hero.Life } : {}),
           skillHash: skillFingerprint(skill),
           ability,
           inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
@@ -286,9 +287,25 @@ export function createGameServer(
           skill,
         ),
         wear = combatCostReply(current.hero, result, inventoryRevision, { ammo: false, wear: cost.wear });
-      if (result.ok !== expected.ok || result.Mana !== expected.Mana || result.Ability !== expected.Ability)
+      const healed =
+        cost.heal === undefined
+          ? current.hero.Life
+          : expected.ok
+            ? Math.min(current.hero.MaxLife, Math.fround(current.hero.Life + cost.heal))
+            : current.hero.Life;
+      if (
+        result.ok !== expected.ok ||
+        result.Mana !== expected.Mana ||
+        result.Ability !== expected.Ability ||
+        (cost.heal !== undefined && result.Life !== healed)
+      )
         throw Error("Invalid spell resource reply");
-      current.hero = { ...wear.next, Mana: result.Mana };
+      current.hero = { ...wear.next, Mana: result.Mana, Life: healed };
+      if (cost.heal !== undefined && result.ok) {
+        const refill = Buffer.from([0xc1, 7, 0x26, 0xff, 0, 0, 0]);
+        refill.writeUInt16BE(Math.trunc(healed) & 65535, 4);
+        send(refill);
+      }
       current.ability = result.Ability;
       inventoryRevision = result.revision;
       for (const packet of wear.packets) send(packet);
@@ -1352,9 +1369,9 @@ export function createGameServer(
                   mana: current.hero.Mana,
                   inventoryHash: createHash("sha256").update(bytes).digest("hex"),
                 };
-              if (learnableScrolls.has(definition)) {
+              if (learnedSkillId(definition) !== null) {
                 const item = characters.world.itemDefinition(definition),
-                  skill = characters.world.skillDefinition(definition - 479);
+                  skill = characters.world.skillDefinition(learnedSkillId(definition)!);
                 if (!item || !skill) {
                   send(potionRefused(current.hero.Life));
                   return;
@@ -1740,6 +1757,7 @@ export function createGameServer(
               const spell = spellAttack(plain, wire[0]!);
               if (conversation !== null) return;
               if (spell.skill === 16) await characters.world.combat.manaShield(actor, spell.target);
+              else if (spell.skill === 26) await characters.world.combat.heal(actor, spell.target);
               else await characters.world.combat.spell(actor, spell.skill, spell.target);
               return;
             }
