@@ -71,6 +71,10 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/npc-buffers.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/npc-buffers-live.test.ts"],
   ],
+  "gm-drop": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/drop-live.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/command-config.test.ts"],
+  ],
   messages: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/messages.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/move-system.test.ts"],

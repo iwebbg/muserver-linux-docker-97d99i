@@ -103,6 +103,7 @@ import {
 } from "./character-packets.ts";
 import { World, type Actor } from "./world.ts";
 import { maximumPackets, wingBonus, withWingBonus } from "./wing-bonus.ts";
+import { GM_DROP_SOURCE, parseGmDrop } from "./drop-command.ts";
 import type { NpcBuffer } from "./config/npc-buffers.ts";
 import { NPC_BUFFER_TEXTS, npcBufferRefusal } from "./npc-buffer.ts";
 import { buyVipMessages, vipActive, vipDate } from "./vip-command.ts";
@@ -134,6 +135,7 @@ export function createGameServer(
     buyCommand?: BroadcastCommandSettings;
     sellCommand?: BroadcastCommandSettings;
     banPostEnabled?: boolean;
+    dropEnabled?: boolean;
     unbanPostEnabled?: boolean;
     banCharEnabled?: boolean;
     unbanCharEnabled?: boolean;
@@ -180,6 +182,7 @@ export function createGameServer(
       characters?.sellCommand ??
       readBroadcastCommand({}, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     banPostEnabled = characters?.banPostEnabled ?? true,
+    dropEnabled = characters?.dropEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     banCharEnabled = characters?.banCharEnabled ?? true,
     unbanCharEnabled = characters?.unbanCharEnabled ?? true,
@@ -201,6 +204,7 @@ export function createGameServer(
     vipSettings = characters?.vipSettings ?? { durationDays: 7 },
     onlineSettings =
       characters?.onlineCommand ?? readFixedCommand({}, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 });
+  let gmDropGeneration = 0;
   const isGm = (target: Actor) => (target.hero.CtlCode & 8) !== 0 || gameMasters.isGameMaster(target.hero.Name);
   const broadcasts = [
     {
@@ -1746,6 +1750,52 @@ export function createGameServer(
                   if (online && online !== current) online.disconnect();
                 }
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
+              const gmDrop = textCommand(text, commandSyntax.drop);
+              if (gmDrop) {
+                const current = actor,
+                  world = characters.world;
+                if (!dropEnabled) {
+                  send(commandNotice(messages.text(153)));
+                  return;
+                }
+                if (!isGm(current)) {
+                  send(commandNotice(messages.text(154)));
+                  return;
+                }
+                if (!gameMasters.can(current.hero.Name, "drop")) {
+                  send(commandNotice(messages.text(157)));
+                  return;
+                }
+                const item = parseGmDrop(gmDrop.text, world.dropDefinitions());
+                world.sync(current);
+                if (!item || world.monsters.has(GM_DROP_SOURCE)) {
+                  send(commandNotice(messages.text(155).replace("/drop", commandSyntax.drop)));
+                  return;
+                }
+                if (current.travel || current.hero.Life <= 0) return;
+                try {
+                  gmDropGeneration = Math.max(gmDropGeneration + 1, Math.floor(Date.now() / 1000));
+                  await world.ground.awardItems({
+                    source: GM_DROP_SOURCE,
+                    generation: gmDropGeneration,
+                    request: randomUUID(),
+                    drops: [
+                      {
+                        map: current.hero.MapNumber,
+                        x: current.hero.MapPosX,
+                        y: current.hero.MapPosY,
+                        item,
+                        looter: null,
+                      },
+                    ],
+                  });
+                } catch {
+                  send(commandNotice(messages.text(155).replace("/drop", commandSyntax.drop)));
+                  return;
+                }
+                send(commandNotice(messages.text(156)));
                 return;
               }
               const exit = bareCommand(text, commandSyntax.exit);

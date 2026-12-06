@@ -44,6 +44,7 @@ test("syntax fallback uses DarksTeam defaults; blanks/trailing source spaces wor
     divorce: "/divorce",
     charInfo: "/charinfo",
     resetSkills: "/resetskills",
+    drop: "/drop",
     moveAll: "/moveall",
     gmove: "/gmove",
     marry: "/marry",

@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam /drop GM command (task 46): MU_DROP_COMMAND_ENABLED/_SYNTAX, GMSystem `drop` permission, MSG153-157; the item is created by the serial ground-award path at the GM's feet. Live native-client test (item bytes in the ground table, refusals).
+  Focused shared-audio tests, compose and TypeScript pass. Completed task cadence:46/10 (owner-run regression pending).
 - DarksTeam DecreaseElfArrows (task 45): MU_DECREASE_ELF_ARROWS=0 stops Elf bow attacks from spending an arrow (default 1 = source). Unit tested with the durable cost counted.
   Focused shared-audio tests, compose and TypeScript pass. Completed task cadence:45/10 (owner-run regression pending).
 - DarksTeam NPC buffers types 3/4 (task 44): the Elf Orb of Defense/Damage NPCs apply the skill 27/28 value (elfBuffValue shared with the Elf skill) for 60 s after the fenced charge. Live native-client test.

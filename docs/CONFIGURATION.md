@@ -673,3 +673,10 @@ the self-cast of the skill). Types 3 and 4 (Elf Orb of Defense/Damage; the NPC r
 
 MU_DECREASE_ELF_ARROWS (1): GameServer. 1 is the source behavior (every Elf bow/crossbow attack, including a miss, spends one arrow through the fenced durable cost); 0 skips that cost, so the
 arrows stay in the quiver but are still required to shoot (assumption: DarksTeam's 0 does not lift the requirement). Unit tested at the attack level with the durable cost counted.
+
+## /drop (Commands.ini [DropCommand], GM)
+
+MU_DROP_COMMAND_ENABLED / _SYNTAX (1 / /drop): `/drop GROUP ID LEVEL SKILL LUCK ADD EXC` (MSG153-157). Only a Game Master (CtlCode 8 or a GMSystem.json row) whose row has `drop` = 1 may use it; others get MSG154/MSG157.
+The item (group 0..15, id 0..31, level 0..15, skill/luck 0/1, add 0..7, excellent bits 0..63; unknown items or out-of-range numbers answer the MSG155 usage) is created through the normal serial
+ground-award path at the Game Master's feet with no looting owner, and MSG156 confirms. Assumptions: ADD is the item option level (+4 per step, 0..7); the usual Convert rules still drop flags the item cannot
+carry; the durability is the monster drop's base durability. The highest monster slot (4799) is the durable reward source of these drops (a world with a monster in that slot refuses the command).
