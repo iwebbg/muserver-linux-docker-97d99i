@@ -1226,8 +1226,9 @@ packets; each live ordinary monster in the owner's viewport takes normal magic d
 with per-hit staff wear and ordinary kill/EXP/drop handling, with no 0x19 animation.
 Skills 5 Flame, 8 Twister, 9 Evil Spirits, 10 Hell Fire, 13 Blast and 14 Inferno are
 enabled (durationSpells): the source 1D allowlist gives them no skill-specific server
-rule beyond normal magic damage. Skill 12 Aqua Beam is absent from that allowlist, so
-its cast spends nothing and its hits are ignored. Plain scrolls 484/487/488/489/492/493
+rule beyond normal magic damage. Skill 12 Aqua Beam (AT_SKILL_FLASH in the source allowlist; an
+earlier note here wrongly called it absent) uses the same 1E/1D rules; scroll 491 (buy 345500/sell 115100)
+teaches it and Pasi offers 28 rows. Plain scrolls 484/487/488/489/492/493
 learn atomically and Pasi now offers 26 of29 rows (Evil Spirits buy117600/sell39200;
 Flame 44100/14700, Twister 63700/21200, Hell Fire 194100/64700, Blast 428000/142600,
 Inferno 647600/215800). Area/knockback/status effects beyond damage are not source-backed. Evidence: 1344 scroll-learning,

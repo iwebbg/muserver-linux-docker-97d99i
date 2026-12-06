@@ -109,12 +109,12 @@ test("Pasi offers13 reviewed equipment rows and13 active scrolls with original W
     { readInventoryMetadata } = await source("/apps/desktop/inventory-assets.ts"),
     { itemPrice } = await source("/packages/game/src/item-price.ts"),
     metadata = await readInventoryMetadata("/home/zdev/Downloads/DarksTeam 97d99i Client");
-  assert.equal(stock.length, 27);
+  assert.equal(stock.length, 28);
   assert.equal(stock.filter((s) => definition(s.bytes) < 480).length, 13);
   const scrolls = stock.filter((s) => definition(s.bytes) >= 480);
   assert.deepEqual(
     scrolls.map((s) => definition(s.bytes)),
-    [483, 490, 482, 485, 481, 486, 480, 484, 487, 488, 489, 492, 493, 495],
+    [483, 490, 482, 485, 481, 486, 480, 484, 487, 488, 489, 491, 492, 493, 495],
   );
   for (let i = 1; i < scrolls.length; i++)
     assert.ok(scrolls[i]!.slot > scrolls[i - 1]!.slot, "active scroll rows keep source grid order");
@@ -136,6 +136,7 @@ test("Pasi offers13 reviewed equipment rows and13 active scrolls with original W
       [487, 63700, 21200],
       [488, 117600, 39200],
       [489, 194100, 64700],
+      [491, 345500, 115100],
       [492, 428000, 142600],
       [493, 647600, 215800],
       [495, 320400, 106800],
@@ -262,7 +263,7 @@ test(
       assert.equal((await post("stock", { ...request, shop: 1 })).status, 400);
       const response = await post("stock", request);
       assert.equal(response.status, 200);
-      assert.equal(((await response.json()) as any).items.length, 27);
+      assert.equal(((await response.json()) as any).items.length, 28);
       await f.db.raw(
         "CREATE FUNCTION public.reject_scroll_buy() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'injected'; END; $$",
       );

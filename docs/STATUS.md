@@ -2,10 +2,14 @@
 
 - M6 directional skills: Flame, Twister, Hell Fire, Blast and Inferno now use the
   1E/1D path with scrolls484/487/489/492/493 learned atomically and sold by Pasi
-  (26 of29 rows); Aqua Beam stays refused by the source allowlist. Focused
+  (26 of29 rows); Aqua Beam was added later (see below). Focused
   shared-audio tests (1200 damage states over 13 skills, 2184 learning states, 1624
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
+
+- M6 Aqua Beam (12): enabled on the shared 1E cast / 1D hit path (the source allowlist names it as
+  AT_SKILL_FLASH; the earlier "refused" note was a misreading) with scroll 491 learned atomically and
+  sold by Pasi (28 rows). Focused shared-audio tests and TypeScript pass. Completed task cadence:1/10.
 
 - Full regression at the elf buff commit plus this documentation change: 501/501 tests (two audio
   halves 249 + 252), TypeScript, Compose and Prettier passed; completed task cadence:0/10.

@@ -197,13 +197,13 @@ test("Evil Spirits refusals: unlearned, short MP, duplicate targets, wrong class
   assert.equal(m.life, 1000);
   await w.close();
 });
-for (const id of [5, 8, 10, 13, 14])
-  test(`directional skill ${id} uses the same 1E cast and 1D hit rules and Aqua Beam stays refused`, async () => {
+for (const id of [5, 8, 10, 12, 13, 14])
+  test(`directional skill ${id} uses the same 1E cast and 1D hit rules, and an unlisted skill stays refused`, async () => {
     const w = world(),
       { a, packets } = prepared(w),
       m = monster(5000);
     a.hero.Mana = 1000;
-    a.hero.MagicList = Buffer.from([id, 0, 0, 12, 0, 0, ...Array(54).fill(255)]).toString("hex");
+    a.hero.MagicList = Buffer.from([id, 0, 0, 6, 0, 0, ...Array(54).fill(255)]).toString("hex");
     w.monsters.set(512, m);
     w.add(a);
     await w.combat.cast(a, id, 183, 128, 7);
@@ -212,9 +212,9 @@ for (const id of [5, 8, 10, 13, 14])
     await w.combat.beattack(a, id, [512]);
     assert.ok(m.life < 5000);
     const life = m.life;
-    await w.combat.cast(a, 12, 183, 128, 7);
-    await w.combat.beattack(a, 12, [512]);
-    assert.equal(a.hero.Mana, mana, "Aqua Beam is not in the source 1D allowlist");
+    await w.combat.cast(a, 6, 183, 128, 7);
+    await w.combat.beattack(a, 6, [512]);
+    assert.equal(a.hero.Mana, mana, "Teleport is not a directional 1E/1D skill");
     assert.equal(m.life, life);
     await w.close();
   });

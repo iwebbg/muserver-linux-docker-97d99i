@@ -152,7 +152,7 @@ test(
         money = initialMoney;
       const open = async () => {
         c.talkToShop(npc.id);
-        await until(() => c.snapshot().npcConversation?.items?.length === 27, "Pasi stock missing");
+        await until(() => c.snapshot().npcConversation?.items?.length === 28, "Pasi stock missing");
       };
       const buy = async (id: number) => {
         const offer = c.snapshot().npcConversation.items.find((i: any) => i.definition === id);
