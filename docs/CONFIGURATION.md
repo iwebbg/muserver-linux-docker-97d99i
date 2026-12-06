@@ -686,3 +686,9 @@ carry; the durability is the monster drop's base durability. The highest monster
 No setting. When a gate request is refused because the destination gate's level requirement is higher than the player's level (Magic Gladiators use two thirds), the player now also gets MSG319 "You must be
 at least level %d to teleport there." with that level before the usual refusal reply. Assumption: DarksTeam sends MSG319 for the destination gate level of C3/1C gate requests (the text names no other
 trigger); the other refusals stay silent as in the base source. Unit tested.
+
+## Vault-open refusal (MSG122)
+
+No setting. A command that needs a free window (/vault N, /reset, /grandreset, /addstr.., /pkclear, /resetskills, /clearinventory, /move, /marry, /divorce) typed while the vault window is open now answers
+MSG122 "Close your vault first."; with another NPC window open the previous "Close your NPC window first." stays. Assumption: MSG122 (listed between the /vault usage and the "opened vault" texts)
+is this refusal. Covered by the updated reset, grand reset, add-stat, PK clear and vault-select tests.

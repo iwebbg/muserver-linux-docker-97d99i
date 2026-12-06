@@ -188,7 +188,7 @@ test(
       await until(() => client.snapshot().npcConversation?.items?.length === 1, "target bank items missing");
       assert.equal(client.snapshot().npcConversation.items[0].definition, 1);
       const attempts = f.vaultSelectAttempts.length;
-      assert.equal(await command(client, "/vault 1"), "Close your NPC window first.");
+      assert.equal(await command(client, "/vault 1"), "Close your vault first.");
       assert.equal(f.vaultSelectAttempts.length, attempts);
       client.beginWarehouseItemHold(2, 1);
       client.moveWarehouseItem(2, 1, 0, 12, dimensions);

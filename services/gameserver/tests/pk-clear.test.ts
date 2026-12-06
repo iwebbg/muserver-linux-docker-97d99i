@@ -206,7 +206,7 @@ test(
         "cleared server PK must permit vault access",
       );
       const attempts = f.pkClearAttempts.length;
-      assert.equal(await command("/cleanpk"), "Close your NPC window first.");
+      assert.equal(await command("/cleanpk"), "Close your vault first.");
       assert.equal(f.pkClearAttempts.length, attempts);
       owner.client.closeNpcConversation();
       await until(() => owner.client.snapshot().npcConversation == null, "warehouse close acknowledgement");

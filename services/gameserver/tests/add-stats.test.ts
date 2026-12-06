@@ -189,7 +189,7 @@ for (const [classCode, stats, vitals] of [
           "vault ready",
         );
         const attempts = f.addStatsAttempts.length;
-        assert.equal(await command(client, "/addstr 1"), "Close your NPC window first.");
+        assert.equal(await command(client, "/addstr 1"), "Close your vault first.");
         assert.equal(f.addStatsAttempts.length, attempts);
         client.closeNpcConversation();
         assert.equal(await command(client, "/vault 2"), "You have opened vault number 2.");

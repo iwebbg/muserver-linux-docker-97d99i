@@ -153,7 +153,7 @@ for (const Class of [0, 16])
         assert.equal(f.resetAttempts.length, 0);
         client.talkToVault(npc.id);
         await until(() => client.snapshot().warehouseLock?.authorized === true, "vault ready");
-        assert.equal(await command("/rebirth"), "Close your NPC window first.");
+        assert.equal(await command("/rebirth"), "Close your vault first.");
         assert.equal(f.resetAttempts.length, 0);
         client.closeNpcConversation();
         assert.equal(await command("/rebirth"), "You have been successfully resetted.");

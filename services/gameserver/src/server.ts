@@ -1858,7 +1858,7 @@ export function createGameServer(
                   partnerIsWife = spouse ? isWife(spouse.hero.Class) : !isWife(current.hero.Class);
                 if (marryOther.kind === "divorce") {
                   if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
-                    send(commandNotice("Close your NPC window first."));
+                    send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                     return;
                   }
                   let result;
@@ -1955,7 +1955,7 @@ export function createGameServer(
                   return;
                 }
                 if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
-                  send(commandNotice("Close your NPC window first."));
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                   return;
                 }
                 if (marryLine) {
@@ -2231,7 +2231,7 @@ export function createGameServer(
                   return;
                 }
                 if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
-                  send(commandNotice("Close your NPC window first."));
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                   return;
                 }
                 const result = await fixedCharge(
@@ -2263,7 +2263,7 @@ export function createGameServer(
                   return;
                 }
                 if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
-                  send(commandNotice("Close your NPC window first."));
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                   return;
                 }
                 const magic = Buffer.from(current.hero.MagicList, "hex"),
@@ -2365,7 +2365,7 @@ export function createGameServer(
               }
               if (reset === "reset") {
                 if (conversation !== null) {
-                  send(commandNotice("Close your NPC window first."));
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                   return;
                 }
                 const current = actor,
@@ -2421,7 +2421,7 @@ export function createGameServer(
                   return;
                 }
                 if (conversation !== null) {
-                  send(commandNotice("Close your NPC window first."));
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                   return;
                 }
                 const current = actor,
@@ -2463,7 +2463,7 @@ export function createGameServer(
               }
               if (stat.kind === "add") {
                 if (conversation !== null) {
-                  send(commandNotice("Close your NPC window first."));
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                   return;
                 }
                 const current = actor,
@@ -2526,7 +2526,7 @@ export function createGameServer(
                 return;
               }
               if (conversation !== null) {
-                send(commandNotice("Close your NPC window first."));
+                send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
                 return;
               }
               const current = actor,

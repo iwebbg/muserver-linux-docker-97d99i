@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MSG122 (task 48): commands refused because the vault window is open now answer "Close your vault first.". Five existing live suites updated.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:48/10 (owner-run regression pending).
 - DarksTeam MSG319 (task 47): a gate request refused for the destination gate's level now tells the required level. Unit tested in the gate travel suite.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:47/10 (owner-run regression pending).
 - DarksTeam /drop GM command (task 46): MU_DROP_COMMAND_ENABLED/_SYNTAX, GMSystem `drop` permission, MSG153-157; the item is created by the serial ground-award path at the GM's feet. Live native-client test (item bytes in the ground table, refusals).
