@@ -1,3 +1,4 @@
+import { MonsterPoison } from "./monster-poison.ts";
 import { MonsterCold } from "./monster-cold.ts";
 import { GroundWorld } from "./ground.ts";
 import { RestRecovery } from "./rest-recovery.ts";
@@ -90,6 +91,7 @@ export class World {
   private readonly clock: () => number;
   private readonly monsterMotion: MonsterMotion;
   private readonly cold: MonsterCold;
+  private readonly poison: MonsterPoison;
   private readonly monsterRespawn: MonsterRespawn;
   private readonly itemDefinitions: ReadonlyMap<number, Readonly<ItemDefinition>>;
   private readonly combatSettings: CombatSettings;
@@ -115,6 +117,7 @@ export class World {
     this.ground = new GroundWorld(this, clock);
     const lifecycleAt = clock();
     this.cold = new MonsterCold(lifecycleAt);
+    this.poison = new MonsterPoison(lifecycleAt);
     this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, lifecycleAt) : undefined;
     this.potionRecovery = new PotionRecovery(lifecycleAt);
     this.restRecovery = new RestRecovery(lifecycleAt);
@@ -165,6 +168,7 @@ export class World {
         held: (monster) => this.monsterRewards?.held(monster) ?? false,
         created: (previous, monster) => {
           this.cold.reset(previous, monster);
+          this.poison.reset(previous, monster);
           this.monsterMotion.respawn(previous, monster);
           this.monsterRewards?.respawn(previous, monster);
         },
@@ -365,7 +369,23 @@ export class World {
       attacker.hero.MapNumber !== monster.map
     )
       return false;
-    return this.cold.apply(monster);
+    const applied = this.cold.apply(monster);
+    if (applied) this.poison.attribute(monster, attacker);
+    return applied;
+  }
+  monsterPoisonActive(monster: Monster) {
+    return this.monsters.get(monster.id) === monster && this.poison.active(monster);
+  }
+  /** Prepared owner-only producer; Poison cast/resistance/scroll admission is separate. */
+  monsterPoison(monster: Monster, attacker: Actor) {
+    if (
+      this.monsters.get(monster.id) !== monster ||
+      this.actors.get(attacker.id) !== attacker ||
+      attacker.hero.Life <= 0 ||
+      attacker.hero.MapNumber !== monster.map
+    )
+      return false;
+    return this.poison.apply(monster, attacker);
   }
   monsterStagger(monster: Monster) {
     if (this.monsters.get(monster.id) === monster) this.monsterMotion.stagger(monster);
@@ -572,6 +592,7 @@ export class World {
   }
   async close() {
     this.cold.close();
+    this.poison.close();
     this.monsterRewards?.close();
     await this.ground.close();
     await this.monsterMotion.close();
@@ -579,7 +600,13 @@ export class World {
   tick() {
     this.ground.tick();
     const lifecycleAt = this.clock();
-    this.cold.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet));
+    const poisoned = this.poison.tick(
+      this.monsters,
+      lifecycleAt,
+      (m, attacker, damage) => this.combat.poisonDamage(m, attacker, damage),
+      (m, packet) => this.monsterEvent(m, packet),
+    );
+    this.cold.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet), poisoned);
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);
     this.potionRecovery.tick(this.actors, lifecycleAt);

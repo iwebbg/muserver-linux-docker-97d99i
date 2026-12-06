@@ -245,6 +245,23 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
+  /** UserPk gObjLifeCheck records positive poison damage before the send-type1
+   * branch, whose GCDamageSend overload emits nothing for monster targets. */
+  poisonDamage(monster: Monster, attacker: Actor, damage: number) {
+    if (
+      this.world.monsters.get(monster.id) !== monster ||
+      monster.life <= 0 ||
+      this.world.actors.get(attacker.id) !== attacker ||
+      damage <= 0
+    )
+      return;
+    let ledger = this.hits.get(monster);
+    if (!ledger) {
+      ledger = new MonsterContributions(monster, (a) => this.world.actors.get(a.id) === a);
+      this.hits.set(monster, ledger);
+    }
+    ledger.hit(attacker, damage, this.clock());
+  }
   private async landHit(
     actor: Actor,
     monster: Monster,

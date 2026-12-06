@@ -6,6 +6,32 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-poison": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-poison.test.ts"],
+  ],
+  "monster-poison-live": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-poison-live.test.ts"],
+  ],
+  "poison-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-poison.ts",
+      "services/gameserver/src/monster-cold.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/tests/monster-poison.test.ts",
+      "services/gameserver/tests/monster-poison-reference.ts",
+      "services/gameserver/tests/monster-poison-live.test.ts",
+      "tools/testing/limited-check.mjs",
+      "ROADMAP.md",
+      "docs/STATUS.md",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/MONSTERS.md",
+    ],
+  ],
   "ice-live": [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/ice-live.test.ts"]],
   "ice-format": [
     [

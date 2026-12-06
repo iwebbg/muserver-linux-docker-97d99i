@@ -1,5 +1,17 @@
 # Current status
 
+- M6 prepared ordinary monster poison: owner-only20-call lifecycle now applies
+  seven source float32 HP losses, pauses cold through its final call, shares
+  status attacker attribution with Ice and joins normal kill contributions.
+  No synthetic monster damage packet or immediate reward. Six focused poison
+  checks include6144 compiled states, normal kill EXP sharing/player ID reuse,
+  native late viewport/quiet pulses/20-then30 cancellation/respawn/departure/
+  resource conservation. Forty-nine targeted tests including adjacent cold,
+  Ice/spell and kill/drop checks, plus TypeScript pass under shared audio,
+  zero OOM. No scalar/table/schema or reference edits. Logs: ignored
+  .local/poison-*.log and audio receipts. Poison1 cast/resistance/scroll activation
+  and physical animation acceptance remain pending. Completed task cadence:6/10.
+
 - M6 Ice7: owned targeted Wizard/Soul Master/MG casts now check cold resistance
   before accuracy, skip resistance RNG for existing cold and commit MP/AG/staff
   wear before applying the effect. No refresh across pending costs; resistance
@@ -10,7 +22,7 @@
   Pasi buy/learn/staff wear,840 learning and1240 price source states. No new
   scalar/table/schema or reference edits. Logs: ignored .local/ice-*.log and
   audio receipts. Physical Windows casting and other skills/effects remain
-  pending. Completed task cadence:5/10.
+  pending.
 
 - M6 prepared ordinary monster cold: owner-only ten-call status now supplies
   source700/910ms movement, AI deadline+800, aligned viewport flag2 and plain
@@ -773,11 +785,12 @@ and nine vault checks pass; vault C3 evidence includes encrypted22/FE fee packet
 Receipts:113.0s/83.1s (196.1s aggregate), peak617.8MB, zero OOM. Logs: ignored
 .local/m6-scrolls-regression-full.log and .local/checks/regression-1/2-*.json;
 matching file manifests are adjacent. No containers or persistent DB edits.
-Completed since baseline:5/10 — Pasi/active scroll commerce with source staff
+Completed since baseline:6/10 — Pasi/active scroll commerce with source staff
 durability integration, prepared delayed monster knockback2 dispatch, and
 Lightning resistance/cost/knockback with scroll learning/commerce, and prepared
 ordinary monster cold lifecycle/motion/transport, and Ice7 resistance/no-refresh/
-atomic cost with scroll learning/commerce. The completed cycle sincebcdf7f4 (289 tests/77 files)
+atomic cost with scroll learning/commerce, and prepared poison lifecycle/
+priority/contribution/transport. The completed cycle sincebcdf7f4 (289 tests/77 files)
 covered resting recovery, attacked0/escape, manual ground transfers, atomic lethal
 penalties, ground Zen, generated item awards, delayed ordinary monster drops,
 targeted Wizard spells, shared attack/spell speed detection and ordinary scroll
@@ -789,4 +802,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is5/10 after the clean393-test regression.
+harness or a verified capacity result. Task cadence is6/10 after the clean393-test regression.

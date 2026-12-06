@@ -1112,8 +1112,9 @@ UserMagic.cpp gObjSkillBeAttackProc once per second for connected objects,
 including corpses. Ordinary cold decrements each call and on zero clears delay,
 level and bit2, then calls GCMagicCancelSend. Runtime uses one global pulse with
 DWORD elapsed comparison, no accumulated catch-up calls, independent of AI.
-The current scope has no poison; a future producer must retain the source
-poison-before-cold else-if priority rather than ticking both counters together.
+Prepared owner-injected poison now takes the source poison-before-cold else-if
+priority, including its final call. Cold resumes on the following second; the
+Poison player cast remains pending.
 
 Active user.cpp MoveMonsterProc adds300 to the forced ordinary400ms speed before
 its1.3 diagonal multiplier, yielding700/910ms (normal400/520). Its strict> test,
@@ -1149,3 +1150,49 @@ expiry/reentry plus Pasi purchase/learning/staff-wear checks. Scroll learning
 matches840 literal source states; all five scroll prices match1240 compiled
 BuyMoney states and original Windows metadata. Logs: ignored .local/ice-*.log
 and shared audio receipts. Physical Windows casting remains unverified.
+
+## Prepared ordinary monster poison
+
+World.monsterPoison is owner-only: current actor/monster identities, live caster/
+target and same map are required. No targeted cast allowlist, MP/staff endpoint
+or scroll handler is expanded. Poison1 casting, resistance RNG and plain480
+learning/commerce remain pending. No new scalar/table/schema or reference edits.
+
+UserAttack.cpp's admitted AT_SKILL_POISON branch sets20 calls, shared lpAttackObj
+and view bit1; active poison refuses without refreshing or replacing the attacker.
+UserMagic.cpp gObjSkillBeAttackProc decrements before its modulo3 test, so damage
+runs on calls2/5/8/11/14/17/20. Positive HP loses trunc(float32(float32(HP*3)/100))
+with float32 subtraction; zero HP selects damage1 and stays0. Small positive HP
+can lose0, and poison alone cannot kill a live ordinary target. No invented
+minimum damage or poison EXP/death is added.
+
+The poison branch takes priority over cold, even when poison reaches0 that call.
+An initial20-call poison plus10-call cold therefore expires as1B/skill1 at call20,
+then1B/skill7 at call30. The same global DWORD pulse coalesces missed seconds
+without a burst and runs with AI disabled. Bits clear independently: viewport13
+shows3 while both statuses are active,2 after poison ends,0 after cold ends.
+Poison cancel for monster512 is plain c1061b010200 (full targetBE).
+
+Successful Ice application updates the source shared attacker for future poison
+credit; failed/repeated Ice or poison leaves it unchanged. At each positive live
+pulse, UserPk.cpp gObjLifeCheck adds source monster hit damage before testing its
+send type. The owner joins the same bounded contribution ledger as ordinary hits:
+no immediate EXP/Zen/drop, MP/AG/staff wear, attacked0/stagger4 or resting reset.
+The later normal kill consumes those contributions with existing cap/range/time
+pruning. A disconnected/replaced caster cannot transfer credit to a reused ID;
+HP loss and expiry continue. Corpses cannot recreate an already-settled ledger.
+
+DamageSendType1 calls ProtocolAttack GCDamageSend(int,int), which returns for
+non-character targets. Ordinary monster poison sends neither15 nor F3/07 for
+its pulses; no synthetic packet is broadcast. Its expiry1B reaches current
+viewers; late entrants receive view bit1 in the existing aligned viewport WORD.
+Replacement/respawn/close discard old counters/attribution, and fresh respawn
+clears inherited poison/cold bits. PvP, summons and other damage/status paths
+remain outside this ordinary-monster scope.
+
+Six focused poison checks include6144 compiled original application/priority/
+float32/attribution states and the literal monster no-send overload, source
+pulse boundaries, normal kill EXP sharing, actor reuse and native two-viewer/
+late-entry/quiet-pulse/20-then30 cancellation/respawn/disconnect/resource checks.
+These verify source and socket behavior; Poison casting and physical Windows
+animation remain pending. Logs: ignored .local/poison-*.log and audio receipts.

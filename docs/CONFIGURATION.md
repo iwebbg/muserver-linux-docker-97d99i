@@ -166,6 +166,13 @@ otherwise raw rand()%(resistance+1)==0 permits cold. Resistance or existing
 cold clears only the cast success bit: damage/MP/AG/staff wear remain. Source and
 native transport scope: [COMBAT.md](COMBAT.md#ordinary-monster-cold).
 
+Prepared ordinary monster poison uses the same global one-second lifecycle,
+including with MU_MONSTER_AI_ENABLED=0. Source20 calls, seven periodic3% losses
+and poison-before-cold priority are base mechanics with no new .env scalar or
+JSON field. Poison1 cast/resistance/scroll learning/commerce are still inactive;
+editing Skill.json/Item.json does not activate that handler. Owner-only source/
+transport scope: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-poison).
+
 ## Monster population
 
 GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`

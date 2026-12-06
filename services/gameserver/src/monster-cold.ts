@@ -11,8 +11,8 @@ export function coldCancelPacket(target: number) {
   if (!Number.isInteger(target) || target < 0 || target > 5599) throw Error("Invalid cold target");
   return Buffer.from([0xc1, 6, 0x1b, 7, target >>> 8, target & 255]);
 }
-/** UserMagic gObjSkillBeAttackProc ordinary cold-only branch. No poison handler
- * is active: a future poison producer must retain the source else-if priority.
+/** UserMagic gObjSkillBeAttackProc ordinary cold branch. The world supplies poison
+ * priority for each shared pulse, including poison's final call.
  * One global second call decrements once; elapsed time never bursts ten calls. */
 export class MonsterCold {
   private readonly counts = new Map<Monster, number>();
@@ -34,12 +34,18 @@ export class MonsterCold {
     this.counts.delete(previous);
     next.viewState = (next.viewState ?? 0) & 0xfd;
   }
-  tick(monsters: ReadonlyMap<number, Monster>, now: number, cancel: (monster: Monster, packet: Buffer) => void) {
+  tick(
+    monsters: ReadonlyMap<number, Monster>,
+    now: number,
+    cancel: (monster: Monster, packet: Buffer) => void,
+    blocked?: ReadonlySet<Monster>,
+  ) {
     if (this.closed) return;
     for (const monster of this.counts.keys()) if (monsters.get(monster.id) !== monster) this.counts.delete(monster);
     if ((Math.trunc(now) - Math.trunc(this.at)) >>> 0 < 1000) return;
     this.at = now;
     for (const [monster, count] of this.counts) {
+      if (blocked?.has(monster)) continue;
       if (count > 1) this.counts.set(monster, count - 1);
       else {
         this.counts.delete(monster);

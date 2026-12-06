@@ -311,5 +311,19 @@ in its aligned little-endian WORD at record+4. Expiry clears flag2 and emits
 plain1B/skill7/targetBE to current viewers. Caster departure does not cancel cold.
 Respawn clears the inherited bit and drops the old object's counter; replacement
 and shutdown cannot send a stale cancellation for a reused ID. No SQL state or
-resource changes are needed. Poison precedence and other
+resource changes are needed. Prepared poison now pauses cold by source else-if priority; other
 producers remain separate work; see [COMBAT.md](COMBAT.md#ordinary-monster-cold).
+
+## Prepared ordinary monster poison
+
+The owner-only Poison foundation applies20 calls without refresh, view flag1
+and a shared status attacker. Seven source float32 losses occur on calls2/5/8/
+11/14/17/20, without damage packets for ordinary monster targets. Positive live
+loss joins the normal kill contribution ledger; expiry emits plain1B/skill1.
+Poison pauses cold through its final call, so simultaneous poison/cold ends at
+20/30 calls. Successful Ice changes the shared attacker, matching source.
+HP continues after caster departure; contribution identity checks prevent reused
+player IDs from inheriting credit. Respawn clears both inherited view bits and
+old status counters. No SQL or resource mutation occurs per pulse, and AI-off
+still runs the lifecycle. Poison casting/resistance/scroll activation remain
+pending. Full source and native evidence: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-poison).
