@@ -1281,7 +1281,7 @@ export function createGameServer(
                 }
                 if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
                 inventoryRevision = result.revision;
-                send(commandNotice(resetCommandMessage(result.reason, grand)));
+                send(commandNotice(resetCommandMessage(result.reason, messages, grand, result.limit ?? null)));
                 if (result.ok) send(Buffer.from([0xc1, 5, 0xf1, 2, 1]));
                 log(
                   result.ok ? "info" : "debug",

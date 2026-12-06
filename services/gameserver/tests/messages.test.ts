@@ -70,3 +70,20 @@ test("pkclear refusals use the DarksTeam texts with the policy value the DataSer
   assert.equal(pkClearMessage("cleared", m), "You have been successfully cleared.");
   assert.throws(() => pkClearMessage("money", m), /limit/);
 });
+test("reset and grandreset refusals use the DarksTeam texts and the policy value the DataServer names", async () => {
+  const { resetCommandMessage } = await import("../src/reset-command.ts"),
+    m = await readMessages();
+  assert.equal(resetCommandMessage("disabled", m), "Reset command is currently disabled.");
+  assert.equal(resetCommandMessage("level", m, false, 400), "You must be at least level 400 to reset.");
+  assert.equal(resetCommandMessage("money", m, false, 5000000), "You need 5000000 zen to reset.");
+  assert.equal(resetCommandMessage("reset_limit", m), "You have reached the maximum possible resets.");
+  assert.equal(resetCommandMessage("equipment", m), "Please remove your equipment first.");
+  assert.equal(resetCommandMessage("no_rule", m), "You cannot reset right now.");
+  assert.equal(resetCommandMessage("reset", m), "You have been successfully resetted.");
+  assert.equal(resetCommandMessage("disabled", m, true), "Grand Reset command is currently disabled.");
+  assert.equal(resetCommandMessage("resets", m, true, 10), "You must have at least 10 resets.");
+  assert.equal(resetCommandMessage("money", m, true, 9), "You need 9 zen to make a grand reset.");
+  assert.equal(resetCommandMessage("inventory", m, true), "Please empty your inventory.");
+  assert.equal(resetCommandMessage("numeric_limit", m, true), "You cannot grand reset right now.");
+  assert.throws(() => resetCommandMessage("level", m, true), /limit/);
+});

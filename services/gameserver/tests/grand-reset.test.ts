@@ -195,7 +195,7 @@ for (const Class of [0, 32])
         );
         assert.equal(entry.maxLife, base.MaxLife);
         assert.equal(entry.maxMana, base.MaxMana);
-        assert.equal(await command("/rebirth"), "You do not have enough resets for a grand reset.");
+        assert.equal(await command("/rebirth"), "You must have at least 50 resets.");
         assert.equal(client.snapshot().phase, "selected");
         const saved = await f.db("Character").where("Name", "ResetHero").first();
         assert.equal(saved.Resets, Class === 0 ? 1 : 5);

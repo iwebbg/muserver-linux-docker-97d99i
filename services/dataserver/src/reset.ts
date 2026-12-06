@@ -86,9 +86,11 @@ function applyReset(
     ResetHero,
     (typeof resetStateFields)[number]
   >;
-  const refuse = (reason: string) => ({
+  const refuse = (reason: string, limit: number | null = null) => ({
     ok: false,
     reason,
+    /** The policy value a refusal names (level, zen, resets), for the DarksTeam message text. */
+    limit,
     ...state,
     credits,
     Inventory: inventory.toString("hex"),
@@ -114,8 +116,8 @@ function applyReset(
     requiredResets = grand && "minGrandResets" in rule ? (vip ? rule.vip : rule.normal).requiredResets : 0;
   // Conservative boundary: never advance beyond a configured finite maximum.
   if (nextCount > 2147483647 || (maximum(rule) !== -1 && nextCount > maximum(rule))) return refuse("reset_limit");
-  if (grand && hero.Resets < requiredResets) return refuse("resets");
-  if (hero.cLevel < tier.minLevel) return refuse("level");
+  if (grand && hero.Resets < requiredResets) return refuse("resets", requiredResets);
+  if (hero.cLevel < tier.minLevel) return refuse("level", tier.minLevel);
   if (tier.requireItem || [5, 6].includes(tier.bonusPointsFormula)) return refuse("unsupported_policy");
   const occupied = (first: number, end: number) => {
     for (let slot = first; slot < end; slot++)
@@ -126,7 +128,7 @@ function applyReset(
   if (tier.requireEmptyInventory === 2 && occupied(0, 76)) return refuse("inventory");
   const price = tier.price * (tier.priceFormula === 1 ? nextCount : 1);
   if (!Number.isSafeInteger(price) || price > 2000000000) return refuse("numeric_limit");
-  if (hero.Money < price) return refuse("money");
+  if (hero.Money < price) return refuse("money", price);
   const sum = statFields.reduce((total, key) => total + hero[key], 0),
     bonus = tier.bonusPoints,
     points = [

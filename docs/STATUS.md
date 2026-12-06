@@ -1,5 +1,11 @@
 # Current status
 
+- DarksTeam messages: /reset and /grandreset replies use MSG32..39, 308 and MSG206..214 (the refusal reply carries
+  the rule's level, zen price or required resets as `limit`; dead, no-rule, ambiguous, unsupported-policy and numeric
+  refusals share the generic "cannot reset right now" text; the grand reset success has no DarksTeam text and
+  keeps ours). Every existing command now speaks Messages.ini. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:6/10.
+
 - Trade on an operator-disabled map now tells the requester with the DarksTeam notice "Trading is disabled in
   <map>!" (Messages.ini MSG264..273, found in the table; the earlier "reply unconfirmed" note is resolved). Focused
   shared-audio tests and TypeScript pass. Completed task cadence:5/10.

@@ -1,41 +1,43 @@
 import type { Hero } from "./character-packets.ts";
+import { reasonOnly, type Messages } from "./config/messages.ts";
 export function resetCommand(text: string, syntax = "/reset"): "reset" | "usage" | "unsupported" {
   return text === syntax ? "reset" : text.startsWith(syntax + " ") ? "usage" : "unsupported";
 }
-export function resetCommandMessage(reason: string, grand = false): string {
-  const action = grand ? "grand reset" : "reset",
-    label = grand ? "Grand Reset" : "Reset";
+/** DTData/Messages.ini MSG32..39 and 308 (reset), MSG206..214 (grand reset). The successful grand reset,
+ * the dead/rule/policy/limit refusals' own wording is replaced by the generic "cannot ... right now" text. */
+export function resetCommandMessage(reason: string, messages: Messages, grand = false, limit: number | null = null) {
+  const needed = () => {
+    if (!Number.isSafeInteger(limit) || limit! < 0) throw Error("Invalid reset command limit");
+    return limit!;
+  };
   switch (reason) {
     case "reset":
       if (grand) throw Error("Invalid reset mode");
-      return "You have been successfully resetted."; // DTData Messages.ini MSG308
+      return messages.text(308);
     case "grand_reset":
       if (!grand) throw Error("Invalid reset mode");
-      return "You have successfully completed a grand reset.";
+      return "You have successfully completed a grand reset."; // no DarksTeam text
     case "resets":
-      return "You do not have enough resets for a grand reset.";
+      if (!grand) throw Error("Invalid reset mode");
+      return messages.text(209, needed());
     case "disabled":
-      return `${label} command is currently disabled.`;
+      return messages.text(grand ? 206 : 32);
     case "level":
-      return `Your level is too low to ${action}.`;
+      return messages.text(grand ? 207 : 33, needed());
     case "money":
-      return `Not enough Zen to ${action}.`;
+      return messages.text(grand ? 211 : 36, needed());
     case "reset_limit":
-      return `You have reached the maximum possible ${grand ? "grand resets" : "resets"}.`;
+      return messages.text(grand ? 210 : 35);
     case "equipment":
-      return "Please remove your equipment first.";
+      return messages.text(grand ? 213 : 38);
     case "inventory":
-      return "Please empty your inventory.";
+      return messages.text(grand ? 214 : 39);
     case "dead":
-      return `You cannot ${action} while dead.`;
     case "no_rule":
-      return `No ${action} rule applies to your character.`;
     case "ambiguous_rule":
-      return `More than one ${action} rule applies to your character.`;
     case "unsupported_policy":
-      return `This ${action} policy is not supported yet.`;
     case "numeric_limit":
-      return `${label} would exceed a supported character or account limit.`;
+      return messages.text(grand ? 208 : 34);
     default:
       throw Error("Invalid reset command reason");
   }
@@ -58,7 +60,7 @@ const stateFields = [
 /** Successful reset closes the world actor; it must not fabricate a live stat refresh.
  * Validate the DataServer snapshot before acknowledging or clearing selection. */
 export function validateResetReply(hero: Hero, result: any, revision: number, grand = false): void {
-  resetCommandMessage(result?.reason, grand);
+  resetCommandMessage(result?.reason, reasonOnly, grand, result?.limit ?? 0);
   const integer = (n: unknown, max: number): n is number =>
     typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= max;
   if (![0, 1, 2].includes(result?.inventoryClear) || (!result?.ok && result.inventoryClear !== 0))

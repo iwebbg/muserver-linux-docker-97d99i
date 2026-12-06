@@ -189,7 +189,7 @@ for (const Class of [0, 16])
         );
         assert.equal(entry.maxLife, base.MaxLife);
         assert.equal(entry.maxMana, base.MaxMana);
-        assert.equal(await command("/rebirth"), "Your level is too low to reset.");
+        assert.equal(await command("/rebirth"), "You must be at least level 300 to reset.");
         assert.equal(client.snapshot().phase, "selected");
         const saved = await f.db("Character").where("Name", "ResetHero").first();
         assert.equal(saved.Resets, 1);
