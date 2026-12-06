@@ -82,6 +82,19 @@ test("combat costs reject stale, missing/wrong ammo, wrong wear hand, broken and
   const skill = inventory();
   skill[11]! |= 128;
   assert.notEqual(consumeCombatCost(skill, 32, catalog, cost(skill)).reason, "unsupported_equipment_effects");
+  const mount = inventory();
+  mount.set(
+    [419, 0, 255, 0, 0, 0, 0, 0, 0, 0].map((v, i) => (i === 0 ? 419 & 255 : v)),
+    80,
+  );
+  mount[87]! |= 128;
+  assert.notEqual(
+    consumeCombatCost(mount, 32, catalog, cost(mount)).reason,
+    "unsupported_equipment_effects",
+    "plain Dinorant",
+  );
+  mount[87]! |= 1;
+  assert.equal(consumeCombatCost(mount, 32, catalog, cost(mount)).reason, "unsupported_equipment_effects", "excellent");
   const misplaced = inventory();
   misplaced.set([0, 0, 10, 0, 0, 0, 0, 0, 0, 0], 20);
   const refused = consumeCombatCost(misplaced, 32, catalog, cost(misplaced));

@@ -1,6 +1,7 @@
 import { checkAttackSpeed, initialAttackSpeedState, type AttackSpeedState } from "./attack-speed.ts";
 import { readAttackSpeedSettings, type AttackSpeedSettings } from "./config/attack-speed.ts";
 import { log } from "./logger.ts";
+import { wornHelper } from "./combat-profile.ts";
 import { skillClassAllowed } from "./skills/definitions.ts";
 import {
   physicalSpells,
@@ -234,7 +235,10 @@ export class PveCombat {
     const hit =
       skill === undefined
         ? plain
-        : { ...plain, damage: skillDamage(skill, plain.damage, actor.hero.Energy, actor.hero.Class) };
+        : {
+            ...plain,
+            damage: skillDamage(skill, plain.damage, actor.hero.Energy, actor.hero.Class, this.helperOf(actor)),
+          };
     const slot = hit.wearWeapon ? normalWearSlot(profile, actor.hero.Class, this.random) : null;
     const bytes = Buffer.from(actor.hero.Inventory, "hex");
     let counters = this.counters.get(actor);
@@ -401,6 +405,10 @@ export class PveCombat {
   resetMonster(previous: Monster, next: Monster) {
     this.softened.delete(previous);
     next.viewState = (next.viewState ?? 0) & ~0x40;
+  }
+  /** Definition of the pet/mount worn in the helper slot, or -1. */
+  private helperOf(actor: Actor) {
+    return wornHelper(Buffer.from(actor.hero.Inventory, "hex"))?.definition ?? -1;
   }
   /** Combat attributes with the Fire Slash defense reduction (m_Defense - m_Defense*10/100). */
   private targetOf(monster: Monster) {

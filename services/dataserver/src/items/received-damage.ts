@@ -1,3 +1,4 @@
+import { plainHelper } from "./helper.ts";
 import { createHash } from "node:crypto";
 import { storedInventory } from "./inventory.ts";
 import type { ItemCatalog } from "./catalog.ts";
@@ -39,6 +40,7 @@ export function receiveDamage(
     rows.some(
       (r) =>
         r.slot < 12 &&
+        !plainHelper(r) &&
         (r.slot > 6 ||
           r.metadata.group > 11 ||
           (r.slot >= 2 && r.metadata.group !== r.slot + 5) ||

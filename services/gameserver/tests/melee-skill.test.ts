@@ -282,3 +282,36 @@ test("Ice Age holds a monster on a 40% roll for 7 hits or 7 seconds, once at a t
   assert.equal(cancels(), 2);
   await w.close();
 });
+test("Fury of Light (47, orb 397) multiplies the hit only while a Dinorant (225) or Uniria (210) is worn", async () => {
+  const { skillDamage } = await import("../src/spell-combat.ts"),
+    { resolveNormalHit } = await import("../src/normal-combat.ts"),
+    { learnedSkillId } = await import("../src/skills/learning.ts");
+  assert.equal(learnedSkillId(397), 47);
+  assert.equal(skillDamage(47, 100, 60, 17, 13 * 32 + 3), 231);
+  assert.equal(skillDamage(47, 100, 60, 49, 13 * 32 + 2), 212, "Magic Gladiators use energy/30");
+  assert.equal(skillDamage(47, 100, 60, 17), 100, "unmounted: the source applies no multiplier");
+  for (const [helper, percent] of [
+    [419, 225 + 10],
+    [418, 210 + 10],
+    [-1, 100],
+  ] as const) {
+    const w = world(),
+      { a } = prepared(w);
+    a.hero.Class = 17;
+    a.hero.Energy = 100;
+    a.hero.MagicList = Buffer.from([47, 0, 0, ...Array(57).fill(255)]).toString("hex");
+    const bytes = Buffer.alloc(760, 255);
+    if (helper >= 0) bytes.set([helper & 255, 0, 0, 0, 0, 0, 0, helper > 255 ? 128 : 0, 0, 0], 80);
+    a.hero.Inventory = bytes.toString("hex");
+    const m = monster(100000);
+    w.monsters.set(512, m);
+    w.add(a);
+    a.ability = 200;
+    const normal = resolveNormalHit(w.combatProfile(a)!, a.hero.cLevel, m.attributes, () => 0);
+    await w.combat.cast(a, 47, 183, 128, 0);
+    await w.combat.beattack(a, 47, [512]);
+    assert.ok(normal.damage > 0);
+    assert.equal(100000 - m.life, Math.trunc((normal.damage * percent) / 100));
+    await w.close();
+  }
+});

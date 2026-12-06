@@ -1,3 +1,4 @@
+import { plainHelper } from "./helper.ts";
 import { storedInventory } from "./inventory.ts";
 import type { ItemCatalog } from "./catalog.ts";
 /** ProtocolUseItem14/0..3 creates transient FillLife; UserUseItem drains it. */
@@ -108,7 +109,9 @@ export function usePotion(
   )
     return refused("unsupported_potion");
   // Unimplemented worn effects could change AddMana: don't consume against a guessed maximum.
-  if (rows.some((r) => r.slot < 12 && (r.slot > 6 || r.metadata.group > 11 || r.bytes[7]! & 63)))
+  if (
+    rows.some((r) => r.slot < 12 && !plainHelper(r, false) && (r.slot > 6 || r.metadata.group > 11 || r.bytes[7]! & 63))
+  )
     return refused("unsupported_equipment_effects");
   let Mana = hero.Mana,
     fillLife: number | null = null;

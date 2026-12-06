@@ -1,5 +1,12 @@
 # Current status
 
+- M6 Fury of Light (47, orb 397, Knight/Magic Gladiator) and helper-slot admission: a plain Guardian Angel,
+  Satan, Horn of Unilia or Dinorant (no level/luck/option/excellent bits) no longer voids the combat profile or
+  the dataserver combat-cost/received-damage/potion guards (Angel still refuses potions: its +50 Life is
+  not modelled). Fury of Light multiplies the 1D hit by (225+energy/div)/100 on a Dinorant, (210+energy/div)/100
+  on a Unilia, otherwise 100%. Pet effects (Satan +30%/-3 Life, Angel -20%, Dinorant, durability loss) remain
+  pending. Focused shared-audio tests and TypeScript pass. Completed task cadence:1/10.
+
 - Full regression at 285fbe6: all 122 test files passed (second half 257/257), TypeScript, Compose and
   Prettier passed; completed task cadence:0/10.
 

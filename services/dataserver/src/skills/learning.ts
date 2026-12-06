@@ -12,6 +12,7 @@ export const learnableOrbs: ReadonlyMap<number, number> = new Map([
   [393, 27],
   [394, 28],
   [396, 42],
+  [397, 47],
   [400, 55],
   [401, 52],
   [402, 51],

@@ -36,6 +36,20 @@ export interface CombatProfile {
   readonly attackHand: "left" | "right" | "both";
   readonly items: readonly (CombatItem | null)[];
 }
+/** The plain pet/mount worn in the helper slot (8): Guardian Angel 13/0, Satan 13/1, Horn of Unilia 13/2
+ * or Dinorant 13/3 with no level, luck, option or excellent bits. Anything else is unsupported (null). */
+export function wornHelper(inventory: Buffer): { definition: number; durability: number } | null {
+  const at = 80,
+    definition = inventory[at]! | ((inventory[at + 7]! & 128) << 1);
+  if (
+    definition < 13 * 32 ||
+    definition > 13 * 32 + 3 ||
+    (inventory[at + 1]! & 0x7b) !== 0 ||
+    (inventory[at + 7]! & 0x7f) !== 0
+  )
+    return null;
+  return { definition, durability: inventory[at + 2]! };
+}
 const trunc = Math.trunc,
   f32 = Math.fround;
 /** Ordinary worn equipment currently admitted by M5; unsupported excellent/accessory
@@ -121,6 +135,10 @@ export function deriveCombatProfile(
       continue;
     }
     const definition = definitions.get(id);
+    if (slot === 8 && wornHelper(data) !== null) {
+      items.push(null); // Guardian Angel/Satan/Unilia/Dinorant: effects are applied by the combat handlers.
+      continue;
+    }
     if (
       !definition ||
       slot > 6 ||

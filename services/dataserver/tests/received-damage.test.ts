@@ -101,6 +101,11 @@ test("received damage refuses stale HP/inventory, GM, dead and unsupported equip
   const skilled = inventory();
   skilled[11]! |= 128; // the skill bit only grants a skill
   assert.notEqual(receiveDamage(skilled, hero, catalog, injury(skilled)).reason, "unsupported_equipment_effects");
+  const mount = inventory();
+  mount.set([419 & 255, 0, 255, 0, 0, 0, 0, 128, 0, 0], 80);
+  assert.notEqual(receiveDamage(mount, hero, catalog, injury(mount)).reason, "unsupported_equipment_effects");
+  mount[87]! |= 1;
+  assert.equal(receiveDamage(mount, hero, catalog, injury(mount)).reason, "unsupported_equipment_effects");
   const bad = inventory(2, 0);
   assert.equal(receiveDamage(bad, hero, catalog, injury(bad, null)).reason, "unsupported_equipment_effects");
   const unknown = inventory(1, 510);

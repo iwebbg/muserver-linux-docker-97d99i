@@ -11,10 +11,10 @@ export function swordSkillDamage(damage: number, energy: number, heroClass: numb
 }
 /** Melee skills the source routes through the 1E cast and 1D hit protocol (ProtocolAttack allowlist).
  * Each target takes one normal hit (gObjGetAttackDamage) scaled by skillDamage(). */
-export const meleeDurationSpells: ReadonlySet<number> = new Set([41, 42, 43, 52, 55]);
+export const meleeDurationSpells: ReadonlySet<number> = new Set([41, 42, 43, 47, 52, 55]);
 /** gObjAttack per-skill multiplier in percent, applied after the normal hit and its minimum; the
  * skill-specific energy divisor is 10 (30 for Magic Gladiators) unless the source says otherwise. */
-export function skillMultiplier(skill: number, energy: number, heroClass: number): number | null {
+export function skillMultiplier(skill: number, energy: number, heroClass: number, helper = -1): number | null {
   const div = heroClass >> 4 === 3 ? 30 : 10;
   switch (skill) {
     case 19:
@@ -32,14 +32,21 @@ export function skillMultiplier(skill: number, energy: number, heroClass: number
       return 230 + Math.trunc(energy / 30);
     case 51:
       return 200;
+    case 47:
+      // Mounted strike: Dinorant (13,3) 225, Uniria (13,2) 210, otherwise the plain hit.
+      return helper === 13 * 32 + 3
+        ? 225 + Math.trunc(energy / div)
+        : helper === 13 * 32 + 2
+          ? 210 + Math.trunc(energy / div)
+          : 100;
     case 52:
       return 250;
     default:
       return null;
   }
 }
-export function skillDamage(skill: number, damage: number, energy: number, heroClass: number) {
-  const percent = skillMultiplier(skill, energy, heroClass);
+export function skillDamage(skill: number, damage: number, energy: number, heroClass: number, helper = -1) {
+  const percent = skillMultiplier(skill, energy, heroClass, helper);
   if (percent === null) throw Error("Skill has no damage multiplier");
   return damage <= 0 ? damage : Math.trunc(Math.imul(damage, percent) / 100);
 }

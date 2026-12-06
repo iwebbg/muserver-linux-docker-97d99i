@@ -10,7 +10,7 @@ import { characterTemplate } from "../../dataserver/src/character-template.ts";
 import { readItemDefinitions, parseItemDefinitions } from "../src/items/definitions.ts";
 import { readItemDefinitions as dataDefinitions } from "../../dataserver/src/items/definition-json.ts";
 import { readCombatSettings } from "../src/config/combat.ts";
-import { combatItem, deriveCombatProfile } from "../src/combat-profile.ts";
+import { combatItem, deriveCombatProfile, wornHelper } from "../src/combat-profile.ts";
 import type { Hero } from "../src/character-packets.ts";
 import { World, type Actor } from "../src/world.ts";
 import { buildCombatReference } from "./combat-reference.ts";
@@ -122,7 +122,7 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     equip(h, 0, 0);
     const data = Buffer.from(h.Inventory, "hex");
     if (mode === "excellent") data[7]! |= 1;
-    if (mode === "accessory") equip(h, 8, 416);
+    if (mode === "accessory") equip(h, 7, 385);
     if (mode === "unknown") data[0] = Array.from({ length: 224 }, (_, id) => id).find((id) => !definitions.has(id))!;
     if (mode === "stat") h.Strength = 32768;
     if (mode === "additional") {
@@ -133,6 +133,25 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     if (!["accessory", "slot"].includes(mode)) h.Inventory = data.toString("hex");
     assert.equal(deriveCombatProfile(h, definitions, settings), null, mode);
   }
+});
+test("a plain pet or mount in the helper slot is admitted without changing any combat value; options refuse it", () => {
+  const h = hero(16);
+  equip(h, 0, 0);
+  const plain = deriveCombatProfile(h, definitions, settings)!;
+  for (const id of [416, 417, 418, 419]) {
+    const mounted = hero(16);
+    equip(mounted, 0, 0);
+    equip(mounted, 8, id);
+    const profile = deriveCombatProfile(mounted, definitions, settings)!;
+    assert.ok(profile, String(id));
+    assert.deepEqual({ ...profile, items: [] }, { ...plain, items: [] }, "no stat changes from the helper itself");
+    assert.deepEqual(wornHelper(Buffer.from(mounted.Inventory, "hex"))?.definition, id);
+    const data = Buffer.from(mounted.Inventory, "hex");
+    data[87]! |= 1; // excellent option
+    mounted.Inventory = data.toString("hex");
+    assert.equal(deriveCombatProfile(mounted, definitions, settings), null, "excellent helpers stay unsupported");
+  }
+  assert.equal(wornHelper(Buffer.alloc(760, 255)), null);
 });
 test("the weapon skill bit grants a skill only and leaves every combat value unchanged", () => {
   const h = hero(16);
