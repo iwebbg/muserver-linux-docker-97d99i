@@ -1297,6 +1297,90 @@ export class Characters {
       return reply;
     });
   }
+  /** Elf Heal received from a party member: adds Life (capped at MaxLife) to the receiver's own
+   * durable character. Fenced like helperCost; the caster pays its mana separately. */
+  async lifeHeal(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      life: number;
+      heal: number;
+      inventoryHash: string;
+    },
+  ) {
+    if (
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isFinite(input.life) ||
+      input.life <= 0 ||
+      input.life > 2147483647 ||
+      input.life !== Math.fround(input.life) ||
+      !Number.isInteger(input.heal) ||
+      input.heal < 1 ||
+      input.heal > 65535 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "life-heal",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.life,
+          input.heal,
+          input.inventoryHash,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      const inventory = hero.Inventory.toString("hex");
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Life !== hero.Life ||
+          cached?.Inventory !== inventory
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        hero.Life !== input.life ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      const Life = Math.min(hero.MaxLife, Math.fround(hero.Life + input.heal)),
+        revision = lease.inventory_revision + 1,
+        reply = { ok: true, Life, Inventory: inventory, revision };
+      await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Life });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
   async regenerateMana(
     input: Lease & {
       name: string;

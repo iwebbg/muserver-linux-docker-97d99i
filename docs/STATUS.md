@@ -1,5 +1,9 @@
 # Current status
 
+- M6 DataServer `life-heal` operation (Elf Heal received by a party member): adds Life capped at MaxLife on the
+  receiver's own durable character, fenced by lease revision, Life and inventory hash, replay-safe. Not yet called
+  by the GameServer. Focused shared-audio test and TypeScript pass. Completed task cadence:2/10.
+
 - M5 trade: a successful gate warp now closes the traveller's open trade window (result 0 to the partner; the source
   never did, see SOURCE_BUG_FIXES #15). Focused shared-audio gate test and TypeScript pass.
   Completed task cadence:1/10.
