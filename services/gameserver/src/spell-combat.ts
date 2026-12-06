@@ -5,7 +5,7 @@ import type { SkillDefinition } from "./skills/definitions.ts";
 export const physicalSpells: ReadonlySet<number> = new Set([19, 20, 21, 22, 23]);
 export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 17, 19, 20, 21, 22, 23]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
-export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 13, 14]);
+export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 13, 14, 24]);
 /** CObjUseSkill::UseSkill(x,y,dir) notice, encrypted by the socket owner. */
 export function durationCastPacket(skill: number, caster: number, x: number, y: number, direction: number) {
   if (

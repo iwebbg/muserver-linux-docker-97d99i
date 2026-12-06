@@ -7,6 +7,14 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 Elf Multi Arrow (24): the crossbow's granted skill now casts through C3/1E (5 MP) and
+  each C3/1D target is a normal ranged hit that spends one arrow and wears the weapon, as
+  the source calls gObjAttack per target. Elves are admitted to the shared spell-cost path
+  (other elf skills stay inactive). Worn items with the skill bit no longer void the combat
+  profile (the bit only grants a skill). Per-shot speed serials are approximated by the
+  shared attack speed gate. Focused shared-audio tests and TypeScript pass. Completed task
+  cadence:4/10.
+
 - M6 weapon skills: worn weapons with the skill bit (byte 1 bit 7) now add the source
   skills to a computed (never stored) skill list, so Knights/Magic Gladiators get
   Earth Cut..Cross Sword (19-23, source CItem::Convert Option1 table, class-gated) and the

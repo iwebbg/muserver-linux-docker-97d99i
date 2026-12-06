@@ -24,7 +24,7 @@ export function spellVitals(hero: SpellCaster, ability: number, skill: SkillDefi
     throw Error("Invalid spell caster");
   const refused = (reason: string) => ({ ok: false, reason, Mana: hero.Mana, Ability: ability });
   if (hero.Life <= 0) return refused("dead_character");
-  if (![0, 1, 16, 17, 48].includes(hero.Class) || !skillClassAllowed(skill, hero.Class))
+  if (![0, 1, 16, 17, 32, 33, 48].includes(hero.Class) || !skillClassAllowed(skill, hero.Class))
     return refused("unsupported_spell_class");
   if (!Array.from({ length: 20 }, (_, slot) => hero.MagicList[slot * 3]).includes(skill.id))
     return refused("unowned_skill");

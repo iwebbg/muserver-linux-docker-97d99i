@@ -117,11 +117,10 @@ test("ordinary profile preserves class bases, additional/luck, broken gear, shie
   assert.ok(shield.items.filter(Boolean).every(Object.isFrozen));
 });
 test("combat profiles refuse unsupported worn effects, unknown definitions and out-of-width stats", () => {
-  for (const mode of ["skill", "excellent", "accessory", "unknown", "stat", "additional", "slot"]) {
+  for (const mode of ["excellent", "accessory", "unknown", "stat", "additional", "slot"]) {
     const h = hero(16);
     equip(h, 0, 0);
     const data = Buffer.from(h.Inventory, "hex");
-    if (mode === "skill") data[1]! |= 128;
     if (mode === "excellent") data[7]! |= 1;
     if (mode === "accessory") equip(h, 8, 416);
     if (mode === "unknown") data[0] = Array.from({ length: 224 }, (_, id) => id).find((id) => !definitions.has(id))!;
@@ -134,6 +133,18 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     if (!["accessory", "slot"].includes(mode)) h.Inventory = data.toString("hex");
     assert.equal(deriveCombatProfile(h, definitions, settings), null, mode);
   }
+});
+test("the weapon skill bit grants a skill only and leaves every combat value unchanged", () => {
+  const h = hero(16);
+  equip(h, 0, 0);
+  const plain = deriveCombatProfile(h, definitions, settings)!,
+    data = Buffer.from(h.Inventory, "hex");
+  data[1]! |= 128;
+  h.Inventory = data.toString("hex");
+  const skilled = deriveCombatProfile(h, definitions, settings)!;
+  assert.equal(skilled.rightMin, plain.rightMin);
+  assert.equal(skilled.rightMax, plain.rightMax);
+  assert.equal(skilled.criticalPercent, plain.criticalPercent);
 });
 test(
   "all ordinary combat fields match actual CItem and UserCalc source bodies across deterministic loadouts",

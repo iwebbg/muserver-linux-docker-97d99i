@@ -183,3 +183,35 @@ test("the dataserver weapon-skill overlay is the same source-derived rule", asyn
     await readFile("services/dataserver/src/weapon-skills.ts", "utf8").then((t) => t.replace(/^/, "")),
   );
 });
+test("elf Multi Arrow: encrypted-path cast pays 5 MP, then each 1D target is a normal ranged hit that spends one arrow", async () => {
+  const w = world(),
+    { a } = prepared(w),
+    costs: { ammo: boolean; wear: number | null }[] = [];
+  a.hero.Class = 32;
+  a.hero.MagicList = Buffer.alloc(60, 255).toString("hex");
+  const bytes = Buffer.alloc(760, 255);
+  bytes.set([136, 128, 30, 0, 0, 0, 0, 0, 0, 0], 0); // crossbow with the skill bit
+  bytes.set([135, 0, 100, 0, 0, 0, 0, 0, 0, 0], 10); // bolts
+  a.hero.Inventory = bytes.toString("hex");
+  a.spellCost = async (cost) => {
+    const r = spellVitals({ ...a.hero, MagicList: w.magicList(a) }, a.ability ?? 0, skills.get(cost.skill)!);
+    a.hero.Mana = r.Mana;
+    return r.ok;
+  };
+  a.combatCost = async (cost) => {
+    costs.push(cost);
+    return true;
+  };
+  const first = monster(100000),
+    second = { ...monster(100000), id: 513, x: 184, spawn: { ...monster(1).spawn, x: 184 } };
+  w.monsters.set(512, first);
+  w.monsters.set(513, second);
+  w.add(a);
+  assert.ok(w.magicList(a).includes(24), "the crossbow grants Multi Arrow");
+  await w.combat.cast(a, 24, 183, 128, 0);
+  assert.equal(a.hero.Mana, 295);
+  await w.combat.beattack(a, 24, [512, 513]);
+  assert.ok(first.life < 100000 && second.life < 100000);
+  assert.equal(costs.filter((c) => c.ammo).length, 2, "one arrow per target");
+  await w.close();
+});

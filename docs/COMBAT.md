@@ -1239,3 +1239,8 @@ Gladiator) use C3/19 with the normal physical damage, the weapon wear slot of a 
 attack, the knockback and the 0x19 animation. They are granted by worn weapons with the skill bit (weapon-skills.ts), not learned. Activation: partial; area
 effects of Spin Attack and Windows animation acceptance are pending. Evidence: sword-skill
 test and the unchanged spell-core class/cost source parity.
+
+Skill 24 Multi Arrow (Elf, granted by a worn crossbow/bow with the skill bit) casts with C3/1E
+for 5 MP; each C3/1D target then takes a normal ranged hit with one arrow and the usual weapon
+wear. Activation: partial; no 0x19 animation (the source sends none for 1D), per-shot serial speed
+detection is approximated, and Windows animation acceptance is pending. Evidence: sword-skill test.

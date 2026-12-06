@@ -38,14 +38,14 @@ export interface CombatProfile {
 }
 const trunc = Math.trunc,
   f32 = Math.fround;
-/** Ordinary worn equipment currently admitted by M5; unsupported skill/excellent/
- * accessory effects return null, never silently count as plain equipment. */
+/** Ordinary worn equipment currently admitted by M5; unsupported excellent/accessory
+ * effects return null, never silently count as plain equipment. The skill bit only grants
+ * a skill (weapon-skills.ts) and changes no combat value. */
 export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>): CombatItem | null {
   const level = (bytes[1]! >> 3) & 15,
     additional = (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0),
     ammo = definition.id === 135 || definition.id === 143;
-  if (bytes.length !== 10 || definition.group > 11 || level > 11 || additional > 4 || bytes[1]! & 128 || bytes[7]! & 63)
-    return null;
+  if (bytes.length !== 10 || definition.group > 11 || level > 11 || additional > 4 || bytes[7]! & 63) return null;
   const u16 = (value: number) => value & 65535,
     u8 = (value: number) => value & 255;
   const bonus = level * 3 + (level >= 10 ? (level - 9) * 2 - 1 : 0);

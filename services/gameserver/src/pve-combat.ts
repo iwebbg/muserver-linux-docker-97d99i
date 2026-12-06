@@ -173,6 +173,12 @@ export class PveCombat {
     actor.hero.MapDir = direction;
     actor.revision++;
     world.equipmentChanged(actor, attackActionPacket(actor.id, direction));
+    await this.strike(actor, monster, profile);
+  }
+  /** gObjAttack for a normal hit: ammunition (also on misses), weapon wear and landing. Shared by
+   * the plain attack and by Multi Arrow, which calls gObjAttack once per target. */
+  private async strike(actor: Actor, monster: Monster, profile: NonNullable<ReturnType<World["combatProfile"]>>) {
+    if (!actor.combatCost) return;
     const right = profile.items[0]?.definition ?? -1,
       left = profile.items[1]?.definition ?? -1;
     const ammo =
@@ -339,6 +345,10 @@ export class PveCombat {
       const monster = world.combatTarget(actor, target),
         profile = world.combatProfile(actor);
       if (!monster || !profile || !actor.awardExperience) continue;
+      if (skillId === 24) {
+        await this.strike(actor, monster, profile);
+        continue;
+      }
       const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
         bytes = Buffer.from(actor.hero.Inventory, "hex"),
         right = profile.items[0],
