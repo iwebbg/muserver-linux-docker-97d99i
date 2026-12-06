@@ -136,6 +136,8 @@ export function createGameServer(
     sellCommand?: BroadcastCommandSettings;
     banPostEnabled?: boolean;
     dropEnabled?: boolean;
+    setLevelEnabled?: boolean;
+    setZenEnabled?: boolean;
     unbanPostEnabled?: boolean;
     banCharEnabled?: boolean;
     unbanCharEnabled?: boolean;
@@ -183,6 +185,8 @@ export function createGameServer(
       readBroadcastCommand({}, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     banPostEnabled = characters?.banPostEnabled ?? true,
     dropEnabled = characters?.dropEnabled ?? true,
+    setLevelEnabled = characters?.setLevelEnabled ?? true,
+    setZenEnabled = characters?.setZenEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     banCharEnabled = characters?.banCharEnabled ?? true,
     unbanCharEnabled = characters?.unbanCharEnabled ?? true,
@@ -1799,6 +1803,68 @@ export function createGameServer(
                   return;
                 }
                 send(commandNotice(messages.text(156)));
+                return;
+              }
+              for (const set of [
+                { field: "level" as const, syntax: commandSyntax.setLevel, enabled: setLevelEnabled, max: 400 },
+                { field: "zen" as const, syntax: commandSyntax.setZen, enabled: setZenEnabled, max: 2000000000 },
+              ]) {
+                const line = textCommand(text, set.syntax);
+                if (!line) continue;
+                // DarksTeam has no texts for these two commands (Messages.ini stops at the permission check).
+                const current = actor,
+                  world = characters.world,
+                  match = /^([\x21-\x7e]{1,10}) (\d{1,10})$/.exec(line.text),
+                  value = match ? Number(match[2]) : -1;
+                if (!set.enabled) {
+                  send(commandNotice(`The ${set.syntax.slice(1)} command is currently disabled.`));
+                  return;
+                }
+                if (!isGm(current)) {
+                  send(commandNotice(`Only Game Masters can use the ${set.syntax.slice(1)} command.`));
+                  return;
+                }
+                if (!gameMasters.can(current.hero.Name, set.field === "level" ? "setlevel" : "setzen")) {
+                  send(commandNotice(`You are not allowed to use the ${set.syntax.slice(1)} command.`));
+                  return;
+                }
+                if (!match || value < (set.field === "level" ? 1 : 0) || value > set.max) {
+                  send(
+                    commandNotice(`Usage: ${set.syntax} <name> <${set.field === "level" ? "level 1-400" : "zen"}>.`),
+                  );
+                  return;
+                }
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("set-character-value", {
+                      ...lease,
+                      name: current.hero.Name,
+                      epoch: current.epoch,
+                      target: match[1],
+                      field: set.field,
+                      value,
+                    });
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (typeof result?.ok !== "boolean" || typeof result.target !== "string")
+                  throw Error("Invalid set value reply");
+                if (!result.ok) {
+                  send(commandNotice("No such character."));
+                  return;
+                }
+                const online = [...world.actors.values()].find((a) => a.hero.Name === result.target);
+                // The stored values are authoritative: an online target is disconnected and re-enters with them.
+                send(
+                  commandNotice(
+                    `${result.target}: ${set.field} set to ${value}${online ? " (disconnected to apply)" : ""}.`,
+                  ),
+                );
+                if (online) online.disconnect();
                 return;
               }
               const exit = bareCommand(text, commandSyntax.exit);

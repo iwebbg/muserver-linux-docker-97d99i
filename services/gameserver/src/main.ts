@@ -110,6 +110,8 @@ const app = createGameServer(
     gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),
     banPostEnabled: readEnableFlag(process.env, "MU_BANPOST_COMMAND_ENABLED"),
     dropEnabled: readEnableFlag(process.env, "MU_DROP_COMMAND_ENABLED"),
+    setLevelEnabled: readEnableFlag(process.env, "MU_SETLEVEL_COMMAND_ENABLED"),
+    setZenEnabled: readEnableFlag(process.env, "MU_SETZEN_COMMAND_ENABLED"),
     banCharEnabled: readEnableFlag(process.env, "MU_BANCHAR_COMMAND_ENABLED"),
     unbanCharEnabled: readEnableFlag(process.env, "MU_UNBANCHAR_COMMAND_ENABLED"),
     unbanPostEnabled: readEnableFlag(process.env, "MU_UNBANPOST_COMMAND_ENABLED"),

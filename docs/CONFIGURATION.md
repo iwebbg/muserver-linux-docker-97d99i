@@ -708,3 +708,10 @@ MSG236 "- Use /buyvip ...". Assumption: MSG235 and MSG236 are consecutive lines 
 No setting. After a successful /reset or /grandreset whose rule gives `bonusCredits`, the player gets MSG318 "%d credits has been added to your account." with the credits that reset added (DataServer reply
 field `creditsAdded`, the difference of the account balance; the notice follows the success text and precedes the return to character selection). Assumption: MSG318 is that notice; no other source of
 credits (Sky Event, quests) exists yet. Covered by the DataServer reset test and the native /rebirth live test.
+
+## /setlevel and /setzen (Commands.ini, GM)
+
+MU_SETLEVEL_COMMAND_ENABLED / _SYNTAX and MU_SETZEN_COMMAND_ENABLED / _SYNTAX (1 / /setlevel, 1 / /setzen): `/setlevel <name> <level>` (1..400) and `/setzen <name> <zen>` (0..2000000000), as the owner described.
+Only a Game Master (CtlCode 8 or a GMSystem.json row) whose row has setlevel / setzen = 1. DarksTeam Messages.ini has no texts for these two commands, so the notices are plain English. The change is a durable
+DataServer write (name may be offline). /setlevel also sets Experience to the start of that level; stats, free points and vitals stay as they are (assumption). An online target is disconnected after the
+write and re-enters with the stored values (assumption: its live copy is not edited). Live tested with a native client.

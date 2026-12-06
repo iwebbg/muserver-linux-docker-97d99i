@@ -12,7 +12,7 @@ import { regenerateMana } from "./mana-regeneration.ts";
 import { allocateStat } from "./stat-allocation.ts";
 import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./respawn.ts";
 import { receiveDamage, type ReceivedDamage } from "./items/received-damage.ts";
-import { unsignedExperience, storedExperience } from "./experience.ts";
+import { unsignedExperience, storedExperience, experienceThreshold } from "./experience.ts";
 import { grantExperience, progressionFields } from "./progression.ts";
 import { withWeaponSkills } from "./weapon-skills.ts";
 import { consumeCombatCost, type CombatCost } from "./items/combat-cost.ts";
@@ -1580,6 +1580,41 @@ export class Characters {
           .where({ Name: input.target })
           .update({ CtlCode: input.banned ? rows[0].CtlCode | 1 : rows[0].CtlCode & ~1 });
       return { ok: rows.length === 1, target: rows[0]?.Name ?? input.target, banned: input.banned };
+    });
+  }
+  /** GM /setlevel and /setzen: sets the level (with the experience at the start of that level; stats, points and
+   * vitals stay as they are) or the Zen of the named character, online or not. The caller is authenticated by its
+   * lease; the GameServer disconnects an online target so that it re-enters with the stored values. */
+  async setCharacterValue(
+    input: Lease & { name: string; epoch: string; target: string; field: "level" | "zen"; value: number },
+  ) {
+    if (
+      typeof input?.target !== "string" ||
+      !/^[\x21-\x7e]{1,10}$/.test(input.target) ||
+      (input.field !== "level" && input.field !== "zen") ||
+      !Number.isInteger(input.value) ||
+      input.value < (input.field === "level" ? 1 : 0) ||
+      input.value > (input.field === "level" ? this.settings.maxLevel : 2000000000)
+    )
+      throw new DataFailure(400);
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const rows = await trx("Character").where({ Name: input.target }).forUpdate().select("Name");
+      if (rows.length > 1) throw new DataFailure(409);
+      if (rows.length === 0) return { ok: false, reason: "no_character", target: input.target };
+      const name = rows[0].Name as string;
+      await trx("Character")
+        .where({ Name: name })
+        .update(
+          input.field === "level"
+            ? {
+                cLevel: input.value,
+                Experience: storedExperience(input.value > 1 ? experienceThreshold(input.value - 1) : 0),
+              }
+            : { Money: input.value },
+        );
+      return { ok: true, reason: "set", target: name, field: input.field, value: input.value };
     });
   }
   /** Fixed-price chat commands (/online, /post, /buy, /sell, /clearinventory): the same fenced gates and debit as

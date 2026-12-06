@@ -5,6 +5,7 @@ import assert from "node:assert/strict";
 import { World } from "../src/world.ts";
 import { readSimulationSettings } from "../src/config/simulation.ts";
 import { parseGmSystem } from "../src/config/gm-system.ts";
+import { experienceThreshold } from "../../dataserver/src/experience.ts";
 import { parseGmDrop } from "../src/drop-command.ts";
 import { readItemDefinitions } from "../src/items/definitions.ts";
 const items = await readItemDefinitions("config/items");
@@ -25,8 +26,8 @@ const permissions = (drop: number) => ({
   banchar: 0,
   unbanchar: 0,
   reload: 0,
-  setlevel: 0,
-  setzen: 0,
+  setlevel: drop,
+  setzen: drop,
 });
 test("the /drop arguments are validated against the item tables", async () => {
   const world = new World(
@@ -112,6 +113,8 @@ async function withGm(
     await until(() => client.snapshot().phase === "characters", "roster ready");
     client.createCharacter("DropHero", 0);
     await until(() => client.snapshot().characters.length === 1, "create ready");
+    client.createCharacter("DropOther", 0);
+    await until(() => client.snapshot().characters.length === 2, "second create ready");
     await f.db("Character").where("Name", "DropHero").update({ cLevel: 60, MapNumber: 0, MapPosX: 130, MapPosY: 130 });
     if (gmDrop !== null) await f.db("Character").where("Name", "DropHero").update({ CtlCode: 8 });
     client.chooseCharacter(0);
@@ -163,3 +166,25 @@ test(
     });
   },
 );
+test("a Game Master sets the level and Zen of a character durably", { timeout: 40000 }, async () => {
+  await withGm(1, async ({ notice, db }) => {
+    assert.equal(await notice("/setlevel DropOther"), "Usage: /setlevel <name> <level 1-400>.");
+    assert.equal(await notice("/setlevel DropOther 401"), "Usage: /setlevel <name> <level 1-400>.");
+    assert.equal(await notice("/setlevel Nobody 50"), "No such character.");
+    assert.equal(await notice("/setlevel DropOther 50"), "DropOther: level set to 50.");
+    const other = await db("Character").where("Name", "DropOther").first();
+    assert.equal(other.cLevel, 50);
+    assert.equal(other.Experience, experienceThreshold(49));
+    assert.equal(await notice("/setzen DropOther 123456"), "DropOther: zen set to 123456.");
+    assert.equal((await db("Character").where("Name", "DropOther").first()).Money, 123456);
+    assert.equal(await notice("/setzen DropOther 2000000001"), "Usage: /setzen <name> <zen>.");
+    assert.equal(await notice("/setlevel DropHero 400"), "DropHero: level set to 400 (disconnected to apply).");
+    assert.equal((await db("Character").where("Name", "DropHero").first()).cLevel, 400);
+  });
+  await withGm(0, async ({ notice, db }) => {
+    assert.equal(await notice("/setlevel DropOther 50"), "You are not allowed to use the setlevel command.");
+  });
+  await withGm(null, async ({ notice }) => {
+    assert.equal(await notice("/setzen DropOther 5"), "Only Game Masters can use the setzen command.");
+  });
+});
