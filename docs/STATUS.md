@@ -7,7 +7,8 @@
   Stale revisions or a failed settlement close the window with result 2/0 and move nothing. Not yet: trade
   restrictions by item kind/event map, cancel on distance. A trader's death now cancels the open window
   (result 0 to the partner). Focused shared-audio tests and TypeScript pass.
-  Completed task cadence:10/10.
+  Owner-run full regression after this batch: 2 stages, 278 and 275 tests, 0 failures.
+  Completed task cadence:0/10.
 
 - M5 durable trade settlement (DataServer `trade-settle`, items/trade.ts): one transaction over both selected
   characters locks both leases and characters in account order, fences revision and inventory hash, removes the
