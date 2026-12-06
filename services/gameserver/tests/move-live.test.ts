@@ -68,6 +68,11 @@ test(
       assert.equal(await notice("/move stadium"), "You must be at least level 200 to use the move command.");
       assert.equal((await row()).Money, 5000, "a refusal debits nothing");
       assert.equal((await row()).MapNumber, 0);
+      const murderer = [...world.actors.values()].find((a) => a.hero.Name === "MoveHero")!;
+      murderer.hero.PkLevel = 6;
+      assert.equal(await notice("/move noria"), "Killers are not allowed to move.");
+      assert.equal((await row()).Money, 5000, "a killer pays nothing");
+      murderer.hero.PkLevel = 3;
       packets.length = 0;
       client.send(rollingEncode(plain("/move noria"), profile.rolling));
       await until(() => packets.some((p) => p[2] === 0x1c), "warp reply missing");

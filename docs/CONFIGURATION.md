@@ -612,3 +612,8 @@ repeatMinutes the next section's lines are shown to all players as notices; the 
 
 MU_MAX_ZEN_IN_VAULT (100000000, 1..2000000000): active in DataServer and GameServer. It is the most Zen a vault holds and the most one vault transfer moves (the source uses one
 constant for both). The trade-window Zen limit is a separate constant and is unchanged.
+
+## AllowKillersToMove / AllowKillersToUseShops
+
+MU_ALLOW_KILLERS_TO_MOVE / MU_ALLOW_KILLERS_TO_USE_SHOPS (0 / 0): active. With 0 a murderer (PK level 6 or more, the level the existing /move check used) is refused by /move (MSG201 instead of the
+generic MSG194) and /tracemarry, and an NPC shop does not open for it (silently, as other refused talks); vaults stay open. Shop use is not covered by a live test.

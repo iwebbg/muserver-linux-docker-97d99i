@@ -12,7 +12,7 @@ import { readGmSystem } from "./config/gm-system.ts";
 import { readCharInfoSettings } from "./charinfo-command.ts";
 import { readExitSettings } from "./exit-command.ts";
 import { readEntryNotices } from "./entry-notices.ts";
-import { readMaxOnline, readVaultMaxZen } from "./entry-notices.ts";
+import { readKillerRules, readMaxOnline, readVaultMaxZen } from "./entry-notices.ts";
 import { readNews } from "./config/news.ts";
 import { readMarrySettings } from "./marry-command.ts";
 import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
@@ -71,6 +71,7 @@ const app = createGameServer(
     maxOnline: readMaxOnline(process.env),
     news: await readNews(process.env.MU_MESSAGES_DIR ?? "/config/messages"),
     vaultMaxZen: readVaultMaxZen(process.env),
+    allowKillers: readKillerRules(process.env),
     marryCommand: readMarrySettings(process.env),
     moveAllEnabled: readEnableFlag(process.env, "MU_MOVEALL_COMMAND_ENABLED"),
     gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),

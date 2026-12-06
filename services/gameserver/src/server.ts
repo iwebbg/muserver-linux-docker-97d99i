@@ -139,6 +139,7 @@ export function createGameServer(
     entryNotices?: EntryNotices;
     /** Most logged-in connections (0 = no limit). */
     maxOnline?: number;
+    allowKillers?: { move: boolean; shops: boolean };
     /** MU_MAX_ZEN_IN_VAULT (the DataServer owns the real limit; this validates its replies). */
     vaultMaxZen?: number;
     news?: NewsSystem;
@@ -171,6 +172,7 @@ export function createGameServer(
     moveAllEnabled = characters?.moveAllEnabled ?? true,
     entryNoticeSettings = characters?.entryNotices ?? { connectNotice: "", gmLoginNotice: false, vipHint: false },
     maxOnline = characters?.maxOnline ?? 0,
+    allowKillers = characters?.allowKillers ?? { move: false, shops: false },
     vaultMaxZen = characters?.vaultMaxZen ?? 100000000,
     authenticated = new Set<string>(),
     exitSettings = characters?.exitCommand ?? readExitSettings(),
@@ -1715,7 +1717,7 @@ export function createGameServer(
                   vault !== null ||
                   current.travel ||
                   current.hero.Life <= 0 ||
-                  current.hero.PkLevel >= 6 ||
+                  (current.hero.PkLevel >= 6 && !allowKillers.move) ||
                   !world.valid(spouse.hero.MapNumber, spouse.hero.MapPosX, spouse.hero.MapPosY)
                 ) {
                   send(commandNotice(messages.text(316)));
@@ -2058,15 +2060,12 @@ export function createGameServer(
                 world.sync(current);
                 const cell = moveCell(destination, (map, x, y) => world.valid(map, x, y), world.gateRandom),
                   refusal = moveRefusal(current.hero.Inventory, destination.map);
-                if (
-                  conversation !== null ||
-                  vault !== null ||
-                  current.travel ||
-                  current.hero.Life <= 0 ||
-                  current.hero.PkLevel >= 6 ||
-                  !cell
-                ) {
+                if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0 || !cell) {
                   send(commandNotice(messages.text(194)));
+                  return;
+                }
+                if (current.hero.PkLevel >= 6 && !allowKillers.move) {
+                  send(commandNotice(messages.text(201)));
                   return;
                 }
                 if (refusal) {
@@ -2377,6 +2376,7 @@ export function createGameServer(
                 log("info", "vault_opened", { connection, character: current.hero.Name });
                 return;
               }
+              if (actor.hero.PkLevel >= 6 && !allowKillers.shops) return;
               const stock = await data("stock", {
                 ...lease,
                 name: current.hero.Name,

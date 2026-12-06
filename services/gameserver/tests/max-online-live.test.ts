@@ -2,8 +2,18 @@ import { requireBudget } from "../../../tools/testing/budget.mjs";
 await requireBudget();
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readMaxOnline } from "../src/entry-notices.ts";
+import { readKillerRules, readMaxOnline, readVaultMaxZen } from "../src/entry-notices.ts";
 import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
+test("killer and vault Zen settings are validated", () => {
+  assert.deepEqual({ ...readKillerRules({}) }, { move: false, shops: false });
+  assert.deepEqual(
+    { ...readKillerRules({ MU_ALLOW_KILLERS_TO_MOVE: "1", MU_ALLOW_KILLERS_TO_USE_SHOPS: "1" }) },
+    { move: true, shops: true },
+  );
+  assert.throws(() => readKillerRules({ MU_ALLOW_KILLERS_TO_MOVE: "2" }), /MU_ALLOW_KILLERS_TO_MOVE/);
+  assert.equal(readVaultMaxZen({}), 100000000);
+  assert.throws(() => readVaultMaxZen({ MU_MAX_ZEN_IN_VAULT: "0" }), /MU_MAX_ZEN_IN_VAULT/);
+});
 test("MU_MAX_ONLINE is validated", () => {
   assert.equal(readMaxOnline({}), 100);
   assert.equal(readMaxOnline({ MU_MAX_ONLINE: "0" }), 0);
