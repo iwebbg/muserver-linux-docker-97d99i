@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam CalCharacter.ini [SuccessfulBlocking]/[Defense] (task 34): blockingAgi/defenseAgi divisors of CalCharacter.json applied to the player combat profile. Unit tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:34/10 (owner-run regression pending).
 - DarksTeam CalCharacter.ini [AttackSpeed]/[MagicSpeed] (task 33): config/commands/CalCharacter.json per-class Agility divisors (source values shipped). Unit tested. Focused shared-audio tests and TypeScript pass.
   Completed task cadence:33/10 (owner-run regression pending).
 - DarksTeam [ResetSkillsCommand] (task 32): /resetskills (MU_RESETSKILLS_COMMAND_*) with a fenced charge that restores the class MagicList; MSG320-325. Live tested. Focused shared-audio tests and TypeScript pass.

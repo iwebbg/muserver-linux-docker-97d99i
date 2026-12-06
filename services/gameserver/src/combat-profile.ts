@@ -222,7 +222,7 @@ export function deriveCombatProfile(
   const divisors = settings.calc[base]!,
     attackSpeed = trunc(d / divisors.attackSpeedAgi) + weaponSpeed + gloveSpeed,
     magicSpeed = trunc(d / divisors.magicSpeedAgi) + weaponSpeed + gloveSpeed;
-  let blocking = trunc(d / (base === 2 ? 4 : 3)) + (left?.blocking ?? 0) + (left?.additionalBlocking ?? 0);
+  let blocking = trunc(d / divisors.blockingAgi) + (left?.blocking ?? 0) + (left?.additionalBlocking ?? 0);
   const set = items.slice(base === 3 ? 3 : 2, 7),
     index = set[0]?.definition === undefined ? -1 : set[0].definition % 32,
     full =
@@ -233,7 +233,7 @@ export function deriveCombatProfile(
   if (full) blocking += trunc(blocking / 10);
   const itemDefense = (item: CombatItem | null | undefined) => (item?.defense ?? 0) + (item?.additionalDefense ?? 0);
   let defense =
-    trunc(d / (base === 2 ? 10 : base === 1 ? 3 : 4)) +
+    trunc(d / divisors.defenseAgi) +
     items.slice(2, 7).reduce((sum, item) => sum + itemDefense(item), 0) +
     itemDefense(left) +
     itemDefense(wing);

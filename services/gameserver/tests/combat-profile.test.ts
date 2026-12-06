@@ -514,3 +514,22 @@ test("CalCharacter.json: the shipped table keeps the source divisors, rows are v
   assert.equal(fast.attackSpeed, 60);
   assert.equal(fast.magicSpeed, 20);
 });
+test("CalCharacter.json blocking and defense divisors change the player profile", () => {
+  const rows = (change: object) => ({
+      classes: DEFAULT_CAL_CHARACTER.map((c, i) => ({
+        class: ["Wizard", "Knight", "Elf", "Gladiator"][i],
+        ...c,
+        ...(i === 0 ? change : {}),
+      })),
+    }),
+    wizard = hero(0);
+  wizard.Dexterity = 400;
+  const base = deriveCombatProfile(wizard, definitions, settings)!,
+    tuned = deriveCombatProfile(
+      wizard,
+      definitions,
+      readCombatSettings({}, parseCalCharacter(rows({ blockingAgi: 4, defenseAgi: 8 }))),
+    )!;
+  assert.equal(tuned.blocking - base.blocking, Math.trunc(400 / 4) - Math.trunc(400 / 3));
+  assert.ok(tuned.defense < base.defense, "a larger defense divisor lowers the defense");
+});
