@@ -22,7 +22,12 @@ test("operator settings match DarksTeam defaults and reject invalid numeric valu
     startingZen: 0,
     pointsPerLevel: [8, 8, 8, 10],
   });
-  assert.deepEqual(readGameplaySettings(), { maxLevel: 400, experienceRate: 400, itemDropPercent: 70 });
+  assert.deepEqual(readGameplaySettings(), {
+    maxLevel: 400,
+    experienceRate: 400,
+    itemDropPercent: 70,
+    tradeDisabledMaps: [],
+  });
   const characters = readCharacterSettings({
     MU_STARTING_LEVEL_UP_POINTS: "123",
     MU_STARTING_ZEN: "9876",
@@ -51,6 +56,10 @@ test("operator settings match DarksTeam defaults and reject invalid numeric valu
   for (const name of ["MU_MAX_LEVEL", "MU_EXPERIENCE_RATE", "MU_ITEM_DROP_PERCENT"])
     for (const value of ["", "-1", "1.5", "NaN", " 8"])
       assert.throws(() => readGameplaySettings({ [name]: value }), new RegExp(name));
+  assert.deepEqual(readGameplaySettings({}).tradeDisabledMaps, []);
+  assert.deepEqual(readGameplaySettings({ MU_TRADE_DISABLED_MAPS: "6,10" }).tradeDisabledMaps, [6, 10]);
+  for (const value of ["6,", ",6", "17", "6,6", "a", "-1", " 6"])
+    assert.throws(() => readGameplaySettings({ MU_TRADE_DISABLED_MAPS: value }), /MU_TRADE_DISABLED_MAPS/, value);
   assert.ok(Object.isFrozen(characters) && Object.isFrozen(characters.pointsPerLevel));
 });
 test("client identity env overrides are validated independently and retain external encryption keys", async () => {

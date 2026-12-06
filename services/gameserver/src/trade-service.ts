@@ -36,6 +36,8 @@ export interface TradeHost {
   item(actor: Actor, slot: number): { bytes: Buffer; width: number; height: number } | null;
   /** Durably settles an agreed trade; resolves with 1 done, 2 no room or failed. Absent: trading unavailable. */
   settle?: (settlement: TradeSettlement) => Promise<1 | 2>;
+  /** Operator policy (DTData/TradeSystem.ini): may players trade on this map? Absent: every map. */
+  tradeAllowed?: (map: number) => boolean;
 }
 interface Session {
   peer: Actor;
@@ -75,7 +77,7 @@ export class TradeService {
     if (!this.live(actor)) return;
     const target = this.host.actors.get(targetId);
     if (!target || target === actor || !this.live(target) || !this.host.near(actor, target)) return;
-    if (target.hero.MapNumber === 9) return;
+    if (target.hero.MapNumber === 9 || this.host.tradeAllowed?.(target.hero.MapNumber) === false) return;
     if (this.sessions.has(actor) || this.host.busy(actor))
       return void actor.send(tradeResponsePacket(3, target.hero.Name, 0, 0));
     if (this.sessions.has(target) || this.host.busy(target))

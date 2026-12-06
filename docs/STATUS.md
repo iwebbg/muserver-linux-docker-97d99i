@@ -1,5 +1,11 @@
 # Current status
 
+- M5 trade now honours DarksTeam's DTData/TradeSystem.ini through MU_TRADE_DISABLED_MAPS (default empty = every
+  map except 9): a request on a disabled map is ignored like map 9; the binary's reply is unconfirmed (the .ini was
+  not read before). Other DTData files still to review against the rewrite: Party.ini (exp percents are hardcoded to
+  the same values), MoveSystem.dat (/move table, to become config/commands/MoveSystem.json), Messages.ini. Focused
+  shared-audio tests and TypeScript pass. Completed task cadence:11/10 (owner-run regression pending).
+
 - M6 wing socket coverage: a real client wearing Fairy Wings (+2) regenerates 2% of MaxLife after the seventh
   second through the owner's queued `life-heal`, and the wing-wear closure commits one durability point durably
   (DB, live hero and item-location audit agree). Test-only change, no cadence count. Focused shared-audio tests

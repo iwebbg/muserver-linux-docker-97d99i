@@ -237,3 +237,15 @@ test("a trader's death cancels the open window for both sides", async () => {
   assert.equal(b.packets.filter((p) => p[2] === 0x3d).at(-1)![3], 0);
   await world.close();
 });
+test("operator-disabled trade maps ignore requests like map 9", async () => {
+  const { world, make } = fixture(),
+    a = make("Alpha"),
+    b = make("Bravo");
+  (world as any).gameplay = { ...world.gameplay, tradeDisabledMaps: [0] };
+  world.trades.request(a, b.id);
+  assert.equal(b.of(0x36).length + Number(world.trades.has(a)), 0, "no invitation on a disabled map");
+  (world as any).gameplay = { ...world.gameplay, tradeDisabledMaps: [6] };
+  world.trades.request(a, b.id);
+  assert.equal(b.of(0x36).length, 1, "other maps still trade");
+  await world.close();
+});

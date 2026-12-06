@@ -192,6 +192,7 @@ export class World {
           const definition = this.itemDefinitions.get(bytes[0]! | ((bytes[7]! & 128) << 1));
           return definition ? { bytes: Buffer.from(bytes), width: definition.width, height: definition.height } : null;
         },
+        tradeAllowed: (map) => !this.gameplay.tradeDisabledMaps.includes(map),
         settle: (settlement) =>
           this.tradeSettle
             ? this.tradeSettle(settlement)

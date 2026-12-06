@@ -17,6 +17,7 @@ const out = spawnSync(
       MU_MAX_LEVEL: "350",
       MU_EXPERIENCE_RATE: "800",
       MU_ITEM_DROP_PERCENT: "45",
+      MU_TRADE_DISABLED_MAPS: "6,10",
       MU_IS_IGNORE_PACKET_HACK_DETECT: "1",
       MU_HACK_CHECK_COUNT: "7",
       MU_SPEED_HACK_PENALTY: "8",
@@ -47,6 +48,7 @@ for (const [key, value] of Object.entries({
   MU_MAX_LEVEL: "350",
   MU_EXPERIENCE_RATE: "800",
   MU_ITEM_DROP_PERCENT: "45",
+  MU_TRADE_DISABLED_MAPS: "6,10",
   MU_CLIENT_VERSION: "0.97.05",
   MU_CLIENT_SERIAL: "0123456789ABCDEF",
 }))
