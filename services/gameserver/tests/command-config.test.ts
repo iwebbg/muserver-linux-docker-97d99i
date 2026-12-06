@@ -31,6 +31,8 @@ test("syntax fallback uses DarksTeam defaults; blanks/trailing source spaces wor
     online: "/online",
     clearInventory: "/clearinventory",
     post: "/post",
+    buy: "/buy",
+    sell: "/sell",
     banPost: "/banpost",
     unbanPost: "/unbanpost",
   });

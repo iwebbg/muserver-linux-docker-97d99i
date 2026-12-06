@@ -1,5 +1,10 @@
 # Current status
 
+- DarksTeam /buy and /sell: MU_BUY_COMMAND_* and MU_SELL_COMMAND_* (enable, level, price, GM-only, resets, credits,
+  colour, syntax), texts MSG85..98. They reuse the /post channel (fenced `command-charge`, then a line to every online
+  character) without the delay or ban rules; colours default to 2 (buy) and 1 (sell). Socket-tested with a real
+  client (usage, one debit each, ignores BanPost, level refusal). The colour-to-channel mapping stays unconfirmed.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:5/10.
 - DarksTeam /post, /banpost, /unbanpost: MU_POST_COMMAND_* (enable, level, price, GM-only, resets, credits, colour,
   delay, syntax) and MU_BANPOST/UNBANPOST_COMMAND_*, texts MSG1..10 and MSG158..166. /post takes its price in the
   fenced `command-charge` (a set Character.BanPost refuses first, MSG7), then sends the line to every online

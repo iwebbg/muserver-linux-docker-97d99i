@@ -65,6 +65,8 @@ test(
             enabled: 1,
             gameMasters: [{ name: "PostHero", expireDay: 1, expireMonth: 1, expireYear: 2100, ...permissions }],
           }),
+          buyCommand: readBroadcastCommand({}, "MU_B", { minLevel: 50, price: 300, color: 2 }, false),
+          sellCommand: readBroadcastCommand({}, "MU_S", { minLevel: 50, price: 300, color: 1 }, false),
           postCommand: readBroadcastCommand({ MU_P_DELAY: "1" }, "MU_P", { minLevel: 50, price: 500, color: 0 }, true),
         },
       }),
@@ -135,8 +137,20 @@ test(
       assert.equal((await row()).Money, 1500, "a banned post debits nothing");
       assert.equal(await notice("/unbanpost PostHero"), "PostHero post has been unbanned.");
       assert.equal((await row()).BanPost, 0);
-      await f.db("Character").where("Name", "PostHero").update({ cLevel: 10 });
+      // /buy and /sell: the same charge without the delay and ban rules
+      assert.equal(await notice("/buy"), "Usage: /buy <message>.");
+      packets.length = 0;
+      client.send(rollingEncode(plain("/buy jewel of bless"), profile.rolling));
+      await until(() => packets.some((p) => p[0] === 0xc1 && p[2] === 0x00 && p[13] === 0x40), "buy line missing");
+      const buyLine = packets.find((p) => p[2] === 0x00 && p[13] === 0x40)!;
+      assert.equal(buyLine.toString("ascii", 14, buyLine.indexOf(0, 14)), "jewel of bless");
+      assert.equal((await row()).Money, 1200, "one buy debit");
+      await f.db("Character").where("Name", "PostHero").update({ BanPost: 1 });
+      client.send(rollingEncode(plain("/buy again"), profile.rolling));
+      await until(async () => (await row()).Money === 900, "second buy debit missing (BanPost and delay do not apply)");
+      await f.db("Character").where("Name", "PostHero").update({ cLevel: 10, BanPost: 0 });
       assert.equal(await notice("/post low level"), "You must be at least level 50 to use the post command.");
+      assert.equal(await notice("/sell low level"), "You must be at least level 50 to use the sell command.");
     } finally {
       for (const c of clients) c.disconnect?.();
       await f.close();

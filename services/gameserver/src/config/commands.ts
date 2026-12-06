@@ -9,6 +9,8 @@ export interface CommandSyntax {
   readonly online: string;
   readonly clearInventory: string;
   readonly post: string;
+  readonly buy: string;
+  readonly sell: string;
   readonly banPost: string;
   readonly unbanPost: string;
 }
@@ -37,6 +39,8 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     online: syntax("MU_ONLINE_COMMAND_SYNTAX", "/online"),
     clearInventory: syntax("MU_CLEAR_INVENTORY_COMMAND_SYNTAX", "/clearinventory"),
     post: syntax("MU_POST_COMMAND_SYNTAX", "/post"),
+    buy: syntax("MU_BUY_COMMAND_SYNTAX", "/buy"),
+    sell: syntax("MU_SELL_COMMAND_SYNTAX", "/sell"),
     banPost: syntax("MU_BANPOST_COMMAND_SYNTAX", "/banpost"),
     unbanPost: syntax("MU_UNBANPOST_COMMAND_SYNTAX", "/unbanpost"),
   };
@@ -51,6 +55,8 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.online,
     result.clearInventory,
     result.post,
+    result.buy,
+    result.sell,
     result.banPost,
     result.unbanPost,
   ].map((name) => name.toLowerCase());

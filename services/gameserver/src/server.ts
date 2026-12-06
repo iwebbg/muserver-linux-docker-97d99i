@@ -109,6 +109,8 @@ export function createGameServer(
     onlineCommand?: FixedCommandSettings;
     clearInventoryCommand?: FixedCommandSettings;
     postCommand?: BroadcastCommandSettings;
+    buyCommand?: BroadcastCommandSettings;
+    sellCommand?: BroadcastCommandSettings;
     banPostEnabled?: boolean;
     unbanPostEnabled?: boolean;
   },
@@ -124,6 +126,12 @@ export function createGameServer(
     postSettings =
       characters?.postCommand ??
       readBroadcastCommand({}, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),
+    buySettings =
+      characters?.buyCommand ??
+      readBroadcastCommand({}, "MU_BUY_COMMAND", { minLevel: 50, price: 100000, color: 2 }, false),
+    sellSettings =
+      characters?.sellCommand ??
+      readBroadcastCommand({}, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     banPostEnabled = characters?.banPostEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     gameMasters = characters?.gameMasters ?? parseGmSystem({ enabled: 1, gameMasters: [] }),
@@ -137,6 +145,20 @@ export function createGameServer(
       fallback: "/post",
       settings: postSettings,
       ids: { disabled: 1, usage: 2, level: 3, money: 4, gm: 5, resets: 6, banned: 7, credits: 8 },
+    },
+    {
+      name: "buy",
+      syntax: commandSyntax.buy,
+      fallback: "/buy",
+      settings: buySettings,
+      ids: { disabled: 85, usage: 86, level: 87, money: 88, gm: 89, resets: 90, banned: 0, credits: 91 },
+    },
+    {
+      name: "sell",
+      syntax: commandSyntax.sell,
+      fallback: "/sell",
+      settings: sellSettings,
+      ids: { disabled: 92, usage: 93, level: 94, money: 95, gm: 96, resets: 97, banned: 0, credits: 98 },
     },
   ];
   const owner = randomUUID();
