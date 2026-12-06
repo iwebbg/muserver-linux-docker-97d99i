@@ -1,5 +1,11 @@
 # Current status
 
+- M6 helper wear: a plain Guardian Angel/Satan/Unilia/Dinorant (no level, luck, option or excellent bits)
+  can now be moved between the bag and the helper slot (8) only; peers receive the 0x25 equipment change and
+  the appearance record already carried the helper. Weapons and optioned pets stay refused. Focused
+  shared-audio tests (helper task: dataserver wear, inventory, profile) and TypeScript pass.
+  Completed task cadence:4/10.
+
 - M6 Horn of Unilia (13/2): a worn Unilia with durability suppresses the damage-packet reaction flag of
   monster hits (the 1-in-4 roll is still consumed). Focused shared-audio test and TypeScript pass.
   Completed task cadence:3/10.

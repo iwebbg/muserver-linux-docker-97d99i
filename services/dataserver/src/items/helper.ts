@@ -5,7 +5,7 @@ export function plainHelper(row: { slot: number; bytes: Buffer; metadata: { id: 
     row.slot === 8 &&
     row.metadata.id >= (allowAngel ? 416 : 417) &&
     row.metadata.id <= 419 &&
-    (row.bytes[1]! & 0x7b) === 0 &&
+    (row.bytes[1]! & 0x7f) === 0 &&
     (row.bytes[7]! & 0x7f) === 0
   );
 }

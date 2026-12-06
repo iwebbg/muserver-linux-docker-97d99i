@@ -1733,7 +1733,8 @@ export function createGameServer(
                   revision: inventoryRevision,
                 });
                 for (const slot of [source, destination])
-                  if (slot < 7) characters.world.equipmentChanged(current, equipmentChange(current.hero, id, slot));
+                  if (slot < 7 || slot === 8)
+                    characters.world.equipmentChanged(current, equipmentChange(current.hero, id, slot));
                 if (source < 12 || destination < 12)
                   send(skills(current.hero, characters.world.heroMagic(current.hero)));
               } else {

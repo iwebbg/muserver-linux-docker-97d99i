@@ -44,7 +44,7 @@ export function wornHelper(inventory: Buffer): { definition: number; durability:
   if (
     definition < 13 * 32 ||
     definition > 13 * 32 + 3 ||
-    (inventory[at + 1]! & 0x7b) !== 0 ||
+    (inventory[at + 1]! & 0x7f) !== 0 ||
     (inventory[at + 7]! & 0x7f) !== 0
   )
     return null;

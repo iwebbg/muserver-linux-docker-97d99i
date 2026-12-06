@@ -1,3 +1,4 @@
+import { plainHelper } from "./helper.ts";
 import type { ItemCatalog, ItemDefinition } from "./catalog.ts";
 export interface Wearer {
   Class: number;
@@ -65,7 +66,9 @@ function footprint(slot: number, item: Readonly<ItemDefinition>, first = 12, hei
 /** First equip slice: ordinary0..6 only. Bonus-bearing excellent/skill/accessory
  * equipment is refused until its server effects exist, never acknowledged cosmetically. */
 function equipmentFits(rows: StoredItem[], moving: StoredItem, target: number, wearer: Wearer) {
-  if (target > 6 || moving.metadata.group > 11 || ![0, 1, 16, 17, 32, 33, 48].includes(wearer.Class)) return false;
+  const helper = target === 8 && plainHelper({ slot: target, bytes: moving.bytes, metadata: moving.metadata });
+  if ((!helper && (target > 6 || moving.metadata.group > 11)) || ![0, 1, 16, 17, 32, 33, 48].includes(wearer.Class))
+    return false;
   if (moving.bytes[1]! & 128 || moving.bytes[7]! & 63) return false;
   const base = wearer.Class >> 4,
     evolved = wearer.Class & 1,
@@ -119,7 +122,11 @@ export function moveInventory(
   if (!moving || !wireItem(moving.bytes).equals(expected)) return refused("source_changed");
   // The actual client's12/5 wing footprint differs from the DarksTeam script.
   if (rows.some((row) => row.definition === 389)) return refused("unresolved_client_footprint");
-  if (source < 12 && (source > 6 || moving.metadata.group > 11 || moving.bytes[1]! & 128 || moving.bytes[7]! & 63))
+  if (
+    source < 12 &&
+    !plainHelper({ slot: source, bytes: moving.bytes, metadata: moving.metadata }) &&
+    (source > 6 || moving.metadata.group > 11 || moving.bytes[1]! & 128 || moving.bytes[7]! & 63)
+  )
     return refused("unsupported_equipment_effects");
   const destinationItem = rows.find((row) => row.slot === destination);
   if (destinationItem) {
