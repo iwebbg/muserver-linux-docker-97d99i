@@ -25,6 +25,8 @@ import { readMarrySettings } from "./marry-command.ts";
 import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
 import { readBroadcastCommand } from "./post-command.ts";
 import { readTimeCommandSettings } from "./time-command.ts";
+import { readNpcBuffers } from "./config/npc-buffers.ts";
+import { bufferMerchants } from "./merchants.ts";
 import { readManaShieldSettings } from "./mana-shield.ts";
 import { readZenDrops } from "./config/zen-drops.ts";
 import { readExperienceRules } from "./config/experience.ts";
@@ -65,6 +67,10 @@ world.itemDrops = validateItemDrops(
   await readItemDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters"),
   world.dropDefinitions(),
 );
+for (const npc of bufferMerchants(await readNpcBuffers(process.env.MU_COMMANDS_DIR ?? "/config/commands"), [
+  ...world.merchants.values(),
+]))
+  world.merchants.set(npc.id, npc);
 world.zenDrops = await readZenDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters");
 world.experienceRules = await readExperienceRules(process.env.MU_EXPERIENCE_DIR ?? "/config/experience");
 log("info", "monster_population_loaded", { count: world.monsters.size });

@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam NPC buffers table (task 42): config/commands/NPCBuffers.json (48 named rows of NPCBuffers.dat), validated parser and the NPCs spawn in the viewport. Unit tested; talking to them is the next task.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:42/10 (owner-run regression pending).
 - DarksTeam Party Bonus (task 40): event 1 of the schedule adds MU_PARTY_BONUS_EXP_PERCENT to the experience rate of party members; MSG301-303. The manager and the announcements are unit/live tested; the per-member bonus is covered by a real kill test (a party member gains, a solo player does not). Focused shared-audio tests and TypeScript pass.
   Completed task cadence:41/10 (owner-run regression pending).
 - DarksTeam EventManager + Happy Hour (task 39): config/events/EventManager.json schedule, MU_EVENT_MANAGER__/MU_HAPPY_HOUR__; experience and drop bonuses with MSG297-299. Unit and live tested (the live test drives a fake clock). Also fixed: messages.text printed %% literally;

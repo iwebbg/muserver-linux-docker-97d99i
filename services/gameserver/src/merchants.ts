@@ -1,3 +1,4 @@
+import type { NpcBuffer } from "./config/npc-buffers.ts";
 import type { MonsterSpawn } from "./monsters.ts";
 export interface Merchant {
   id: number;
@@ -6,7 +7,10 @@ export interface Merchant {
   x: number;
   y: number;
   direction: number;
+  /** Shop number, 11 for the vault, -1 for an NPC buffer. */
   shop: number;
+  /** The DTData/NPCBuffers.dat row when this NPC is a buffer. */
+  buffer?: NpcBuffer;
 }
 /** Legacy source-text comparator used by tests. Runtime activation consumes validated
  * operator JSON through merchantsFromSpawns, with no legacy-file fallback. */
@@ -99,4 +103,28 @@ export function merchantPacket(merchants: readonly Merchant[]) {
     out[at + 10] = m.direction << 4;
   });
   return out;
+}
+/** Buffer NPCs of config/commands/NPCBuffers.json: ids continue after the shop/vault NPCs and a cell already
+ * taken by another NPC of the same map is refused. */
+export function bufferMerchants(rows: readonly NpcBuffer[], existing: readonly Merchant[]): Merchant[] {
+  const taken = new Set(existing.map((m) => `${m.map}:${m.x}:${m.y}`)),
+    result: Merchant[] = [];
+  let id = existing.reduce((max, m) => Math.max(max, m.id), 0);
+  for (const row of rows) {
+    const cell = `${row.map}:${row.x}:${row.y}`;
+    if (taken.has(cell)) throw Error("NPC buffer overlaps another NPC");
+    taken.add(cell);
+    if (++id > 0x7fff) throw Error("Too many NPCs");
+    result.push({
+      id,
+      definition: row.npc,
+      map: row.map,
+      x: row.x,
+      y: row.y,
+      direction: row.direction,
+      shop: -1,
+      buffer: row,
+    });
+  }
+  return result;
 }

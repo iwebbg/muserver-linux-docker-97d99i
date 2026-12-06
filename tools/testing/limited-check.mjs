@@ -67,6 +67,9 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/killer-shops.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/marry.test.ts"],
   ],
+  "npc-buffers": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/npc-buffers.test.ts"],
+  ],
   messages: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/messages.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/move-system.test.ts"],
