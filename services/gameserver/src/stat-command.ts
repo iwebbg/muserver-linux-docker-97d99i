@@ -1,4 +1,7 @@
+import type { Messages } from "./config/messages.ts";
 import { validateHero, type Hero } from "./character-packets.ts";
+/** Reason check only: validateStatReply does not format text. */
+const noMessages: Messages = { text: () => "" };
 export const statNames = ["Strength", "Dexterity", "Vitality", "Energy"] as const;
 export const statReplyFields = [...statNames, "LevelUpPoint", "Money", "Life", "Mana", "MaxLife", "MaxMana"] as const;
 const commands = ["/addstr", "/addagi", "/addvit", "/addene"];
@@ -12,26 +15,38 @@ export function statCommand(
     amount = /^ ([1-9]\d{0,8})$/.exec(text.slice(name.length));
   return amount ? { kind: "add", stat, amount: Number(amount[1]) } : { kind: "usage", command: name };
 }
-export function statCommandMessage(reason: string) {
+/** DTData/Messages.ini MSG11..25; the VIP and unsupported-health refusals have no DarksTeam text. */
+export function statCommandMessage(
+  reason: string,
+  messages: Messages,
+  stat = 0,
+  limit: number | null = null,
+  current = 0,
+) {
+  const needed = () => {
+    if (!Number.isSafeInteger(limit) || limit! < 0) throw Error("Invalid stat command limit");
+    return limit!;
+  };
   switch (reason) {
     case "added":
-      return "Points added successfully, relog to refresh your stats."; // DTData Messages.ini MSG25
+      return messages.text(25);
     case "disabled":
-      return "Add command is currently disabled.";
+      return messages.text(11);
     case "level":
-      return "Your level is too low for the add command.";
+      return messages.text(12, needed());
     case "money":
-      return "Not enough Zen for the add command.";
+      return messages.text(13, needed());
     case "gm":
-      return "Only Game Masters can use the add command.";
+      return messages.text(14);
     case "vip":
       return "Only VIP players can use the add command.";
     case "points":
-      return "You do not have enough points.";
+      return messages.text(15);
     case "amount":
-      return "You cannot add so much points at once.";
+      return messages.text(16);
     case "stat_limit":
-      return "The requested stat would exceed its limit.";
+      if (!Number.isInteger(stat) || stat < 0 || stat > 3) throw Error("Invalid stat command stat");
+      return current >= needed() ? messages.text(17 + stat) : messages.text(21 + stat, needed());
     case "unsupported_health":
       return "Current health state is not supported for stat allocation.";
     default:
@@ -46,7 +61,7 @@ export function validateStatReply(
   result: any,
   revision: number,
 ): Hero {
-  statCommandMessage(result?.reason);
+  statCommandMessage(result?.reason, noMessages, input.stat, result?.limit ?? 0);
   if (
     typeof result?.ok !== "boolean" ||
     result.ok !== (result.reason === "added") ||

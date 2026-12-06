@@ -73,7 +73,18 @@ export function addStats(hero: StatHero, stat: number, amount: number, policy: A
                   : hero.Money < policy.price
                     ? "money"
                     : "added";
-  if (reason !== "added") return { ok: false, reason, ...state };
+  if (reason !== "added") {
+    // The policy value a refusal names, for the DarksTeam message text.
+    const limit =
+      reason === "level"
+        ? policy.minLevel
+        : reason === "money"
+          ? policy.price
+          : reason === "stat_limit"
+            ? policy.maxStat
+            : null;
+    return { ok: false, reason, limit, ...state };
+  }
   const next = {
     ...state,
     [field]: state[field] + amount,

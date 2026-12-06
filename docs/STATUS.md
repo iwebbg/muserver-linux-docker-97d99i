@@ -1,5 +1,10 @@
 # Current status
 
+- DarksTeam messages: /addstr /addagi /addvit /addene now reply with MSG11..25 (a reached stat limit says
+  "maximum points on <stat>", an exceeded one "limit of N points"; the refusal reply carries the policy value as
+  `limit`; the VIP and unsupported-health refusals keep our text). /pkclear and /reset texts still to move.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:3/10.
+
 - DarksTeam command messages: config/messages/Messages.json holds the 329 MSG rows of DTData/Messages.ini (named
   id/text rows) and `readMessages` fills their %d/%02d/%s placeholders in order. The existing /vault, /add*,
   /pkclear and /reset notices used invented texts; they move to this table task by task. /vault now uses MSG115..123

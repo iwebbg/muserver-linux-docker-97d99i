@@ -26,7 +26,7 @@ import { isPartyRosterRequest, parsePartyAnswer, parsePartyRemove, parsePartyReq
 import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
-import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
+import { statCommand, statCommandMessage, statNames, statReplyFields, validateStatReply } from "./stat-command.ts";
 import { relayChat, relayWhisper } from "./chat.ts";
 import type { TradeSettlement } from "./trade-service.ts";
 import {
@@ -1371,7 +1371,17 @@ export function createGameServer(
                 if (next.Money !== current.hero.Money) send(moneyResult(next.Money));
                 for (const key of statReplyFields) current.hero[key] = next[key];
                 inventoryRevision = result.revision;
-                send(commandNotice(statCommandMessage(result.reason)));
+                send(
+                  commandNotice(
+                    statCommandMessage(
+                      result.reason,
+                      messages,
+                      stat.stat,
+                      result.limit ?? null,
+                      result[statNames[stat.stat]!],
+                    ),
+                  ),
+                );
                 log(result.ok ? "info" : "debug", result.ok ? "stats_added" : "stat_add_refused", {
                   connection,
                   character: current.hero.Name,

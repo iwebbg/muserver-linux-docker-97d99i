@@ -44,3 +44,18 @@ test("vault refusals use the DarksTeam texts with the policy value the DataServe
   assert.equal(vaultCommandMessage("selected", 4, m), "You have opened vault number 4.");
   assert.throws(() => vaultCommandMessage("level", 0, m), /limit/);
 });
+test("add command refusals use the DarksTeam texts, telling a reached stat limit from an exceeded one", async () => {
+  const { statCommandMessage } = await import("../src/stat-command.ts"),
+    m = await readMessages();
+  assert.equal(statCommandMessage("disabled", m), "Add command is currently disabled.");
+  assert.equal(statCommandMessage("level", m, 0, 50), "You must be at least level 50 to use the add command.");
+  assert.equal(statCommandMessage("money", m, 0, 100000), "You need 100000 zen to use the add command.");
+  assert.equal(statCommandMessage("gm", m), "Only Game Masters can use the add command.");
+  assert.equal(statCommandMessage("amount", m), "You cannot add so much points at once.");
+  assert.equal(statCommandMessage("stat_limit", m, 1, 32767, 32767), "You have reached the maximum points on Agility.");
+  assert.equal(
+    statCommandMessage("stat_limit", m, 2, 32767, 100),
+    "You will exceed the limit of 32767 points on Vitality.",
+  );
+  assert.equal(statCommandMessage("added", m), "Points added successfully, relog to refresh your stats.");
+});

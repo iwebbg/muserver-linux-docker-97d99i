@@ -180,7 +180,7 @@ for (const [classCode, stats, vitals] of [
         assert.equal(f.addStatsAttempts.length, 5);
         assert.equal(f.addStatsAttempts[0]!.request, f.addStatsAttempts[1]!.request);
         assert.equal(client.snapshot().entry.points, 10, "Source MSG25 requires relog to refresh displayed points");
-        assert.equal(await command(client, "/addstr 1"), "You do not have enough points.");
+        assert.equal(await command(client, "/addstr 1"), "You dont have enough points.");
         assert.equal(client.snapshot().entry.money, 600);
         client.talkToVault(npc.id);
         await until(
