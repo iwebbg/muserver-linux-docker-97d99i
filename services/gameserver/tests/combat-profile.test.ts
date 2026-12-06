@@ -1,3 +1,4 @@
+import { DEFAULT_CAL_CHARACTER, parseCalCharacter, readCalCharacter } from "../src/config/cal-character.ts";
 import { requireBudget } from "../../../tools/testing/budget.mjs";
 await requireBudget();
 import { test } from "node:test";
@@ -76,6 +77,7 @@ test("GameServer reads the same326 frozen named definitions and comment-neutral 
 });
 test("source combat env defaults, numeric bounds and float32 decrement are validated", () => {
   assert.deepEqual(settings, {
+    calc: DEFAULT_CAL_CHARACTER,
     attackSpeedTimeLimit: 800,
     minimumAttackSpeedTime: 200,
     decTimePerAttackSpeed: Math.fround(5.33),
@@ -479,4 +481,36 @@ test("GameServer item JSON snapshot and source threshold env are explicitly moun
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
+});
+test("CalCharacter.json: the shipped table keeps the source divisors, rows are validated and the speed divisors apply", async () => {
+  const shipped = await readCalCharacter("config/commands");
+  assert.deepEqual(shipped, DEFAULT_CAL_CHARACTER, "shipped values equal the source constants");
+  const table = JSON.parse(
+    JSON.stringify({ classes: shipped.map((c, i) => ({ class: ["Wizard", "Knight", "Elf", "Gladiator"][i], ...c })) }),
+  );
+  assert.deepEqual(parseCalCharacter(table), shipped);
+  for (const bad of [
+    { classes: table.classes.slice(1) },
+    { classes: [{ ...table.classes[0], attackSpeedAgi: 0 }, ...table.classes.slice(1)] },
+    {
+      classes: [
+        { ...table.classes[0], damage: { ...table.classes[0].damage, minLeft: 1.5 } },
+        ...table.classes.slice(1),
+      ],
+    },
+    { classes: [table.classes[0], table.classes[0], table.classes[2], table.classes[3]] },
+  ])
+    assert.throws(() => parseCalCharacter(bad), /CalCharacter/);
+  const wizard = hero(0);
+  wizard.Dexterity = 600;
+  const base = deriveCombatProfile(wizard, definitions, settings)!;
+  assert.equal(base.attackSpeed, Math.trunc(600 / 20));
+  assert.equal(base.magicSpeed, Math.trunc(600 / 15));
+  const tuned = {
+    ...table,
+    classes: [{ ...table.classes[0], attackSpeedAgi: 10, magicSpeedAgi: 30 }, ...table.classes.slice(1)],
+  };
+  const fast = deriveCombatProfile(wizard, definitions, readCombatSettings({}, parseCalCharacter(tuned)))!;
+  assert.equal(fast.attackSpeed, 60);
+  assert.equal(fast.magicSpeed, 20);
 });

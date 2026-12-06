@@ -219,8 +219,9 @@ export function deriveCombatProfile(
             ? left!.speed
             : 0,
     gloveSpeed = items[5]?.speed ?? 0;
-  const attackSpeed = trunc(d / (base === 2 ? 50 : base === 1 || base === 3 ? 15 : 20)) + weaponSpeed + gloveSpeed,
-    magicSpeed = trunc(d / (base === 2 ? 50 : base === 1 || base === 3 ? 20 : 15)) + weaponSpeed + gloveSpeed;
+  const divisors = settings.calc[base]!,
+    attackSpeed = trunc(d / divisors.attackSpeedAgi) + weaponSpeed + gloveSpeed,
+    magicSpeed = trunc(d / divisors.magicSpeedAgi) + weaponSpeed + gloveSpeed;
   let blocking = trunc(d / (base === 2 ? 4 : 3)) + (left?.blocking ?? 0) + (left?.additionalBlocking ?? 0);
   const set = items.slice(base === 3 ? 3 : 2, 7),
     index = set[0]?.definition === undefined ? -1 : set[0].definition % 32,

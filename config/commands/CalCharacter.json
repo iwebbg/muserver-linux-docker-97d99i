@@ -1,0 +1,88 @@
+{
+  "classes": [
+    {
+      "class": "Wizard",
+      "attackSpeedAgi": 20,
+      "magicSpeedAgi": 15,
+      "blockingAgi": 3,
+      "defenseAgi": 4,
+      "magicMinEne": 9,
+      "magicMaxEne": 4,
+      "damage": {
+        "minRight": 8,
+        "maxRight": 4,
+        "minLeft": 8,
+        "maxLeft": 4
+      },
+      "bowDamage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      }
+    },
+    {
+      "class": "Knight",
+      "attackSpeedAgi": 15,
+      "magicSpeedAgi": 20,
+      "blockingAgi": 3,
+      "defenseAgi": 3,
+      "magicMinEne": 9,
+      "magicMaxEne": 4,
+      "damage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      },
+      "bowDamage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      }
+    },
+    {
+      "class": "Elf",
+      "attackSpeedAgi": 50,
+      "magicSpeedAgi": 50,
+      "blockingAgi": 4,
+      "defenseAgi": 10,
+      "magicMinEne": 9,
+      "magicMaxEne": 4,
+      "damage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      },
+      "bowDamage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      }
+    },
+    {
+      "class": "Gladiator",
+      "attackSpeedAgi": 15,
+      "magicSpeedAgi": 20,
+      "blockingAgi": 3,
+      "defenseAgi": 4,
+      "magicMinEne": 9,
+      "magicMaxEne": 4,
+      "damage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      },
+      "bowDamage": {
+        "minRight": 7,
+        "maxRight": 4,
+        "minLeft": 7,
+        "maxLeft": 4
+      }
+    }
+  ]
+}

@@ -3,6 +3,7 @@ import { readAttackSpeedSettings } from "./config/attack-speed.ts";
 import { readMonsterDropSettings } from "./config/monster-drops.ts";
 import { readManaRegenerationSettings } from "./config/mana-regeneration.ts";
 import { readMonsterCombatSettings } from "./config/monster-combat.ts";
+import { readCalCharacter } from "./config/cal-character.ts";
 import { readCombatSettings } from "./config/combat.ts";
 import { readSimulationSettings } from "./config/simulation.ts";
 import { readMonsterSettings } from "./config/monsters.ts";
@@ -44,7 +45,7 @@ const world = await World.load(
   process.env.MU_MONSTERS_DIR,
   readSimulationSettings(process.env),
   process.env.MU_ITEMS_DIR ?? "/config/items",
-  readCombatSettings(process.env),
+  readCombatSettings(process.env, await readCalCharacter(process.env.MU_COMMANDS_DIR ?? "/config/commands")),
   readMonsterCombatSettings(process.env),
   readManaRegenerationSettings(process.env),
   readMonsterDropSettings(process.env),
