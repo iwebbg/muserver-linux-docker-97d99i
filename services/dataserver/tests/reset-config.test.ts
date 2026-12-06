@@ -338,7 +338,7 @@ test("DataServer startup validates JSON before database connection or listener c
     assert.doesNotMatch(out.stdout, /listening/);
   });
 });
-test("Compose supplies DataServer-only read-only command JSON mount without launching containers", () => {
+test("Compose supplies the read-only command JSON mount to DataServer (reset rules) and GameServer (/move) without launching containers", () => {
   const out = spawnSync("docker", ["compose", "--profile", "game", "config", "--format", "json"], {
     encoding: "utf8",
     timeout: 10000,
@@ -358,5 +358,15 @@ test("Compose supplies DataServer-only read-only command JSON mount without laun
         volume.read_only,
     ),
   );
-  assert.equal(config.services["game-server"].environment.MU_COMMANDS_DIR, undefined);
+  const game = config.services["game-server"];
+  assert.equal(game.environment.MU_COMMANDS_DIR, "/config/commands");
+  assert.ok(
+    game.volumes.some(
+      (volume: any) =>
+        volume.type === "bind" &&
+        volume.source === directory &&
+        volume.target === "/config/commands" &&
+        volume.read_only,
+    ),
+  );
 });
