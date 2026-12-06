@@ -145,3 +145,41 @@ test("knight sword skills are refused for unlearned skills and wizards", async (
   assert.equal(m.life, 1000, "class gate");
   await w.close();
 });
+test("worn weapons with the skill bit add source skills to a computed MagicList and unequipping removes them", async () => {
+  const { weaponSkill } = await import("../src/weapon-skills.ts"),
+    w = world(),
+    { a } = prepared(w);
+  a.hero.MagicList = Buffer.alloc(60, 255).toString("hex");
+  const put = (slot: number, definition: number, bit: boolean) => {
+    const bytes = Buffer.from(a.hero.Inventory, "hex");
+    bytes.fill(255, slot * 10, slot * 10 + 10);
+    bytes.set([definition & 255, bit ? 128 : 0, 0, 0, 0, 0, 0, definition > 255 ? 128 : 0, 0, 0], slot * 10);
+    bytes[slot * 10 + 3] = 255;
+    a.hero.Inventory = bytes.toString("hex");
+  };
+  const listed = () => Array.from({ length: 20 }, (_, i) => w.magicList(a)[i * 3]).filter((v) => v !== 255);
+  assert.deepEqual(listed(), []);
+  put(0, 4, true);
+  assert.deepEqual(listed(), [21], "item (0,4) grants Upper Cut");
+  put(0, 4, false);
+  assert.deepEqual(listed(), [], "no skill bit, no skill");
+  put(0, 12, true);
+  assert.deepEqual(listed(), [19]);
+  assert.equal(a.hero.MagicList, Buffer.alloc(60, 255).toString("hex"), "the stored list is never changed");
+  assert.equal(Buffer.from(w.magicList(a))[19 * 3], 19, "weapon skills use the highest free list position");
+  a.hero.Class = 0;
+  assert.deepEqual(listed(), [], "class gate");
+  assert.equal(weaponSkill(13 * 32 + 3, [0, 1, 0, 0], false), 49, "Dinorant always grants its skill");
+  assert.equal(weaponSkill(64 + 5, [0, 1, 0, 1], true), 23);
+  assert.equal(weaponSkill(4 * 32, [0, 0, 1, 0], true), 24);
+  assert.equal(weaponSkill(4 * 32 + 7, [0, 0, 1, 0], true), null);
+  assert.equal(weaponSkill(18, [0, 0, 0, 1], true), 23);
+  await w.close();
+});
+test("the dataserver weapon-skill overlay is the same source-derived rule", async () => {
+  const { readFile } = await import("node:fs/promises");
+  assert.equal(
+    await readFile("services/gameserver/src/weapon-skills.ts", "utf8"),
+    await readFile("services/dataserver/src/weapon-skills.ts", "utf8").then((t) => t.replace(/^/, "")),
+  );
+});

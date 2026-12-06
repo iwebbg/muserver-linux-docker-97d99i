@@ -7,10 +7,19 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 weapon skills: worn weapons with the skill bit (byte 1 bit 7) now add the source
+  skills to a computed (never stored) skill list, so Knights/Magic Gladiators get
+  Earth Cut..Cross Sword (19-23, source CItem::Convert Option1 table, class-gated) and the
+  list is resent on equip/unequip and login; casting checks the same list in both
+  services. Shield (18), crossbow (24) and Dinorant (49) rows exist in the rule but
+  their casts stay inactive. Weapon skills occupy the highest free list positions (a
+  deliberate difference from the source) so scroll learning is unaffected. Focused
+  shared-audio tests and TypeScript pass. Completed task cadence:3/10.
+
 - M6 Knight/Magic Gladiator sword skills 19-23 (Earth Cut, Stab, Upper Cut, Spin Attack,
   Cross Sword): C3/19 targeted casts use the normal physical hit (source
   AT_SKILL_SWORD1..5), pay MP once, wear weapon slot 0/1 and send the 0x19 animation with
-  a knockback. Orb learning is not implemented, so knights cannot learn them yet.
+  a knockback.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:2/10.
 
 - M6 Evil Spirits: encrypted C3/1E casts now pay MP atomically and notify viewers,

@@ -14,6 +14,7 @@ import { respawnFields, respawnMap, respawnState, type RespawnRequest } from "./
 import { receiveDamage, type ReceivedDamage } from "./items/received-damage.ts";
 import { unsignedExperience, storedExperience } from "./experience.ts";
 import { grantExperience, progressionFields } from "./progression.ts";
+import { withWeaponSkills } from "./weapon-skills.ts";
 import { consumeCombatCost, type CombatCost } from "./items/combat-cost.ts";
 import { clearPk, pkClearFields } from "./pk-clear.ts";
 import { readPkClearSettings, type PkClearSettings } from "./config/pk-clear.ts";
@@ -1964,7 +1965,20 @@ export class Characters {
         throw new DataFailure(409);
       let vitals;
       try {
-        vitals = spellVitals(hero, input.ability, skill);
+        vitals = spellVitals(
+          {
+            ...hero,
+            MagicList: withWeaponSkills(
+              hero.Inventory,
+              hero.MagicList,
+              this.catalog!.definitions,
+              this.skillDefinitions,
+              hero.Class,
+            ),
+          },
+          input.ability,
+          skill,
+        );
       } catch {
         throw new DataFailure(409);
       }

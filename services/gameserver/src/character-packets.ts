@@ -232,8 +232,8 @@ export function inventory(hero: Hero) {
   Buffer.concat(items).copy(out, 6);
   return out;
 }
-export function skills(hero: Hero) {
-  const data = Buffer.from(hero.MagicList, "hex"),
+export function skills(hero: Hero, magic?: Buffer) {
+  const data = magic ?? Buffer.from(hero.MagicList, "hex"),
     rows: number[] = [];
   for (let slot = 0; slot < 20; slot++) {
     const at = slot * 3,

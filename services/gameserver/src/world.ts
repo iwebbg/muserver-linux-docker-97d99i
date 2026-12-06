@@ -1,3 +1,4 @@
+import { withWeaponSkills } from "./weapon-skills.ts";
 import { MonsterPoison } from "./monster-poison.ts";
 import { MonsterCold } from "./monster-cold.ts";
 import { GroundWorld } from "./ground.ts";
@@ -416,6 +417,19 @@ export class World {
     return (
       Math.floor(Math.hypot(monster.x - h.MapPosX, monster.y - h.MapPosY)) <= monsterAttackRange(monster) &&
       monsterLineClear(terrain, monster, { x: h.MapPosX, y: h.MapPosY })
+    );
+  }
+  /** Stored MagicList plus the skills granted by worn weapons (see weapon-skills.ts). */
+  magicList(actor: Actor) {
+    return this.heroMagic(actor.hero);
+  }
+  heroMagic(hero: Actor["hero"]) {
+    return withWeaponSkills(
+      Buffer.from(hero.Inventory, "hex"),
+      Buffer.from(hero.MagicList, "hex"),
+      this.itemDefinitions,
+      this.skillDefinitions,
+      hero.Class,
     );
   }
   itemDefinition(id: number) {
@@ -873,11 +887,7 @@ export class World {
         );
       };
     if (!allowed()) return refuse();
-    const vitals = spellVitals(
-      { ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") },
-      actor.ability ?? 0,
-      skill,
-    );
+    const vitals = spellVitals({ ...actor.hero, MagicList: this.magicList(actor) }, actor.ability ?? 0, skill);
     if (!vitals.ok) {
       if (vitals.reason === "not_enough_mana" || vitals.reason === "not_enough_ability")
         actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));

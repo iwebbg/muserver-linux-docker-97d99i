@@ -1236,6 +1236,6 @@ lost-reply cast/hit/reentry test. Physical Windows acceptance remains pending.
 
 Skills 19 Earth Cut, 20 Stab, 21 Upper Cut, 22 Spin Attack and 23 Cross Sword (Knight/Magic
 Gladiator) use C3/19 with the normal physical damage, the weapon wear slot of a normal
-attack, the knockback and the 0x19 animation. Activation: partial; orb learning, area
+attack, the knockback and the 0x19 animation. They are granted by worn weapons with the skill bit (weapon-skills.ts), not learned. Activation: partial; area
 effects of Spin Attack and Windows animation acceptance are pending. Evidence: sword-skill
 test and the unchanged spell-core class/cost source parity.

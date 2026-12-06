@@ -32,6 +32,8 @@ const tasks = {
       "services/gameserver/tests/duration-spell.test.ts",
       "services/gameserver/tests/duration-live.test.ts",
       "services/gameserver/tests/sword-skill.test.ts",
+      "services/gameserver/src/weapon-skills.ts",
+      "services/dataserver/src/weapon-skills.ts",
       "services/gameserver/src/pve-combat.ts",
       "services/gameserver/src/spell-combat.ts",
       "docs/COMBAT.md",

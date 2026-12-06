@@ -281,7 +281,7 @@ export function createGameServer(
         }
       if (closed || closing || actor !== current) return false;
       const expected = spellVitals(
-          { ...current.hero, MagicList: Buffer.from(current.hero.MagicList, "hex") },
+          { ...current.hero, MagicList: characters!.world.magicList(current) },
           ability,
           skill,
         ),
@@ -832,7 +832,12 @@ export function createGameServer(
             if (!characters?.world.ground.available) throw Error("Ground owner unavailable");
             const result = await data("select", { ...lease, name });
             const hero = validateHero(result.hero);
-            const packets = [mapEntry(hero, result.levelRules), inventory(hero), skills(hero), options(result.options)];
+            const packets = [
+              mapEntry(hero, result.levelRules),
+              inventory(hero),
+              skills(hero, characters?.world.heroMagic(hero)),
+              options(result.options),
+            ];
             if (closed || closing) return;
             if (
               !characters ||
@@ -1710,6 +1715,8 @@ export function createGameServer(
                 });
                 for (const slot of [source, destination])
                   if (slot < 7) characters.world.equipmentChanged(current, equipmentChange(current.hero, id, slot));
+                if (source < 12 || destination < 12)
+                  send(skills(current.hero, characters.world.heroMagic(current.hero)));
               } else {
                 log("debug", "inventory_move_refused", {
                   connection,

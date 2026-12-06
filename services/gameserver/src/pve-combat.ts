@@ -221,11 +221,7 @@ export class PveCombat {
       skill = world.skillDefinition(skillId),
       profile = world.combatProfile(actor);
     if (!monster || !skill || !profile) return;
-    const vitals = spellVitals(
-      { ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") },
-      actor.ability ?? 0,
-      skill,
-    );
+    const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
     if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
     if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
     const success =
@@ -294,11 +290,7 @@ export class PveCombat {
     const skill = world.skillDefinition(skillId),
       profile = world.combatProfile(actor);
     if (!skill || !profile) return;
-    const vitals = spellVitals(
-      { ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") },
-      actor.ability ?? 0,
-      skill,
-    );
+    const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
     if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
     if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
     try {
@@ -319,7 +311,7 @@ export class PveCombat {
     if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0 || actor.travel || !actor.combatCost) return;
     if (targets.length < 1 || targets.length > 5) throw Error("Invalid hit target count");
     const skill = world.skillDefinition(skillId),
-      magic = Buffer.from(actor.hero.MagicList, "hex");
+      magic = world.magicList(actor);
     if (!skill || !Array.from({ length: 20 }, (_, slot) => magic[slot * 3]).includes(skillId)) return;
     if (!skillClassAllowed(skill, actor.hero.Class)) {
       actor.disconnect();
