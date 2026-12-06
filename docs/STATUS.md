@@ -1,5 +1,12 @@
 # Current status
 
+- M6 helper attack effects: a worn Satan adds 30% to each hit for 3 Life and a Dinorant 15% for 1 Life (before the
+  skill multiplier). The Life cost is committed first through the new DataServer `helper-cost` operation (lease
+  revision, Life and inventory fences, replay-safe) and refreshes the client Life; a cost that would leave 0 Life
+  gives no bonus and costs nothing (corrected, SOURCE_BUG_FIXES.md). The GameServer socket wiring of the new
+  operation is covered by types only (no socket test yet). Pet durability loss and wings remain pending.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:4/10.
+
 - M7 party loot: a ground item reserved for its owner (LootingTime) can be taken early by the owner's party mates
   (MapClass::ItemGive). The gameserver sends the picker's party mate names with the pickup; DataServer validates
   them (at most 4 names) and the SQL transaction still decides. Quest-item and Blood Castle exceptions of the

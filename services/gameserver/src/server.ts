@@ -257,6 +257,44 @@ export function createGameServer(
       for (const packet of packets) send(packet);
       return result.ok;
     };
+    const helperCost = async (current: Actor, cost: 1 | 3) => {
+      if (closed || closing || !lease || actor !== current) return false;
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        life: current.hero.Life,
+        cost,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("helper-cost", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return false;
+      const expected = result?.ok ? Math.fround(current.hero.Life - cost) : current.hero.Life;
+      if (
+        typeof result?.ok !== "boolean" ||
+        result.Life !== expected ||
+        result.Inventory !== current.hero.Inventory ||
+        result.revision !== inventoryRevision + (result.ok ? 1 : 0)
+      )
+        throw Error("Invalid helper cost reply");
+      inventoryRevision = result.revision;
+      if (!result.ok) return false;
+      current.hero = { ...current.hero, Life: result.Life };
+      const refill = Buffer.from([0xc1, 7, 0x26, 0xff, 0, 0, 0]);
+      refill.writeUInt16BE(Math.trunc(result.Life) & 65535, 4);
+      send(refill);
+      return true;
+    };
     const spellCost = async (current: Actor, cost: SpellCost) => {
       if (closed || closing || !lease || actor !== current) return false;
       const skill = characters!.world.skillDefinition(cost.skill);
@@ -890,6 +928,7 @@ export function createGameServer(
             selected.monsterAttack = (monster) => queueMonsterAttack(selected, monster);
             selected.spellCost = (cost) => spellCost(selected, cost);
             selected.combatCost = (cost) => combatCost(selected, cost);
+            selected.helperCost = (cost) => helperCost(selected, cost);
             selected.awardExperience = (award, immediate) => awardExperience(selected, award, immediate);
             scheduledRevision = 0;
             saving = Promise.resolve();

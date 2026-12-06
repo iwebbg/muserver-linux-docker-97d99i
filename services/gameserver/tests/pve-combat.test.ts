@@ -545,3 +545,48 @@ test("a party member's kill shares the experience with the whole party near the 
     await f.world.close();
   }
 });
+test("a worn Satan adds 30% for 3 Life and a Dinorant 15% for 1 Life per hit, refusing a cost the owner would not survive", async () => {
+  const f = fixture(),
+    a = f.actor(),
+    costs: number[] = [];
+  a.a.hero.Strength = 400;
+  a.a.helperCost = async (cost) => {
+    costs.push(cost);
+    a.a.hero.Life -= cost;
+    return true;
+  };
+  const wear = (id: number, durability: number) => {
+    const bytes = Buffer.alloc(760, 255);
+    bytes.set([id & 255, 0, durability, 0, 0, 0x44, 0x55, (id >> 1) & 128, 17, 29], 80);
+    a.a.hero.Inventory = bytes.toString("hex");
+  };
+  const hit = async () => {
+    const m = monster(0, 100000);
+    f.world.monsters.set(0, m);
+    f.world.tick();
+    await f.world.combat.attack(a.a, 0, 3);
+    return 100000 - m.life;
+  };
+  try {
+    const plain = await hit();
+    assert.ok(plain > 20);
+    assert.deepEqual(costs, []);
+    wear(417, 10);
+    assert.equal(await hit(), Math.trunc((plain * 130) / 100));
+    assert.deepEqual(costs, [3]);
+    wear(419, 10);
+    assert.equal(await hit(), Math.trunc((plain * 115) / 100));
+    assert.deepEqual(costs, [3, 1]);
+    wear(417, 0);
+    assert.equal(await hit(), plain, "a spent Satan has no effect");
+    wear(418, 10);
+    assert.equal(await hit(), plain, "Unilia has no attack bonus");
+    wear(417, 10);
+    a.a.hero.Life = 3;
+    assert.equal(await hit(), plain, "a cost that would leave 0 Life gives no bonus and costs nothing");
+    assert.deepEqual(costs, [3, 1]);
+    assert.equal(a.a.hero.Life, 3);
+  } finally {
+    await f.world.close();
+  }
+});

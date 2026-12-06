@@ -49,6 +49,8 @@ export interface Actor {
   viewState?: number;
   restCount?: number;
   restRecovery?: () => Promise<void> | void;
+  /** Satan (3) or Dinorant (1) Life cost of one hit, committed before the damage lands. */
+  helperCost?: (cost: 1 | 3) => Promise<boolean>;
   potionFill?: PotionFill;
   recoverPotion?: () => Promise<void> | void;
   ability?: number;

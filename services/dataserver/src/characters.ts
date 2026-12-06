@@ -33,6 +33,7 @@ import { readCharacterSettings, type CharacterSettings } from "./config/characte
 import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
+import { plainHelper } from "./items/helper.ts";
 import { moveInventory, storedInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
@@ -1042,6 +1043,103 @@ export class Characters {
         .where("account_id", input.account)
         .update({
           inventory_revision: reply.revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
+  /** UserAttack gObjSatanSprite / gObjDenorantSprite: each hit of a worn Satan (cost 3) or Dinorant (cost 1)
+   * with durability costs the owner that much Life. The source lets the cost kill silently (Life 0 without a
+   * death); here the cost is refused unless the owner survives it (docs/SOURCE_BUG_FIXES.md). */
+  async helperCost(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      life: number;
+      cost: number;
+      inventoryHash: string;
+    },
+  ) {
+    if (
+      !this.catalog ||
+      typeof input.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      !Number.isFinite(input.life) ||
+      input.life <= 0 ||
+      input.life > 2147483647 ||
+      input.life !== Math.fround(input.life) ||
+      (input.cost !== 1 && input.cost !== 3) ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "helper-cost",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.life,
+          input.cost,
+          input.inventoryHash,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+        throw new DataFailure(409);
+      const inventory = hero.Inventory.toString("hex");
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Life !== hero.Life ||
+          cached?.Inventory !== inventory
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        hero.Life !== input.life ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      let helper;
+      try {
+        helper = storedInventory(hero.Inventory, this.catalog!).find((row) => row.slot === 8);
+      } catch {
+        throw new DataFailure(409);
+      }
+      const id = helper?.metadata.id,
+        ok =
+          !!helper &&
+          plainHelper(helper, false) &&
+          helper.bytes[2]! > 0 &&
+          id === (input.cost === 3 ? 417 : 419) &&
+          hero.Life > input.cost,
+        Life = ok ? Math.fround(hero.Life - input.cost) : hero.Life,
+        revision = lease.inventory_revision + (ok ? 1 : 0),
+        reply = { ok, reason: ok ? null : "no_helper_effect", Life, Inventory: inventory, revision };
+      if (ok) await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Life });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
           item_operation_id: input.request,
           item_operation_hash: digest,
           item_operation_result: JSON.stringify(reply),

@@ -238,12 +238,28 @@ export class PveCombat {
       this.random,
       this.buff(actor, 28),
     );
+    // gObjAttack: a worn Satan (+30%, 3 Life) or Dinorant (+15%, 1 Life) with durability boosts every hit that
+    // reaches the damage stage, before the skill multiplier. The Life cost is committed first; a cost the
+    // owner would not survive is refused with no bonus instead of silently leaving Life at 0.
+    const helper = wornHelper(Buffer.from(actor.hero.Inventory, "hex")),
+      boost =
+        plain.flags !== 0x20 &&
+        helper &&
+        helper.durability > 0 &&
+        (helper.definition === 417 || helper.definition === 419)
+          ? helper.definition === 417
+            ? { cost: 3 as const, percent: 130 }
+            : { cost: 1 as const, percent: 115 }
+          : null,
+      boosted = boost && actor.helperCost && actor.hero.Life > boost.cost ? boost : null;
+    if (boosted && !(await actor.helperCost!(boosted.cost))) return;
+    const base = boosted ? { ...plain, damage: Math.trunc(Math.imul(plain.damage, boosted.percent) / 100) } : plain;
     const hit =
       skill === undefined
-        ? plain
+        ? base
         : {
-            ...plain,
-            damage: skillDamage(skill, plain.damage, actor.hero.Energy, actor.hero.Class, this.helperOf(actor)),
+            ...base,
+            damage: skillDamage(skill, base.damage, actor.hero.Energy, actor.hero.Class, this.helperOf(actor)),
           };
     const slot = hit.wearWeapon ? normalWearSlot(profile, actor.hero.Class, this.random) : null;
     const bytes = Buffer.from(actor.hero.Inventory, "hex");
