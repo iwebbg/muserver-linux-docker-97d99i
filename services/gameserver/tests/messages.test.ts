@@ -59,3 +59,14 @@ test("add command refusals use the DarksTeam texts, telling a reached stat limit
   );
   assert.equal(statCommandMessage("added", m), "Points added successfully, relog to refresh your stats.");
 });
+test("pkclear refusals use the DarksTeam texts with the policy value the DataServer names", async () => {
+  const { pkClearMessage } = await import("../src/pk-clear.ts"),
+    m = await readMessages();
+  assert.equal(pkClearMessage("disabled", m), "PKClear command is currently disabled.");
+  assert.equal(pkClearMessage("level", m, 100), "You must be at least level 100 to use the pkclear command.");
+  assert.equal(pkClearMessage("money", m, 300000), "You need 300000 zen to use the pkclear command.");
+  assert.equal(pkClearMessage("gm", m), "Only Game Masters can use the pkclear command.");
+  assert.equal(pkClearMessage("no_kills", m), "You dont have any kills.");
+  assert.equal(pkClearMessage("cleared", m), "You have been successfully cleared.");
+  assert.throws(() => pkClearMessage("money", m), /limit/);
+});

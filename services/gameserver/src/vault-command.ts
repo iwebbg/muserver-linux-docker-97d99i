@@ -33,7 +33,13 @@ export function commandNotice(text: string) {
   return packet;
 }
 /** DTData/Messages.ini MSG115..123; the vault, already-selected and VIP refusals have no DarksTeam text. */
-export function vaultCommandMessage(reason: string, bank: number, messages: Messages, limit: number | null = null) {
+export function vaultCommandMessage(
+  reason: string,
+  bank: number,
+  messages: Messages,
+  limit: number | null = null,
+  syntax = "/vault",
+) {
   const needed = () => {
     if (!Number.isSafeInteger(limit) || limit! < 0) throw Error("Invalid vault command limit");
     return limit!;
@@ -58,7 +64,7 @@ export function vaultCommandMessage(reason: string, bank: number, messages: Mess
     case "credits":
       return messages.text(120, needed());
     case "bank_limit":
-      return messages.text(121);
+      return messages.text(121).replace("/vault", syntax); // the operator-configured command name
     default:
       throw Error("Invalid vault command result");
   }

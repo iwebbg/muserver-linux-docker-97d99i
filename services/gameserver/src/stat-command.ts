@@ -1,7 +1,5 @@
-import type { Messages } from "./config/messages.ts";
+import { reasonOnly, type Messages } from "./config/messages.ts";
 import { validateHero, type Hero } from "./character-packets.ts";
-/** Reason check only: validateStatReply does not format text. */
-const noMessages: Messages = { text: () => "" };
 export const statNames = ["Strength", "Dexterity", "Vitality", "Energy"] as const;
 export const statReplyFields = [...statNames, "LevelUpPoint", "Money", "Life", "Mana", "MaxLife", "MaxMana"] as const;
 const commands = ["/addstr", "/addagi", "/addvit", "/addene"];
@@ -61,7 +59,7 @@ export function validateStatReply(
   result: any,
   revision: number,
 ): Hero {
-  statCommandMessage(result?.reason, noMessages, input.stat, result?.limit ?? 0);
+  statCommandMessage(result?.reason, reasonOnly, input.stat, result?.limit ?? 0);
   if (
     typeof result?.ok !== "boolean" ||
     result.ok !== (result.reason === "added") ||

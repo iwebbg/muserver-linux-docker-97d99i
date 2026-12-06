@@ -44,6 +44,7 @@ export function clearPk(hero: PkClearHero, policy: PkClearSettings, now: number)
                 : hero.Money < price
                   ? "money"
                   : "cleared";
-  if (reason !== "cleared") return { ok: false, reason, ...state };
+  const limit = reason === "level" ? policy.minLevel : reason === "money" ? price : null;
+  if (reason !== "cleared") return { ok: false, reason, limit, ...state };
   return { ok: true, reason, Money: hero.Money - price, PkLevel: 3, PkCount: 0, PkTime: 0 };
 }

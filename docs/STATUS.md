@@ -1,5 +1,10 @@
 # Current status
 
+- DarksTeam messages: /pkclear replies use MSG26..31 (the refusal reply carries the level or the computed price as
+  `limit`; the VIP and price-limit refusals keep our text). The /vault usage text shows the operator-configured
+  command name instead of the fixed "/vault" of MSG121. /reset and /grandreset texts still to move. Focused
+  shared-audio tests and TypeScript pass. Completed task cadence:4/10.
+
 - DarksTeam messages: /addstr /addagi /addvit /addene now reply with MSG11..25 (a reached stat limit says
   "maximum points on <stat>", an exceeded one "limit of N points"; the refusal reply carries the policy value as
   `limit`; the VIP and unsupported-health refusals keep our text). /pkclear and /reset texts still to move.

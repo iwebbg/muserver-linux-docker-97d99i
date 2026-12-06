@@ -1328,7 +1328,7 @@ export function createGameServer(
                 current.hero.Money = result.Money;
                 inventoryRevision = result.revision;
                 if (result.ok) characters.world.pkLevel(current, result.PkLevel);
-                send(commandNotice(pkClearMessage(result.reason)));
+                send(commandNotice(pkClearMessage(result.reason, messages, result.limit ?? null)));
                 log(result.ok ? "info" : "debug", result.ok ? "pk_cleared" : "pk_clear_refused", {
                   connection,
                   character: current.hero.Name,
@@ -1397,7 +1397,13 @@ export function createGameServer(
                 return;
               }
               if (command.kind !== "select") {
-                send(commandNotice(command.kind === "usage" ? messages.text(121) : "Unsupported chat command."));
+                send(
+                  commandNotice(
+                    command.kind === "usage"
+                      ? messages.text(121).replace("/vault", commandSyntax.vault)
+                      : "Unsupported chat command.",
+                  ),
+                );
                 return;
               }
               if (conversation !== null) {
@@ -1425,7 +1431,13 @@ export function createGameServer(
               if (closed || closing || actor !== current) return;
               const changed = result?.reason === "selected",
                 ok = ["selected", "already_selected"].includes(result?.reason),
-                message = vaultCommandMessage(result?.reason, result?.bank, messages, result?.limit ?? null);
+                message = vaultCommandMessage(
+                  result?.reason,
+                  result?.bank,
+                  messages,
+                  result?.limit ?? null,
+                  commandSyntax.vault,
+                );
               if (
                 typeof result?.ok !== "boolean" ||
                 result.ok !== ok ||

@@ -46,3 +46,5 @@ export async function readMessages(directory = "config/messages") {
 export function readMessagesSync(directory = process.env.MU_MESSAGES_DIR ?? "config/messages") {
   return parseMessages(JSON.parse(readFileSync(resolve(directory, "Messages.json"), "utf8")));
 }
+/** Validates reply reasons without producing text (the text is made where the reply is sent). */
+export const reasonOnly: Messages = Object.freeze({ text: () => "" });

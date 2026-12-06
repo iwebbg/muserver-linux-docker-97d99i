@@ -1,3 +1,4 @@
+import { reasonOnly, type Messages } from "./config/messages.ts";
 import type { Hero } from "./character-packets.ts";
 /** protocol.cpp GCPkLevelSend / protocol.h PMSG_PKLEVEL. Golden actor4800:
  * c107f30812c003. C1 plain output, index big-endian, PK byte. */
@@ -6,22 +7,27 @@ export function pkLevelPacket(id: number, level: number) {
     throw Error("Invalid PK level packet");
   return Buffer.from([0xc1, 7, 0xf3, 8, id >>> 8, id & 255, level]);
 }
-export function pkClearMessage(reason: string) {
+/** DTData/Messages.ini MSG26..31; the VIP and price-limit refusals have no DarksTeam text. */
+export function pkClearMessage(reason: string, messages: Messages, limit: number | null = null) {
+  const needed = () => {
+    if (!Number.isSafeInteger(limit) || limit! < 0) throw Error("Invalid PK clear limit");
+    return limit!;
+  };
   switch (reason) {
     case "cleared":
-      return "You have been successfully cleared."; // source MSG31
+      return messages.text(31);
     case "disabled":
-      return "PKClear command is currently disabled.";
+      return messages.text(26);
     case "level":
-      return "Your level is too low for the pkclear command.";
+      return messages.text(27, needed());
     case "gm":
-      return "Only Game Masters can use the pkclear command.";
+      return messages.text(29);
     case "vip":
       return "Only VIP players can use the pkclear command.";
     case "no_kills":
-      return "You dont have any kills.";
+      return messages.text(30);
     case "money":
-      return "Not enough Zen for the pkclear command.";
+      return messages.text(28, needed());
     case "price_limit":
       return "PK clear price exceeds the supported Zen limit.";
     default:
@@ -29,7 +35,7 @@ export function pkClearMessage(reason: string) {
   }
 }
 export function validatePkClearReply(hero: Hero, result: any, revision: number) {
-  pkClearMessage(result?.reason);
+  pkClearMessage(result?.reason, reasonOnly, result?.limit ?? 0);
   if (
     typeof result?.ok !== "boolean" ||
     result.ok !== (result.reason === "cleared") ||
