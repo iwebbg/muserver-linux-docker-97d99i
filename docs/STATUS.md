@@ -1,5 +1,11 @@
 # Current status
 
+- /move data: config/commands/MoveSystem.json holds the 24 rows of DTData/MoveSystem.dat as named fields (name, map,
+  x/y/x2/y2 corners in either order, minLevel, price, minResets, minGrandResets, vipOnly) with a validating loader
+  (`readMoveSystem`). The command itself (price debit, level/reset/VIP gates, riding/transformed/wings rules and
+  the random cell) is not implemented yet. Focused shared-audio tests and TypeScript pass. Completed task
+  cadence:8/10.
+
 - DarksTeam /time command: MU_TIME_COMMAND_ENABLED/TYPE/SYNTAX, replies MSG80..82 (hh:mm, dd.mm.yy), takes no
   arguments. Socket-tested through the vault NativeSession; OnlyForVIPs and the exact date argument order are not
   confirmed. Focused shared-audio tests and TypeScript pass. Completed task cadence:7/10.
