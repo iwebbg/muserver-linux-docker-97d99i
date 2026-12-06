@@ -229,6 +229,7 @@ services:
       MU_SKILLS_DIR: /config/skills
       MU_GATES_DIR: /config/gates
       MU_MESSAGES_DIR: /config/messages
+      MU_EXPERIENCE_DIR: /config/experience
       MU_COMMANDS_DIR: /config/commands
       MU_MOVE_COMMAND_SYNTAX: ${MU_MOVE_COMMAND_SYNTAX-}
       MU_BUYVIP_COMMAND_SYNTAX: ${MU_BUYVIP_COMMAND_SYNTAX-}
@@ -329,6 +330,7 @@ services:
       - ./config/gates:/config/gates:ro
       - ./config/messages:/config/messages:ro
       - ./config/commands:/config/commands:ro
+      - ./config/experience:/config/experience:ro
       - ./config/monsters:/config/monsters:ro
       - ./config/maps:/config/maps:ro
       - ./config/eventitembags:/config/eventitembags:ro

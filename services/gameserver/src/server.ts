@@ -1299,6 +1299,7 @@ export function createGameServer(
               send,
               disconnect: () => socket.destroy(),
               vipUntil: Number.isSafeInteger(result.vipUntil) && result.vipUntil > 0 ? result.vipUntil : 0,
+              resets: Number.isSafeInteger(result.resets) && result.resets > 0 ? result.resets : 0,
             };
             const selected = actor;
             selected.restRecovery = () => queueRestRecovery(selected);

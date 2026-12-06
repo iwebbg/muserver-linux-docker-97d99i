@@ -1,5 +1,10 @@
 # Current status
 
+- DarksTeam ExpSystem.ini / DynamicExpSystem.txt (task 9): config/experience/ExpSystem.json (map rectangle bonus) and
+  DynamicExpSystem.json (level/reset bracket rate, default disabled) with validation; monster experience (single and
+  party) uses the dynamic rate plus VIP and map bonuses. Replace-vs-add and the position used are assumptions (closed
+  DLL, documented in docs/CONFIGURATION.md). Unit-tested; no live kill test. Focused shared-audio tests and TypeScript
+  pass. Completed task cadence:9/10.
 - DarksTeam VipSystem.ini (task 8): /buyvip (Enable/MinLevel/Zen/Duration/RequiredCredits/MinResets/MinGrandResets from
   validated MU_VIP_* settings) debits the zen and sets Character.IsVip/VipExpirationTime in one fenced DataServer
   operation (lease, revision, hash, replay); an active VIP is refused with its expiry. A VIP expired at entry is cleared.

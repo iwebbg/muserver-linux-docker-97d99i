@@ -31,6 +31,7 @@ import { MonsterMotion } from "./monster-motion.ts";
 import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts";
 import { readMonsterResources, spawnMonsters, monsterPacket, type Monster, type MonsterSpawn } from "./monsters.ts";
 import { pkLevelPacket } from "./pk-clear.ts";
+import { ExperienceRules } from "./config/experience.ts";
 import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
 import { merchantsFromSpawns, merchantPacket, type Merchant } from "./merchants.ts";
 import { readFile } from "node:fs/promises";
@@ -52,6 +53,8 @@ export interface Actor {
   disconnect: () => void;
   /** Character.VipExpirationTime (epoch seconds) while the VIP is bought, else 0; compared with the clock at use. */
   vipUntil?: number;
+  /** Character.Resets at entry (a reset closes the actor), for the dynamic experience rate. */
+  resets?: number;
   rest?: 108 | 109 | 110;
   viewState?: number;
   restCount?: number;
@@ -108,6 +111,8 @@ export class World {
   readonly ground: GroundWorld;
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
+  /** Dynamic / map-bonus experience tables (operator JSON); defaults to none. */
+  experienceRules = new ExperienceRules();
   private messages?: Messages;
   readonly combat: PveCombat;
   readonly parties: PartyService;

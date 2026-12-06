@@ -41,3 +41,8 @@ see docs/CONFIGURATION.md and `.env.example`.
 
 Event and other text .dat rule tables migrate to JSON when their consuming
 systems are implemented. Existing resources retain their formats until then.
+
+- `experience/`: ExpSystem.json (map rectangle bonus) and DynamicExpSystem.json (level/reset rate replacement, `enabled`
+  = Common.ini [DynamicExpSystem] Enable, default 0) as named fields. GameServer reads them through a read-only mount
+  (MU_EXPERIENCE_DIR); edit directly and recreate GameServer. Active for monster experience; semantics are assumptions
+  (docs/CONFIGURATION.md).

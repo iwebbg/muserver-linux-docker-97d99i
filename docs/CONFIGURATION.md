@@ -540,3 +540,15 @@ server cast radius. Original client metadata
 still controls its input preflight. Existing admission may reject unrepresentable
 damage or unsupported profiles even with schema-valid values. See COMBAT.md for
 source arithmetic, atomic costs, packet order and remaining scope.
+
+## Experience tables (config/experience)
+
+| File (host path, read-only mount `/config/experience`, `MU_EXPERIENCE_DIR`) | Source                                                                                                                                        | Status                                       |
+| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- |
+| config/experience/ExpSystem.json                                            | DTData/ExpSystem.ini: map rectangle (inclusive) `bonusExp`, first match per player                                                            | active for monster experience; default all 0 |
+| config/experience/DynamicExpSystem.json                                     | DTData/DynamicExpSystem.txt: level/reset ranges (`null` = the source's -1) and `experience`; `enabled` = Common.ini [DynamicExpSystem] Enable | active when `enabled` is 1; default 0        |
+
+Assumptions (the source is in a closed DLL): a matching dynamic row replaces `MU_EXPERIENCE_RATE`; the map bonus and the
+VIP bonus (`MU_VIP_BONUS_EXP`) are added to the resulting rate; the player's own position, level and resets at kill time
+decide (resets are read at entry; a reset closes the session). The monster's money keeps the dynamic/base rate without
+bonuses. Tested through the table logic only, not with a real client.

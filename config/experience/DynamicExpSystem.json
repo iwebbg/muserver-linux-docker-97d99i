@@ -1,0 +1,10 @@
+{
+  "_comment": "DarksTeam DTData/DynamicExpSystem.txt: the first row whose level and reset ranges contain the killer replaces MU_EXPERIENCE_RATE with `experience` (assumption: a replacement, not an addition; the source is in the closed DLL). null = no check (the source's -1). enabled = Common.ini [DynamicExpSystem] Enable. VIP and map bonuses are added on top. Edit directly and recreate GameServer.",
+  "enabled": 0,
+  "rules": [
+    { "minLevel": 1, "maxLevel": 350, "minResets": 0, "maxResets": 10, "experience": 80 },
+    { "minLevel": 1, "maxLevel": 350, "minResets": 11, "maxResets": 20, "experience": 70 },
+    { "minLevel": 1, "maxLevel": 350, "minResets": 21, "maxResets": 30, "experience": 60 },
+    { "minLevel": 1, "maxLevel": 350, "minResets": 31, "maxResets": null, "experience": 50 }
+  ]
+}

@@ -1,0 +1,17 @@
+{
+  "_comment": "DarksTeam DTData/ExpSystem.ini: a bonus added to the experience rate while the killing player stands inside the rectangle of a map (x1,y1)-(x2,y2), inclusive. bonusExp is added to MU_EXPERIENCE_RATE (additive, like the VIP bonus; an assumption: the source is in the closed DLL). The first matching row of a map applies. Edit directly and recreate GameServer.",
+  "rules": [
+    { "map": 0, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 1, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 2, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 3, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 4, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 5, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 6, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 7, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 8, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 9, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 10, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 },
+    { "map": 11, "x1": 0, "y1": 0, "x2": 255, "y2": 255, "bonusExp": 0 }
+  ]
+}

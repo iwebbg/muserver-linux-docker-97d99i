@@ -1121,6 +1121,7 @@ const tasks = {
       "services/dataserver/tests/reset.test.ts",
       "services/dataserver/tests/grand-reset.test.ts",
       "services/gameserver/tests/game-config.test.ts",
+      "services/gameserver/tests/experience-rules.test.ts",
     ],
   ],
   "progression-format": [

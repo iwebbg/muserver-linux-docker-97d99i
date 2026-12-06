@@ -344,9 +344,11 @@ export class Characters {
         await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ IsVip: 0 });
         hero.IsVip = 0;
       }
-      const options = await trx("OptionData").where("Name", input.name).first();
+      const options = await trx("OptionData").where("Name", input.name).first(),
+        resetRow = await trx("Character").where({ AccountID: input.account, Name: input.name }).first("Resets");
       return {
         hero: serialize(hero),
+        resets: Number.isInteger(resetRow?.Resets) && resetRow.Resets > 0 ? resetRow.Resets : 0,
         // The character's VIP expiry (0 = never bought) so the GameServer can grant the bonus and notices; the
         // GameServer compares it with its own clock, the DataServer re-checks every gated operation itself.
         vipUntil: hero.IsVip === 1 && Number.isInteger(hero.VipExpirationTime) ? hero.VipExpirationTime : 0,

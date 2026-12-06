@@ -765,7 +765,18 @@ export class PveCombat {
     // Source prunes actual current positions before division, not route endpoints.
     for (const a of world.actors.values()) world.sync(a);
     const contributors = ledger.eligible(this.clock()),
-      bonusFor = (member: Actor) => (vipActive(member.vipUntil) ? world.gameplay.vipBonusExperience : 0);
+      ruleAt = (member: Actor) => ({
+        level: member.hero.cLevel,
+        resets: member.resets ?? 0,
+        map: member.hero.MapNumber,
+        x: member.hero.MapPosX,
+        y: member.hero.MapPosY,
+      }),
+      // DynamicExpSystem replaces the rate; the VIP and ExpSystem map bonuses are added on top of it.
+      baseFor = (member: Actor) => world.experienceRules.baseRate(world.gameplay.experienceRate, ruleAt(member)),
+      bonusFor = (member: Actor) =>
+        (vipActive(member.vipUntil) ? world.gameplay.vipBonusExperience : 0) +
+        world.experienceRules.mapBonus(ruleAt(member));
     const party = world.parties.book.partyOf(actor),
       near = party
         ? world.parties.book.members(party).filter((m) => {
@@ -783,10 +794,10 @@ export class PveCombat {
             near.map((m) => ({ level: m.hero.cLevel, heroClass: m.hero.Class, map: m.hero.MapNumber })),
             actor.hero.cLevel,
             monster.attributes.level,
-            world.gameplay.experienceRate,
+            baseFor(actor),
             this.random,
             world.gameplay.partyExperience,
-            near.map((m) => Math.min(100000, world.gameplay.experienceRate + bonusFor(m))),
+            near.map((m) => Math.min(100000, baseFor(m) + bonusFor(m))),
           )
         : null;
     const toAward = (row: { actor: Actor }, experience: number) => ({
@@ -810,7 +821,7 @@ export class PveCombat {
               monster.map,
               row.damage,
               monster.maxLife,
-              world.gameplay.experienceRate,
+              baseFor(row.actor),
               this.random,
               bonusFor(row.actor),
             );
