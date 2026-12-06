@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam TradeSystem.ini (task 31): MU_TRADE_IN_<MAP> switches refuse trade requests per map with MSG264-273. Unit and live tested. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:31/10 (owner-run regression pending).
 - AllowKillersToMove live test (task 30): a murderer's /move is accepted and charged when MU_ALLOW_KILLERS_TO_MOVE is on (the refusal case already existed). Focused shared-audio tests and TypeScript pass.
   Completed task cadence:30/10 (owner-run regression pending).
 - DarksTeam Common.ini [AntiAfk] + AfkSafeZones.txt (task 29): MU_ANTI_AFK_* with config/commands/AfkSafeZones.json; per-connection check timer, MSG312-315, warp to town or disconnect. Disabled by default; the AFK definition is an
