@@ -1,5 +1,10 @@
 # Current status
 
+- M6 Elf Heal on a party member now has a socket test: two real NativeSession clients form a party, the elf casts
+  Heal (C3/19) on the wounded member, the member's own connection commits the Life through `life-heal` (DB Life,
+  live hero and the 0x26 refill agree) and the caster pays the MP. Windows animation acceptance is still pending.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:10/10. The full regression is owner-run.
+
 - M6 Fairy Wings (12/0) life regeneration option is active outside resting: every seventh counted second the
   worn wing with durability returns Option3 percent (1..4) of MaxLife through the owning connection's `life-heal`.
   The dead get nothing (SOURCE_BUG_FIXES #16). The Life regeneration of rings/amulets, the resting branch's

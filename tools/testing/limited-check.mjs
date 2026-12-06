@@ -42,7 +42,10 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/helper-cost.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/pve-combat.test.ts"],
   ],
-  lifeheal: [[process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/life-heal.test.ts"]],
+  lifeheal: [
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/life-heal.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/heal-live.test.ts"],
+  ],
   wingwear: [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/wing-wear.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/wing-wear.test.ts"],
