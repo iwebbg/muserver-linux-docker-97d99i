@@ -13,6 +13,10 @@ export interface CommandSyntax {
   readonly sell: string;
   readonly banPost: string;
   readonly unbanPost: string;
+  readonly moveAll: string;
+  readonly gmove: string;
+  readonly marry: string;
+  readonly accept: string;
   readonly buyVip: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
@@ -45,6 +49,10 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     banPost: syntax("MU_BANPOST_COMMAND_SYNTAX", "/banpost"),
     unbanPost: syntax("MU_UNBANPOST_COMMAND_SYNTAX", "/unbanpost"),
     buyVip: syntax("MU_BUYVIP_COMMAND_SYNTAX", "/buyvip"),
+    moveAll: syntax("MU_MOVEALL_COMMAND_SYNTAX", "/moveall"),
+    gmove: syntax("MU_GMOVE_COMMAND_SYNTAX", "/gmove"),
+    marry: syntax("MU_MARRY_COMMAND_SYNTAX", "/marry"),
+    accept: syntax("MU_MARRY_ACCEPT_SYNTAX", "/accept"),
   };
   const names = [
     result.vault,
@@ -62,6 +70,10 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.banPost,
     result.unbanPost,
     result.buyVip,
+    result.moveAll,
+    result.gmove,
+    result.marry,
+    result.accept,
   ].map((name) => name.toLowerCase());
   if (new Set(names).size !== names.length) throw Error("Duplicate command syntax");
   return Object.freeze({ ...result, add: Object.freeze(result.add) });

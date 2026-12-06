@@ -552,3 +552,19 @@ Assumptions (the source is in a closed DLL): a matching dynamic row replaces `MU
 VIP bonus (`MU_VIP_BONUS_EXP`) are added to the resulting rate; the player's own position, level and resets at kill time
 decide (resets are read at entry; a reset closes the session). The monster's money keeps the dynamic/base rate without
 bonuses. Tested through the table logic only, not with a real client.
+
+## Marry, /gmove and /moveall
+
+| Setting                                                                                                                                                                 | Default                                                             | Status                                                             |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| MU_MARRY_COMMAND_ENABLED / _MIN_LEVEL / _PRICE / _MAP / _HUSBAND_X / _HUSBAND_Y / _WIFE_X / _WIFE_Y / _REQUIRE_HEART / _ONLY_FOR_VIPS / _SYNTAX, MU_MARRY_ACCEPT_SYNTAX | 1 / 100 / 10000 / 2 / 209 / 16 / 210 / 16 / 1 / 0 / /marry, /accept | active: /marry and /accept                                         |
+| MU_MOVEALL_COMMAND_ENABLED / _SYNTAX, MU_GMOVE_COMMAND_ENABLED / _SYNTAX                                                                                                | 1 / /moveall, 1 / /gmove                                            | active; needs a `moveall` = 1 row in config/commands/GMSystem.json |
+
+/marry `<name>` checks level, zen, marital status, gender, Heart of Love, partner zen/level and both players' spots
+(Messages.ini MSG40..MSG77), the partner then has 10 s for /accept; the DataServer debits both players and sets
+Character.IsMarried/MarryName in one fenced transaction. Not implemented: /divorce, /marrystatus, /tracemarry,
+/getmarry, AllowOnlineMarry, AllowTraceMarry, BlockedTraceMaps, TraceCooldown. Assumptions (closed DLL): Elves are the
+wife and every other class the husband; the Heart of Love is item 14/11 level 3 and is only checked, not consumed;
+both players pay the price. /gmove and /moveall skip dead or travelling players and apply no event-map rules; /gmove
+uses the `moveall` GMSystem permission (the table has no separate column). The accept command is `/accept` as in
+Commands.ini [MarryCommand] AcceptSyntax.

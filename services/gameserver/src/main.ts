@@ -9,6 +9,7 @@ import { readCommandSyntax } from "./config/commands.ts";
 import { readMoveSystem } from "./config/move-system.ts";
 import { readVipDuration } from "./vip-command.ts";
 import { readGmSystem } from "./config/gm-system.ts";
+import { readMarrySettings } from "./marry-command.ts";
 import { readEnableFlag, readFixedCommand } from "./fixed-command.ts";
 import { readBroadcastCommand } from "./post-command.ts";
 import { readTimeCommandSettings } from "./time-command.ts";
@@ -59,6 +60,9 @@ const app = createGameServer(
     postCommand: readBroadcastCommand(process.env, "MU_POST_COMMAND", { minLevel: 50, price: 100000, color: 0 }, true),
     buyCommand: readBroadcastCommand(process.env, "MU_BUY_COMMAND", { minLevel: 50, price: 100000, color: 2 }, false),
     sellCommand: readBroadcastCommand(process.env, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
+    marryCommand: readMarrySettings(process.env),
+    moveAllEnabled: readEnableFlag(process.env, "MU_MOVEALL_COMMAND_ENABLED"),
+    gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),
     banPostEnabled: readEnableFlag(process.env, "MU_BANPOST_COMMAND_ENABLED"),
     unbanPostEnabled: readEnableFlag(process.env, "MU_UNBANPOST_COMMAND_ENABLED"),
     onlineCommand: {

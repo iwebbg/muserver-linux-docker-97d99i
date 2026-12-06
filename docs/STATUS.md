@@ -1,5 +1,12 @@
 # Current status
 
+- DarksTeam /marry, /accept, /gmove, /moveall (task 10): /marry + /accept marry two players in one fenced DataServer
+  transaction (both pay, both leases advance, IsMarried/MarryName set on both rows, replay-safe); /gmove and /moveall warp
+  players for Game Masters with a GMSystem `moveall` row. The DataServer select now also returns the spouse and Resets,
+  and reads IsVip/VipExpirationTime from the row (a bought VIP was previously lost at the next entry; fixed with a test).
+  Two-client live test passes; assumptions and gaps (/divorce, /marrystatus, /tracemarry, /getmarry) in
+  docs/CONFIGURATION.md. Focused shared-audio tests and TypeScript pass. Completed task cadence:10/10. The full
+  regression is owner-run.
 - DarksTeam ExpSystem.ini / DynamicExpSystem.txt (task 9): config/experience/ExpSystem.json (map rectangle bonus) and
   DynamicExpSystem.json (level/reset bracket rate, default disabled) with validation; monster experience (single and
   party) uses the dynamic rate plus VIP and map bonuses. Replace-vs-add and the position used are assumptions (closed

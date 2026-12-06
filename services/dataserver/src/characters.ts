@@ -314,6 +314,9 @@ export class Characters {
         .first(columns);
       if (!hero || hero.CtlCode & 1 || ![0, 1, 16, 17, 32, 33, 48].includes(hero.Class) || hero.DbVersion !== 1)
         throw new DataFailure(409);
+      const meta = await trx("Character")
+        .where({ AccountID: input.account, Name: input.name })
+        .first("IsVip", "VipExpirationTime", "IsMarried", "MarryName", "Resets");
       // user.cpp character load floors Life/Mana to1. Persist the admitted
       // values so received-damage expected HP remains SQL-authoritative.
       if (!Number.isFinite(hero.Life) || !Number.isFinite(hero.Mana)) throw new DataFailure(409);
@@ -339,19 +342,21 @@ export class Characters {
       // An expired VIP is switched off once and reported once (MSG263) at the next entry.
       const entered = Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
       const vipExpired =
-        hero.IsVip === 1 && Number.isInteger(hero.VipExpirationTime) && hero.VipExpirationTime <= entered;
+        meta.IsVip === 1 && Number.isInteger(meta.VipExpirationTime) && meta.VipExpirationTime <= entered;
       if (vipExpired) {
         await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ IsVip: 0 });
-        hero.IsVip = 0;
+        meta.IsVip = 0;
       }
       const options = await trx("OptionData").where("Name", input.name).first(),
-        resetRow = await trx("Character").where({ AccountID: input.account, Name: input.name }).first("Resets");
+        resetRow = meta;
       return {
         hero: serialize(hero),
         resets: Number.isInteger(resetRow?.Resets) && resetRow.Resets > 0 ? resetRow.Resets : 0,
         // The character's VIP expiry (0 = never bought) so the GameServer can grant the bonus and notices; the
         // GameServer compares it with its own clock, the DataServer re-checks every gated operation itself.
-        vipUntil: hero.IsVip === 1 && Number.isInteger(hero.VipExpirationTime) ? hero.VipExpirationTime : 0,
+        // The spouse's name ("" = not married); /marry compares it, the DataServer re-checks every marriage.
+        marryName: meta.IsMarried === 1 && typeof meta.MarryName === "string" ? meta.MarryName : "",
+        vipUntil: meta.IsVip === 1 && Number.isInteger(meta.VipExpirationTime) ? meta.VipExpirationTime : 0,
         vipExpired,
         levelRules: {
           startingLevelUpPoints: this.settings.startingLevelUpPoints,
@@ -1365,6 +1370,162 @@ export class Characters {
       if (rows.length > 1) throw new DataFailure(409);
       if (rows.length === 1) await trx("Character").where({ Name: input.target }).update({ BanPost: input.banned });
       return { ok: rows.length === 1, target: rows[0]?.Name ?? input.target, banned: input.banned };
+    });
+  }
+  /** /marry + /accept: both characters pay `price` and become each other's spouse (Character.IsMarried = 1,
+   * MarryName = the other's name) in one transaction. The accepting character's lease carries the usual fence and the
+   * replay cache; the proposer's live lease row (account, character, epoch, revision, inventory hash) is verified and
+   * its revision advanced, since its Zen changes. A stale fence is 409; a refusal changes nothing. */
+  async marry(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      inventoryHash: string;
+      price: number;
+      minLevel: number;
+      spouse: { account: string; name: string; epoch: string; revision: number; inventoryHash: string };
+    },
+  ) {
+    const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max,
+      sp = input?.spouse;
+    if (
+      typeof input?.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
+      !bounded(input.price, 2000000000) ||
+      !bounded(input.minLevel, 400) ||
+      typeof sp?.account !== "string" ||
+      sp.account.length > 10 ||
+      sp.account === input.account ||
+      !wireName(sp.name) ||
+      sp.name === input.name ||
+      typeof sp.epoch !== "string" ||
+      !Number.isSafeInteger(sp.revision) ||
+      sp.revision < 0 ||
+      typeof sp.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(sp.inventoryHash)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "marry",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.inventoryHash,
+          input.price,
+          input.minLevel,
+          sp,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      // Both lease rows are locked in account order so crossing accepts cannot deadlock.
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .whereIn("account_id", [input.account, sp.account])
+        .orderBy("account_id")
+        .forUpdate()
+        .select("account_id");
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const other = await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", sp.account)
+        .where("expires_at", ">", trx.fn.now())
+        .first();
+      if (!other || other.character_name !== sp.name || other.character_epoch !== sp.epoch) throw new DataFailure(409);
+      const rows = await trx("Character")
+        .where((q) =>
+          q.where({ AccountID: input.account, Name: input.name }).orWhere({ AccountID: sp.account, Name: sp.name }),
+        )
+        .orderBy("Name")
+        .forUpdate();
+      const self = rows.find((r) => r.Name === input.name),
+        mate = rows.find((r) => r.Name === sp.name);
+      const valid = (r: any) =>
+        r &&
+        r.DbVersion === 1 &&
+        Buffer.isBuffer(r.Inventory) &&
+        r.Inventory.length === 760 &&
+        Number.isInteger(r.Money) &&
+        r.Money >= 0;
+      if (rows.length !== 2 || !valid(self) || !valid(mate)) throw new DataFailure(409);
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Money !== self.Money
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        other.inventory_revision !== sp.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        other.inventory_revision >= 2147483647 ||
+        createHash("sha256").update(self.Inventory).digest("hex") !== input.inventoryHash ||
+        createHash("sha256").update(mate.Inventory).digest("hex") !== sp.inventoryHash
+      )
+        throw new DataFailure(409);
+      const married = (r: any) => r.IsMarried !== 0 || (r.MarryName ?? "") !== "";
+      const reason = married(self)
+        ? "married"
+        : married(mate)
+          ? "spouse_married"
+          : self.cLevel < input.minLevel
+            ? "level"
+            : mate.cLevel < input.minLevel
+              ? "spouse_level"
+              : self.Money < input.price
+                ? "money"
+                : mate.Money < input.price
+                  ? "spouse_money"
+                  : "married_now";
+      const ok = reason === "married_now",
+        revision = lease.inventory_revision + (ok ? 1 : 0),
+        reply = {
+          ok,
+          reason,
+          Money: self.Money - (ok ? input.price : 0),
+          spouseMoney: mate.Money - (ok ? input.price : 0),
+          revision,
+          spouseRevision: other.inventory_revision + (ok ? 1 : 0),
+        };
+      if (ok) {
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Money: reply.Money, IsMarried: 1, MarryName: sp.name });
+        await trx("Character")
+          .where({ AccountID: sp.account, Name: sp.name })
+          .update({ Money: reply.spouseMoney, IsMarried: 1, MarryName: input.name });
+        await trx
+          .withSchema("mu_runtime")
+          .table("session_leases")
+          .where("account_id", sp.account)
+          .update({ inventory_revision: reply.spouseRevision });
+      }
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
     });
   }
   /** Fixed-price chat commands (/online, /post, /buy, /sell, /clearinventory): the same fenced gates and debit as

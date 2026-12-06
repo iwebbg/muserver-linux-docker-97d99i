@@ -38,6 +38,15 @@ import {
 } from "./trade-packets.ts";
 import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
+import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
+import {
+  hasHeartOfLove,
+  isWife,
+  marryRefusal,
+  readMarrySettings,
+  type MarryParty,
+  type MarrySettings,
+} from "./marry-command.ts";
 import {
   broadcastPacket,
   broadcastTextLimit,
@@ -117,6 +126,9 @@ export function createGameServer(
     sellCommand?: BroadcastCommandSettings;
     banPostEnabled?: boolean;
     unbanPostEnabled?: boolean;
+    moveAllEnabled?: boolean;
+    marryCommand?: MarrySettings;
+    gmoveEnabled?: boolean;
   },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
@@ -138,6 +150,11 @@ export function createGameServer(
       readBroadcastCommand({}, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     banPostEnabled = characters?.banPostEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
+    moveAllEnabled = characters?.moveAllEnabled ?? true,
+    marrySettings = characters?.marryCommand ?? readMarrySettings(),
+    /** Pending /marry proposals by the invited player: the proposer and the answer deadline (10 s). */
+    marriages = new Map<Actor, { from: Actor; until: number }>(),
+    gmoveEnabled = characters?.gmoveEnabled ?? true,
     gameMasters = characters?.gameMasters ?? parseGmSystem({ enabled: 1, gameMasters: [] }),
     vipSettings = characters?.vipSettings ?? { durationDays: 7 },
     onlineSettings =
@@ -1302,6 +1319,15 @@ export function createGameServer(
               resets: Number.isSafeInteger(result.resets) && result.resets > 0 ? result.resets : 0,
             };
             const selected = actor;
+            selected.marryName = typeof result.marryName === "string" ? result.marryName : "";
+            selected.inventoryFence = {
+              get revision() {
+                return inventoryRevision;
+              },
+              set revision(value: number) {
+                inventoryRevision = value;
+              },
+            };
             selected.restRecovery = () => queueRestRecovery(selected);
             selected.recoverPotion = () => queuePotionRecovery(selected);
             selected.regenerateMana = () => queueManaRegeneration(selected);
@@ -1492,6 +1518,218 @@ export function createGameServer(
                 if (typeof result?.ok !== "boolean" || typeof result.target !== "string")
                   throw Error("Invalid post ban reply");
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
+              const marryLine = textCommand(text, commandSyntax.marry),
+                acceptLine = bareCommand(text, commandSyntax.accept);
+              if (marryLine || acceptLine !== "unsupported") {
+                const current = actor,
+                  world = characters.world,
+                  party = (a: Actor): MarryParty => {
+                    world.sync(a);
+                    return {
+                      name: a.hero.Name,
+                      heroClass: a.hero.Class,
+                      level: a.hero.cLevel,
+                      money: a.hero.Money,
+                      map: a.hero.MapNumber,
+                      x: a.hero.MapPosX,
+                      y: a.hero.MapPosY,
+                      married: (a.marryName ?? "") !== "",
+                      heart: hasHeartOfLove(a.hero.Inventory),
+                    };
+                  };
+                if (!marrySettings.enabled) {
+                  send(commandNotice(messages.text(40)));
+                  return;
+                }
+                if (marrySettings.onlyForVips && !vipActive(current.vipUntil)) {
+                  send(commandNotice(messages.text(234)));
+                  return;
+                }
+                if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
+                  send(commandNotice("Close your NPC window first."));
+                  return;
+                }
+                if (marryLine) {
+                  const name = marryLine.text;
+                  if (!/^[\x21-\x7e]{1,10}$/.test(name)) {
+                    send(commandNotice(`Usage: ${commandSyntax.marry} <player name>.`));
+                    return;
+                  }
+                  const target = [...world.actors.values()].find(
+                    (a) => a.hero.Name.toLowerCase() === name.toLowerCase(),
+                  );
+                  if (!target) {
+                    send(commandNotice(messages.text(42, name)));
+                    return;
+                  }
+                  if (target === current) {
+                    send(commandNotice(messages.text(56)));
+                    return;
+                  }
+                  const refusal = marryRefusal(party(current), party(target), marrySettings, messages);
+                  if (refusal) {
+                    send(commandNotice(refusal));
+                    return;
+                  }
+                  marriages.set(target, { from: current, until: Date.now() + 10000 });
+                  target.send(commandNotice(messages.text(70, current.hero.Name)));
+                  target.send(commandNotice(messages.text(72)));
+                  send(commandNotice(messages.text(71)));
+                  send(commandNotice(messages.text(72)));
+                  return;
+                }
+                if (acceptLine === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.accept}.`));
+                  return;
+                }
+                const proposal = marriages.get(current);
+                if (!proposal) {
+                  send(commandNotice(messages.text(73)));
+                  return;
+                }
+                marriages.delete(current);
+                if (Date.now() > proposal.until) {
+                  send(commandNotice(messages.text(74)));
+                  return;
+                }
+                const from = proposal.from;
+                if (world.actors.get(from.id) !== from || !from.inventoryFence) {
+                  send(commandNotice(messages.text(75)));
+                  return;
+                }
+                const refusal = marryRefusal(party(from), party(current), marrySettings, messages);
+                if (refusal) {
+                  send(commandNotice(refusal));
+                  from.send(commandNotice(refusal));
+                  return;
+                }
+                const hash = (a: Actor) =>
+                  createHash("sha256").update(Buffer.from(a.hero.Inventory, "hex")).digest("hex");
+                let result;
+                try {
+                  result = await data("marry", {
+                    ...lease,
+                    name: current.hero.Name,
+                    epoch: current.epoch,
+                    request: randomUUID(),
+                    revision: inventoryRevision,
+                    inventoryHash: hash(current),
+                    price: marrySettings.price,
+                    minLevel: marrySettings.minLevel,
+                    spouse: {
+                      account: from.account,
+                      name: from.hero.Name,
+                      epoch: from.epoch,
+                      revision: from.inventoryFence.revision,
+                      inventoryHash: hash(from),
+                    },
+                  });
+                } catch (error) {
+                  if (closed || closing) throw error;
+                  send(commandNotice(messages.text(194)));
+                  return;
+                }
+                if (closed || closing || actor !== current) return;
+                const price = marrySettings.price;
+                if (
+                  typeof result?.ok !== "boolean" ||
+                  !Number.isInteger(result.Money) ||
+                  !Number.isInteger(result.spouseMoney) ||
+                  result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+                  result.Money !== current.hero.Money - (result.ok ? price : 0) ||
+                  result.spouseMoney !== from.hero.Money - (result.ok ? price : 0)
+                )
+                  throw Error("Invalid marry reply");
+                inventoryRevision = result.revision;
+                if (!result.ok) {
+                  const mateWife = isWife(current.hero.Class);
+                  const text: Record<string, string> = {
+                    married: messages.text(54),
+                    spouse_married: messages.text(55),
+                    level: messages.text(64, marrySettings.minLevel),
+                    spouse_level: messages.text(mateWife ? 66 : 65),
+                    money: messages.text(61, price),
+                    spouse_money: messages.text(mateWife ? 63 : 62),
+                  };
+                  const line = text[result.reason];
+                  if (line === undefined) throw Error("Invalid marry refusal");
+                  send(commandNotice(line));
+                  from.send(commandNotice(line));
+                  return;
+                }
+                from.inventoryFence.revision = result.spouseRevision;
+                if (price > 0) {
+                  send(moneyResult(result.Money));
+                  from.send(moneyResult(result.spouseMoney));
+                }
+                current.hero.Money = result.Money;
+                from.hero.Money = result.spouseMoney;
+                current.marryName = from.hero.Name;
+                from.marryName = current.hero.Name;
+                for (const other of world.actors.values()) {
+                  if (other === current || other === from) other.send(commandNotice(messages.text(76)));
+                  const [husband, wife] = isWife(current.hero.Class)
+                    ? [from.hero.Name, current.hero.Name]
+                    : [current.hero.Name, from.hero.Name];
+                  other.send(commandNotice(messages.text(77, husband, wife)));
+                }
+                return;
+              }
+              for (const gmMove of [
+                { syntax: commandSyntax.moveAll, all: true, enabled: moveAllEnabled },
+                { syntax: commandSyntax.gmove, all: false, enabled: gmoveEnabled },
+              ]) {
+                const line = textCommand(text, gmMove.syntax);
+                if (!line) continue;
+                const current = actor,
+                  world = characters.world;
+                if (!gmMove.enabled) {
+                  send(commandNotice(gmMove.all ? messages.text(111) : "GMove command is currently disabled."));
+                  return;
+                }
+                if (!isGm(current)) {
+                  send(commandNotice(gmMove.all ? messages.text(112) : "Only Game Masters can use the gmove command."));
+                  return;
+                }
+                if (!gameMasters.can(current.hero.Name, "moveall")) {
+                  send(commandNotice(messages.text(114)));
+                  return;
+                }
+                const parsed: (GmDestination & { name?: string }) | null = gmMove.all
+                  ? parseMoveAll(line.text)
+                  : parseGmove(line.text);
+                const wanted = (parsed?.name ?? "").toLowerCase();
+                if (!parsed) {
+                  send(
+                    commandNotice(
+                      gmMove.all
+                        ? messages.text(113).replace("/moveall", gmMove.syntax)
+                        : `Usage: ${gmMove.syntax} <name> <map> <x> <y>.`,
+                    ),
+                  );
+                  return;
+                }
+                if (!world.valid(parsed.map, parsed.x, parsed.y)) {
+                  send(commandNotice(messages.text(194)));
+                  return;
+                }
+                const targets = [...world.actors.values()].filter(
+                  (a) => a !== current && (gmMove.all || a.hero.Name.toLowerCase() === wanted),
+                );
+                if (!gmMove.all && targets.length === 0) {
+                  send(commandNotice(messages.text(42, parsed.name!)));
+                  return;
+                }
+                let moved = 0;
+                for (const target of targets) {
+                  // A dead or already travelling player is skipped, the same guard as /move.
+                  if (target.hero.Life <= 0 || target.travel) continue;
+                  world.warp(target, parsed.map, parsed.x, parsed.y);
+                  moved++;
+                }
+                send(commandNotice(`Moved ${moved} player${moved === 1 ? "" : "s"}.`));
                 return;
               }
               const buyVip = bareCommand(text, commandSyntax.buyVip);
