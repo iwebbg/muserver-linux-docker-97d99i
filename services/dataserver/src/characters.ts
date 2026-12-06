@@ -1322,7 +1322,21 @@ export class Characters {
   async commandCharge(input: ChargeInput & { command: string }) {
     return this.fixedCharge("command-charge", "charged", input?.command, input);
   }
-  private async fixedCharge(kind: string, success: string, target: unknown, input: ChargeInput) {
+  /** /clearinventory: the fixed charge, and on success every bag slot (12..75) is emptied; worn items stay. */
+  async clearInventory(input: ChargeInput) {
+    return this.fixedCharge("clear-inventory", "cleared", "inventory", input, (inventory) => {
+      const next = Buffer.from(inventory);
+      next.fill(255, 120, 760);
+      return next;
+    });
+  }
+  private async fixedCharge(
+    kind: string,
+    success: string,
+    target: unknown,
+    input: ChargeInput,
+    effect?: (inventory: Buffer) => Buffer,
+  ) {
     const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
     if (
       typeof input?.request !== "string" ||
@@ -1424,9 +1438,12 @@ export class Characters {
       const ok = reason === success,
         Money = hero.Money - (ok ? input.price : 0),
         revision = lease.inventory_revision + (ok ? 1 : 0),
-        reply = { ok, reason, limit, Money, Inventory: inventory, revision };
-      if (ok && input.price > 0)
-        await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Money });
+        next = ok && effect ? effect(hero.Inventory) : hero.Inventory,
+        reply = { ok, reason, limit, Money, Inventory: next.toString("hex"), revision };
+      if (ok && (input.price > 0 || next !== hero.Inventory))
+        await trx("Character")
+          .where({ AccountID: input.account, Name: input.name })
+          .update({ Money, ...(next !== hero.Inventory ? { Inventory: next } : {}) });
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")

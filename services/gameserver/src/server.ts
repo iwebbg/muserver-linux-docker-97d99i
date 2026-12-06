@@ -100,6 +100,7 @@ export function createGameServer(
     moveSystem?: ReadonlyMap<string, MoveDestination>;
     gameMasters?: GameMasters;
     onlineCommand?: FixedCommandSettings;
+    clearInventoryCommand?: FixedCommandSettings;
   },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
@@ -107,6 +108,9 @@ export function createGameServer(
     messages = characters?.messages ?? readMessagesSync(),
     timeSettings = characters?.timeCommand ?? readTimeCommandSettings(),
     moveTable = characters?.moveSystem ?? new Map<string, MoveDestination>(),
+    clearSettings =
+      characters?.clearInventoryCommand ??
+      readFixedCommand({}, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
     gameMasters = characters?.gameMasters ?? parseGmSystem({ enabled: 1, gameMasters: [] }),
     onlineSettings =
       characters?.onlineCommand ?? readFixedCommand({}, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 });
@@ -175,14 +179,16 @@ export function createGameServer(
       saving = Promise.resolve(),
       releasing: Promise<void> | null = null;
     /** A fixed-price command (/online, /post, ...): the fenced DataServer `command-charge` checks the level, resets and
-     * credits thresholds and debits the price once. Returns true when the price was paid; a refusal is answered here
-     * with the command's DarksTeam texts (the limit fills their %d), a stale or closed connection returns false. */
+     * credits thresholds and debits the price once. Returns the reply when the price was paid; a refusal is answered here
+     * with the command's DarksTeam texts (the limit fills their %d), a stale or closed connection returns null. */
     const fixedCharge = async (
       current: Actor,
       command: string,
       rule: Pick<FixedCommandSettings, "price" | "minLevel" | "minResets" | "requiredCredits">,
       texts: { level: number; money: number; resets?: number; credits?: number },
+      operation = "command-charge",
     ) => {
+      characters?.world.sync(current);
       const request = {
         ...lease,
         name: current.hero.Name,
@@ -201,16 +207,16 @@ export function createGameServer(
       let result;
       for (let attempt = 0; attempt < 2; attempt++) {
         try {
-          result = await data("command-charge", request);
+          result = await data(operation, request);
           break;
         } catch (error) {
           if (attempt === 1 || closed || closing) throw error;
         }
       }
-      if (closed || closing || actor !== current) return false;
+      if (closed || closing || actor !== current) return null;
       if (
         typeof result?.ok !== "boolean" ||
-        result.Inventory !== current.hero.Inventory ||
+        (operation === "command-charge" && result.Inventory !== current.hero.Inventory) ||
         result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
         !Number.isInteger(result.Money) ||
         result.Money < 0 ||
@@ -225,11 +231,11 @@ export function createGameServer(
         if (id === undefined || !Number.isSafeInteger(result.limit) || result.limit < 0)
           throw Error("Invalid command charge refusal");
         send(commandNotice(messages.text(id, result.limit)));
-        return false;
+        return null;
       }
       if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
       current.hero.Money = result.Money;
-      return true;
+      return result as { Inventory: string };
     };
     let saveTimer: ReturnType<typeof setInterval> | undefined;
     const send = (packet: Buffer) => {
@@ -1351,6 +1357,38 @@ export function createGameServer(
                   if (gameMasters.isGameMaster(other.hero.Name)) masters++;
                   else players++;
                 send(commandNotice(messages.text(103, players, masters)));
+                return;
+              }
+              const clear = bareCommand(text, commandSyntax.clearInventory);
+              if (clear !== "unsupported") {
+                if (clear === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.clearInventory}.`));
+                  return;
+                }
+                const current = actor;
+                if (!clearSettings.enabled) {
+                  send(commandNotice(messages.text(104)));
+                  return;
+                }
+                if (clearSettings.onlyForGm && !gameMasters.isGameMaster(current.hero.Name)) {
+                  send(commandNotice(messages.text(107)));
+                  return;
+                }
+                if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
+                  send(commandNotice("Close your NPC window first."));
+                  return;
+                }
+                const result = await fixedCharge(
+                  current,
+                  "clear-inventory",
+                  clearSettings,
+                  { level: 105, money: 106, resets: 108, credits: 109 },
+                  "clear-inventory",
+                );
+                if (!result || characters.world.actors.get(current.id) !== current) return;
+                current.hero.Inventory = result.Inventory;
+                send(inventory(current.hero));
+                send(commandNotice(messages.text(110)));
                 return;
               }
               const move = moveCommand(text, commandSyntax.move, moveTable);

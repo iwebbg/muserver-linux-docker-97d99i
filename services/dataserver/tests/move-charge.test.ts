@@ -109,7 +109,40 @@ test(
       revision = 3;
       await assert.rejects(command({ command: "Bad Name" }), { status: 400 });
       await assert.rejects(command({ minCredits: -1 }), { status: 400 });
-      revision = 2;
+      const bag = Buffer.from(inventory);
+      bag.set([128, 2, 20, 0, 0, 0, 0, 128, 17, 29], 70);
+      bag.set([128, 2, 20, 0, 0, 0, 0, 128, 17, 29], 130);
+      await f.db("Character").where("Name", "MoveHero").update({ Inventory: bag });
+      const clear = (extra: object = {}) =>
+        store.clearInventory({
+          ...lease,
+          name: "MoveHero",
+          epoch: selected.epoch,
+          request: randomUUID(),
+          revision,
+          inventoryHash: hash(bag),
+          price: 100,
+          minLevel: 1,
+          minResets: 0,
+          minGrandResets: 0,
+          vipOnly: 0,
+          ...extra,
+        });
+      const refusedClear = await clear({ minResets: 9 });
+      assert.deepEqual([refusedClear.ok, refusedClear.reason, refusedClear.limit], [false, "resets", 9]);
+      assert.equal(Buffer.compare((await row()).Inventory, bag), 0, "a refusal keeps the bag");
+      const clearRequest = randomUUID(),
+        cleared = await clear({ request: clearRequest });
+      assert.deepEqual([cleared.ok, cleared.reason, cleared.revision], [true, "cleared", 4]);
+      const stored = (await row()).Inventory as Buffer;
+      assert.ok(
+        stored.subarray(120).every((b) => b === 255),
+        "the bag is emptied",
+      );
+      assert.deepEqual([...stored.subarray(0, 120)], [...bag.subarray(0, 120)], "worn slots stay");
+      assert.equal(cleared.Inventory, stored.toString("hex"));
+      assert.deepEqual(await clear({ request: clearRequest }), cleared, "replay returns the stored result");
+      revision = 4;
       await assert.rejects(call({ revision: 0 }), { status: 409 }, "stale revision");
       await assert.rejects(call({ inventoryHash: "0".repeat(64) }), { status: 409 });
       await assert.rejects(call({ price: -1 }), { status: 400 });

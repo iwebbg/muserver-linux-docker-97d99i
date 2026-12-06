@@ -50,6 +50,7 @@ const app = createGameServer(
     timeCommand: readTimeCommandSettings(process.env),
     moveSystem: await readMoveSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     gameMasters: await readGmSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
+    clearInventoryCommand: readFixedCommand(process.env, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
     onlineCommand: {
       ...readFixedCommand(process.env, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 }),
       minResets: 0,

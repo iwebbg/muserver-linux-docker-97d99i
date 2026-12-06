@@ -77,6 +77,11 @@ test(
       f = await worldFixture({
         world,
         gameOptions: {
+          clearInventoryCommand: readFixedCommand({}, "MU_CLEAR_INVENTORY_COMMAND", {
+            minLevel: 5,
+            price: 400,
+            minResets: 1,
+          }),
           gameMasters: parseGmSystem({ enabled: 1, gameMasters: [gm("OnlineHero", 2100)] }),
           onlineCommand: settings(),
         },
@@ -137,6 +142,33 @@ test(
       assert.equal(await notice("/online"), "Currently there are 0 online players and 1 Game Masters.");
       assert.equal((await row()).Money, 1500, "the price is debited once");
       assert.equal(actor.hero.Money, 1500);
+      // /clearinventory: the same charge, then the bag is emptied and the worn items stay
+      const full = Buffer.from(actor.hero.Inventory, "hex");
+      full.set([128, 2, 20, 0, 0, 0, 0, 128, 17, 29], 70); // worn wings
+      full.set([128, 2, 20, 0, 0, 0, 0, 128, 17, 29], 120); // bag slot 12
+      await f.db("Character").where("Name", "OnlineHero").update({ Inventory: full });
+      actor.hero.Inventory = full.toString("hex");
+      assert.equal(await notice("/clearinventory x"), "Usage: /clearinventory.");
+      assert.equal(
+        await notice("/clearinventory"),
+        "You must have at least 1 resets to use the clearinventory command.",
+      );
+      assert.equal(Buffer.from(actor.hero.Inventory, "hex")[120], 128, "a refusal keeps the bag");
+      await f.db("Character").where("Name", "OnlineHero").update({ Resets: 1 });
+      assert.equal(await notice("/clearinventory"), "Inventory cleared.");
+      assert.equal((await row()).Money, 1100, "the price is debited");
+      const after = Buffer.from((await row()).Inventory);
+      assert.deepEqual(
+        [...after.subarray(120)].every((b) => b === 255),
+        true,
+        "bag emptied durably",
+      );
+      assert.deepEqual([...after.subarray(70, 80)], [128, 2, 20, 0, 0, 0, 0, 128, 17, 29], "worn wings stay");
+      assert.equal(actor.hero.Inventory, after.toString("hex"), "the live hero follows");
+      assert.ok(
+        packets.some((p) => p[0] === 0xc2 && p[3] === 0xf3 && p[4] === 0x10),
+        "the inventory list is resent",
+      );
     } finally {
       for (const c of clients) c.disconnect?.();
       await f.close();

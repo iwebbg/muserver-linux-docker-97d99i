@@ -1,5 +1,12 @@
 # Current status
 
+- DarksTeam /clearinventory: MU_CLEAR_INVENTORY_COMMAND_ENABLED/MIN_LEVEL/PRICE/ONLY_FOR_GM/MIN_RESETS/
+  REQUIRED_CREDITS/SYNTAX, replies MSG104..110. One fenced DataServer `clear-inventory` transaction (the
+  command-charge gates, including the MEMB_CREDITS threshold) debits the price and empties the 64 bag slots; the
+  client gets the new item list. Refused while an NPC/vault window is open. Socket-tested with a real client
+  (usage, resets refusal keeps the bag, success clears durably, worn wings stay). Unconfirmed: the source's scope
+  (we never delete worn items) and refusal order. OnlyForVIPs waits for VipSystem.ini. Focused shared-audio tests
+  and TypeScript pass. Completed task cadence:3/10.
 - DarksTeam /online: MU_ONLINE_COMMAND_ENABLED/MIN_LEVEL/PRICE/ONLY_FOR_GM/SYNTAX, replies MSG99..103 with the player
   and Game Master counts. The price is debited by the new generic DataServer `command-charge` (the /move charge
   generalised: level, resets, grand resets, credits threshold, VIP, zen; fenced, replay-safe) that /post, /buy,
