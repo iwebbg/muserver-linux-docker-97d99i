@@ -28,6 +28,38 @@ const injury = (bytes: Buffer, wear: number | null = 1) => ({
   wear,
   inventoryHash: hash(bytes),
 });
+test("a worn first-generation wing is accepted beside the damaged shield; other wings and wing options refuse", () => {
+  const worn = (wing: number, tweak?: (b: Buffer) => void) => {
+    const bytes = inventory(1, 192, 2);
+    bytes.fill(0, 70, 80);
+    bytes[70] = wing & 255;
+    bytes[72] = 200;
+    bytes[77] = wing >= 256 ? 128 : 0;
+    tweak?.(bytes);
+    return bytes;
+  };
+  for (const id of [384, 385, 386]) {
+    const bytes = worn(id),
+      result = receiveDamage(bytes, hero, catalog, injury(bytes));
+    assert.equal(result.ok, true, `${id}`);
+    assert.deepEqual(
+      Buffer.from(result.Inventory, "hex").subarray(70, 80),
+      bytes.subarray(70, 80),
+      "the wing never wears",
+    );
+  }
+  for (const [label, bytes] of [
+    ["second generation", worn(387)],
+    ["excellent bits", worn(384, (b) => (b[77]! |= 1))],
+    ["skill bit", worn(384, (b) => (b[71]! |= 128))],
+  ] as const)
+    assert.equal(receiveDamage(bytes, hero, catalog, injury(bytes)).reason, "unsupported_equipment_effects", label);
+  const wrongSlot = inventory(1, 192, 2);
+  wrongSlot.fill(0, 60, 70);
+  wrongSlot[60] = 384 & 255;
+  wrongSlot[67] = 128;
+  assert.equal(receiveDamage(wrongSlot, hero, catalog, injury(wrongSlot)).ok, false, "a wing outside slot 7 refuses");
+});
 test("received damage subtracts float32 HP and changes only one shield/armor durability byte", () => {
   for (const [slot, id] of [
     [0, 192],

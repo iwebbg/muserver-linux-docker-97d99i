@@ -1,4 +1,4 @@
-import { plainHelper } from "./helper.ts";
+import { plainHelper, plainWing } from "./helper.ts";
 import { createHash } from "node:crypto";
 import { storedInventory } from "./inventory.ts";
 import type { ItemCatalog } from "./catalog.ts";
@@ -41,6 +41,7 @@ export function receiveDamage(
       (r) =>
         r.slot < 12 &&
         !plainHelper(r) &&
+        !plainWing(r) &&
         (r.slot > 6 ||
           r.metadata.group > 11 ||
           (r.slot >= 2 && r.metadata.group !== r.slot + 5) ||

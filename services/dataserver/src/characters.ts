@@ -33,7 +33,7 @@ import { readCharacterSettings, type CharacterSettings } from "./config/characte
 import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./items/vault.ts";
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
-import { plainHelper } from "./items/helper.ts";
+import { plainHelper, plainWing } from "./items/helper.ts";
 import { tradeInventories } from "./items/trade.ts";
 import { moveInventory, storedInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
@@ -2816,6 +2816,7 @@ export class Characters {
           storedInventory(bytes, this.catalog!).some(
             (r) =>
               r.slot < 12 &&
+              !plainWing(r) &&
               (r.slot > 6 ||
                 r.metadata.group > 11 ||
                 (r.slot >= 2 && r.metadata.group !== r.slot + 5) ||
