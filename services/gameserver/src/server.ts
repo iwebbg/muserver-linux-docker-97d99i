@@ -137,6 +137,7 @@ export function createGameServer(
     sellCommand?: BroadcastCommandSettings;
     banPostEnabled?: boolean;
     dropEnabled?: boolean;
+    reloadEnabled?: boolean;
     setLevelEnabled?: boolean;
     setZenEnabled?: boolean;
     unbanPostEnabled?: boolean;
@@ -187,6 +188,7 @@ export function createGameServer(
       readBroadcastCommand({}, "MU_SELL_COMMAND", { minLevel: 50, price: 100000, color: 1 }, false),
     banPostEnabled = characters?.banPostEnabled ?? true,
     dropEnabled = characters?.dropEnabled ?? true,
+    reloadEnabled = characters?.reloadEnabled ?? true,
     setLevelEnabled = characters?.setLevelEnabled ?? true,
     setZenEnabled = characters?.setZenEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
@@ -1759,6 +1761,56 @@ export function createGameServer(
                   if (online && online !== current) online.disconnect();
                 }
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
+              const reloadLine = textCommand(text, commandSyntax.reload);
+              if (reloadLine) {
+                const current = actor,
+                  world = characters.world;
+                if (!reloadEnabled) {
+                  send(commandNotice(messages.text(177)));
+                  return;
+                }
+                if (!isGm(current)) {
+                  send(commandNotice(messages.text(178)));
+                  return;
+                }
+                if (!gameMasters.can(current.hero.Name, "reload")) {
+                  send(commandNotice(messages.text(183)));
+                  return;
+                }
+                // 1 Monsters, 2 Shops (MSG180); 3 Tables (item drops, Zen drops, experience rules) is an addition.
+                const what =
+                  { "1": 1, monsters: 1, "2": 2, shops: 2, "3": 3, tables: 3 }[reloadLine.text.toLowerCase()] ?? 0;
+                if (what === 0) {
+                  send(commandNotice(messages.text(179)));
+                  send(commandNotice(`${messages.text(180)}, 3 - Tables`));
+                  return;
+                }
+                try {
+                  if (what === 1) await world.reloadMonsters();
+                  else if (what === 3) await world.reloadTables!();
+                  else {
+                    const result = await data("reload-shops", {
+                      ...lease,
+                      name: current.hero.Name,
+                      epoch: current.epoch,
+                    });
+                    if (result.ok !== true) throw Error("Shop reload refused");
+                  }
+                } catch {
+                  send(
+                    commandNotice(
+                      `The ${["", "monsters", "shops", "tables"][what]} could not be reloaded; nothing changed.`,
+                    ),
+                  );
+                  return;
+                }
+                send(
+                  commandNotice(
+                    what === 1 ? messages.text(181) : what === 2 ? messages.text(182) : "Tables reloaded successfully.",
+                  ),
+                );
                 return;
               }
               const gmDrop = textCommand(text, commandSyntax.drop);

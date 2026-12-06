@@ -1582,6 +1582,21 @@ export class Characters {
       return { ok: rows.length === 1, target: rows[0]?.Name ?? input.target, banned: input.banned };
     });
   }
+  /** GM /reload 2: the shop files are read again and validated; the stock sold afterwards is the new one. An
+   * invalid file changes nothing ({ ok: false }). The caller is authenticated by its lease. */
+  async reloadShops(input: Lease & { name: string; epoch: string }) {
+    if (!this.catalog?.reloadShops) throw new DataFailure(400);
+    await this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+    });
+    try {
+      await this.catalog.reloadShops();
+    } catch {
+      return { ok: false };
+    }
+    return { ok: true };
+  }
   /** GM /setlevel and /setzen: sets the level (with the experience at the start of that level; stats, points and
    * vitals stay as they are) or the Zen of the named character, online or not. The caller is authenticated by its
    * lease; the GameServer disconnects an online target so that it re-enters with the stored values. */

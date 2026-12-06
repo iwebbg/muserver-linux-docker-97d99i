@@ -280,14 +280,7 @@ export class World {
               actor.send(Buffer.from([0xc1, 6, 0x14, 1, monster.id >>> 8, monster.id & 255]));
         },
         held: (monster) => this.monsterRewards?.held(monster) ?? false,
-        created: (previous, monster) => {
-          this.cold.reset(previous, monster);
-          this.harden.reset(previous, monster);
-          this.combat.resetMonster(previous, monster);
-          this.poison.reset(previous, monster);
-          this.monsterMotion.respawn(previous, monster);
-          this.monsterRewards?.respawn(previous, monster);
-        },
+        created: (previous, monster) => this.monsterReplaced(previous, monster),
       },
       respawnRandom,
     );
@@ -346,9 +339,58 @@ export class World {
       ))
         world.monsters.set(monster.id, monster);
     }
+    world.monsterReload = { directory: monstersDirectory, settings: monsterSettings };
     world.enableMonsterDrops(resources.definitions, monsterDrops);
     world.enableGates(await readGates(gatesDirectory));
     return world;
+  }
+  private monsterReplaced(previous: Monster, monster: Monster) {
+    this.cold.reset(previous, monster);
+    this.harden.reset(previous, monster);
+    this.combat.resetMonster(previous, monster);
+    this.poison.reset(previous, monster);
+    this.monsterMotion.respawn(previous, monster);
+    this.monsterRewards?.respawn(previous, monster);
+  }
+  /** Where /reload reads the monster tables again (set by load). */
+  /** /reload 3: re-reads the item drop, Zen drop and experience tables (set by main). */
+  reloadTables?: () => Promise<void>;
+  monsterReload?: { directory: string; settings: MonsterSettings };
+  /** /reload 1: reads Monster.json and Spawns.json again and replaces the whole monster population with fresh
+   * objects (full life, spawn position). A table that fails validation throws before anything changes. Viewers
+   * get the usual delete packet and see the new monsters on the next refresh. NPC shops/vault, the kill-reward
+   * tables built at start-up and monsters in a world without MU_MONSTERS_ENABLED keep their start-up state.
+   * Returns the number of monsters now alive in the world. */
+  async reloadMonsters() {
+    const reload = this.monsterReload;
+    if (!reload?.settings.enabled) throw Error("Monsters are not enabled");
+    const resources = await readMonsterResources(reload.directory),
+      unplaced: MonsterSpawn[] = [],
+      fresh = spawnMonsters(
+        resources,
+        reload.settings,
+        (map, x, y, fixed) => this.valid(map, x, y) && (fixed || (this.terrain.get(map)![y * 256 + x]! & 1) === 0),
+        (map) => this.terrain.has(map),
+        Math.random,
+        (spawn) => unplaced.push(spawn),
+      ),
+      previous = new Map(this.monsters);
+    for (const [actor, view] of this.monsterViews)
+      for (const id of [...view])
+        if (previous.has(id)) {
+          view.delete(id);
+          actor.send(Buffer.from([0xc1, 6, 0x14, 1, id >>> 8, id & 255]));
+        }
+    this.monsters.clear();
+    this.unplacedMonsterSpawns.length = 0;
+    this.unplacedMonsterSpawns.push(...unplaced);
+    for (const monster of fresh) {
+      this.monsters.set(monster.id, monster);
+      const old = previous.get(monster.id);
+      if (old) this.monsterReplaced(old, monster);
+    }
+    this.refresh();
+    return fresh.length;
   }
   enableMonsterDrops(
     definitions: ReadonlyMap<number, MonsterDefinition>,

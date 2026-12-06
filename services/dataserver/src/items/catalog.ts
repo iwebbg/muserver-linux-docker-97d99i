@@ -43,6 +43,8 @@ export interface ShopItem {
 export interface ItemCatalog {
   definitions: ReadonlyMap<number, Readonly<ItemDefinition>>;
   shops: ReadonlyMap<number, readonly ShopItem[]>;
+  /** Reads shop0..12.json again; every file is validated before the served stock changes. */
+  reloadShops?: () => Promise<void>;
 }
 function records(text: string) {
   return text
@@ -246,5 +248,13 @@ export async function readItemCatalog(
     if (name.endsWith(".json") && !/^shop(?:[0-9]|1[0-2])\.json$/.test(name))
       throw Error(`Unexpected shop file: ${name}`);
   for (let id = 0; id <= 12; id++) shops.set(id, await readShopDocument(shopsDirectory, id, definitions));
-  return { definitions, shops };
+  return {
+    definitions,
+    shops,
+    reloadShops: async () => {
+      const fresh = new Map<number, readonly ShopItem[]>();
+      for (let id = 0; id <= 12; id++) fresh.set(id, await readShopDocument(shopsDirectory, id, definitions));
+      for (const [id, items] of fresh) shops.set(id, items);
+    },
+  };
 }

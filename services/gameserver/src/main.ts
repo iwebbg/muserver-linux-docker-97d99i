@@ -74,6 +74,18 @@ for (const npc of bufferMerchants(await readNpcBuffers(process.env.MU_COMMANDS_D
   world.merchants.set(npc.id, npc);
 world.zenDrops = await readZenDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters");
 world.experienceRules = await readExperienceRules(process.env.MU_EXPERIENCE_DIR ?? "/config/experience");
+world.reloadTables = async () => {
+  // Everything is read and validated before any table is replaced.
+  const itemDrops = validateItemDrops(
+      await readItemDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters"),
+      world.dropDefinitions(),
+    ),
+    zenDrops = await readZenDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters"),
+    experienceRules = await readExperienceRules(process.env.MU_EXPERIENCE_DIR ?? "/config/experience");
+  world.itemDrops = itemDrops;
+  world.zenDrops = zenDrops;
+  world.experienceRules = experienceRules;
+};
 log("info", "monster_population_loaded", { count: world.monsters.size });
 if (world.unplacedMonsterSpawns.length)
   log("warn", "monster_spawns_unplaced", { count: world.unplacedMonsterSpawns.length });
@@ -111,6 +123,7 @@ const app = createGameServer(
     gmoveEnabled: readEnableFlag(process.env, "MU_GMOVE_COMMAND_ENABLED"),
     banPostEnabled: readEnableFlag(process.env, "MU_BANPOST_COMMAND_ENABLED"),
     dropEnabled: readEnableFlag(process.env, "MU_DROP_COMMAND_ENABLED"),
+    reloadEnabled: readEnableFlag(process.env, "MU_RELOAD_COMMAND_ENABLED"),
     setLevelEnabled: readEnableFlag(process.env, "MU_SETLEVEL_COMMAND_ENABLED"),
     setZenEnabled: readEnableFlag(process.env, "MU_SETZEN_COMMAND_ENABLED"),
     banCharEnabled: readEnableFlag(process.env, "MU_BANCHAR_COMMAND_ENABLED"),

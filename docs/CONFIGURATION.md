@@ -722,3 +722,15 @@ MU_EVO_COMMAND_ENABLED / _MIN_LEVEL / _PRICE / _ONLY_FOR_GM / _ONLY_FOR_VIPS / _
 `/evo` changes the class to its second form for the fee: Dark Wizard 0 -> Soul Master 1, Dark Knight 16 -> Blade Knight 17, Fairy Elf 32 -> Muse Elf 33, in one fenced DataServer transaction with the
 Zen debit. Messages MSG184-192: disabled, level, Zen, GM only, resets, credits, MSG190 for Magic Gladiators (no second class), MSG191 for an already evolved class, MSG192 on success. Assumptions: only the
 Class changes (stats, skills and quest bytes are kept), and the player is returned to character selection like after a reset so the client reloads the new class. Live tested with a native client.
+
+## /reload (Commands.ini [ReloadCommand], GM)
+
+MU_RELOAD_COMMAND_ENABLED / _SYNTAX (1 / /reload): `/reload 1` (or `monsters`), `/reload 2` (`shops`), `/reload 3` (`tables`); no argument prints MSG179/180. Game Masters with the `reload` permission only
+(MSG177/178/183). Every file is read and validated first; an invalid file leaves the running state unchanged and the player is told so.
+
+- 1 Monsters (MSG181): Monster.json and Spawns.json are read again and the whole population is replaced by fresh monsters (full life, spawn position); viewers get the delete packets and see the new ones. Assumption:
+  a reload resets all monsters. Not reloaded: NPC shop/vault spawns, and the kill-reward lists built at start-up (restart for those).
+- 2 Shops (MSG182): DataServer re-reads shop0..12.json (config/shops); stock sold afterwards is the new one.
+- 3 Tables (addition, English text): config/monsters ItemDropRate.json and ZenDropSystem.json and config/experience tables.
+  Not reloadable without a restart: every `.env` setting, the other JSON tables (gates, moves, GM list, resets, NPC buffers, events) and item/skill definitions. Live tested for permissions, monsters (object replaced, life
+  restored), shops (reply) and tables (hook); no test shows changed shop stock.

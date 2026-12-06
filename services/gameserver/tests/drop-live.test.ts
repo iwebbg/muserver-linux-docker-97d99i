@@ -6,6 +6,7 @@ import { World } from "../src/world.ts";
 import { readSimulationSettings } from "../src/config/simulation.ts";
 import { parseGmSystem } from "../src/config/gm-system.ts";
 import { experienceThreshold } from "../../dataserver/src/experience.ts";
+import { readMonsterSettings } from "../src/config/monsters.ts";
 import { parseGmDrop } from "../src/drop-command.ts";
 import { readItemDefinitions } from "../src/items/definitions.ts";
 const items = await readItemDefinitions("config/items");
@@ -25,7 +26,7 @@ const permissions = (drop: number) => ({
   unbanpost: 0,
   banchar: 0,
   unbanchar: 0,
-  reload: 0,
+  reload: drop,
   setlevel: drop,
   setzen: drop,
 });
@@ -60,7 +61,7 @@ test("the /drop arguments are validated against the item tables", async () => {
 });
 async function withGm(
   gmDrop: number | null,
-  steps: (c: { notice: (text: string) => Promise<string>; db: any }) => Promise<void>,
+  steps: (c: { notice: (text: string) => Promise<string>; db: any; world: World }) => Promise<void>,
 ) {
   const terrain = new Map([0].map((map) => [map, Buffer.alloc(65536)])),
     world = new World(
@@ -121,6 +122,7 @@ async function withGm(
     await until(() => client.snapshot().phase === "selected", "entry ready");
     await steps({
       db: f.db,
+      world,
       notice: async (text) => {
         packets.length = 0;
         client.send(rollingEncode(plain(text), profile.rolling));
@@ -186,5 +188,40 @@ test("a Game Master sets the level and Zen of a character durably", { timeout: 4
   });
   await withGm(null, async ({ notice }) => {
     assert.equal(await notice("/setzen DropOther 5"), "Only Game Masters can use the setzen command.");
+  });
+});
+test("a Game Master reloads monsters, shops and tables without a restart", { timeout: 40000 }, async () => {
+  await withGm(1, async ({ notice, world }) => {
+    assert.equal(await notice("/reload"), "1 - Monsters, 2 - Shops, 3 - Tables");
+    assert.equal(
+      await notice("/reload 1"),
+      "The monsters could not be reloaded; nothing changed.",
+      "monsters disabled here",
+    );
+    world.monsterReload = { directory: "config/monsters", settings: readMonsterSettings({}) };
+    assert.equal(world.monsters.size, 0);
+    assert.equal(await notice("/reload monsters"), "Monsters reloaded successfully.");
+    const first = world.monsters.size,
+      sample = [...world.monsters.values()][0]!;
+    assert.ok(first > 0);
+    sample.life = 1;
+    assert.equal(await notice("/reload 1"), "Monsters reloaded successfully.");
+    assert.equal(world.monsters.size, first);
+    const replaced = world.monsters.get(sample.id)!;
+    assert.notEqual(replaced, sample, "a fresh object replaces the old monster");
+    assert.equal(replaced.life, replaced.maxLife);
+    assert.equal(await notice("/reload 2"), "Shops reloaded successfully.");
+    let tables = 0;
+    world.reloadTables = async () => {
+      tables++;
+    };
+    assert.equal(await notice("/reload 3"), "Tables reloaded successfully.");
+    assert.equal(tables, 1);
+  });
+  await withGm(0, async ({ notice }) => {
+    assert.equal(await notice("/reload 2"), "You are not allowed to use the reload command.");
+  });
+  await withGm(null, async ({ notice }) => {
+    assert.equal(await notice("/reload 2"), "Only Game Masters can use the reload command.");
   });
 });
