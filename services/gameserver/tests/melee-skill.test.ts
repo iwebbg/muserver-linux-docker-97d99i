@@ -116,6 +116,7 @@ function prepared(w: World, learned = true) {
 const melee: [number, number, number, number, number][] = [
   [42, 396, 17, 100, 250],
   [43, 403, 17, 100, 240],
+  [52, 401, 32, 7, 250],
   [55, 400, 48, 90, 233],
 ];
 for (const [id, orb, heroClass, energy, percent] of melee)

@@ -1,5 +1,9 @@
 # Current status
 
+- M6 elf Penetration (52, orb 401): melee-table 1E/1D skill, normal ranged hit times 250% per target; the
+  shared strike spends one arrow per target like Multi Arrow. Focused shared-audio test and TypeScript pass.
+  Completed task cadence:7/10.
+
 - M6 Fire Slash defense down (55): before each 1D hit a 45% roll (retCalcSkillResistance double) lowers the
   monster's defense by 10% for 10 s (renewed by repeats), announced with a 0x19 animation and ended by a 1B
   cancel to viewers; viewport state bit 0x40 is not sent. Focused shared-audio tests and TypeScript pass.

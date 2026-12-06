@@ -11,7 +11,7 @@ export function swordSkillDamage(damage: number, energy: number, heroClass: numb
 }
 /** Melee skills the source routes through the 1E cast and 1D hit protocol (ProtocolAttack allowlist).
  * Each target takes one normal hit (gObjGetAttackDamage) scaled by skillDamage(). */
-export const meleeDurationSpells: ReadonlySet<number> = new Set([41, 42, 43, 55]);
+export const meleeDurationSpells: ReadonlySet<number> = new Set([41, 42, 43, 52, 55]);
 /** gObjAttack per-skill multiplier in percent, applied after the normal hit and its minimum; the
  * skill-specific energy divisor is 10 (30 for Magic Gladiators) unless the source says otherwise. */
 export function skillMultiplier(skill: number, energy: number, heroClass: number): number | null {
@@ -30,6 +30,8 @@ export function skillMultiplier(skill: number, energy: number, heroClass: number
       return 230 + Math.trunc(energy / 10);
     case 55:
       return 230 + Math.trunc(energy / 30);
+    case 52:
+      return 250;
     default:
       return null;
   }
