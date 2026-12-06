@@ -987,6 +987,9 @@ export class World {
       h.cLevel < gateRequiredLevel(entry, h.Class >> 4 === 3) ||
       !this.inGate(actor, entry)
     ) {
+      const needed = entry ? gateRequiredLevel(entry, h.Class >> 4 === 3) : 0;
+      if (entry && needed !== 0 && h.cLevel < needed && h.MapNumber === entry.map && this.inGate(actor, entry))
+        actor.send(commandNotice((this.messages ??= readMessagesSync()).text(319, needed)));
       clear();
       reply(h.MapNumber, h.MapPosX, h.MapPosY, h.MapDir);
       this.refresh();
