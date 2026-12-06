@@ -147,6 +147,12 @@ mechanics, with no new scalar setting. Nonmiss attacked0 messages share capacity
 with stagger4. It does not enable monster damage, summons or event AI. Source
 quirks, packet/queue contracts and evidence: COMBAT.md and MONSTERS.md.
 
+Prepared delayed monster knockback2 also follows MU_MONSTER_AI_ENABLED. The
+world-owned queue/position path is implemented, but no current skill/effect
+produces it; editing .env does not enable Lightning. Source150ms/shared-slot/
+stand/path mechanics require no new scalar or JSON table. Recreate GameServer
+for simulation setting changes. Scope and transport evidence: COMBAT.md.
+
 ## Monster population
 
 GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`

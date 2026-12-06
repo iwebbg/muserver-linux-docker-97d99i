@@ -1,3 +1,4 @@
+import { monsterBackSpring } from "./monster-knockback.ts";
 import { MonsterMessages } from "./monster-messages.ts";
 import { attackedMonster, monsterAttackedWall } from "./monster-attacked.ts";
 import {
@@ -32,6 +33,8 @@ interface State {
   pursuit: Actor | null;
   goal: PathCell;
   stand: PathCell | null;
+  pushed?: boolean; // Displacement since the last accepted path step.
+  forcedStand?: boolean; // Source TX/TY explicitly set by the position11 correction.
 }
 /** One owner mutates actor state. Workers receive only terrain/stand snapshots. */
 export class MonsterMotion {
@@ -42,7 +45,7 @@ export class MonsterMotion {
   private readonly playerStand: (map: number) => readonly number[];
   private readonly died: (monster: Monster, attacker: Actor) => void;
   private readonly attack: (monster: Monster, target: Actor) => void;
-  private readonly stopped: (monster: Monster) => void;
+  private readonly positioned: (monster: Monster) => void;
   private readonly actionTimes = new WeakMap<Monster, number>();
   private pool: PathExecutor | undefined;
   private cursor = 0;
@@ -62,13 +65,13 @@ export class MonsterMotion {
     createPool: () => PathExecutor = () => new MonsterPathPool(terrain, settings.workers, settings.queueLimit),
     actors: ReadonlyMap<number, Actor> = new Map(),
     playerStand: (map: number) => readonly number[] = () => [],
-    stopped: (monster: Monster) => void = () => {},
+    positioned: (monster: Monster) => void = () => {},
     attack: (monster: Monster, target: Actor) => void = () => {},
     died: (monster: Monster, attacker: Actor) => void = () => {},
   ) {
     this.attack = attack;
     this.died = died;
-    this.stopped = stopped;
+    this.positioned = positioned;
     this.actors = actors;
     this.playerStand = playerStand;
     this.terrain = terrain;
@@ -93,6 +96,17 @@ export class MonsterMotion {
       return;
     this.messages.attacked(monster, attacker, this.clock());
   }
+  knockback(monster: Monster, attacker: Actor) {
+    if (
+      this.closed ||
+      !this.settings.enabled ||
+      monster.life <= 0 ||
+      monsterAttribute(monster) === 100 ||
+      (monster.definition >= 100 && monster.definition <= 110)
+    )
+      return false;
+    return this.messages.knockback(monster, attacker, this.clock());
+  }
   death(monster: Monster, attacker: Actor, now = this.clock()) {
     return !this.closed && this.messages.died(monster, attacker, now);
   }
@@ -105,14 +119,18 @@ export class MonsterMotion {
     const cells = new Set<number>(this.playerStand(map));
     for (const state of this.states.values())
       if (state !== except && state.monster.life > 0 && state.monster.map === map) {
-        const end = state.route?.at(-1) ?? state.monster;
+        const end = state.forcedStand ? state.stand! : (state.route?.at(-1) ?? state.monster);
         cells.add(end.x + end.y * 256);
       }
     return cells;
   }
   target(monster: Monster): PathCell | undefined {
     const state = this.states.get(monster.id);
-    return state?.monster === monster ? state.route?.at(-1) : undefined;
+    return state?.monster === monster
+      ? state.forcedStand
+        ? (state.stand ?? undefined)
+        : state.route?.at(-1)
+      : undefined;
   }
   /** gObjMonsterRegen resets action state and sets NextActionTime=5000. */
   respawn(previous: Monster, monster: Monster) {
@@ -169,7 +187,7 @@ export class MonsterMotion {
           goal: { x: monster.x, y: monster.y },
           stand: null,
         });
-    // One stand snapshot per map/tick; message dispatch does not mutate it.
+    // One stand layer per map/tick, updated by accepted message2 displacements.
     // Avoid a full monster scan for every queued attacked message.
     const stands = new Map<number, Set<number>>();
     for (const state of this.states.values()) {
@@ -201,6 +219,30 @@ export class MonsterMotion {
           return;
         // Source monsters reserve stand tiles only after accepted paths.
         const occupied = stands.get(m.map)!;
+        if (message.code === 2) {
+          // MonsterStateProc case2 tests the attacker's map; ordinary owner
+          // identity/same-map/live checks above fence stale or reused sessions.
+          if (attacker.hero.MapNumber >= 11 && attacker.hero.MapNumber <= 16) return;
+          const to = monsterBackSpring(
+            m,
+            attacker.hero.MapDir,
+            (x, y) => terrain[x + y * 256]! | (occupied.has(x + y * 256) ? 2 : 0),
+            (size) => this.roll(size),
+          );
+          if (!to) return;
+          if (state.stand) occupied.delete(state.stand.x + state.stand.y * 256);
+          occupied.add(to.x + to.y * 256);
+          state.stand = to;
+          state.forcedStand = true;
+          state.pushed = !!state.route;
+          state.pending = null; // Fence the old worker token, including an out-and-back origin change.
+          m.x = to.x;
+          m.y = to.y;
+          // Source RecvPositionSetProc broadcasts11, preserves monster direction
+          // and PathCount/PathTime; pending paths still face origin validation.
+          this.positioned(m);
+          return;
+        }
         attackedMonster(
           m,
           state.mind,
@@ -222,16 +264,19 @@ export class MonsterMotion {
         state.mind = monsterMind();
         state.pending = null;
         if (state.pursuit) {
-          if (state.route) this.stopped(state.monster);
+          if (state.route) this.positioned(state.monster);
           state.route = null;
           state.pursuit = null;
         }
       }
-      if (!state.route) continue;
+      if (!state.route) {
+        state.pushed = false;
+        continue;
+      }
       const current = state.route[state.index]!,
         next = state.route[state.index + 1],
         m = state.monster;
-      if (current.x !== m.x || current.y !== m.y) {
+      if (!state.pushed && (current.x !== m.x || current.y !== m.y)) {
         state.route = null;
         continue;
       }
@@ -239,7 +284,11 @@ export class MonsterMotion {
         state.route = null;
         continue;
       }
-      const direction = monsterDirections.findIndex(([dx, dy]) => m.x + dx === next.x && m.y + dy === next.y),
+      // Source MoveMonsterProc uses stored PathDir/absolute PathX,Y even after
+      // a push; do not infer a different speed/direction from displaced XY.
+      const direction = monsterDirections.findIndex(
+          ([dx, dy]) => current.x + dx === next.x && current.y + dy === next.y,
+        ),
         duration = direction % 2 === 0 ? 520 : 400;
       // Active user.cpp MoveMonsterProc forces normal monsters to 400/520ms.
       // Its elapsed comparison is strict >, one step per tick, with no catch-up burst.
@@ -247,6 +296,7 @@ export class MonsterMotion {
       m.x = next.x;
       m.y = next.y;
       m.direction = direction;
+      state.pushed = false;
       state.index++;
       state.stepAt = now;
       if (state.index + 1 === state.route.length) state.route = null;
@@ -342,6 +392,8 @@ export class MonsterMotion {
                 return;
             }
           }
+          state.pushed = false;
+          state.forcedStand = false;
           state.pursuit = enemy;
           state.stand = path.at(-1)!;
           state.route = path.map((p) => Object.freeze({ x: p.x, y: p.y }));

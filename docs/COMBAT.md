@@ -1013,3 +1013,53 @@ The three active scrolls can now be purchased from source Pasi254/shop2 in
 Lorencia. Staff stock uses the same combined base durability as this combat
 profile; actual purchase/learn/equip/cast/wear/sale/reentry is checked under
 audio. Commerce scope, operator paths and source price evidence: ITEMS.md.
+
+## Prepared ordinary monster knockback message2
+
+The world owner can now queue source message2 with150ms delay on the same
+MAXMESSAGE10 slots as attacked0/stagger4/death1. This is a foundation for Lightning
+and other verified producers; no player skill, weapon effect or monster spell
+currently produces2, and no new client request is acknowledged. Existing cast
+handlers and their skill allowlists are unchanged.
+
+user.cpp gObjAddMsgSendDelay/MsgProc and gObjMonster.cpp case2 select the behavior.
+First free slot wins; at capacity the first active2 slot may be replaced by any
+new code WITHOUT its requested delay. Strict DWORD now>deadline and source wrap
+behavior remain, including the immediate replacement deadline. Future6/7 handlers
+must join that same source replacement policy when implemented. An all0/4/1 queue
+still rejects new entries when full. Corpses drain2 without moving; death1 remains
+owned by the existing durable drop producer.
+
+UserAttack.cpp gObjBackSpring uses the attacker's CURRENT direction at dispatch,
+reversed on raw rand()%3==0, for one RoadPathTable tile. Safe1/stand2/blocked4/wall8
+and map boundaries refuse. A successful move updates actual monster XY and its
+stand/TX/TY layer, then broadcasts plain11 to existing viewers. Example monster512
+at183,129: c107110200b781. HP/items/EXP/MP and durability are untouched. No actor
+or SQL resource mutation is needed. Dynamic stand changes are visible to later
+messages in the same tick, so two pushed monsters cannot claim the same stand.
+
+The source clears a CHARACTER path only. An existing MONSTER path retains its
+absolute waypoints, stored direction and strict400/520ms clock after a push;
+its next step can return to an earlier path cell. The position11 stand/TX/TY
+stays at the pushed point until a new path is accepted, even while that old path
+advances. The owner preserves this source quirk, not a fabricated fresh route.
+Pending worker tokens are invalidated on a push, including an out-and-back XY
+change; old replies cannot restore the old route. Normal path admission/bounds
+and non-push AI behavior retain their existing contract.
+
+Queued attacker and target identities are checked on the authoritative owner.
+Disconnected/replaced actors, cross-map/dead attackers, monster ID reuse, corpses,
+closed/disabled simulation, traps and summon-attribute100 are excluded. Source
+case2's attacker maps11..16 exclusion is retained. Other event/summon/PvP paths
+and teleport/freeze effects remain outside this ordinary-monster scope. This
+prepared reaction follows MU_MONSTER_AI_ENABLED; no new setting/table is added.
+
+Eight focused audio checks include5120 compiled literal gObjBackSpring states,
+3000 compiled mixed queue operations, strict deadlines/terrain/stand/path/worker
+fencing and lifecycle cases. Native TCP checks inject only server-owned queued
+messages: both viewers receive exact plain11, late reentry sees authoritative
+coordinates, resources remain unchanged, and eleven full-queue requests emit
+ten bounded corrections. These prove dispatch/transport, not Lightning casting
+or physical Windows/browser animation. Adjacent attacked/stagger, path/respawn,
+combat/reward and spell checks plus TypeScript pass. Evidence: ignored
+.local/knockback-_.log/.local/monster-knockback_.log and audio receipts.

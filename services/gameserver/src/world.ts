@@ -338,6 +338,16 @@ export class World {
     if (this.monsters.get(monster.id) === monster && this.actors.get(attacker.id) === attacker)
       this.monsterMotion.attacked(monster, attacker);
   }
+  monsterKnockback(monster: Monster, attacker: Actor) {
+    if (
+      this.monsters.get(monster.id) !== monster ||
+      this.actors.get(attacker.id) !== attacker ||
+      attacker.hero.Life <= 0 ||
+      attacker.hero.MapNumber !== monster.map
+    )
+      return false;
+    return this.monsterMotion.knockback(monster, attacker);
+  }
   monsterStagger(monster: Monster) {
     if (this.monsters.get(monster.id) === monster) this.monsterMotion.stagger(monster);
   }

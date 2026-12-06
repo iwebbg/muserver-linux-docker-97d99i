@@ -6,6 +6,33 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-knockback": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-knockback.test.ts"],
+  ],
+  "monster-knockback-live": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-knockback-live.test.ts"],
+  ],
+  "knockback-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-knockback.ts",
+      "services/gameserver/src/monster-messages.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/tests/monster-knockback.test.ts",
+      "services/gameserver/tests/monster-knockback-reference.ts",
+      "services/gameserver/tests/monster-knockback-live.test.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/MONSTERS.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
+
   "scroll-commerce": [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/scroll-commerce.test.ts"],
   ],
