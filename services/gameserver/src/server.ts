@@ -2404,6 +2404,7 @@ export function createGameServer(
                 if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
                 inventoryRevision = result.revision;
                 send(commandNotice(resetCommandMessage(result.reason, messages, grand, result.limit ?? null)));
+                if (result.reason === "item") send(commandNotice(messages.text(310, result.limit, result.itemName)));
                 // MSG318: the credits the reset rule added to the account (older cached replies carry none).
                 if (result.ok && Number.isSafeInteger(result.creditsAdded) && result.creditsAdded > 0)
                   send(commandNotice(messages.text(318, result.creditsAdded)));

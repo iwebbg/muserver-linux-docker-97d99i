@@ -169,7 +169,6 @@ test("unique class/current-range selection, prerequisites and unsupported policy
   for (const [field, value] of [
     ["bonusPointsFormula", 5],
     ["bonusPointsFormula", 6],
-    ["requireItem", 1],
   ] as const) {
     const changed = editable(rules.reset);
     changed[0]!.normal[field] = value;
@@ -355,3 +354,42 @@ test(
     }
   },
 );
+
+test("requireItem consumes the required bag items, refuses a missing or stacking item and keeps equipment", async () => {
+  const rules = await readResetRuleTables("config/commands"),
+    current = hero(),
+    rows = editable(rules.reset);
+  rows[0]!.normal.requireItem = 1;
+  rows[0]!.vip.requireItem = 1;
+  // Jewel of Bless (group 14, index 13) +0, twice.
+  rows[0]!.requiredItem = { group: 14, index: 13, name: "Jewel of Bless", level: 0, count: 2 };
+  const parsed = parseResetRules(rows),
+    bag = Buffer.alloc(760, 255),
+    put = (slot: number, definition: number, level: number) => {
+      bag.fill(0, slot * 10, slot * 10 + 10);
+      bag[slot * 10] = definition & 255;
+      bag[slot * 10 + 1] = level << 3;
+      bag[slot * 10 + 7] = definition > 255 ? 128 : 0;
+    };
+  put(0, 14 * 32 + 13, 0); // worn slots are never consumed
+  put(12, 14 * 32 + 13, 0);
+  const missing = resetCharacter(current, bag, parsed, enabled, 0, 1000);
+  assert.equal(missing.ok, false);
+  assert.equal(missing.reason, "item");
+  assert.equal((missing as { limit?: number }).limit, 2);
+  assert.equal((missing as { itemName?: string }).itemName, "Jewel of Bless");
+  assert.deepEqual(missing.itemSlots, []);
+  put(13, 14 * 32 + 13, 1); // wrong level
+  assert.equal(resetCharacter(current, bag, parsed, enabled, 0, 1000).reason, "item");
+  put(14, 14 * 32 + 13, 0);
+  const done = resetCharacter(current, bag, parsed, enabled, 0, 1000);
+  assert.equal(done.ok, true);
+  assert.deepEqual(done.itemSlots, [12, 14]);
+  const after = Buffer.from(done.Inventory, "hex");
+  assert.equal(after.subarray(0, 10).equals(bag.subarray(0, 10)), true, "worn slot kept");
+  assert.equal(after.subarray(120, 130).equals(Buffer.alloc(10, 255)), true);
+  assert.equal(after.subarray(130, 140).equals(bag.subarray(130, 140)), true, "wrong-level item kept");
+  assert.equal(after.subarray(140, 150).equals(Buffer.alloc(10, 255)), true);
+  rows[0]!.requiredItem = { group: 14, index: 3, name: "Large Healing Potion", level: 0, count: 1 };
+  assert.equal(resetCharacter(current, bag, parseResetRules(rows), enabled, 0, 1000).reason, "unsupported_policy");
+});

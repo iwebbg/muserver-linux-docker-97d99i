@@ -60,8 +60,8 @@ selected tier's clearInventory mode.
 requireEmptyInventory0 skips the check,1 requires empty worn slots0..11 and2
 requires all76 slots empty, using the existing item10 empty marker. These checks
 run before clearing: clearInventory cannot satisfy a prerequisite by deleting
-the required equipment itself. requireItem must still be0; item-requirement
-semantics and ambiguous formula IDs remain future work.
+the required equipment itself. requireItem 1 consumes the rule's requiredItem (see below);
+ambiguous formula IDs remain future work.
 
 Price must fit0..2000000000 and rewards must fit their real destinations. Free
 points and final maxima must fit the native F3/03 WORD fields (<=65535); attributes
@@ -240,3 +240,11 @@ real roster with exact retained bag/all-empty inventory bytes. Defaults stay0.
 All database seeding and mutations occur in temporary PostgreSQL instances.
 Physical chat UI, upgraded Windows executable parity, deployment, full simulation
 leveling remain unverified/unimplemented as applicable.
+
+## Required item (requireItem)
+
+With the selected tier's `requireItem` 1, the matching rule's `requiredItem` (group, index, level, count) must be present in the bag: `count` items with that exact definition and +level, one per slot, slots
+12..75 only (worn items are never consumed). They are removed in the same transaction as the counters and fee (the location trigger retires live serials; reservations stay). A shortage refuses with
+MSG309 and MSG310 ("You need %dx%s.", name from `requiredItem.name`) and changes nothing. Stacking items (potions, arrows/bolts) keep their quantity in the durability byte and are refused as
+unsupported_policy. The reply lists the consumed slots (`itemSlots`); GameServer checks they are bag slots and that the returned inventory equals the original minus exactly those slots (and the clear range).
+Assumption: DarksTeam consumes the items on success only. Unit tested for the reset rule function; no live database test of the consumption yet.

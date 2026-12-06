@@ -26,6 +26,8 @@ export function resetCommandMessage(reason: string, messages: Messages, grand = 
       return messages.text(grand ? 207 : 33, needed());
     case "money":
       return messages.text(grand ? 211 : 36, needed());
+    case "item":
+      return messages.text(309);
     case "reset_limit":
       return messages.text(grand ? 210 : 35);
     case "equipment":
@@ -65,7 +67,18 @@ export function validateResetReply(hero: Hero, result: any, revision: number, gr
     typeof n === "number" && Number.isInteger(n) && n >= 0 && n <= max;
   if (![0, 1, 2].includes(result?.inventoryClear) || (!result?.ok && result.inventoryClear !== 0))
     throw Error("Invalid reset inventory policy");
+  // Consumed required items (older cached replies carry none): bag slots only, never on a refusal.
+  const itemSlots: unknown = result.itemSlots ?? [];
+  if (
+    !Array.isArray(itemSlots) ||
+    (!result.ok && itemSlots.length) ||
+    itemSlots.some((slot, i) => !Number.isInteger(slot) || slot < 12 || slot > 75 || itemSlots.indexOf(slot) !== i)
+  )
+    throw Error("Invalid reset item slots");
+  if (result.reason === "item" && (typeof result.itemName !== "string" || !/^[\x20-\x7e]{1,64}$/.test(result.itemName)))
+    throw Error("Invalid reset item name");
   const expectedInventory = Buffer.from(hero.Inventory, "hex");
+  for (const slot of itemSlots as number[]) expectedInventory.fill(255, slot * 10, slot * 10 + 10);
   if (result.inventoryClear) expectedInventory.fill(255, 0, result.inventoryClear === 1 ? 120 : 760);
   if (
     typeof result?.ok !== "boolean" ||

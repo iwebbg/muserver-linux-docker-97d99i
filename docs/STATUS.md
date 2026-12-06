@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam reset required item (task 52): requireItem consumes `requiredItem` count from the bag on /reset and /grandreset (MSG309/310); stacking items stay unsupported. Rule-function and message tests; no live DB test of the deletion.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:52/10 (owner-run regression pending).
 - DarksTeam MSG318 (task 51): reset/grand reset replies carry creditsAdded and the player gets "%d credits has been added to your account.". DataServer and native live tests updated.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:51/10 (owner-run regression pending).
 - DarksTeam MSG235 (task 50): the non-VIP entry hint now has its first line "You are currently not a vip member." Live test updated.

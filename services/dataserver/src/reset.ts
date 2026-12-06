@@ -95,6 +95,7 @@ function applyReset(
     credits,
     Inventory: inventory.toString("hex"),
     inventoryClear: 0,
+    itemSlots: [] as number[],
   });
   if (!policy.enabled) return refuse("disabled");
   if (hero.Life <= 0) return refuse("dead");
@@ -118,7 +119,23 @@ function applyReset(
   if (nextCount > 2147483647 || (maximum(rule) !== -1 && nextCount > maximum(rule))) return refuse("reset_limit");
   if (grand && hero.Resets < requiredResets) return refuse("resets", requiredResets);
   if (hero.cLevel < tier.minLevel) return refuse("level", tier.minLevel);
-  if (tier.requireItem || [5, 6].includes(tier.bonusPointsFormula)) return refuse("unsupported_policy");
+  if ([5, 6].includes(tier.bonusPointsFormula)) return refuse("unsupported_policy");
+  // requireItem: `count` bag items (slots 12..75) of the rule's group/index/level are consumed, one per slot. Stacking
+  // items (potions, arrows/bolts) keep their quantity in the durability byte, so they are not supported here.
+  const wanted = rule.requiredItem.group * 32 + rule.requiredItem.index,
+    itemSlots: number[] = [];
+  if (tier.requireItem) {
+    if ((wanted >= 14 * 32 && wanted <= 14 * 32 + 8) || wanted === 135 || wanted === 143)
+      return refuse("unsupported_policy");
+    for (let slot = 12; slot < 76 && itemSlots.length < rule.requiredItem.count; slot++)
+      if (
+        (inventory[slot * 10]! | ((inventory[slot * 10 + 7]! & 128) << 1)) === wanted &&
+        ((inventory[slot * 10 + 1]! >> 3) & 15) === rule.requiredItem.level
+      )
+        itemSlots.push(slot);
+    if (itemSlots.length < rule.requiredItem.count)
+      return { ...refuse("item", rule.requiredItem.count), itemName: rule.requiredItem.name };
+  }
   const occupied = (first: number, end: number) => {
     for (let slot = first; slot < end; slot++)
       if ((inventory[slot * 10]! | ((inventory[slot * 10 + 7]! & 128) << 1)) !== 511) return true;
@@ -158,6 +175,7 @@ function applyReset(
     MaxMana = base.Mana + (stats.Energy - base.Energy) * growth[1]!;
   if (MaxLife <= 0 || MaxMana < 0 || MaxLife > 65535 || MaxMana > 65535) return refuse("numeric_limit");
   const nextInventory = Buffer.from(inventory);
+  for (const slot of itemSlots) nextInventory.fill(255, slot * 10, slot * 10 + 10);
   if (tier.clearInventory) nextInventory.fill(255, 0, tier.clearInventory === 1 ? 120 : 760);
   return {
     ok: true,
@@ -181,5 +199,7 @@ function applyReset(
     credits: credits + tier.bonusCredits,
     Inventory: nextInventory.toString("hex"),
     inventoryClear: tier.clearInventory,
+    itemSlots,
+    ...(tier.requireItem ? { itemName: rule.requiredItem.name } : {}),
   };
 }

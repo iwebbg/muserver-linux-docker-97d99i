@@ -210,7 +210,6 @@ test("grandreset refuses missing/overlapping ranges, level/reset thresholds, uns
   for (const [key, value] of [
     ["bonusPointsFormula", 5],
     ["bonusPointsFormula", 6],
-    ["requireItem", 1],
   ] as const) {
     const rows = editable(rules.grandReset);
     rows[0]!.normal[key] = value;

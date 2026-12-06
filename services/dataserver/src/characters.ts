@@ -639,7 +639,7 @@ export class Characters {
       } catch {
         throw new DataFailure(409);
       }
-      if (result.ok && result.inventoryClear) {
+      if (result.ok && (result.inventoryClear || result.itemSlots.length)) {
         if (!this.catalog) throw new DataFailure(409);
         try {
           if (storedInventory(bytes, this.catalog).some((item) => item.definition === 389))
@@ -659,7 +659,9 @@ export class Characters {
           .where({ AccountID: input.account, Name: input.name })
           .update({
             ...Object.fromEntries(resetStateFields.map((key) => [key, result[key]])),
-            ...(result.inventoryClear ? { Inventory: Buffer.from(result.Inventory, "hex") } : {}),
+            ...(result.inventoryClear || result.itemSlots.length
+              ? { Inventory: Buffer.from(result.Inventory, "hex") }
+              : {}),
           });
         if (result.credits !== credits) {
           if (creditRow)

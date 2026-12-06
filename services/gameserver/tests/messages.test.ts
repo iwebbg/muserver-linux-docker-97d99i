@@ -81,6 +81,8 @@ test("reset and grandreset refusals use the DarksTeam texts and the policy value
   assert.equal(resetCommandMessage("equipment", m), "Please remove your equipment first.");
   assert.equal(resetCommandMessage("no_rule", m), "You cannot reset right now.");
   assert.equal(resetCommandMessage("reset", m), "You have been successfully resetted.");
+  assert.equal(resetCommandMessage("item", m), "You dont have the required item to reset.");
+  assert.equal(m.text(310, 2, "Jewel of Bless"), "You need 2xJewel of Bless.");
   assert.equal(resetCommandMessage("disabled", m, true), "Grand Reset command is currently disabled.");
   assert.equal(resetCommandMessage("resets", m, true, 10), "You must have at least 10 resets.");
   assert.equal(resetCommandMessage("money", m, true, 9), "You need 9 zen to make a grand reset.");
