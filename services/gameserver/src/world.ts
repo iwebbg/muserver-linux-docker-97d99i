@@ -560,6 +560,7 @@ export class World {
     if (this.playerDeaths.has(actor)) return;
     actor.rest = undefined;
     this.combat.forgetShield(actor);
+    this.trades.forget(actor);
     this.playerDeaths.set(actor, this.clock());
     this.sync(actor);
     this.routes.delete(actor);

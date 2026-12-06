@@ -5,8 +5,9 @@
   resent when the window closes). Two real NativeSession clients complete a trade of one item each plus zen
   (invitation, offers, money, ready flags, durable swap, serial audit clean) and cancel one with nothing changed.
   Stale revisions or a failed settlement close the window with result 2/0 and move nothing. Not yet: trade
-  restrictions by item kind/event map, cancel on death or distance. Focused shared-audio tests and TypeScript pass.
-  Completed task cadence:9/10.
+  restrictions by item kind/event map, cancel on distance. A trader's death now cancels the open window
+  (result 0 to the partner). Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:10/10.
 
 - M5 durable trade settlement (DataServer `trade-settle`, items/trade.ts): one transaction over both selected
   characters locks both leases and characters in account order, fences revision and inventory hash, removes the

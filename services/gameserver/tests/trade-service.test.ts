@@ -226,3 +226,14 @@ test("both ready flags settle once; success, failure, unavailable settlement and
   assert.equal(b.packets.filter((p) => p[2] === 0x3d).length, 5, "a cancel with no trade still answers");
   await world.close();
 });
+test("a trader's death cancels the open window for both sides", async () => {
+  const { world, make } = fixture(),
+    a = make("Alpha"),
+    b = make("Bravo");
+  world.trades.request(a, b.id);
+  world.trades.answer(b, true);
+  world.playerDied(a);
+  assert.equal(world.trades.has(a) || world.trades.has(b), false);
+  assert.equal(b.packets.filter((p) => p[2] === 0x3d).at(-1)![3], 0);
+  await world.close();
+});
