@@ -1,3 +1,4 @@
+import type { StatLimit } from "./stat-limits.ts";
 export interface AddCommandSettings {
   readonly enabled: boolean;
   readonly minLevel: number;
@@ -6,6 +7,8 @@ export interface AddCommandSettings {
   readonly maxStat: number;
   readonly onlyGm: boolean;
   readonly onlyVip: boolean;
+  /** Character.ini per-class stat maxima (config/commands/CharacterStatLimits.json); empty = MU_MAX_STAT for all. */
+  readonly classLimits?: ReadonlyMap<number, StatLimit>;
 }
 /** DTData/Commands.ini AddCommand and Common.ini Other/65kMaxStats=0.
  * The public smallint stat columns retain their signed32767 bound. */

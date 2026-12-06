@@ -624,3 +624,9 @@ Host path config/monsters/ZenDropSystem.json (read-only mount `/config/monsters`
 (null = the source's -1; `monster` is the definition number; levels are the monster level; rate is out of 1000). Active for ordinary monster kills: each matching row rolls independently
 (assumption) and drops a uniform amount between minZen and maxZen as an extra Zen pile at the monster, through the same delayed, fenced ground award as other drops. The shipped file keeps the
 one original row. Unit tested; no live kill test of an extra pile.
+
+## Character.ini per-class stat limits
+
+Host path config/commands/CharacterStatLimits.json (read-only mount `/config/commands`, MU_COMMANDS_DIR, DataServer): one row per class code (0, 1, 16, 17, 32, 33, 48) with `Strength`, `Dexterity`,
+`Vitality`, `Energy`. Active for point allocation and /addstr, /addagi, /addvit, /addene: the cap of a stat is the class row bounded by MU_MAX_STAT (a class without a row uses MU_MAX_STAT).
+The shipped rows keep the original 32767. The 'limit' of a stat_limit refusal is that cap. Unit tested; no live client test.

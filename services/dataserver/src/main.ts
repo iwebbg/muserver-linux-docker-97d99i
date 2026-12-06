@@ -4,6 +4,7 @@ import { readPkClearSettings } from "./config/pk-clear.ts";
 import { readGrandResetCommandSettings, readResetCommandSettings } from "./config/reset-command.ts";
 import { readResetRuleTables } from "./config/reset-rules.ts";
 import { readAddCommandSettings } from "./config/add-command.ts";
+import { readStatLimits } from "./config/stat-limits.ts";
 import { readVaultCommandSettings } from "./config/vault-command.ts";
 import { readVipSettings } from "./config/vip.ts";
 import { readCharacterSettings } from "./config/characters.ts";
@@ -18,7 +19,10 @@ if (!Number.isInteger(port) || port < 1 || port > 65535 || secret.length < 32)
   throw Error("Invalid DataServer configuration");
 const characterSettings = readCharacterSettings(process.env),
   vaultCommand = readVaultCommandSettings(process.env),
-  addCommand = readAddCommandSettings(process.env),
+  addCommand = {
+    ...readAddCommandSettings(process.env),
+    classLimits: await readStatLimits(process.env.MU_COMMANDS_DIR),
+  },
   resetCommand = readResetCommandSettings(process.env),
   grandResetCommand = readGrandResetCommandSettings(process.env),
   pkClearCommand = readPkClearSettings(process.env),

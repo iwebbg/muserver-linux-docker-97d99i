@@ -211,3 +211,51 @@ test("GM/VIP restrictions use locked SQL character state and database expiry tim
     await f.close();
   }
 });
+test("Character.ini per-class limits cap /add and point allocation below MU_MAX_STAT", async () => {
+  const { parseStatLimits, readStatLimits, statCap } = await import("../src/config/stat-limits.ts"),
+    { allocateStat } = await import("../src/stat-allocation.ts");
+  const shipped = await readStatLimits();
+  assert.equal(shipped.size, 7);
+  assert.ok([...shipped.values()].every((l) => statFields.every((f) => l[f] === 32767)));
+  const limits = parseStatLimits({ classes: [{ class: 0, Strength: 50, Dexterity: 60, Vitality: 70, Energy: 80 }] }),
+    capped = { ...policy, classLimits: limits };
+  assert.deepEqual(
+    statFields.map((f) => statCap(capped, 0, f)),
+    [50, 60, 70, 80],
+  );
+  assert.equal(statCap(capped, 16, "Strength"), 32767, "a class without a row keeps MU_MAX_STAT");
+  assert.equal(statCap({ ...capped, maxStat: 40 }, 0, "Energy"), 40, "MU_MAX_STAT stays the upper bound");
+  const hero = {
+    ...characterTemplate(0)!,
+    Class: 0,
+    cLevel: 100,
+    CtlCode: 0,
+    IsVip: 0,
+    VipExpirationTime: 0,
+    LevelUpPoint: 100,
+    Money: 1000,
+    Strength: 45,
+  };
+  const ok = addStats(hero, 0, 5, capped, 1000);
+  assert.deepEqual([ok.ok, ok.Strength], [true, 50]);
+  const refused = addStats(hero, 0, 6, capped, 1000);
+  assert.deepEqual([refused.ok, refused.reason, (refused as { limit?: unknown }).limit], [false, "stat_limit", 50]);
+  assert.equal(allocateStat({ ...hero, Strength: 49, Life: 10, Mana: 10 }, 0, statCap(capped, 0, "Strength")).ok, true);
+  assert.equal(
+    allocateStat({ ...hero, Strength: 50, Life: 10, Mana: 10 }, 0, statCap(capped, 0, "Strength")).reason,
+    "stat_limit",
+  );
+  for (const bad of [
+    { classes: [{ class: 2, Strength: 5, Dexterity: 5, Vitality: 5, Energy: 5 }] },
+    { classes: [{ class: 0, Strength: 0, Dexterity: 5, Vitality: 5, Energy: 5 }] },
+    { classes: [{ class: 0, Strength: 5, Dexterity: 5, Vitality: 5, Energy: 32768 }] },
+    {
+      classes: [
+        { class: 0, Strength: 5, Dexterity: 5, Vitality: 5, Energy: 5 },
+        { class: 0, Strength: 5, Dexterity: 5, Vitality: 5, Energy: 5 },
+      ],
+    },
+    {},
+  ])
+    assert.throws(() => parseStatLimits(bad), /stat limit/);
+});

@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam Character.ini (task 24): config/commands/CharacterStatLimits.json per-class stat maxima for point allocation and the add commands, bounded by MU_MAX_STAT. Unit tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:24/10 (owner-run regression pending).
 - Test completion (task 22): ZenDropSystem now has a kill-level test: matching rows add independent piles at the monster, filtered rows add none, the ordinary drop is
   unchanged. Completed task cadence:22/10 (owner-run regression pending).
 - Test completion (task 23): DynamicExpSystem bracket, ExpSystem map bonus, reset range and VIP bonus are checked against the awarded experience of a real kill.

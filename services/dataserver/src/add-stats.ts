@@ -1,4 +1,5 @@
 import type { AddCommandSettings } from "./config/add-command.ts";
+import { statCap } from "./config/stat-limits.ts";
 export const statFields = ["Strength", "Dexterity", "Vitality", "Energy"] as const;
 export const statStateFields = [...statFields, "LevelUpPoint", "Money", "Life", "Mana", "MaxLife", "MaxMana"] as const;
 export interface StatHero {
@@ -68,7 +69,7 @@ export function addStats(hero: StatHero, stat: number, amount: number, policy: A
               ? "amount"
               : hero.LevelUpPoint < amount
                 ? "points"
-                : hero[field] + amount > policy.maxStat
+                : hero[field] + amount > statCap(policy, hero.Class, field)
                   ? "stat_limit"
                   : hero.Money < policy.price
                     ? "money"
@@ -81,7 +82,7 @@ export function addStats(hero: StatHero, stat: number, amount: number, policy: A
         : reason === "money"
           ? policy.price
           : reason === "stat_limit"
-            ? policy.maxStat
+            ? statCap(policy, hero.Class, field)
             : null;
     return { ok: false, reason, limit, ...state };
   }

@@ -1,0 +1,12 @@
+{
+  "_comment": "DarksTeam DTData/Character.ini: the most points one stat of a class may hold (class codes 0 DW, 1 SM, 16 DK, 17 BK, 32 Elf, 33 ME, 48 MG). MU_MAX_STAT stays the upper bound; a class without a row uses it. Used by the stat point allocation and /addstr, /addagi, /addvit, /addene. Edit directly and recreate DataServer.",
+  "classes": [
+    { "class": 0, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 },
+    { "class": 1, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 },
+    { "class": 16, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 },
+    { "class": 17, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 },
+    { "class": 32, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 },
+    { "class": 33, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 },
+    { "class": 48, "Strength": 32767, "Dexterity": 32767, "Vitality": 32767, "Energy": 32767 }
+  ]
+}

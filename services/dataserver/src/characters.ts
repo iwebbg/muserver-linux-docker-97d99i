@@ -25,7 +25,8 @@ import {
   type ResetCommandSettings,
 } from "./config/reset-command.ts";
 import type { ResetRuleTables } from "./config/reset-rules.ts";
-import { addStats, statStateFields } from "./add-stats.ts";
+import { addStats, statFields, statStateFields } from "./add-stats.ts";
+import { statCap } from "./config/stat-limits.ts";
 import { readAddCommandSettings, type AddCommandSettings } from "./config/add-command.ts";
 import { readVaultCommandSettings, type VaultCommandSettings } from "./config/vault-command.ts";
 import { repairInventory } from "./items/repair.ts";
@@ -2057,7 +2058,11 @@ export class Characters {
         throw new DataFailure(409);
       let result;
       try {
-        result = allocateStat(hero, input.stat, this.addCommand.maxStat);
+        result = allocateStat(
+          hero,
+          input.stat,
+          statCap(this.addCommand, hero.Class, statFields[input.stat] ?? "Strength"),
+        );
       } catch {
         throw new DataFailure(409);
       }
