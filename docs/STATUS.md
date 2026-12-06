@@ -1,5 +1,10 @@
 # Current status
 
+- M6 wing socket coverage: a real client wearing Fairy Wings (+2) regenerates 2% of MaxLife after the seventh
+  second through the owner's queued `life-heal`, and the wing-wear closure commits one durability point durably
+  (DB, live hero and item-location audit agree). Test-only change, no cadence count. Focused shared-audio tests
+  and TypeScript pass.
+
 - M6 Elf Heal on a party member now has a socket test: two real NativeSession clients form a party, the elf casts
   Heal (C3/19) on the wounded member, the member's own connection commits the Life through `life-heal` (DB Life,
   live hero and the 0x26 refill agree) and the caster pays the MP. Windows animation acceptance is still pending.
