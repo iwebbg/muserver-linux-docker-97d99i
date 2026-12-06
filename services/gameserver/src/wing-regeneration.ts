@@ -1,10 +1,15 @@
 import type { Actor } from "./world.ts";
-/** UserUseItem gObjRestPotionFill, the not-resting branch: Fairy Wings (12/0) carry the life regeneration
- * option, worth Option3 percent (1..4) of the maximum Life while the wing has durability. */
+import { wingOption } from "./combat-profile.ts";
+/** UserUseItem gObjRestPotionFill, the not-resting branch: a worn wing whose additional option is life
+ * regeneration (12/0, or a second-generation wing per wingOption) returns Option3 percent (1..4) of the maximum
+ * Life while it has durability. Only supported wings count (no skill bit, no excellent bits except 0x20). */
 export function wingRegenerationPercent(inventory: string) {
-  const bytes = Buffer.from(inventory.slice(140, 160), "hex");
-  if (bytes.length !== 10 || (bytes[0]! | ((bytes[7]! & 128) << 1)) !== 384 || bytes[2]! < 1) return 0;
-  return (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0);
+  const bytes = Buffer.from(inventory.slice(140, 160), "hex"),
+    id = bytes.length === 10 ? bytes[0]! | ((bytes[7]! & 128) << 1) : 0;
+  if (id < 384 || id > 390 || bytes[2]! < 1 || bytes[1]! & 128) return 0;
+  const flags = bytes[7]! & 63;
+  if (flags !== 0 && !(flags === 0x20 && id >= 387)) return 0;
+  return wingOption(id - 384, flags) === "regeneration" ? (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0) : 0;
 }
 /** Every seventh counted second the wing returns percent of MaxLife through the owner's own connection.
  * Corrections: a dead player gets nothing (the source never tests Life and would raise a corpse), and no

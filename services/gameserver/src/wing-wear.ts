@@ -1,9 +1,12 @@
 import type { Actor } from "./world.ts";
-/** A plain first-generation wing (12/0..2) with durability left in the wing slot (7). */
+/** A plain wing (12/0..6) with durability left in the wing slot (7); the 0x20 option bit is allowed on 12/3..6. */
 export function wornWing(inventory: string) {
   const bytes = Buffer.from(inventory.slice(140, 160), "hex"),
     id = bytes[0]! | ((bytes[7]! & 128) << 1);
-  return bytes.length === 10 && id >= 384 && id <= 386 && bytes[2]! > 0;
+  const flags = bytes[7]! & 63;
+  return (
+    bytes.length === 10 && id >= 384 && id <= 390 && bytes[2]! > 0 && (flags === 0 || (flags === 0x20 && id >= 387))
+  );
 }
 /** UserMagic gObjSecondDurDown: every tenth second of a selection the worn wing adds 1 to its small
  * counter; above 564 the counter resets and one durability point is lost (about every 94 minutes).

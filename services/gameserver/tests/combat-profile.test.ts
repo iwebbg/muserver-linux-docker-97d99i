@@ -122,7 +122,7 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     equip(h, 0, 0);
     const data = Buffer.from(h.Inventory, "hex");
     if (mode === "excellent") data[7]! |= 1;
-    if (mode === "accessory") equip(h, 7, 387); // second-generation wings stay unsupported
+    if (mode === "accessory") equip(h, 7, 391); // a non-wing 12/x item in the wing slot stays unsupported
     if (mode === "unknown") data[0] = Array.from({ length: 224 }, (_, id) => id).find((id) => !definitions.has(id))!;
     if (mode === "stat") h.Strength = 32768;
     if (mode === "additional") {
@@ -133,6 +133,48 @@ test("combat profiles refuse unsupported worn effects, unknown definitions and o
     if (!["accessory", "slot"].includes(mode)) h.Inventory = data.toString("hex");
     assert.equal(deriveCombatProfile(h, definitions, settings), null, mode);
   }
+});
+test("second-generation wings pick their additional option by the 0x20 bit and refuse the other excellent bits", () => {
+  const base = () => {
+      const h = hero(16);
+      h.Strength = 400;
+      h.Energy = 400;
+      h.Dexterity = 100;
+      return h;
+    },
+    worn = (id: number, additional: number, flags = 0) => {
+      const h = equip(base(), 7, id, 0, 255, 0, additional),
+        data = Buffer.from(h.Inventory, "hex");
+      data[77]! |= flags;
+      h.Inventory = data.toString("hex");
+      return deriveCombatProfile(h, definitions, settings);
+    },
+    plain = deriveCombatProfile(base(), definitions, settings)!;
+  const damage = (p: NonNullable<typeof plain>) => p.rightMax - plain.rightMax,
+    magic = (p: NonNullable<typeof plain>) => p.magicMax - plain.magicMax;
+  // [id, option without 0x20, option with 0x20]
+  for (const [id, off, on] of [
+    [387, "damage", "regeneration"],
+    [388, "regeneration", "magic"],
+    [389, "regeneration", "damage"],
+    [390, "magic", "damage"],
+  ] as const)
+    for (const [flags, option] of [
+      [0, off],
+      [0x20, on],
+    ] as const) {
+      const p = worn(id, 2, flags)!;
+      assert.ok(p, `${id} ${flags}`);
+      assert.deepEqual(
+        [damage(p), magic(p)],
+        [option === "damage" ? 8 : 0, option === "magic" ? 8 : 0],
+        `${id} ${flags}`,
+      );
+    }
+  assert.ok(worn(387, 0)!.defense > plain.defense, "the wing's defense counts");
+  for (const flags of [1, 2, 4, 8, 16])
+    assert.equal(worn(387, 0, flags), null, `second-generation bit ${flags} is not supported yet`);
+  assert.equal(worn(384, 0, 0x20), null, "0x20 is meaningless on a first-generation wing and refused");
 });
 test("first-generation wings add defense and their damage or magic option; other wings and options are refused", () => {
   const base = (Class: number) => {
@@ -168,7 +210,7 @@ test("first-generation wings add defense and their damage or magic option; other
   assert.equal(luck.criticalPercent - plain.criticalPercent, 4, "a lucky wing adds the critical chance");
   const broken = deriveCombatProfile(equip(base(16), 7, 386, 0, 0, 0, 3), definitions, settings)!;
   assert.equal(broken.rightMax, plain.rightMax, "a broken wing adds no option");
-  for (const id of [387, 390, 392])
+  for (const id of [391, 392])
     assert.equal(deriveCombatProfile(equip(base(16), 7, id), definitions, settings), null, `${id} stays unsupported`);
   const excellent = base(16);
   equip(excellent, 7, 384, 0, 255);

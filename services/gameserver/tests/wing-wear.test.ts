@@ -80,7 +80,7 @@ test("the wing wears one point after 565 ten-second calls and the counter restar
     winged = f.make("Winged", wing(386, 20)),
     bare = f.make("Bare", null),
     spent = f.make("Spent", wing(385, 0)),
-    second = f.make("Second", wing(387, 20));
+    second = f.make("Second", wing(391, 20));
   await f.run(5649);
   assert.equal(winged.calls.count, 0, "564 counted calls are not enough");
   await f.run(1);
@@ -92,12 +92,14 @@ test("the wing wears one point after 565 ten-second calls and the counter restar
   assert.deepEqual([bare.calls.count, spent.calls.count, second.calls.count], [0, 0, 0]);
   await f.world.close();
 });
-test("wornWing recognizes only the first-generation wings that still have durability", () => {
+test("wornWing recognizes only supported wings (12/0..6) that still have durability", () => {
   const hex = (bytes: number[]) => Buffer.concat([Buffer.alloc(70, 255), Buffer.from(bytes)]).toString("hex");
   assert.equal(wornWing(hex(wing(384, 1))), true);
   assert.equal(wornWing(hex(wing(386, 200))), true);
   assert.equal(wornWing(hex(wing(386, 0))), false);
-  assert.equal(wornWing(hex(wing(387, 20))), false);
+  assert.equal(wornWing(hex(wing(387, 20))), true);
+  assert.equal(wornWing(hex(wing(390, 20))), true);
+  assert.equal(wornWing(hex(wing(391, 20))), false);
   assert.equal(wornWing(Buffer.alloc(760, 255).toString("hex")), false);
 });
 test("Fairy Wings regenerate their option percent of MaxLife every seventh second outside resting and never on the dead", async () => {
@@ -128,5 +130,15 @@ test("Fairy Wings regenerate their option percent of MaxLife every seventh secon
   await f.run(7);
   assert.deepEqual(gains.get("Fairy"), [3, 3]);
   assert.equal(wingRegenerationPercent(Buffer.alloc(760, 255).toString("hex")), 0);
+  const worn = (bytes: number[]) => Buffer.concat([Buffer.alloc(70, 255), Buffer.from(bytes)]).toString("hex");
+  const picked = (bytes: number[]) => {
+    bytes[7]! |= 0x20;
+    return bytes;
+  };
+  assert.equal(wingRegenerationPercent(worn(wing(388, 20, 3))), 3, "12/4 regenerates without the 0x20 bit");
+  assert.equal(wingRegenerationPercent(worn(picked(wing(388, 20, 3)))), 0, "...and picks magic with it");
+  assert.equal(wingRegenerationPercent(worn(picked(wing(387, 20, 2)))), 2, "12/3 regenerates with the 0x20 bit");
+  assert.equal(wingRegenerationPercent(worn(wing(387, 20, 2))), 0, "...and adds damage without it");
+  assert.equal(wingRegenerationPercent(worn(wing(390, 20, 2))), 0, "12/6 never regenerates");
   await f.world.close();
 });

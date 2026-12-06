@@ -72,8 +72,8 @@ test(
         [false, "no_wing", 1],
         "a spent wing wears no further",
       );
-      inventory = await wear(387, 10);
-      assert.equal((await call(inventory)).ok, false, "second-generation wings are not supported");
+      inventory = await wear(391, 10);
+      assert.equal((await call(inventory)).ok, false, "12/7 is not a wing");
       inventory = await wear(386, 10, 1);
       assert.equal((await call(inventory)).ok, false, "an excellent wing is not supported");
       assert.equal((await auditItemLocations(f.db)).ok, true);

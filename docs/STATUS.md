@@ -1,5 +1,15 @@
 # Current status
 
+- Second-generation wings (12/3..6, Item.json ids 387..390) are supported when worn: the combat profile counts
+  their defense and the additional option picked by the 0x20 bit of the excellent byte (12/3 regeneration or damage,
+  12/4 magic or regeneration, 12/5 damage or regeneration, 12/6 damage or magic; +4 per point), the regeneration
+  option and wear tick apply, and the DataServer validators (received-damage, combat-cost, potion, wing-wear) accept
+  them. Wings can now be equipped to and removed from slot 7 through the inventory move: class (second class only for
+  12/3..6), character level >= the Item.json requiredLevel (180/215) and no strength/agility rule, as in
+  gObjIsItemEquipable; skill bit, other excellent bits and non-wing 12/x are refused. Tested at the pure-function and
+  profile level (no socket test of an equip yet). Not done: the wing life/mana excellent bits (next task), the +1%
+  damage bit, the 112+2L% damage and life cost per hit of gObjWingSprite, and the Satan Wings 2 (389) client footprint.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:6/10.
 - DarksTeam /buy and /sell: MU_BUY_COMMAND_* and MU_SELL_COMMAND_* (enable, level, price, GM-only, resets, credits,
   colour, syntax), texts MSG85..98. They reuse the /post channel (fenced `command-charge`, then a line to every online
   character) without the delay or ban rules; colours default to 2 (buy) and 1 (sell). Socket-tested with a real

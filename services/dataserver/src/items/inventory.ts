@@ -1,7 +1,9 @@
-import { plainHelper } from "./helper.ts";
+import { plainHelper, plainWing, plainWingItem } from "./helper.ts";
 import type { ItemCatalog, ItemDefinition } from "./catalog.ts";
 export interface Wearer {
   Class: number;
+  /** Character level; the wing level requirement is skipped when absent. */
+  cLevel?: number;
   Strength: number;
   Dexterity: number;
 }
@@ -67,9 +69,15 @@ function footprint(slot: number, item: Readonly<ItemDefinition>, first = 12, hei
  * equipment is refused until its server effects exist, never acknowledged cosmetically. */
 function equipmentFits(rows: StoredItem[], moving: StoredItem, target: number, wearer: Wearer) {
   const helper = target === 8 && plainHelper({ slot: target, bytes: moving.bytes, metadata: moving.metadata });
-  if ((!helper && (target > 6 || moving.metadata.group > 11)) || ![0, 1, 16, 17, 32, 33, 48].includes(wearer.Class))
+  const wing = target === 7 && moving.metadata.group === 12 && plainWingItem(moving);
+  if (
+    (!helper && !wing && (target > 6 || moving.metadata.group > 11)) ||
+    ![0, 1, 16, 17, 32, 33, 48].includes(wearer.Class)
+  )
     return false;
-  if (moving.bytes[1]! & 128 || moving.bytes[7]! & 63) return false;
+  if (!wing && (moving.bytes[1]! & 128 || moving.bytes[7]! & 63)) return false;
+  // UserInventory.cpp gObjIsItemEquipable: wings (12/0..6) check only the character level.
+  if (wing && !(Number.isInteger(wearer.cLevel) ? wearer.cLevel! >= moving.metadata.requiredLevel : true)) return false;
   const base = wearer.Class >> 4,
     evolved = wearer.Class & 1,
     allowed = moving.metadata.classes[base] ?? 0;
@@ -83,10 +91,11 @@ function equipmentFits(rows: StoredItem[], moving: StoredItem, target: number, w
   const additional = (moving.bytes[1]! & 3) + ((moving.bytes[7]! >> 6) & 1) * 4;
   // CItem::Convert adds4 Strength per additional-option unit after its integer base formula.
   if (
-    !Number.isFinite(wearer.Strength) ||
-    !Number.isFinite(wearer.Dexterity) ||
-    wearer.Strength < required(attributes.strength) + additional * 4 ||
-    wearer.Dexterity < required(attributes.agility)
+    !wing &&
+    (!Number.isFinite(wearer.Strength) ||
+      !Number.isFinite(wearer.Dexterity) ||
+      wearer.Strength < required(attributes.strength) + additional * 4 ||
+      wearer.Dexterity < required(attributes.agility))
   )
     return false;
   if (target <= 1) {
@@ -125,6 +134,7 @@ export function moveInventory(
   if (
     source < 12 &&
     !plainHelper({ slot: source, bytes: moving.bytes, metadata: moving.metadata }) &&
+    !plainWing({ slot: source, bytes: moving.bytes, metadata: moving.metadata }) &&
     (source > 6 || moving.metadata.group > 11 || moving.bytes[1]! & 128 || moving.bytes[7]! & 63)
   )
     return refused("unsupported_equipment_effects");

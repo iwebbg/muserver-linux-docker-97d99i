@@ -28,7 +28,7 @@ const injury = (bytes: Buffer, wear: number | null = 1) => ({
   wear,
   inventoryHash: hash(bytes),
 });
-test("a worn first-generation wing is accepted beside the damaged shield; other wings and wing options refuse", () => {
+test("a worn wing (12/0..6) is accepted beside the damaged shield; other 12/x items and wing options refuse", () => {
   const worn = (wing: number, tweak?: (b: Buffer) => void) => {
     const bytes = inventory(1, 192, 2);
     bytes.fill(0, 70, 80);
@@ -38,7 +38,7 @@ test("a worn first-generation wing is accepted beside the damaged shield; other 
     tweak?.(bytes);
     return bytes;
   };
-  for (const id of [384, 385, 386]) {
+  for (const id of [384, 385, 386, 387, 390]) {
     const bytes = worn(id),
       result = receiveDamage(bytes, hero, catalog, injury(bytes));
     assert.equal(result.ok, true, `${id}`);
@@ -49,7 +49,8 @@ test("a worn first-generation wing is accepted beside the damaged shield; other 
     );
   }
   for (const [label, bytes] of [
-    ["second generation", worn(387)],
+    ["not a wing", worn(391)],
+    ["second generation excellent life bit", worn(387, (b) => (b[77]! |= 1))],
     ["excellent bits", worn(384, (b) => (b[77]! |= 1))],
     ["skill bit", worn(384, (b) => (b[71]! |= 128))],
   ] as const)

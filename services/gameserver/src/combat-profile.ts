@@ -52,6 +52,30 @@ export function wornHelper(inventory: Buffer): { definition: number; durability:
 }
 const trunc = Math.trunc,
   f32 = Math.fround;
+/** The additional (+4 per point) option of a worn wing: 12/0 life regeneration, 12/1 magic, 12/2 damage; the
+ * second-generation wings pick between two by the 0x20 bit of their excellent byte (zzzitem.cpp Convert):
+ * 12/3 regeneration or damage, 12/4 magic or regeneration, 12/5 damage or regeneration, 12/6 damage or magic. */
+export function wingOption(index: number, flags: number): "regeneration" | "magic" | "damage" | null {
+  const picked = (flags & 0x20) !== 0;
+  switch (index) {
+    case 0:
+      return "regeneration";
+    case 1:
+      return "magic";
+    case 2:
+      return "damage";
+    case 3:
+      return picked ? "regeneration" : "damage";
+    case 4:
+      return picked ? "magic" : "regeneration";
+    case 5:
+      return picked ? "damage" : "regeneration";
+    case 6:
+      return picked ? "damage" : "magic";
+    default:
+      return null;
+  }
+}
 /** Ordinary worn equipment currently admitted by M5; unsupported excellent/accessory
  * effects return null, never silently count as plain equipment. The skill bit only grants
  * a skill (weapon-skills.ts) and changes no combat value. */
@@ -59,9 +83,12 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
   const level = (bytes[1]! >> 3) & 15,
     additional = (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0),
     ammo = definition.id === 135 || definition.id === 143;
-  const wing = definition.group === 12 && definition.index <= 2;
-  if (bytes.length !== 10 || (definition.group > 11 && !wing) || level > 11 || additional > 4 || bytes[7]! & 63)
-    return null;
+  const wing = definition.group === 12 && definition.index <= 6;
+  // Only the 0x20 option selector of the second-generation wings is supported among the excellent bits.
+  const flags = bytes.length === 10 ? bytes[7]! & 63 : 0,
+    wingFlags = wing && definition.index >= 3 ? flags & ~0x20 : flags;
+  if (bytes.length !== 10 || (definition.group > 11 && !wing) || level > 11 || additional > 4 || wingFlags) return null;
+  const option = wing ? wingOption(definition.index, flags) : null;
   const u16 = (value: number) => value & 65535,
     u8 = (value: number) => value & 255;
   const bonus = level * 3 + (level >= 10 ? (level - 9) * 2 - 1 : 0);
@@ -105,9 +132,9 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
     magic,
     durabilityLoss: loss,
     critical: durability > 0 && bytes[1]! & 4 ? 4 : 0,
-    // First-generation wings (12/0..2): 12/1 improves magic, 12/2 damage, 12/0 life regeneration (no combat value).
-    additionalDamage: definition.group < 5 || (wing && definition.index === 2) ? special(4) : 0,
-    additionalMagic: definition.group === 5 || (wing && definition.index === 1) ? special(4) : 0,
+    // Wings: see wingOption (life regeneration has no combat value).
+    additionalDamage: definition.group < 5 || option === "damage" ? special(4) : 0,
+    additionalMagic: definition.group === 5 || option === "magic" ? special(4) : 0,
     additionalDefense: definition.group >= 7 && definition.group <= 11 ? special(4) : 0,
     additionalBlocking: definition.group === 6 ? special(5) : 0,
   });
@@ -142,7 +169,7 @@ export function deriveCombatProfile(
       items.push(null); // Guardian Angel/Satan/Unilia/Dinorant: effects are applied by the combat handlers.
       continue;
     }
-    if (slot === 7 && !(definition && definition.group === 12 && definition.index <= 2)) return null;
+    if (slot === 7 && !(definition && definition.group === 12 && definition.index <= 6)) return null;
     if (
       !definition ||
       slot > 7 ||
