@@ -37,6 +37,8 @@ import {
   parseTradeRequest,
 } from "./trade-packets.ts";
 import type { MoveDestination } from "./config/move-system.ts";
+import { bareCommand, readFixedCommand, type FixedCommandSettings } from "./fixed-command.ts";
+import { GameMasters, parseGmSystem } from "./config/gm-system.ts";
 import { moveCell, moveChargeMessage, moveCommand, moveRefusal } from "./move-command.ts";
 import { readTimeCommandSettings, timeCommand, timeCommandMessage, type TimeCommandSettings } from "./time-command.ts";
 import { readMessagesSync, type Messages } from "./config/messages.ts";
@@ -96,13 +98,18 @@ export function createGameServer(
     messages?: Messages;
     timeCommand?: TimeCommandSettings;
     moveSystem?: ReadonlyMap<string, MoveDestination>;
+    gameMasters?: GameMasters;
+    onlineCommand?: FixedCommandSettings;
   },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
   const commandSyntax = characters?.commandSyntax ?? readCommandSyntax(),
     messages = characters?.messages ?? readMessagesSync(),
     timeSettings = characters?.timeCommand ?? readTimeCommandSettings(),
-    moveTable = characters?.moveSystem ?? new Map<string, MoveDestination>();
+    moveTable = characters?.moveSystem ?? new Map<string, MoveDestination>(),
+    gameMasters = characters?.gameMasters ?? parseGmSystem({ enabled: 1, gameMasters: [] }),
+    onlineSettings =
+      characters?.onlineCommand ?? readFixedCommand({}, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 });
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
@@ -167,6 +174,63 @@ export function createGameServer(
       scheduledRevision = 0,
       saving = Promise.resolve(),
       releasing: Promise<void> | null = null;
+    /** A fixed-price command (/online, /post, ...): the fenced DataServer `command-charge` checks the level, resets and
+     * credits thresholds and debits the price once. Returns true when the price was paid; a refusal is answered here
+     * with the command's DarksTeam texts (the limit fills their %d), a stale or closed connection returns false. */
+    const fixedCharge = async (
+      current: Actor,
+      command: string,
+      rule: Pick<FixedCommandSettings, "price" | "minLevel" | "minResets" | "requiredCredits">,
+      texts: { level: number; money: number; resets?: number; credits?: number },
+    ) => {
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+        command,
+        price: rule.price,
+        minLevel: rule.minLevel,
+        minResets: rule.minResets,
+        minGrandResets: 0,
+        minCredits: rule.requiredCredits,
+        vipOnly: 0,
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("command-charge", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return false;
+      if (
+        typeof result?.ok !== "boolean" ||
+        result.Inventory !== current.hero.Inventory ||
+        result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+        !Number.isInteger(result.Money) ||
+        result.Money < 0 ||
+        result.Money !== current.hero.Money - (result.ok ? rule.price : 0)
+      )
+        throw Error("Invalid command charge reply");
+      inventoryRevision = result.revision;
+      if (!result.ok) {
+        const id = { level: texts.level, money: texts.money, resets: texts.resets, credits: texts.credits }[
+          result.reason as "level" | "money" | "resets" | "credits"
+        ];
+        if (id === undefined || !Number.isSafeInteger(result.limit) || result.limit < 0)
+          throw Error("Invalid command charge refusal");
+        send(commandNotice(messages.text(id, result.limit)));
+        return false;
+      }
+      if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
+      current.hero.Money = result.Money;
+      return true;
+    };
     let saveTimer: ReturnType<typeof setInterval> | undefined;
     const send = (packet: Buffer) => {
       if (!socket.destroyed) {
@@ -1261,6 +1325,32 @@ export function createGameServer(
                       : timeCommandMessage(timeSettings, messages, new Date()),
                   ),
                 );
+                return;
+              }
+              const online = bareCommand(text, commandSyntax.online);
+              if (online !== "unsupported") {
+                if (online === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.online}.`));
+                  return;
+                }
+                const current = actor,
+                  mine = gameMasters.isGameMaster(current.hero.Name);
+                if (!onlineSettings.enabled) {
+                  send(commandNotice(messages.text(99)));
+                  return;
+                }
+                if (onlineSettings.onlyForGm && !mine) {
+                  send(commandNotice(messages.text(102)));
+                  return;
+                }
+                if (!(await fixedCharge(current, "online", onlineSettings, { level: 100, money: 101 }))) return;
+                if (characters.world.actors.get(current.id) !== current) return;
+                let players = 0,
+                  masters = 0;
+                for (const other of characters.world.actors.values())
+                  if (gameMasters.isGameMaster(other.hero.Name)) masters++;
+                  else players++;
+                send(commandNotice(messages.text(103, players, masters)));
                 return;
               }
               const move = moveCommand(text, commandSyntax.move, moveTable);

@@ -77,6 +77,8 @@ export async function worldFixture(
     addCommandSettings?: AddCommandSettings;
     commandSyntax?: CommandSyntax;
     moveSystem?: ReadonlyMap<string, MoveDestination>;
+    /** Extra createGameServer options (Game Masters, chat command settings). */
+    gameOptions?: Record<string, unknown>;
     dropFirstAddStatsReply?: boolean;
     dropFirstResetReply?: boolean;
     resetRules?: ResetRuleTables;
@@ -458,7 +460,13 @@ export async function worldFixture(
       `http://127.0.0.1:${authPort}`,
       secret,
       "AudioTest",
-      { url: dataUrl, world, commandSyntax: options.commandSyntax, moveSystem: options.moveSystem },
+      {
+        url: dataUrl,
+        world,
+        commandSyntax: options.commandSyntax,
+        moveSystem: options.moveSystem,
+        ...options.gameOptions,
+      },
     );
     await game.ready;
     const gamePort = await listen(game.server);
@@ -476,7 +484,13 @@ export async function worldFixture(
           `http://127.0.0.1:${authPort}`,
           secret,
           "AudioTest",
-          { url: dataUrl, world, commandSyntax: options.commandSyntax, moveSystem: options.moveSystem },
+          {
+            url: dataUrl,
+            world,
+            commandSyntax: options.commandSyntax,
+            moveSystem: options.moveSystem,
+            ...options.gameOptions,
+          },
         );
         await game.ready;
         game.server.listen(gamePort, "127.0.0.1");

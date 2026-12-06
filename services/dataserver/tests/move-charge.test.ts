@@ -78,6 +78,38 @@ test(
       assert.equal((await call({ vipOnly: 1, price: 0 })).ok, true, "an active VIP passes a VIP destination");
       assert.equal((await row()).Money, 3000, "a free destination debits nothing");
       revision = 2;
+      const command = (extra: object = {}) => {
+        const { destination, ...rest } = {
+          ...lease,
+          name: "MoveHero",
+          epoch: selected.epoch,
+          request: randomUUID(),
+          revision,
+          inventoryHash: hash(inventory),
+          destination: "",
+          command: "online",
+          price: 500,
+          minLevel: 1,
+          minResets: 0,
+          minGrandResets: 0,
+          vipOnly: 0 as const,
+          ...extra,
+        };
+        void destination;
+        return store.commandCharge(rest as Parameters<typeof store.commandCharge>[0]);
+      };
+      const credits = await command({ minCredits: 5 });
+      assert.deepEqual([credits.ok, credits.reason, credits.limit], [false, "credits", 5], "no credits row");
+      await f.db("MEMB_CREDITS").insert({ memb___id: login.account, credits: 5 });
+      const charged = await command({ minCredits: 5 }),
+        before = charged.Money;
+      assert.deepEqual([charged.ok, charged.reason, charged.revision], [true, "charged", 3]);
+      assert.equal((await row()).Money, before);
+      assert.equal((await f.db("MEMB_CREDITS").where("memb___id", login.account).first()).credits, 5, "never debited");
+      revision = 3;
+      await assert.rejects(command({ command: "Bad Name" }), { status: 400 });
+      await assert.rejects(command({ minCredits: -1 }), { status: 400 });
+      revision = 2;
       await assert.rejects(call({ revision: 0 }), { status: 409 }, "stale revision");
       await assert.rejects(call({ inventoryHash: "0".repeat(64) }), { status: 409 });
       await assert.rejects(call({ price: -1 }), { status: 400 });

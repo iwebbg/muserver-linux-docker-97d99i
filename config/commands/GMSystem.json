@@ -1,0 +1,5 @@
+{
+  "_comment": "DarksTeam DTData/GMSystem.ini: Game Masters by character name. enabled = [GMSystem] Enable. Each row is valid up to and including its expiry day (UTC); the 0/1 columns are the per-command permissions (moveall, gg, drop, banpost, unbanpost, banchar, unbanchar, reload, setlevel, setzen). Empty by default; edit directly and recreate GameServer.",
+  "enabled": 1,
+  "gameMasters": []
+}

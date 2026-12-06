@@ -1,5 +1,12 @@
 # Current status
 
+- DarksTeam /online: MU_ONLINE_COMMAND_ENABLED/MIN_LEVEL/PRICE/ONLY_FOR_GM/SYNTAX, replies MSG99..103 with the player
+  and Game Master counts. The price is debited by the new generic DataServer `command-charge` (the /move charge
+  generalised: level, resets, grand resets, credits threshold, VIP, zen; fenced, replay-safe) that /post, /buy,
+  /sell and /clearinventory will reuse. Game Masters come from config/commands/GMSystem.json (the named-field form
+  of GMSystem.ini; empty by default). Socket-tested with a real client (usage, level, zen refusals, one debit,
+  counts). Unconfirmed: the source's player-count rule and refusal order; OnlyForVIPs waits for VipSystem.ini.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:2/10.
 - Party experience percents are operator settings: MU_PARTY_EXP_2..5_PLAYERS (120/150/170/190) and
   MU_PARTY_SET_EXP_2..5_PLAYERS (120/200/230/260, Wizard+Knight+Elf party) replace the numbers hardcoded in
   monster-experience.ts (DTData/Party.ini [PartyExp]); validated 0..1000, forwarded by Compose, documented in

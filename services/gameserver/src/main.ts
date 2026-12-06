@@ -7,6 +7,8 @@ import { readSimulationSettings } from "./config/simulation.ts";
 import { readMonsterSettings } from "./config/monsters.ts";
 import { readCommandSyntax } from "./config/commands.ts";
 import { readMoveSystem } from "./config/move-system.ts";
+import { readGmSystem } from "./config/gm-system.ts";
+import { readFixedCommand } from "./fixed-command.ts";
 import { readTimeCommandSettings } from "./time-command.ts";
 import { readGameplaySettings } from "./config/gameplay.ts";
 import { log } from "./logger.ts";
@@ -47,6 +49,12 @@ const app = createGameServer(
     commandSyntax,
     timeCommand: readTimeCommandSettings(process.env),
     moveSystem: await readMoveSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
+    gameMasters: await readGmSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
+    onlineCommand: {
+      ...readFixedCommand(process.env, "MU_ONLINE_COMMAND", { minLevel: 1, price: 100000 }),
+      minResets: 0,
+      requiredCredits: 0,
+    },
     url: process.env.DATA_URL ?? "http://data-server:55960",
     world,
   },

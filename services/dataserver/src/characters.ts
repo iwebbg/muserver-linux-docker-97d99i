@@ -105,6 +105,20 @@ function serialize(row: Record<string, unknown>) {
     Quest: ((row.Quest ?? Buffer.alloc(50, 255)) as Buffer).toString("hex"),
   };
 }
+interface ChargeInput extends Lease {
+  name: string;
+  epoch: string;
+  request: string;
+  revision: number;
+  inventoryHash: string;
+  price: number;
+  minLevel: number;
+  minResets: number;
+  minGrandResets: number;
+  /** Optional minimum MEMB_CREDITS balance (a threshold like the vault's RequiredCredits, never a debit). */
+  minCredits?: number;
+  vipOnly: 0 | 1;
+}
 export class Characters {
   private readonly ground: GroundStore;
   private readonly db: Knex;
@@ -1300,21 +1314,15 @@ export class Characters {
   /** /move: checks the destination's level, reset, grand reset and VIP gates against the durable character and
    * debits the price in one fenced transaction. The caller warps only after an ok reply. A refusal names the
    * value it needs as `limit` and changes nothing. */
-  async moveCharge(
-    input: Lease & {
-      name: string;
-      epoch: string;
-      request: string;
-      revision: number;
-      inventoryHash: string;
-      destination: string;
-      price: number;
-      minLevel: number;
-      minResets: number;
-      minGrandResets: number;
-      vipOnly: 0 | 1;
-    },
-  ) {
+  async moveCharge(input: ChargeInput & { destination: string }) {
+    return this.fixedCharge("move-charge", "moved", input?.destination, input);
+  }
+  /** Fixed-price chat commands (/online, /post, /buy, /sell, /clearinventory): the same fenced gates and debit as
+   * /move, keyed by the command name; the success reason is "charged". */
+  async commandCharge(input: ChargeInput & { command: string }) {
+    return this.fixedCharge("command-charge", "charged", input?.command, input);
+  }
+  private async fixedCharge(kind: string, success: string, target: unknown, input: ChargeInput) {
     const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
     if (
       typeof input?.request !== "string" ||
@@ -1323,28 +1331,31 @@ export class Characters {
       input.revision < 0 ||
       typeof input.inventoryHash !== "string" ||
       !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
-      typeof input.destination !== "string" ||
-      !/^[a-z][a-z0-9]{0,23}$/.test(input.destination) ||
+      typeof target !== "string" ||
+      !/^[a-z][a-z0-9]{0,23}$/.test(target) ||
       !bounded(input.price, 2000000000) ||
       !bounded(input.minLevel, 400) ||
       !bounded(input.minResets, 2147483647) ||
       !bounded(input.minGrandResets, 2147483647) ||
+      !bounded(input.minCredits ?? 0, 2147483647) ||
       (input.vipOnly !== 0 && input.vipOnly !== 1)
     )
       throw new DataFailure(400);
+    const minCredits = input.minCredits ?? 0;
     const digest = createHash("sha256")
       .update(
         JSON.stringify([
-          "move-charge",
+          kind,
           input.name,
           input.epoch,
           input.revision,
           input.inventoryHash,
-          input.destination,
+          target,
           input.price,
           input.minLevel,
           input.minResets,
           input.minGrandResets,
+          minCredits,
           input.vipOnly,
         ]),
       )
@@ -1386,6 +1397,16 @@ export class Characters {
         Number.isInteger(hero.VipExpirationTime) &&
         hero.VipExpirationTime >
           Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      let credits = 0;
+      if (minCredits > 0) {
+        const rows = await trx("MEMB_CREDITS")
+          .whereRaw('lower("memb___id" COLLATE "C") = ?', [input.account.toLowerCase()])
+          .forUpdate()
+          .select("credits");
+        if (rows.length > 1 || rows.some((row) => !Number.isInteger(row.credits) || row.credits < 0))
+          throw new DataFailure(409);
+        credits = rows[0]?.credits ?? 0;
+      }
       const [reason, limit] =
         hero.cLevel < input.minLevel
           ? ["level", input.minLevel]
@@ -1393,12 +1414,14 @@ export class Characters {
             ? ["resets", input.minResets]
             : (hero.GrandResets ?? 0) < input.minGrandResets
               ? ["grand_resets", input.minGrandResets]
-              : input.vipOnly === 1 && !vip
-                ? ["vip", null]
-                : hero.Money < input.price
-                  ? ["money", input.price]
-                  : ["moved", null];
-      const ok = reason === "moved",
+              : credits < minCredits
+                ? ["credits", minCredits]
+                : input.vipOnly === 1 && !vip
+                  ? ["vip", null]
+                  : hero.Money < input.price
+                    ? ["money", input.price]
+                    : [success, null];
+      const ok = reason === success,
         Money = hero.Money - (ok ? input.price : 0),
         revision = lease.inventory_revision + (ok ? 1 : 0),
         reply = { ok, reason, limit, Money, Inventory: inventory, revision };

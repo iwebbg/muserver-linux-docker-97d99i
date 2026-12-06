@@ -54,6 +54,7 @@ const tasks = {
   movecharge: [
     [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/move-charge.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/move-live.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/online-live.test.ts"],
   ],
   messages: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/messages.test.ts"],
