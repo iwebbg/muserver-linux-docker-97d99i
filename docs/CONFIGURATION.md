@@ -156,6 +156,14 @@ Source150ms/shared-slot/
 stand/path mechanics require no new scalar or JSON table. Recreate GameServer
 for simulation setting changes. Scope and transport evidence: COMBAT.md.
 
+Prepared ordinary monster cold also uses the existing simulation owner. Its
+DelayLevel300 movement addition and DelayActionTime800 AI addition are source
+constants; no new .env scalar or JSON field is added. MU_MONSTER_AI_ENABLED=0
+stops motion/decisions while the global cold expiry pulse and cancel1B still run.
+No player skill currently applies cold: Ice7 casting/resistance/scroll activation
+remain pending. Editing tables or .env does not enable that handler. Source and
+native transport scope: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-cold).
+
 ## Monster population
 
 GameServer loads operator-owned `config/monsters/Monster.json` and `Spawns.json`

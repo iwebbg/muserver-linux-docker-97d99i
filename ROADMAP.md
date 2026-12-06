@@ -84,7 +84,9 @@ are opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default: durable HP/armor wear,
 source damage/reaction/death packets, durable normal player respawn and source1HP
 reentry, delayed physical hit-stagger and ordinary attacked0/escape are implemented.
 Lightning3 now produces shared message2 with source resistance and150ms/stand/path rules;
-other producers remain pending. Ordinary manual ground drop/pickup is active with durable serial ownership and restart recovery (ITEMS.md). Ordinary lethal HP/armor/EXP/carried/loaded-vault Zen and item loss now commit atomically (COMBAT.md). Native ground Zen/valuable pickup and durable private mixed item/Zen awards are ready (ITEMS.md); ordinary common/excellent/Zen kill production now uses800ms message1 and durable mixed awards. Monster spells, other skills/effects, remaining scroll/orb learning and event/quest overrides remain. Scope and source/data boundaries: docs/COMBAT.md and docs/MONSTERS.md.
+other producers remain pending. Ordinary monster cold lifecycle is prepared for Ice
+with source movement/AI delays, expiry and viewport/cancel packets; Ice casting,
+resistance and scroll activation are still pending. Ordinary manual ground drop/pickup is active with durable serial ownership and restart recovery (ITEMS.md). Ordinary lethal HP/armor/EXP/carried/loaded-vault Zen and item loss now commit atomically (COMBAT.md). Native ground Zen/valuable pickup and durable private mixed item/Zen awards are ready (ITEMS.md); ordinary common/excellent/Zen kill production now uses800ms message1 and durable mixed awards. Monster spells, other skills/effects, remaining scroll/orb learning and event/quest overrides remain. Scope and source/data boundaries: docs/COMBAT.md and docs/MONSTERS.md.
 
 M8 includes owner-requested load acceptance with200–300 simultaneous protocol
 players, realistic mixed actions, dense/distributed views, reconnect/restart cases,

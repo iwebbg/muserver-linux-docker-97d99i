@@ -54,6 +54,7 @@ export interface Monster {
   direction: number;
   life: number;
   readonly maxLife: number;
+  viewState?: number; // Transient source m_ViewSkillState, never operator metadata.
 }
 function invalid(path: string): never {
   throw Error(`Invalid monster configuration: ${path}`);
@@ -264,6 +265,7 @@ export function monsterPacket(
     const at = 5 + i * 12;
     packet.writeUInt16BE(m.id | 0x8000, at);
     packet[at + 2] = m.definition;
+    packet.writeUInt16LE(m.viewState ?? 0, at + 4);
     packet[at + 6] = m.x;
     packet[at + 7] = m.y;
     const destination = target(m);

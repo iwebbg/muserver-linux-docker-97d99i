@@ -293,3 +293,21 @@ maps11..16, traps/summons and disabled simulation do not move in this ordinary
 scope. MU_MONSTER_AI_ENABLED governs the reaction, with no new scalar
 or table. Source arithmetic/queue/native packet evidence and explicit scope
 limitations: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-knockback-message2).
+
+## Prepared ordinary monster cold
+
+The owner can apply ten-call cold to an existing live monster. Reapplication
+refuses without refreshing the count. Active paths keep their absolute points
+and step clock; ordinary400/520ms becomes700/910ms with strict elapsed>duration.
+AI uses the existing decision deadline plus800 while cold is active; expiry
+removes that addition immediately, without changing the saved deadline. Pending
+path work retains its existing identity/origin guards.
+
+The global one-second lifecycle decrements once per call, even on corpses and
+with AI disabled; missed seconds never burst. Viewport13 carries source flag2
+in its aligned little-endian WORD at record+4. Expiry clears flag2 and emits
+plain1B/skill7/targetBE to current viewers. Caster departure does not cancel cold.
+Respawn clears the inherited bit and drops the old object's counter; replacement
+and shutdown cannot send a stale cancellation for a reused ID. No SQL state or
+resource changes are needed. Ice, cold resistance, poison precedence and other
+producers remain separate work; see [COMBAT.md](COMBAT.md#prepared-ordinary-monster-cold).

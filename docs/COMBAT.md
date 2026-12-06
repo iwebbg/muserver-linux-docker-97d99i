@@ -1081,3 +1081,48 @@ ten bounded corrections. These prove dispatch/transport, not Lightning casting
 or physical Windows/browser animation. Adjacent attacked/stagger, path/respawn,
 combat/reward and spell checks plus TypeScript pass. Evidence: ignored
 .local/knockback-_.log/.local/monster-knockback_.log and audio receipts.
+
+## Prepared ordinary monster cold
+
+World.monsterCold is an owner-only foundation for ordinary Ice7. It checks the
+current actor/monster identities, live caster/target and same map. No client
+request, spell-cost allowlist or scroll handler is expanded by this step.
+Ice casting, RESISTANCE_COLD rolls, damage/cost ordering and learning/commerce
+remain pending; other cold producers and PvP are also outside this scope.
+
+UserAttack.cpp's admitted AT_SKILL_SLOW branch sets m_ColdBeattackCount10,
+DelayActionTime800, DelayLevel1 and m_ViewSkillState|2. Existing cold refuses
+reapplication instead of refreshing. Source gObjSecondProc invokes
+UserMagic.cpp gObjSkillBeAttackProc once per second for connected objects,
+including corpses. Ordinary cold decrements each call and on zero clears delay,
+level and bit2, then calls GCMagicCancelSend. Runtime uses one global pulse with
+DWORD elapsed comparison, no accumulated catch-up calls, independent of AI.
+The current scope has no poison; a future producer must retain the source
+poison-before-cold else-if priority rather than ticking both counters together.
+
+Active user.cpp MoveMonsterProc adds300 to the forced ordinary400ms speed before
+its1.3 diagonal multiplier, yielding700/910ms (normal400/520). Its strict> test,
+one-step-per-tick and existing path clock/points stay intact. gObjMonsterProcess
+checks NextActionTime+DelayActionTime before its next decision. The owner adds800
+to the saved deadline while cold is active, so expiry does not retain a stale
+baked-in penalty. Pending paths are still accepted only by existing owner tokens.
+Summon-specific200ms movement and other status effects remain outside this slice.
+
+UserViewport.cpp assigns BYTE m_ViewSkillState to the aligned viewport13 WORD
+at record+4, little endian; record+3 remains padding. Cold monster512 at100,100:
+c200111301820000000200646464643000. ProtocolAttack GCMagicCancelSend emits
+c1061b070200 (plain C1, skill7, full targetBE512); it has no duration or success
+bit. Existing viewers will learn the initial effect from the future cast19;
+late entrants already receive the active viewport flag. Only expiry is broadcast
+by this foundation. No MP/AG/HP/EXP/item mutation occurs here.
+
+Cold belongs to the monster object, survives caster departure and is discarded
+on replacement/respawn/close. Respawn must clear the inherited viewport bit
+because its fresh object spreads the corpse's remaining fields. No stale1B can
+reach a later monster reusing the numeric ID. No settings/table/schema edits or
+reference changes are required. Six focused cold tests include2048 compiled
+application/expiry/movement states, DWORD pulse/no-refresh/dead/identity cases,
+source packet decoding, live path/AI deadlines and native two-viewer/late-entry/
+caster-departure/respawn/resource-conservation checks. These establish source
+and socket behavior; physical Windows Ice animation remains pending. Logs:
+ignored .local/cold-*.log and shared audio receipts.

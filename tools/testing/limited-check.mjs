@@ -6,6 +6,32 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "monster-cold": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-cold.test.ts"],
+  ],
+  "monster-cold-live": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-cold-live.test.ts"],
+  ],
+  "cold-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/monster-cold.ts",
+      "services/gameserver/src/monster-motion.ts",
+      "services/gameserver/src/monsters.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/tests/monster-cold.test.ts",
+      "services/gameserver/tests/monster-cold-reference.ts",
+      "services/gameserver/tests/monster-cold-live.test.ts",
+      "tools/testing/limited-check.mjs",
+      "docs/COMBAT.md",
+      "docs/MONSTERS.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "lightning-format": [
     [
       process.execPath,

@@ -1,3 +1,4 @@
+import { monsterMoveDuration } from "./monster-cold.ts";
 import { monsterBackSpring } from "./monster-knockback.ts";
 import { MonsterMessages } from "./monster-messages.ts";
 import { attackedMonster, monsterAttackedWall } from "./monster-attacked.ts";
@@ -43,6 +44,7 @@ export class MonsterMotion {
   private readonly perception = new MonsterPerception();
   private readonly actors: ReadonlyMap<number, Actor>;
   private readonly playerStand: (map: number) => readonly number[];
+  private readonly cold: (monster: Monster) => boolean;
   private readonly died: (monster: Monster, attacker: Actor) => void;
   private readonly attack: (monster: Monster, target: Actor) => void;
   private readonly positioned: (monster: Monster) => void;
@@ -68,7 +70,9 @@ export class MonsterMotion {
     positioned: (monster: Monster) => void = () => {},
     attack: (monster: Monster, target: Actor) => void = () => {},
     died: (monster: Monster, attacker: Actor) => void = () => {},
+    cold: (monster: Monster) => boolean = () => false,
   ) {
+    this.cold = cold;
     this.attack = attack;
     this.died = died;
     this.positioned = positioned;
@@ -289,8 +293,8 @@ export class MonsterMotion {
       const direction = monsterDirections.findIndex(
           ([dx, dy]) => current.x + dx === next.x && current.y + dy === next.y,
         ),
-        duration = direction % 2 === 0 ? 520 : 400;
-      // Active user.cpp MoveMonsterProc forces normal monsters to 400/520ms.
+        duration = monsterMoveDuration(direction, this.cold(m));
+      // Active MoveMonsterProc forces400ms plus DelayLevel300 before diagonals.
       // Its elapsed comparison is strict >, one step per tick, with no catch-up burst.
       if (now - state.stepAt <= duration) continue;
       m.x = next.x;
@@ -308,7 +312,7 @@ export class MonsterMotion {
       if (
         state.pending ||
         state.route ||
-        now < state.due ||
+        now < state.due + (this.cold(m) ? 800 : 0) ||
         monsterAttribute(m) === 0 ||
         monsterAttribute(m) === 100 ||
         (m.definition >= 100 && m.definition <= 110)
