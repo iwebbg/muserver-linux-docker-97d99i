@@ -11,6 +11,19 @@ export interface MarrySettings {
   readonly wifeY: number;
   readonly requireHeart: boolean;
   readonly onlyForVips: boolean;
+  readonly allowOnlineMarry: boolean;
+  readonly allowTraceMarry: boolean;
+  readonly blockedTraceMaps: readonly number[];
+  readonly traceCooldown: number;
+}
+function blockedMaps(text: string) {
+  const parts = text
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (parts.some((p) => !/^\d{1,3}$/.test(p) || Number(p) > 255))
+    throw Error("Invalid MU_MARRY_COMMAND_BLOCKED_TRACE_MAPS");
+  return Object.freeze([...new Set(parts.map(Number))]);
 }
 export function readMarrySettings(env: NodeJS.ProcessEnv = {}): MarrySettings {
   const integer = (suffix: string, fallback: number, minimum: number, maximum: number) => {
@@ -31,6 +44,10 @@ export function readMarrySettings(env: NodeJS.ProcessEnv = {}): MarrySettings {
     wifeY: integer("WIFE_Y", 16, 0, 255),
     requireHeart: flag("REQUIRE_HEART", 1),
     onlyForVips: flag("ONLY_FOR_VIPS", 0),
+    allowOnlineMarry: flag("ALLOW_ONLINE_MARRY", 1),
+    allowTraceMarry: flag("ALLOW_TRACE_MARRY", 1),
+    blockedTraceMaps: blockedMaps(env.MU_MARRY_COMMAND_BLOCKED_TRACE_MAPS ?? ""),
+    traceCooldown: integer("TRACE_COOLDOWN", 5, 0, 86400),
   });
 }
 export interface MarryParty {

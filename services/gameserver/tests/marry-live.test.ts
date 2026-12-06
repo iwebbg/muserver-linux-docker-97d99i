@@ -217,6 +217,16 @@ test(
         "Married to: MarryWife",
         "VIP Status: Not a vip",
       ]);
+      assert.deepEqual(await husband.say("/marrystatus", 2), ["You are married to MarryWife", "Your wife is online."]);
+      assert.deepEqual(await wife.say("/marrystatus", 2), ["You are married to MarryHusb", "Your husband is online."]);
+      assert.deepEqual(await husband.say("/tracemarry"), ["You have been traced to your wife."]);
+      assert.match((await husband.say("/tracemarry"))[0]!, /^You can trace again in [1-5] second\(s\)\.$/);
+      assert.deepEqual(await wife.say("/divorce"), ["You have been successfully divorced."]);
+      await until(() => husband.texts().includes("You are now divorced."), "the husband is told");
+      const [dh, dw] = [await row("MarryHusb"), await row("MarryWife")];
+      assert.deepEqual([dh.IsMarried, dh.MarryName, dw.IsMarried, dw.MarryName], [0, null, 0, null]);
+      assert.deepEqual(await wife.say("/divorce"), ["You are not married."]);
+      assert.deepEqual(await husband.say("/marrystatus"), ["You are not married."]);
       // Game Master moves
       assert.deepEqual(await wife.say("/moveall 0 100 100"), ["Only Game Masters can use the moveall command."]);
       assert.deepEqual(await husband.say("/gmove MarryWife 0 100"), ["Usage: /gmove <name> <map> <x> <y>."]);

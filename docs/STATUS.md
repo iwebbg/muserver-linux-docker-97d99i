@@ -1,5 +1,8 @@
 # Current status
 
+- DarksTeam /divorce, /marrystatus, /tracemarry (task 12): durable divorce of both rows, online status, cooldown trace next to the spouse with
+  blocked maps. /getmarry and the trace level/event-map refusals are not implemented. Live tested with two clients. Focused shared-audio tests and
+  TypeScript pass. Completed task cadence:12/10 (owner-run regression pending).
 - DarksTeam /charinfo (task 11): resets, grand resets, spouse and VIP expiry of the caller with per-line switches
   (MU_CHARINFO_COMMAND_*). Unit and live tested. Focused shared-audio tests and TypeScript pass. Completed task cadence:11/10
   (owner-run regression pending).

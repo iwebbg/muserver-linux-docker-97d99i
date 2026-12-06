@@ -1373,6 +1373,29 @@ export class Characters {
       return { ok: rows.length === 1, target: rows[0]?.Name ?? input.target, banned: input.banned };
     });
   }
+  /** /divorce: clears IsMarried/MarryName on the caller and on the recorded spouse (online or not), only while the
+   * spouse row still names the caller. No money or inventory changes, so the lease and epoch are the only fence. */
+  async divorce(input: Lease & { name: string; epoch: string }) {
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const rows = await trx("Character")
+        .where({ AccountID: input.account, Name: input.name })
+        .forUpdate()
+        .select("IsMarried", "MarryName");
+      if (rows.length !== 1) throw new DataFailure(409);
+      const spouse = rows[0].IsMarried === 1 && typeof rows[0].MarryName === "string" ? rows[0].MarryName : "";
+      if (spouse === "") return { ok: false, spouse: "" };
+      const others = await trx("Character").where({ Name: spouse }).forUpdate().select("Name", "MarryName");
+      if (others.length > 1) throw new DataFailure(409);
+      await trx("Character")
+        .where({ AccountID: input.account, Name: input.name })
+        .update({ IsMarried: 0, MarryName: null });
+      if (others.length === 1 && others[0].MarryName === input.name)
+        await trx("Character").where({ Name: spouse }).update({ IsMarried: 0, MarryName: null });
+      return { ok: true, spouse };
+    });
+  }
   /** /marry + /accept: both characters pay `price` and become each other's spouse (Character.IsMarried = 1,
    * MarryName = the other's name) in one transaction. The accepting character's lease carries the usual fence and the
    * replay cache; the proposer's live lease row (account, character, epoch, revision, inventory hash) is verified and

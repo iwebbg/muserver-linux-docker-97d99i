@@ -154,6 +154,7 @@ export function createGameServer(
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     moveAllEnabled = characters?.moveAllEnabled ?? true,
     charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
+    traceReady = new WeakMap<Actor, number>(),
     marrySettings = characters?.marryCommand ?? readMarrySettings(),
     /** Pending /marry proposals by the invited player: the proposer and the answer deadline (10 s). */
     marriages = new Map<Actor, { from: Actor; until: number }>(),
@@ -1536,6 +1537,105 @@ export function createGameServer(
                     vipUntil: actor.vipUntil ?? 0,
                   }))
                     send(commandNotice(line));
+                return;
+              }
+              const marryOther = [
+                { kind: "divorce", syntax: commandSyntax.divorce },
+                { kind: "status", syntax: commandSyntax.marryStatus },
+                { kind: "trace", syntax: commandSyntax.traceMarry },
+              ].find((c) => bareCommand(text, c.syntax) !== "unsupported");
+              if (marryOther) {
+                const current = actor,
+                  world = characters.world;
+                if (!marrySettings.enabled) {
+                  send(commandNotice(messages.text(40)));
+                  return;
+                }
+                if (marrySettings.onlyForVips && !vipActive(current.vipUntil)) {
+                  send(commandNotice(messages.text(234)));
+                  return;
+                }
+                if (bareCommand(text, marryOther.syntax) === "usage") {
+                  send(commandNotice(`Usage: ${marryOther.syntax}.`));
+                  return;
+                }
+                const spouseName = current.marryName ?? "";
+                if (spouseName === "") {
+                  send(commandNotice(messages.text(43)));
+                  return;
+                }
+                const spouse = [...world.actors.values()].find((a) => a.hero.Name === spouseName),
+                  // "Your husband/wife": the partner's role (a non-Elf is the husband).
+                  partnerIsWife = spouse ? isWife(spouse.hero.Class) : !isWife(current.hero.Class);
+                if (marryOther.kind === "divorce") {
+                  if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
+                    send(commandNotice("Close your NPC window first."));
+                    return;
+                  }
+                  let result;
+                  for (let attempt = 0; attempt < 2; attempt++) {
+                    try {
+                      result = await data("divorce", { ...lease, name: current.hero.Name, epoch: current.epoch });
+                      break;
+                    } catch (error) {
+                      if (attempt === 1 || closed || closing) throw error;
+                    }
+                  }
+                  if (closed || closing || actor !== current) return;
+                  if (typeof result?.ok !== "boolean" || typeof result.spouse !== "string")
+                    throw Error("Invalid divorce reply");
+                  current.marryName = "";
+                  if (!result.ok) {
+                    send(commandNotice(messages.text(43)));
+                    return;
+                  }
+                  send(commandNotice(messages.text(78)));
+                  if (spouse && spouse.marryName === current.hero.Name) {
+                    spouse.marryName = "";
+                    spouse.send(commandNotice(messages.text(79)));
+                  }
+                  return;
+                }
+                if (marryOther.kind === "status") {
+                  if (!marrySettings.allowOnlineMarry) {
+                    send(commandNotice(messages.text(114)));
+                    return;
+                  }
+                  send(commandNotice(messages.text(53, spouseName)));
+                  send(commandNotice(messages.text(spouse ? (partnerIsWife ? 47 : 46) : partnerIsWife ? 45 : 44)));
+                  return;
+                }
+                // /tracemarry
+                if (!marrySettings.allowTraceMarry) {
+                  send(commandNotice(messages.text(316)));
+                  return;
+                }
+                if (!spouse) {
+                  send(commandNotice(messages.text(partnerIsWife ? 45 : 44)));
+                  return;
+                }
+                const waitSeconds = Math.ceil(((traceReady.get(current) ?? 0) - Date.now()) / 1000);
+                if (waitSeconds > 0) {
+                  send(commandNotice(messages.text(317, waitSeconds)));
+                  return;
+                }
+                world.sync(spouse);
+                world.sync(current);
+                if (
+                  marrySettings.blockedTraceMaps.includes(spouse.hero.MapNumber) ||
+                  conversation !== null ||
+                  vault !== null ||
+                  current.travel ||
+                  current.hero.Life <= 0 ||
+                  current.hero.PkLevel >= 6 ||
+                  !world.valid(spouse.hero.MapNumber, spouse.hero.MapPosX, spouse.hero.MapPosY)
+                ) {
+                  send(commandNotice(messages.text(316)));
+                  return;
+                }
+                traceReady.set(current, Date.now() + marrySettings.traceCooldown * 1000);
+                world.warp(current, spouse.hero.MapNumber, spouse.hero.MapPosX, spouse.hero.MapPosY);
+                send(commandNotice(messages.text(partnerIsWife ? 51 : 52)));
                 return;
               }
               const marryLine = textCommand(text, commandSyntax.marry),

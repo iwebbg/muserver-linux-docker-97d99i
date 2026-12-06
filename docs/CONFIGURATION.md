@@ -573,3 +573,11 @@ Commands.ini [MarryCommand] AcceptSyntax.
 
 MU_CHARINFO_COMMAND_ENABLED / _SHOW_RESETS / _SHOW_GRAND_RESETS / _SHOW_MARRY / _SHOW_VIP_STATUS / _SYNTAX (1 / 1 / 1 / 1 / 1 / /charinfo): active; shows
 the entry-time resets, grand resets, spouse and VIP expiry of the caller (MSG237..MSG243).
+
+## /divorce, /marrystatus, /tracemarry
+
+MU_MARRY_COMMAND_ALLOW_ONLINE_MARRY / _ALLOW_TRACE_MARRY / _BLOCKED_TRACE_MAPS / _TRACE_COOLDOWN (1 / 1 / empty / 5 s), MU_MARRY_DIVORCE_SYNTAX / _STATUS_SYNTAX /
+_TRACE_SYNTAX (/divorce, /marrystatus, /tracemarry): active. /divorce clears IsMarried/MarryName on both rows in one DataServer transaction (the spouse
+may be offline); /marrystatus shows the spouse and whether they are online; /tracemarry warps next to the online spouse after the cooldown, refused in
+blocked maps (MSG316). Not implemented: /getmarry (no source semantics), the trace level check (MSG50/319) and the event-map refusal (MSG48/49).
+A refused status (AllowOnlineMarry = 0) uses MSG114 (assumption).
