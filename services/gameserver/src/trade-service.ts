@@ -10,6 +10,7 @@ import {
   tradeResultPacket,
 } from "./trade-packets.ts";
 import { moneyResult } from "./shop-packets.ts";
+import { inventory } from "./character-packets.ts";
 import type { Actor } from "./world.ts";
 /** gObjInterfaceTimeCheck: an unanswered trade request is cancelled after 5 s. */
 export const tradeRequestTimeoutMs = 5000;
@@ -130,7 +131,11 @@ export class TradeService {
     this.drop(a, b);
     for (const side of [a, b])
       if (this.host.actors.get(side.id) === side) {
-        if (wasOpen) side.send(moneyResult(side.hero.Money));
+        if (wasOpen) {
+          // The client moved the offered items out of its bag view: show the durable truth again.
+          side.send(moneyResult(side.hero.Money));
+          side.send(inventory(side.hero));
+        }
         side.send(tradeResultPacket(result));
       }
   }

@@ -28,6 +28,7 @@ import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-c
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
 import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
 import { relayChat, relayWhisper } from "./chat.ts";
+import type { TradeSettlement } from "./trade-service.ts";
 import {
   isTradeCancel,
   parseTradeAnswer,
@@ -327,6 +328,63 @@ export function createGameServer(
       }
       if (!trades.withdraw(current, source)) return refuse();
       send(inventoryMoveResult(current.hero, destination, true));
+    };
+    const tradeLease = (current: Actor) => ({
+      ...lease!,
+      name: current.hero.Name,
+      epoch: current.epoch,
+      revision: inventoryRevision,
+      inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+    });
+    const tradeApply = (current: Actor, side: { Inventory: string; Money: number; revision: number }) => {
+      if (closed || closing || actor !== current) return;
+      current.hero = validateHero({ ...current.hero, Inventory: side.Inventory, Money: side.Money });
+      inventoryRevision = side.revision;
+    };
+    const tradeSettle = async (current: Actor, settlement: TradeSettlement): Promise<1 | 2> => {
+      if (closed || closing || !lease || actor !== current) return 2;
+      const mine = settlement.a.actor === current ? settlement.a : settlement.b,
+        peer = mine === settlement.a ? settlement.b : settlement.a,
+        mineLease = tradeLease(current),
+        peerLease = peer.actor.tradeLease?.();
+      if (!peerLease) return 2;
+      const party = (side: typeof mine, held: typeof mineLease) => ({
+          ...held,
+          money: side.money,
+          offers: side.offers.map((o) => ({ slot: o.slot, item: o.bytes.toString("hex") })),
+        }),
+        request = {
+          request: randomUUID(),
+          a: mine === settlement.a ? party(mine, mineLease) : party(peer, peerLease),
+          b: mine === settlement.a ? party(peer, peerLease) : party(mine, mineLease),
+        };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("trade-settle", request);
+          break;
+        } catch {
+          if (attempt === 1 || closed || closing) return 2;
+        }
+      }
+      const sides = result?.ok === true ? [result.a, result.b] : [];
+      if (
+        result?.ok !== true ||
+        sides.some(
+          (side: any) =>
+            typeof side?.Inventory !== "string" ||
+            side.Inventory.length !== 1520 ||
+            !Number.isInteger(side.Money) ||
+            !Number.isInteger(side.revision),
+        ) ||
+        result.a.revision !== request.a.revision + 1 ||
+        result.b.revision !== request.b.revision + 1
+      )
+        return 2;
+      const [mineResult, peerResult] = mine === settlement.a ? [result.a, result.b] : [result.b, result.a];
+      tradeApply(current, mineResult);
+      peer.actor.tradeApply?.(peerResult);
+      return 1;
     };
     const helperCost = async (current: Actor, cost: 1 | 3) => {
       if (closed || closing || !lease || actor !== current) return false;
@@ -1000,6 +1058,9 @@ export function createGameServer(
             selected.spellCost = (cost) => spellCost(selected, cost);
             selected.combatCost = (cost) => combatCost(selected, cost);
             selected.helperCost = (cost) => helperCost(selected, cost);
+            selected.tradeSettle = (settlement) => tradeSettle(selected, settlement);
+            selected.tradeLease = () => tradeLease(selected);
+            selected.tradeApply = (side) => tradeApply(selected, side);
             selected.awardExperience = (award, immediate) => awardExperience(selected, award, immediate);
             scheduledRevision = 0;
             saving = Promise.resolve();

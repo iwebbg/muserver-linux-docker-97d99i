@@ -1,5 +1,13 @@
 # Current status
 
+- M5 player trade active end to end: the GameServer completes the second ready flag through the DataServer
+  `trade-settle` operation (both connections' leases and fences, results adopted by both actors, bag lists and zen
+  resent when the window closes). Two real NativeSession clients complete a trade of one item each plus zen
+  (invitation, offers, money, ready flags, durable swap, serial audit clean) and cancel one with nothing changed.
+  Stale revisions or a failed settlement close the window with result 2/0 and move nothing. Not yet: trade
+  restrictions by item kind/event map, cancel on death or distance. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:9/10.
+
 - M5 durable trade settlement (DataServer `trade-settle`, items/trade.ts): one transaction over both selected
   characters locks both leases and characters in account order, fences revision and inventory hash, removes the
   offered bag items from both bags, places the partner's items first-fit (no room, a changed offer, an invalid

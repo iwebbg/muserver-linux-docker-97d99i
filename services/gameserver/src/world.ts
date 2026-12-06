@@ -52,6 +52,21 @@ export interface Actor {
   restRecovery?: () => Promise<void> | void;
   /** Satan (3) or Dinorant (1) Life cost of one hit, committed before the damage lands. */
   helperCost?: (cost: 1 | 3) => Promise<boolean>;
+  /** Trade settlement of the connection that owns this actor (the second ready flag runs it). */
+  tradeSettle?: (settlement: TradeSettlement) => Promise<1 | 2>;
+  /** This connection's lease and fences for a trade settlement. */
+  tradeLease?: () => {
+    account: string;
+    owner: string;
+    connection: string;
+    token: string;
+    name: string;
+    epoch: string;
+    revision: number;
+    inventoryHash: string;
+  };
+  /** Adopts the durable result of a settled trade (inventory, zen, revision). */
+  tradeApply?: (side: { Inventory: string; Money: number; revision: number }) => void;
   potionFill?: PotionFill;
   recoverPotion?: () => Promise<void> | void;
   ability?: number;
@@ -167,7 +182,10 @@ export class World {
           const definition = this.itemDefinitions.get(bytes[0]! | ((bytes[7]! & 128) << 1));
           return definition ? { bytes: Buffer.from(bytes), width: definition.width, height: definition.height } : null;
         },
-        settle: (settlement) => (this.tradeSettle ? this.tradeSettle(settlement) : Promise.resolve(2)),
+        settle: (settlement) =>
+          this.tradeSettle
+            ? this.tradeSettle(settlement)
+            : (settlement.a.actor.tradeSettle?.(settlement) ?? Promise.resolve(2)),
       },
       clock,
     );
