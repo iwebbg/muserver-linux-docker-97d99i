@@ -16,7 +16,6 @@ import { readExitSettings } from "./exit-command.ts";
 import { readPotionSettings } from "./config/potions.ts";
 import { readEntryNotices } from "./entry-notices.ts";
 import { readKillerRules, readMaxOnline, readVaultMaxZen } from "./entry-notices.ts";
-import { readTradeMapSettings } from "./config/trade-maps.ts";
 import { readItemDrops, validateItemDrops } from "./config/item-drops.ts";
 import { readNews } from "./config/news.ts";
 import { readAfkSafeZones, readAntiAfkSettings } from "./config/anti-afk.ts";
@@ -90,7 +89,6 @@ const app = createGameServer(
       process.env,
       await readAfkSafeZones(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     ),
-    tradeMaps: readTradeMapSettings(process.env),
     news: await readNews(process.env.MU_MESSAGES_DIR ?? "/config/messages"),
     vaultMaxZen: readVaultMaxZen(process.env),
     allowKillers: readKillerRules(process.env),

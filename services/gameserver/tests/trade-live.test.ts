@@ -4,7 +4,8 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
-import { readTradeMapSettings } from "../src/config/trade-maps.ts";
+import { tradeDisabledMessage } from "../src/config/trade-maps.ts";
+import { readGameplaySettings } from "../src/config/gameplay.ts";
 import { Characters } from "../../dataserver/src/characters.ts";
 import { Sessions } from "../../authserver/src/sessions.ts";
 import { auditItemLocations } from "../../dataserver/src/items/audit.ts";
@@ -13,11 +14,7 @@ const apple = Buffer.from([192, 0, 2, 0, 1, 0x86, 0xa1, 128, 17, 29]),
 async function scenario(mode: "complete" | "cancel" | "blocked") {
   {
     {
-      const f = await worldFixture(
-          mode === "blocked"
-            ? { gameOptions: { tradeMaps: readTradeMapSettings({ MU_TRADE_IN_LORENCIA: "0" }) } }
-            : undefined,
-        ),
+      const f = await worldFixture(),
         clients: any[] = [];
       try {
         const store = new Characters(f.db),
@@ -106,6 +103,7 @@ async function scenario(mode: "complete" | "cancel" | "blocked") {
           await until(() => A.count(0x37) === before[1]! + 1 && B.count(0x37) === before[2]! + 1, "window missing");
         };
         if (mode === "blocked") {
+          (f.world as { gameplay: unknown }).gameplay = readGameplaySettings({ MU_TRADE_DISABLED_MAPS: "0" });
           const { decodeSystemNotice } = await source("/packages/protocol/src/system-notice.ts");
           A.c3((seq) => tradeRequest(b.id, seq, profile));
           await until(() => A.count(0x0d) > 0, "refusal notice missing");
@@ -187,15 +185,13 @@ test(
 test("a cancelled socket trade changes nothing and the client gets its bag list again", { timeout: 60000 }, () =>
   scenario("cancel"),
 );
-test("MU_TRADE_IN_<map>=0 refuses a trade request in that map with its MSG26x notice", { timeout: 60000 }, () =>
+test("a map in MU_TRADE_DISABLED_MAPS refuses a trade request with its MSG26x notice", { timeout: 60000 }, () =>
   scenario("blocked"),
 );
-test("trade map settings default to enabled and are validated", () => {
-  const all = readTradeMapSettings({});
-  for (let map = 0; map <= 10; map++) assert.equal(all.refusal(map), undefined);
-  const some = readTradeMapSettings({ MU_TRADE_IN_ICARUS: "0", MU_TRADE_IN_LOST_TOWER: "0" });
-  assert.equal(some.refusal(10), 273);
-  assert.equal(some.refusal(4), 268);
-  assert.equal(some.refusal(9), undefined);
-  assert.throws(() => readTradeMapSettings({ MU_TRADE_IN_NORIA: "2" }), /Invalid/);
+test("the TradeSystem.ini maps map to MSG264-273", () => {
+  assert.equal(tradeDisabledMessage(0), 264);
+  assert.equal(tradeDisabledMessage(4), 268);
+  assert.equal(tradeDisabledMessage(10), 273);
+  assert.equal(tradeDisabledMessage(9), undefined);
+  assert.equal(tradeDisabledMessage(11), undefined);
 });

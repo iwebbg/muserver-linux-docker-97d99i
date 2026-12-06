@@ -41,7 +41,7 @@ import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
 import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
 import { newsRotation, type NewsSystem } from "./config/news.ts";
-import { type TradeMapSettings } from "./config/trade-maps.ts";
+import { tradeDisabledMessage } from "./config/trade-maps.ts";
 import { afkCheck, type AntiAfkSettings } from "./config/anti-afk.ts";
 import { readEntryNotices, type EntryNotices } from "./entry-notices.ts";
 import { readExitSettings, type ExitSettings } from "./exit-command.ts";
@@ -149,7 +149,6 @@ export function createGameServer(
     vaultMaxZen?: number;
     news?: NewsSystem;
     antiAfk?: AntiAfkSettings;
-    tradeMaps?: TradeMapSettings;
     /** Test hook: milliseconds between AFK checks instead of checkMinutes. */
     afkIntervalMs?: number;
     /** Test hook: milliseconds between news sections instead of repeatMinutes. */
@@ -3089,9 +3088,9 @@ export function createGameServer(
             if (characters.world.trades.isOpen(actor) && [0x30, 0x32, 0x33, 0x34, 0x81, 0x82, 0x83].includes(plain[2]!))
               return;
             if (plain[2] === 0x36) {
-              const refused = characters.tradeMaps?.refusal(actor.hero.MapNumber);
-              if (refused !== undefined) {
-                send(commandNotice(messages.text(refused)));
+              if (characters.world.gameplay.tradeDisabledMaps.includes(actor.hero.MapNumber)) {
+                const refused = tradeDisabledMessage(actor.hero.MapNumber);
+                if (refused !== undefined) send(commandNotice(messages.text(refused)));
                 return;
               }
               characters.world.trades.request(actor, parseTradeRequest(plain, wire[0]!));
