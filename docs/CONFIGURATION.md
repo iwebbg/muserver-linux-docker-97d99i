@@ -697,3 +697,8 @@ is this refusal. Covered by the updated reset, grand reset, add-stat, PK clear a
 
 No setting. /move to Icarus while riding Uniria now answers MSG200 "You cannot move there while riding uniria." (it was MSG197); Atlans keeps MSG197 "riding" for Uniria and Dinorant. Assumption: MSG200's
 wording is specific to Uniria, and Icarus is the only map that refuses Uniria alone. Unit tested.
+
+## Non-VIP entry notice (MSG235)
+
+No setting (it follows MU_VIP_ENABLED like the hint). A non-VIP player entering the game while the VIP system is enabled now gets MSG235 "You are currently not a vip member." followed by the existing
+MSG236 "- Use /buyvip ...". Assumption: MSG235 and MSG236 are consecutive lines of one notice (the hyphen continues the first). An expired VIP keeps MSG263 only. Covered by the entry-notice live test.

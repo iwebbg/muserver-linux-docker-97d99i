@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MSG235 (task 50): the non-VIP entry hint now has its first line "You are currently not a vip member." Live test updated.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:50/10 (owner-run regression pending).
 - DarksTeam MSG200 (task 49): /move to Icarus on Uniria answers "...while riding uniria." instead of the generic riding text. Unit tested.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:49/10 (owner-run regression pending).
 - DarksTeam MSG122 (task 48): commands refused because the vault window is open now answer "Close your vault first.". Five existing live suites updated.

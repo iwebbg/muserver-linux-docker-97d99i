@@ -1500,7 +1500,10 @@ export function createGameServer(
             characters.world.add(actor);
             if (result.vipExpired === true) send(commandNotice(messages.text(263)));
             else if (vipActive(actor.vipUntil)) send(commandNotice(messages.text(233, vipDate(actor.vipUntil!))));
-            else if (entryNoticeSettings.vipHint) send(commandNotice(messages.text(236)));
+            else if (entryNoticeSettings.vipHint) {
+              send(commandNotice(messages.text(235)));
+              send(commandNotice(messages.text(236)));
+            }
             if (entryNoticeSettings.connectNotice) send(commandNotice(entryNoticeSettings.connectNotice));
             const gmRow = gameMasters.find(actor.hero.Name);
             if (gmRow) send(commandNotice(messages.text(262, gmRow.expireDay, gmRow.expireMonth, gmRow.expireYear)));

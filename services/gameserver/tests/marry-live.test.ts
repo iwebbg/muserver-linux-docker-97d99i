@@ -200,6 +200,7 @@ test(
           ),
         "entry notices",
       );
+      assert.ok(husband.texts().includes("You are currently not a vip member."));
       assert.ok(husband.texts().includes("- Use /buyvip to buy a vip membership now!"));
       assert.ok(!wife.texts().includes("[GM System] Your GM status expires on 1.1.2100."));
       assert.deepEqual(await husband.say("/marry"), ["Usage: /marry <player name>."]);
