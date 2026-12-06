@@ -794,6 +794,39 @@ test("ItemDropRate rows add extra item piles to a real ordinary kill", { timeout
   for (const pile of extra) assert.deepEqual([pile.map, pile.x, pile.y], [0, 182, 128], "dropped at the monster");
   assert.equal(withItems.requests[0].drops.length, plain.requests[0].drops.length + 2);
 });
+test("Party Bonus raises only the experience of a player who is in a party", { timeout: 30000 }, async () => {
+  const { EventManager } = await import("../src/event-manager.ts"),
+    { readEventSettings, parseEventSchedule } = await import("../src/config/events.ts"),
+    running = () => {
+      const m = new EventManager(
+        readEventSettings(
+          { MU_EVENT_MANAGER_ENABLED: "1", MU_PARTY_BONUS_EXP_PERCENT: "25" },
+          parseEventSchedule({
+            events: [{ event: 1, dayOfMonth: null, dayOfWeek: null, month: null, year: null, hour: 12, minute: 0 }],
+          }),
+        ),
+      );
+      m.tick(new Date(2026, 5, 1, 12, 0, 0));
+      assert.equal(m.partyBonus, 25);
+      return m;
+    };
+  const plain = await kill(() => {}),
+    soloEvent = await kill((f) => {
+      f.world.events = running();
+    }),
+    partyPlain = await kill((f, a) => {
+      f.world.parties.book.create(a);
+    }),
+    partyEvent = await kill((f, a) => {
+      f.world.events = running();
+      f.world.parties.book.create(a);
+    });
+  assert.equal(soloEvent.awards[0].experience, plain.awards[0].experience, "not in a party: no bonus");
+  assert.ok(
+    partyEvent.awards[0].experience > partyPlain.awards[0].experience,
+    `in a party: ${partyEvent.awards[0].experience} > ${partyPlain.awards[0].experience}`,
+  );
+});
 test(
   "DynamicExpSystem, ExpSystem map bonus and VIP bonus set the experience of a real kill",
   { timeout: 30000 },

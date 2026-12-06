@@ -1,7 +1,7 @@
 # Current status
 
-- DarksTeam Party Bonus (task 40): event 1 of the schedule adds MU_PARTY_BONUS_EXP_PERCENT to the experience rate of party members; MSG301-303. The manager and the announcements are unit/live tested; the per-member bonus in a real party kill has no test. Focused shared-audio tests and TypeScript pass.
-  Completed task cadence:40/10 (owner-run regression pending).
+- DarksTeam Party Bonus (task 40): event 1 of the schedule adds MU_PARTY_BONUS_EXP_PERCENT to the experience rate of party members; MSG301-303. The manager and the announcements are unit/live tested; the per-member bonus is covered by a real kill test (a party member gains, a solo player does not). Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:41/10 (owner-run regression pending).
 - DarksTeam EventManager + Happy Hour (task 39): config/events/EventManager.json schedule, MU_EVENT_MANAGER__/MU_HAPPY_HOUR__; experience and drop bonuses with MSG297-299. Unit and live tested (the live test drives a fake clock). Also fixed: messages.text printed %% literally;
   the time-command test expected the old settings. Focused shared-audio tests and TypeScript pass. Completed task cadence:39/10 (owner-run regression pending).
 - DarksTeam ItemDropRate.txt (task 38): the table rows now add extra item piles to real kills. Live kill test. Focused shared-audio tests and TypeScript pass.
