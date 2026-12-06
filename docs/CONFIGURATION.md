@@ -602,3 +602,8 @@ Master's entry is announced to everyone (MSG260) while MU_GM_NOTICE_ENABLED is 1
 
 MU_MAX_ONLINE (100; 0 = unlimited): active. Counts logged-in GameServer connections; the next login gets the client's server-full reply (result 4) before the AuthServer is asked.
 The ini default of 100 is below the M8 200-300 player load requirement, so raise it for load tests.
+
+## News system (config/messages/NewsSystem.json)
+
+Host path config/messages/NewsSystem.json (read-only mount `/config/messages`, MU_MESSAGES_DIR): `enabled` (0), `repeatMinutes` (30), `sections[].lines[]`. Active: every
+repeatMinutes the next section's lines are shown to all players as notices; the section rotation is an assumption. Shipped disabled because the original lines advertise DarksTeam.

@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam NewsSystem (task 17): config/messages/NewsSystem.json (named fields, validated) with a rotating periodic notice to all players. Live tested with a
+  short interval. Focused shared-audio tests and TypeScript pass. Completed task cadence:17/10 (owner-run regression pending).
 - DarksTeam MaxOnline (task 16): MU_MAX_ONLINE login cap with the client's server-full reply, released on close. Live tested. Focused shared-audio tests and
   TypeScript pass. Completed task cadence:16/10 (owner-run regression pending).
 - DarksTeam entry notices (task 15): ConnectNotice, GM login announcement (MSG260), GM row expiry (MSG262/311) and the VIP hint (MSG236). Live tested.

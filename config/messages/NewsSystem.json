@@ -1,0 +1,6 @@
+{
+  "_comment": "DarksTeam DTData/NewsSystem.txt: every repeatMinutes the next section is shown to all players, one notice per line (sections rotate in order; the rotation is an assumption). enabled = [NewsSystem] Enable. Lines are printable ASCII, at most 100 characters; at most 20 sections of 10 lines. Disabled by default because the original lines advertise DarksTeam. Edit directly and recreate GameServer.",
+  "enabled": 0,
+  "repeatMinutes": 30,
+  "sections": [{ "lines": ["Welcome to the server"] }]
+}

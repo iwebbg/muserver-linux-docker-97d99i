@@ -39,6 +39,7 @@ import {
 import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
 import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
+import { newsRotation, type NewsSystem } from "./config/news.ts";
 import { readEntryNotices, type EntryNotices } from "./entry-notices.ts";
 import { readExitSettings, type ExitSettings } from "./exit-command.ts";
 import { charInfoLines, readCharInfoSettings, type CharInfoSettings } from "./charinfo-command.ts";
@@ -138,6 +139,9 @@ export function createGameServer(
     entryNotices?: EntryNotices;
     /** Most logged-in connections (0 = no limit). */
     maxOnline?: number;
+    news?: NewsSystem;
+    /** Test hook: milliseconds between news sections instead of repeatMinutes. */
+    newsIntervalMs?: number;
     gmoveEnabled?: boolean;
   },
 ) {
@@ -236,6 +240,18 @@ export function createGameServer(
   };
   const ready = characters ? characters.world.ground.start(data, owner) : Promise.resolve();
   void ready.catch(() => log("error", "ground_owner_unavailable"));
+  const news = characters?.news,
+    nextNews = news?.enabled ? newsRotation(news) : null,
+    newsTimer = nextNews
+      ? setInterval(
+          () => {
+            for (const line of nextNews())
+              for (const other of characters!.world.actors.values()) other.send(commandNotice(line));
+          },
+          characters?.newsIntervalMs ?? news!.repeatMinutes * 60000,
+        )
+      : undefined;
+  newsTimer?.unref();
   const server = createServer((socket) => {
     if (closing || clients.size >= 256) {
       socket.destroy();
@@ -3321,6 +3337,7 @@ export function createGameServer(
     async close() {
       closing = true;
       clearInterval(worldTimer);
+      clearInterval(newsTimer);
       await ready.catch(() => {});
       await characters?.world.close();
       const entries = [...clients.entries()];
