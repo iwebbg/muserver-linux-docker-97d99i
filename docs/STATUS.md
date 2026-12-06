@@ -7,6 +7,14 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 elf Defense (27) and Attack (28): Orbs 393/394 teach them; C3/19 on oneself adds
+  (level+1)*2 + energy/8 defense against monster hits (also when the monster rolls) and
+  (level+1)*3 + energy/7 damage to the caster's normal hits, sword skills and Multi Arrow, for
+  60 s, with the 1B cancel to the owner and viewers at expiry. Only the caster is accepted (the
+  source buffs any index at any range); the source's swapped view-state bits are not ported and
+  viewport state bits are not sent. Focused shared-audio tests and TypeScript pass. Completed
+  task cadence:10/10 (full regression due).
+
 - M6 elf Heal (26) and orb learning: using Orb of Heal (392) teaches skill 26 atomically with
   the existing learning endpoint (orbs map through GetSkillNumberInex; unmapped group-12 items
   teach nothing, the source taught Poison). C3/19 Heal on oneself pays MP/AG and adds

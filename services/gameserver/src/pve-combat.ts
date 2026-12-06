@@ -60,6 +60,11 @@ export class PveCombat {
   /** gObj UseMagicTime/UseMagicCount: any committed cast authorizes up to five 0x1D packets for 8s. */
   private readonly casts = new WeakMap<Actor, { at: number; count: number }>();
   private readonly shields = new Map<Actor, { percent: number; until: number }>();
+  /** Elf Defense (27) and Attack (28) buffs on the caster: bonus value and expiry. */
+  private readonly buffs = new Map<Actor, Map<number, { value: number; until: number }>>();
+  private buff(actor: Actor, skill: number) {
+    return this.buffs.get(actor)?.get(skill)?.value ?? 0;
+  }
   private readonly incoming = new WeakSet<Monster>();
   readonly deaths = new WeakMap<Monster, number>();
   private readonly world: World;
@@ -131,7 +136,11 @@ export class PveCombat {
     const direction = monsterDirection(actor.hero.MapPosX - monster.x, actor.hero.MapPosY - monster.y);
     monster.direction = direction;
     world.monsterEvent(monster, attackActionPacket(monster.id, direction));
-    const hit = resolveMonsterHit(monster.attributes, profile, this.random);
+    const hit = resolveMonsterHit(
+      monster.attributes,
+      { defense: profile.defense + this.buff(actor, 27), blocking: profile.blocking },
+      this.random,
+    );
     if (hit.damage < 1) {
       actor.send(damagePacket(actor.id, 0, hit.flags));
       return;
@@ -200,7 +209,7 @@ export class PveCombat {
       actor.hero.Class >> 4 === 2 &&
       ((right >= 136 && right < 143) || right === 144 || (left >= 128 && left < 135) || left === 145);
     // The source consumes ammunition on misses as well as hits.
-    const hit = resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random);
+    const hit = resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random, this.buff(actor, 28));
     const slot = hit.wearWeapon ? normalWearSlot(profile, actor.hero.Class, this.random) : null;
     const bytes = Buffer.from(actor.hero.Inventory, "hex");
     let counters = this.counters.get(actor);
@@ -257,6 +266,46 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
+  /** Skills 27 Defense (+(level+1)*2 + energy/8) and 28 Attack (+(level+1)*3 + energy/7) for 60 s on the
+   * caster. The source applies them to any player index at any range with no party check; only the
+   * caster is accepted here. */
+  async elfBuff(actor: Actor, skillId: 27 | 28, target: number) {
+    const world = this.world;
+    if (
+      world.actors.get(actor.id) !== actor ||
+      actor.hero.Life <= 0 ||
+      actor.travel ||
+      !actor.spellCost ||
+      target !== actor.id
+    )
+      return;
+    world.sync(actor);
+    const skill = world.skillDefinition(skillId),
+      profile = world.combatProfile(actor);
+    if (!skill || !profile) return;
+    const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
+    if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
+    if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
+    const magic = Buffer.from(actor.hero.MagicList, "hex"),
+      slot = Array.from({ length: 20 }, (_, i) => magic[i * 3]).indexOf(skillId),
+      level = slot < 0 ? 0 : magic[slot * 3 + 1]! & 7,
+      value =
+        skillId === 27
+          ? Math.trunc((level + 1) * 2 + Math.trunc(actor.hero.Energy / 8))
+          : Math.trunc((level + 1) * 3 + actor.hero.Energy / 7);
+    try {
+      if (!(await actor.spellCost({ skill: skillId, wear: null }))) return;
+      if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
+      let set = this.buffs.get(actor);
+      if (!set) this.buffs.set(actor, (set = new Map()));
+      set.set(skillId, { value, until: this.clock() + 60000 });
+      const packet = spellAnimationPacket(skillId, actor.id, actor.id, true);
+      actor.send(packet);
+      world.equipmentChanged(actor, packet);
+    } finally {
+      if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
   /** Skill 26 Heal (Elf) on oneself: (level+1)*5 + energy/5 Life up to the maximum. The source
    * accepts any player index at any distance and no party; only the caster is accepted here. */
   async heal(actor: Actor, target: number) {
@@ -292,6 +341,16 @@ export class PveCombat {
   /** Expired shields send the source 1B cancel to the owner and viewers. */
   tickShields() {
     const now = this.clock();
+    for (const [actor, set] of this.buffs)
+      for (const [skill, buff] of set)
+        if (now >= buff.until) {
+          set.delete(skill);
+          if (set.size === 0) this.buffs.delete(actor);
+          if (this.world.actors.get(actor.id) !== actor) continue;
+          const packet = magicCancelPacket(skill, actor.id);
+          actor.send(packet);
+          this.world.equipmentChanged(actor, packet);
+        }
     for (const [actor, shield] of this.shields)
       if (now >= shield.until) {
         this.shields.delete(actor);
@@ -304,6 +363,7 @@ export class PveCombat {
   /** Leaving the world or dying drops the shield without a message. */
   forgetShield(actor: Actor) {
     this.shields.delete(actor);
+    this.buffs.delete(actor);
   }
   async spell(actor: Actor, skillId: number, target: number) {
     const world = this.world;
@@ -314,7 +374,9 @@ export class PveCombat {
       !actor.awardExperience ||
       !targetedSpells.has(skillId) ||
       skillId === 16 ||
-      skillId === 26
+      skillId === 26 ||
+      skillId === 27 ||
+      skillId === 28
     )
       return;
     world.sync(actor);
@@ -336,7 +398,7 @@ export class PveCombat {
         ? (({ damage, ...rest }) => ({
             ...rest,
             damage: swordSkillDamage(damage, actor.hero.Energy, actor.hero.Class),
-          }))(resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random))
+          }))(resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random, this.buff(actor, 28)))
         : resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],

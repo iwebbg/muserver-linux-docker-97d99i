@@ -1758,6 +1758,8 @@ export function createGameServer(
               if (conversation !== null) return;
               if (spell.skill === 16) await characters.world.combat.manaShield(actor, spell.target);
               else if (spell.skill === 26) await characters.world.combat.heal(actor, spell.target);
+              else if (spell.skill === 27 || spell.skill === 28)
+                await characters.world.combat.elfBuff(actor, spell.skill, spell.target);
               else await characters.world.combat.spell(actor, spell.skill, spell.target);
               return;
             }

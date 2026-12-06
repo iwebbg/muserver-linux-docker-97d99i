@@ -187,3 +187,41 @@ test("Mana Shield is refused without the skill, with a knight, and dropped on de
   );
   await world.close();
 });
+test("elf Defense and Attack buffs affect only the caster for 60 s and cancel at expiry", async () => {
+  const { resolveNormalHit } = await import("../src/normal-combat.ts"),
+    f = fixture(),
+    { world, owner, peer } = f;
+  owner.hero.Class = 32;
+  owner.hero.Energy = 400;
+  owner.hero.MagicList = Buffer.from([27, 0, 0, 28, 0, 0, ...Array(54).fill(255)]).toString("hex");
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  const plain = owner.hits.at(-1).damage;
+  await world.combat.elfBuff(owner, 27, peer.id);
+  assert.equal(owner.hero.Mana, 1000, "another player is refused for free");
+  await world.combat.elfBuff(owner, 27, owner.id);
+  await world.combat.elfBuff(owner, 28, owner.id);
+  for (const a of [owner, peer])
+    assert.deepEqual(
+      a.packets.filter((p) => p[2] === 0x19 && p[3] >= 27).map((p) => p[3]),
+      [27, 28],
+    );
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.equal(plain - owner.hits.at(-1).damage, 52, "(0+1)*2 + 400/8 defense");
+  const profile = world.combatProfile(owner)!,
+    base = resolveNormalHit(profile, 100, { defense: 0, blocking: 0 }, () => 0),
+    boosted = resolveNormalHit(profile, 100, { defense: 0, blocking: 0 }, () => 0, 60);
+  assert.equal(boosted.damage - base.damage, 60, "(0+1)*3 + 400/7 attack");
+  f.time(59999);
+  world.tick();
+  assert.equal(owner.packets.filter((p) => p[2] === 0x1b).length, 0);
+  f.time(60001);
+  world.tick();
+  for (const a of [owner, peer])
+    assert.deepEqual(
+      a.packets.filter((p) => p[2] === 0x1b).map((p) => p[3]),
+      [27, 28],
+    );
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.equal(owner.hits.at(-1).damage, plain, "no defense bonus after expiry");
+  await world.close();
+});

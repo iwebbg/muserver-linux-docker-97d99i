@@ -12,6 +12,8 @@ export function resolveNormalHit(
   level: number,
   target: { readonly defense: number; readonly blocking: number },
   random: () => number = legacyCombatRandom,
+  /** Elf Attack buff: gObjGetAttackDamage adds m_SkillAttack after subtracting defense. */
+  bonus = 0,
 ): NormalHit {
   const valid = (n: number, max = 2147483647) => Number.isInteger(n) && n >= 0 && n <= max;
   if (
@@ -19,6 +21,7 @@ export function resolveNormalHit(
     level < 1 ||
     !valid(target.defense) ||
     !valid(target.blocking) ||
+    !valid(bonus) ||
     !valid(profile.attackRate) ||
     profile.attackRate < 1 ||
     !valid(profile.criticalPercent) ||
@@ -45,7 +48,9 @@ export function resolveNormalHit(
     left = profile.leftMax;
   }
   let damage =
-    (profile.attackHand === "both" ? right + left : profile.attackHand === "right" ? right : left) - target.defense;
+    (profile.attackHand === "both" ? right + left : profile.attackHand === "right" ? right : left) -
+    target.defense +
+    bonus;
   const wearWeapon = damage > 0;
   if (lowAccuracy) damage = Math.trunc((damage * 20) / 100);
   const floor = Math.trunc(level / 10);

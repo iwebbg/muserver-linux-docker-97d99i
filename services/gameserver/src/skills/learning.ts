@@ -6,7 +6,11 @@ export const learnableScrolls: ReadonlySet<number> = new Set([
 ]);
 /** Orbs teach their source skill (MagicInf.cpp GetSkillNumberInex, group 12). Unmapped group-12
  * items are refused; the source would have taught Poison for them. */
-export const learnableOrbs: ReadonlyMap<number, number> = new Map([[392, 26]]);
+export const learnableOrbs: ReadonlyMap<number, number> = new Map([
+  [392, 26],
+  [393, 27],
+  [394, 28],
+]);
 export function learnedSkillId(definition: number): number | null {
   if (learnableScrolls.has(definition)) return definition - 479;
   return learnableOrbs.get(definition) ?? null;

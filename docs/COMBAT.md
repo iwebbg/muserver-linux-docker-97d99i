@@ -1258,3 +1258,8 @@ Skill 26 Heal (Elf, Orb of Heal 392) heals only the caster by (level+1)*5 + ener
 has no party, range or target validation (any player index, anywhere) and is not ported; party/other targets need
 a party system. Life and the MP/AG cost commit in one dataserver transaction. Activation: partial (self only).
 Evidence: sword-skill and sword-live (native orb learn + cast) tests.
+
+Skills 27 Defense and 28 Attack (Elf, Orbs 393/394) buff only the caster for 60 s: defense is added to the
+defense used against monster hits, attack to the damage of the caster's normal hits, sword skills and Multi
+Arrow after the defense subtraction. Activation: partial (self only, no viewport state bits, no PvP).
+Evidence: mana-shield test (elf buffs) and sword-skill learning mapping.

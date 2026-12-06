@@ -268,6 +268,8 @@ test("elf Heal heals only the caster up to the maximum, costs MP once and is cla
   await w.combat.heal(a, a.id);
   assert.equal(a.hero.Life, 35, "class gate");
   assert.equal(learnedSkillId(392), 26);
+  assert.equal(learnedSkillId(393), 27);
+  assert.equal(learnedSkillId(394), 28);
   assert.equal(learnedSkillId(399), null, "unmapped group-12 items teach nothing (the source taught Poison)");
   assert.equal(learnedSkillId(480), 1);
   assert.equal(typeof learnScroll, "function");
