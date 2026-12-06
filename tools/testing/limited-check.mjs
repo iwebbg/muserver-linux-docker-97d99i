@@ -45,6 +45,7 @@ const tasks = {
   trade: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/trade-packets.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/trade-service.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/trade-settle.test.ts"],
   ],
   chat: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/chat.test.ts"]],
   teleport: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/teleport-skill.test.ts"]],

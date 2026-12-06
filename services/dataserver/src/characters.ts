@@ -34,6 +34,7 @@ import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./ite
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { plainHelper } from "./items/helper.ts";
+import { tradeInventories } from "./items/trade.ts";
 import { moveInventory, storedInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
 import type { Knex } from "knex";
@@ -50,6 +51,14 @@ interface VaultOperation extends Lease {
   request: string;
   revision: number;
   vaultHash: string;
+}
+export interface TradeParty extends Lease {
+  name: string;
+  epoch: string;
+  revision: number;
+  inventoryHash: string;
+  money: number;
+  offers: { slot: number; item: string }[];
 }
 export class DataFailure extends Error {
   readonly status: number;
@@ -1048,6 +1057,147 @@ export class Characters {
           item_operation_result: JSON.stringify(reply),
         });
       return reply;
+    });
+  }
+  /** Atomic settlement of one agreed player trade over two selected characters (docs/COMBAT.md has no part in
+   * it): both leases and inventories are fenced by revision and hash, the offered items are removed from both
+   * bags first and then placed first-fit into the partner's bag, the zen offers are exchanged and both
+   * receipts advance one revision. A refusal (no room, zen cap, changed offer) changes nothing. */
+  async tradeSettle(input: { request: string; a: TradeParty; b: TradeParty }) {
+    const sides = [input?.a, input?.b];
+    if (
+      !this.catalog ||
+      typeof input?.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      sides.some(
+        (s) =>
+          !s ||
+          typeof s.name !== "string" ||
+          !/^[\x21-\x7e]{4,10}$/.test(s.name) ||
+          typeof s.epoch !== "string" ||
+          !Number.isSafeInteger(s.revision) ||
+          s.revision < 0 ||
+          typeof s.inventoryHash !== "string" ||
+          !/^[a-f0-9]{64}$/.test(s.inventoryHash) ||
+          !Number.isInteger(s.money) ||
+          !Array.isArray(s.offers) ||
+          s.offers.length > 32 ||
+          s.offers.some(
+            (o) => !o || !Number.isInteger(o.slot) || typeof o.item !== "string" || !/^[a-f0-9]{20}$/.test(o.item),
+          ),
+      ) ||
+      input.a.account === input.b.account ||
+      input.a.name === input.b.name
+    )
+      throw new DataFailure(400);
+    const parties = [input.a, input.b],
+      ordered = [...parties].sort((x, y) => (x.account < y.account ? -1 : 1)),
+      digest = createHash("sha256")
+        .update(
+          JSON.stringify([
+            "trade",
+            input.request,
+            ...parties.map((s) => [s.name, s.epoch, s.revision, s.inventoryHash, s.money, s.offers]),
+          ]),
+        )
+        .digest();
+    return this.db.transaction(async (trx) => {
+      const leases = new Map<TradeParty, any>(),
+        heroes = new Map<TradeParty, any>();
+      for (const side of ordered) {
+        const lease = await this.lease(trx, side);
+        if (lease.character_name !== side.name || lease.character_epoch !== side.epoch) throw new DataFailure(403);
+        leases.set(side, lease);
+      }
+      for (const side of ordered) {
+        const hero = await trx("Character").where({ AccountID: side.account, Name: side.name }).forUpdate().first();
+        if (!hero || hero.DbVersion !== 1 || !Buffer.isBuffer(hero.Inventory) || hero.Inventory.length !== 760)
+          throw new DataFailure(409);
+        heroes.set(side, hero);
+      }
+      const receipts = parties.map((s) => leases.get(s).item_operation_id === input.request);
+      if (receipts.some(Boolean)) {
+        const cached = leases.get(input.a).item_operation_result;
+        if (
+          !receipts.every(Boolean) ||
+          !parties.every((s) => leases.get(s).item_operation_hash?.equals?.(digest)) ||
+          cached?.a?.Inventory !== heroes.get(input.a).Inventory.toString("hex") ||
+          cached?.b?.Inventory !== heroes.get(input.b).Inventory.toString("hex")
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      for (const side of parties) {
+        const lease = leases.get(side),
+          hero = heroes.get(side);
+        if (
+          lease.inventory_revision !== side.revision ||
+          lease.inventory_revision >= 2147483647 ||
+          createHash("sha256").update(hero.Inventory).digest("hex") !== side.inventoryHash
+        )
+          throw new DataFailure(409);
+      }
+      const view = (side: TradeParty) => ({
+          Inventory: heroes.get(side).Inventory as Buffer,
+          Money: heroes.get(side).Money ?? 0,
+          offers: side.offers.map((o) => ({ slot: o.slot, item: Buffer.from(o.item, "hex") })),
+          offeredMoney: side.money,
+        }),
+        plan = tradeInventories(view(input.a), view(input.b), this.catalog!);
+      const reply = (ok: boolean, reason: string | null, extra: { a?: object; b?: object } = {}) => ({
+        ok,
+        reason,
+        a: {
+          Inventory: heroes.get(input.a).Inventory.toString("hex"),
+          Money: heroes.get(input.a).Money ?? 0,
+          revision: leases.get(input.a).inventory_revision,
+          ...extra.a,
+        },
+        b: {
+          Inventory: heroes.get(input.b).Inventory.toString("hex"),
+          Money: heroes.get(input.b).Money ?? 0,
+          revision: leases.get(input.b).inventory_revision,
+          ...extra.b,
+        },
+      });
+      if (!plan.ok) return reply(false, plan.reason);
+      const finals = new Map<TradeParty, { out: Buffer; final: Buffer; money: number }>([
+        [input.a, { out: plan.aOut, final: plan.aFinal, money: plan.moneyA }],
+        [input.b, { out: plan.bOut, final: plan.bFinal, money: plan.moneyB }],
+      ]);
+      // Two phases keep every serial in exactly one bag after each statement.
+      for (const side of ordered)
+        await trx("Character")
+          .where({ AccountID: side.account, Name: side.name })
+          .update({ Inventory: finals.get(side)!.out });
+      for (const side of ordered)
+        await trx("Character")
+          .where({ AccountID: side.account, Name: side.name })
+          .update({ Inventory: finals.get(side)!.final, Money: finals.get(side)!.money });
+      const result = reply(true, null, {
+        a: {
+          Inventory: plan.aFinal.toString("hex"),
+          Money: plan.moneyA,
+          revision: leases.get(input.a).inventory_revision + 1,
+        },
+        b: {
+          Inventory: plan.bFinal.toString("hex"),
+          Money: plan.moneyB,
+          revision: leases.get(input.b).inventory_revision + 1,
+        },
+      });
+      for (const side of parties)
+        await trx
+          .withSchema("mu_runtime")
+          .table("session_leases")
+          .where("account_id", side.account)
+          .update({
+            inventory_revision: leases.get(side).inventory_revision + 1,
+            item_operation_id: input.request,
+            item_operation_hash: digest,
+            item_operation_result: JSON.stringify(result),
+          });
+      return result;
     });
   }
   /** UserAttack gObjSatanSprite / gObjDenorantSprite: each hit of a worn Satan (cost 3) or Dinorant (cost 1)

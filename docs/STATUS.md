@@ -1,5 +1,12 @@
 # Current status
 
+- M5 durable trade settlement (DataServer `trade-settle`, items/trade.ts): one transaction over both selected
+  characters locks both leases and characters in account order, fences revision and inventory hash, removes the
+  offered bag items from both bags, places the partner's items first-fit (no room, a changed offer, an invalid
+  zen offer or a zen overflow refuse without any change), exchanges the zen offers and advances both receipts; a
+  replay of the same request returns the stored result. The serial audit stays clean. The GameServer does not call
+  it yet. Focused shared-audio tests and TypeScript pass. Completed task cadence:8/10.
+
 - M5 trade routing (server.ts): C3 0x36 request, plain 0x37 answer and 0x3A money, C3 0x3C ready and 0x3D cancel,
   and inventory moves to location 1 (bag to offer cell, cell to cell, cell back to a free bag slot through the
   durable move). While a window is open pickup, drop, item use, NPC/shop/repair/vault and slash commands are
