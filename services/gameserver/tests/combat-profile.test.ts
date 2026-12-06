@@ -562,3 +562,24 @@ test("CalCharacter.json damage divisors change the physical min/max of each hand
   assert.equal(tuned.leftMin, base.leftMin, "the left hand keeps its own divisors");
   assert.equal(tuned.leftMax, base.leftMax);
 });
+test("CalCharacter.json magic damage divisors change the Energy based min and max", () => {
+  const wizard = hero(0);
+  wizard.Energy = 900;
+  const row = { ...DEFAULT_CAL_CHARACTER[0], magicMinEne: 6, magicMaxEne: 3 },
+    tuned = deriveCombatProfile(
+      wizard,
+      definitions,
+      readCombatSettings(
+        {},
+        parseCalCharacter({
+          classes: DEFAULT_CAL_CHARACTER.map((c, i) => ({
+            class: ["Wizard", "Knight", "Elf", "Gladiator"][i],
+            ...(i === 0 ? row : c),
+          })),
+        }),
+      ),
+    )!,
+    base = deriveCombatProfile(wizard, definitions, settings)!;
+  assert.equal(tuned.magicMin - base.magicMin, Math.trunc(900 / 6) - Math.trunc(900 / 9));
+  assert.equal(tuned.magicMax - base.magicMax, Math.trunc(900 / 3) - Math.trunc(900 / 4));
+});

@@ -208,8 +208,10 @@ export function deriveCombatProfile(
     rightMax = stat(damageDivisors.maxRight) + (right?.damageMax ?? 0) + (right?.additionalDamage ?? 0),
     leftMin = stat(damageDivisors.minLeft) + (left?.damageMin ?? 0) + (left?.additionalDamage ?? 0),
     leftMax = stat(damageDivisors.maxLeft) + (left?.damageMax ?? 0) + (left?.additionalDamage ?? 0);
-  const magicMin = trunc(e / 9) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0),
-    magicMax = trunc(e / 4) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0);
+  const magicMin =
+      trunc(e / settings.calc[base]!.magicMinEne) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0),
+    magicMax =
+      trunc(e / settings.calc[base]!.magicMaxEne) + (wing?.additionalMagic ?? 0) + (right?.additionalMagic ?? 0);
   const realWeapon = (id: number) => id >= 0 && id < 192 && id !== 135 && id !== 143;
   const weaponSpeed =
       realWeapon(r) && realWeapon(l)
