@@ -12,6 +12,7 @@ export const learnableOrbs: ReadonlyMap<number, number> = new Map([
   [393, 27],
   [394, 28],
   [396, 42],
+  [403, 43],
 ]);
 export function learnedSkillId(definition: number): number | null {
   if (learnableScrolls.has(definition)) return definition - 479;

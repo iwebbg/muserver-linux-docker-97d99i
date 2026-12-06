@@ -113,7 +113,10 @@ function prepared(w: World, learned = true) {
 }
 
 /** Melee 1E/1D skills: [skill, orb, class, energy, percent expected for that energy]. */
-const melee: [number, number, number, number, number][] = [[42, 396, 17, 100, 250]];
+const melee: [number, number, number, number, number][] = [
+  [42, 396, 17, 100, 250],
+  [43, 403, 17, 100, 240],
+];
 for (const [id, orb, heroClass, energy, percent] of melee)
   test(`melee skill ${id}: orb ${orb} teaches it, 1E pays MP once and each 1D target takes ${percent}% of the normal hit`, async () => {
     const { skillDamage } = await import("../src/spell-combat.ts"),

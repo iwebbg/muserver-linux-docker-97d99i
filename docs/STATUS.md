@@ -1,5 +1,8 @@
 # Current status
 
+- M6 Death Stab (43, orb 403, Blade Knight): melee 1E/1D skill, normal hit times (230+energy/10)/100.
+  Focused shared-audio test and TypeScript pass. Completed task cadence:4/10.
+
 - M6 Hell Blast (42, orb 396, Blade Knight): melee 1E/1D skill, normal hit times (240+energy/10)/100.
   New melee-skill.test.ts table (task `melee`). Focused shared-audio test and TypeScript pass.
   Completed task cadence:3/10.
