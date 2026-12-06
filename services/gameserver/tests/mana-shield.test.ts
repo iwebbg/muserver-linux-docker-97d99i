@@ -1,0 +1,189 @@
+import { requireBudget } from "../../../tools/testing/budget.mjs";
+await requireBudget();
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { randomUUID } from "node:crypto";
+import { World, type Actor } from "../src/world.ts";
+import { readSkillDefinitions } from "../src/skills/definitions.ts";
+import { readItemDefinitions } from "../src/items/definitions.ts";
+import { readMonsterResources, type Monster } from "../src/monsters.ts";
+import { readSimulationSettings } from "../src/config/simulation.ts";
+import { readMonsterCombatSettings } from "../src/config/monster-combat.ts";
+import { spellVitals } from "../src/spell-cost.ts";
+import { absorbWithManaShield, manaShieldEffect } from "../src/mana-shield.ts";
+import { characterTemplate } from "../../dataserver/src/character-template.ts";
+const items = await readItemDefinitions("config/items"),
+  skills = await readSkillDefinitions(),
+  attrs = (await readMonsterResources("config/monsters")).definitions.get(0)!;
+function hero(Class = 0) {
+  const base = characterTemplate(Class)!;
+  return {
+    ...base,
+    Name: "ShieldHero",
+    Class,
+    cLevel: 100,
+    Experience: 0,
+    LevelUpPoint: 0,
+    Money: 0,
+    Life: 100000,
+    MaxLife: 100000,
+    Energy: 400,
+    Dexterity: 100,
+    Mana: 1000,
+    MaxMana: 1000,
+    MapNumber: 0,
+    MapPosX: 100,
+    MapPosY: 100,
+    MapDir: 3,
+    PkLevel: 3,
+    CtlCode: 0,
+    DbVersion: 1,
+    Inventory: Buffer.alloc(760, 255).toString("hex"),
+    MagicList: Buffer.from([16, 0, 0, ...Array(57).fill(255)]).toString("hex"),
+    Quest: "ff".repeat(50),
+  };
+}
+function monster(): Monster {
+  return {
+    id: 512,
+    definition: 0,
+    attributes: {
+      ...attrs,
+      level: 1,
+      damageMin: 2000,
+      damageMax: 2000,
+      attackRating: 65535,
+      attackType: 0,
+      attackRange: 1,
+      viewRange: 12,
+      attackSpeed: 500,
+      moveRange: 0,
+    },
+    spawn: { section: 0, definition: 0, map: 0, distance: 0, x: 101, y: 100, direction: 7 },
+    map: 0,
+    x: 101,
+    y: 100,
+    direction: 7,
+    life: 100,
+    maxLife: 100,
+  };
+}
+function fixture() {
+  let now = 0;
+  const world = new World(
+      new Map([[0, Buffer.alloc(65536)]]),
+      () => now,
+      undefined,
+      readSimulationSettings({ MU_MONSTER_AI_ENABLED: "0" }),
+      () => 0,
+      items,
+      undefined,
+      () => 30000,
+      undefined,
+      readMonsterCombatSettings({ MU_MONSTER_ATTACKS_ENABLED: "1" }),
+      undefined,
+      skills,
+    ),
+    mk = (id: number, name: string, x: number) => {
+      const packets: Buffer[] = [],
+        hits: any[] = [],
+        a: Actor = {
+          id,
+          account: name,
+          epoch: randomUUID(),
+          hero: { ...hero(), Name: name, MapPosX: x },
+          revision: 0,
+          visible: new Set(),
+          send: (p) => packets.push(Buffer.from(p)),
+          disconnect() {},
+        };
+      a.spellCost = async (cost) => {
+        const r = spellVitals({ ...a.hero, MagicList: world.magicList(a) }, a.ability ?? 0, skills.get(cost.skill)!);
+        a.hero.Mana = r.Mana;
+        a.ability = r.Ability;
+        return r.ok;
+      };
+      a.receivedDamage = async (hit) => {
+        hits.push(hit);
+        a.hero.Life -= hit.damage;
+        if (hit.mana !== undefined) a.hero.Mana = hit.mana;
+        return true;
+      };
+      return Object.assign(a, { packets, hits });
+    };
+  const owner = mk(4800, "Owner", 100),
+    peer = mk(4801, "Peer", 99);
+  world.monsters.set(512, monster());
+  world.add(owner);
+  world.add(peer);
+  world.tick();
+  return { world, owner, peer, time: (v: number) => (now = v) };
+}
+test("Mana Shield effect and absorption follow the source formulas with the corrected low-mana and wrap rules", () => {
+  assert.deepEqual(manaShieldEffect({ Dexterity: 100, Energy: 400 }), { percent: 14, seconds: 70 });
+  assert.deepEqual(absorbWithManaShield(14, 1000, 2000), { damage: 2000 - 280, mana: 980 });
+  assert.deepEqual(absorbWithManaShield(14, 70000, 100), { damage: 86, mana: 68600 }, "no 16-bit wrap");
+  assert.deepEqual(absorbWithManaShield(14, 50, 100), { damage: 86, mana: 49 }, "below 100 mana still costs 1");
+  assert.equal(absorbWithManaShield(14, 1, 100), null, "a shield that cannot pay does nothing");
+  assert.equal(absorbWithManaShield(14, 0, 100), null);
+  assert.equal(absorbWithManaShield(0, 1000, 100), null);
+});
+test("Mana Shield casts only on oneself, absorbs monster hits with committed mana and cancels at expiry", async () => {
+  const f = fixture(),
+    { world, owner, peer } = f;
+  await world.combat.manaShield(owner, peer.id);
+  assert.equal(owner.hero.Mana, 1000, "another player (even without a party) is refused for free");
+
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  const plain = owner.hits.at(-1);
+  assert.ok(plain.damage > 100 && plain.mana === undefined);
+  await world.combat.manaShield(owner, owner.id);
+  const cost = skills.get(16)!.mana;
+  assert.equal(owner.hero.Mana, 1000 - cost);
+  for (const a of [owner, peer])
+    assert.ok(
+      a.packets.some((p) => p[2] === 0x19 && p[3] === 16),
+      "animation broadcast",
+    );
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  const shielded = owner.hits.at(-1);
+  assert.equal(shielded.damage, plain.damage - Math.trunc((plain.damage * 14) / 100));
+  assert.equal(shielded.mana, owner.hero.Mana, "mana is committed with the damage");
+  assert.ok(shielded.mana < 1000 - cost);
+  f.time(69999);
+  world.tick();
+  assert.equal(owner.packets.filter((p) => p[2] === 0x1b).length, 0);
+  f.time(70001);
+  world.tick();
+  for (const a of [owner, peer])
+    assert.deepEqual(
+      a.packets.filter((p) => p[2] === 0x1b).map((p) => [...p]),
+      [[0xc1, 6, 0x1b, 16, 0x12, 0xc0]],
+    );
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.equal(owner.hits.at(-1).mana, undefined, "no shield after expiry");
+  await world.close();
+});
+test("Mana Shield is refused without the skill, with a knight, and dropped on death", async () => {
+  const f = fixture(),
+    { world, owner } = f;
+  owner.hero.MagicList = Buffer.alloc(60, 255).toString("hex");
+  await world.combat.manaShield(owner, owner.id);
+  assert.equal(owner.hero.Mana, 1000, "unlearned skill is silent and free");
+  owner.hero.MagicList = Buffer.from([16, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  owner.hero.Class = 16;
+  await world.combat.manaShield(owner, owner.id);
+  assert.equal(owner.hero.Mana, 1000, "class gate is free");
+  owner.hero.Class = 0;
+  await world.combat.manaShield(owner, owner.id);
+  assert.ok(owner.hero.Mana < 1000);
+  world.playerDied(owner);
+  owner.hero.Life = 100000;
+  f.time(0);
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.ok(
+    owner.hits.every((h) => h.mana === undefined),
+    "a dead character keeps no shield",
+  );
+  await world.close();
+});

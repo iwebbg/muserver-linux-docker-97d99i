@@ -20,6 +20,7 @@ import type { NormalHit } from "./normal-combat.ts";
 import type { World, Actor } from "./world.ts";
 import type { Monster } from "./monsters.ts";
 import { monsterStaggerRoll } from "./monster-stagger.ts";
+import { absorbWithManaShield, magicCancelPacket, manaShieldEffect } from "./mana-shield.ts";
 import { resolveMonsterHit, ordinaryMonsterAttack } from "./monster-combat.ts";
 import { monsterDirection } from "./monster-ai.ts";
 import { armorWearSlot, armorWearStep, normalWearSlot, weaponWearStep } from "./combat-wear.ts";
@@ -56,6 +57,7 @@ export class PveCombat {
   private readonly counters = new WeakMap<Actor, Map<string, number>>();
   /** gObj UseMagicTime/UseMagicCount: any committed cast authorizes up to five 0x1D packets for 8s. */
   private readonly casts = new WeakMap<Actor, { at: number; count: number }>();
+  private readonly shields = new Map<Actor, { percent: number; until: number }>();
   private readonly incoming = new WeakSet<Monster>();
   readonly deaths = new WeakMap<Monster, number>();
   private readonly world: World;
@@ -132,7 +134,10 @@ export class PveCombat {
       actor.send(damagePacket(actor.id, 0, hit.flags));
       return;
     }
-    const bytes = Buffer.from(actor.hero.Inventory, "hex"),
+    const shield = this.shields.get(actor),
+      absorbed = shield ? absorbWithManaShield(shield.percent, actor.hero.Mana, hit.damage) : null,
+      damage = absorbed ? absorbed.damage : hit.damage,
+      bytes = Buffer.from(actor.hero.Inventory, "hex"),
       slot = armorWearSlot(profile, this.random),
       item = slot === null ? null : profile.items[slot];
     let counters = this.counters.get(actor);
@@ -152,16 +157,23 @@ export class PveCombat {
         : null;
     // gObjAttack rolls the target reaction only at damage>=5, after armor RNG.
     let reaction = false;
-    if (hit.damage >= 5) {
+    if (damage >= 5) {
       const value = this.random();
       if (!Number.isInteger(value) || value < 0 || value > 32767) throw Error("Invalid reaction random source");
       reaction = value % 4 === 0;
     }
-    if (!(await actor.receivedDamage({ damage: hit.damage, wear: step?.wear ? slot : null }))) return;
+    if (
+      !(await actor.receivedDamage({
+        damage,
+        wear: step?.wear ? slot : null,
+        ...(absorbed ? { mana: absorbed.mana } : {}),
+      }))
+    )
+      return;
     if (world.actors.get(actor.id) !== actor) return;
     if (key && step) counters.set(key, step.counter);
     if (actor.hero.Life <= 0) world.playerDied(actor);
-    else actor.send(damagePacket(actor.id, hit.damage, hit.flags, reaction));
+    else actor.send(damagePacket(actor.id, damage, hit.flags, reaction));
   }
   async attack(actor: Actor, target: number, direction: number) {
     const world = this.world;
@@ -213,6 +225,52 @@ export class PveCombat {
     if (key && step) counters.set(key, step.counter);
     await this.landHit(actor, monster, hit, stagger);
   }
+  /** Skill 16 Mana Shield on oneself (see mana-shield.ts for the corrected rules). */
+  async manaShield(actor: Actor, target: number) {
+    const world = this.world;
+    if (
+      world.actors.get(actor.id) !== actor ||
+      actor.hero.Life <= 0 ||
+      actor.travel ||
+      !actor.spellCost ||
+      target !== actor.id
+    )
+      return;
+    world.sync(actor);
+    const skill = world.skillDefinition(16),
+      profile = world.combatProfile(actor);
+    if (!skill || !profile) return;
+    const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
+    if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
+    if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
+    const effect = manaShieldEffect(actor.hero);
+    try {
+      if (!(await actor.spellCost({ skill: 16, wear: null }))) return;
+      if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
+      this.shields.set(actor, { percent: effect.percent, until: this.clock() + effect.seconds * 1000 });
+      const packet = spellAnimationPacket(16, actor.id, actor.id, true);
+      actor.send(packet);
+      world.equipmentChanged(actor, packet);
+    } finally {
+      if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
+  /** Expired shields send the source 1B cancel to the owner and viewers. */
+  tickShields() {
+    const now = this.clock();
+    for (const [actor, shield] of this.shields)
+      if (now >= shield.until) {
+        this.shields.delete(actor);
+        if (this.world.actors.get(actor.id) !== actor) continue;
+        const packet = magicCancelPacket(16, actor.id);
+        actor.send(packet);
+        this.world.equipmentChanged(actor, packet);
+      }
+  }
+  /** Leaving the world or dying drops the shield without a message. */
+  forgetShield(actor: Actor) {
+    this.shields.delete(actor);
+  }
   async spell(actor: Actor, skillId: number, target: number) {
     const world = this.world;
     if (
@@ -220,7 +278,8 @@ export class PveCombat {
       actor.hero.Life <= 0 ||
       !actor.spellCost ||
       !actor.awardExperience ||
-      !targetedSpells.has(skillId)
+      !targetedSpells.has(skillId) ||
+      skillId === 16
     )
       return;
     world.sync(actor);

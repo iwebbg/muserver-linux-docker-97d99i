@@ -320,6 +320,7 @@ export class World {
       this.ground.forget(actor);
       this.routes.delete(actor);
       this.combatProfiles.delete(actor);
+      this.combat.forgetShield(actor);
       this.merchantViews.delete(actor);
       this.monsterViews.delete(actor);
       this.actors.delete(actor.id);
@@ -478,6 +479,7 @@ export class World {
   playerDied(actor: Actor) {
     if (this.playerDeaths.has(actor)) return;
     actor.rest = undefined;
+    this.combat.forgetShield(actor);
     this.playerDeaths.set(actor, this.clock());
     this.sync(actor);
     this.routes.delete(actor);
@@ -639,6 +641,7 @@ export class World {
       (m, packet) => this.monsterEvent(m, packet),
     );
     this.cold.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet), poisoned);
+    this.combat.tickShields();
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);
     this.potionRecovery.tick(this.actors, lifecycleAt);

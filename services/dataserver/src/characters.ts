@@ -1914,7 +1914,7 @@ export class Characters {
     if (
       !input ||
       !this.catalog ||
-      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17, 19, 20, 21, 22, 23, 24].includes(input.skill) ||
+      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 16, 17, 19, 20, 21, 22, 23, 24].includes(input.skill) ||
       (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||
       (input.wear === 1 && (input.skill < 19 || input.skill > 23)) ||
       !Number.isSafeInteger(input.revision) ||
@@ -2204,7 +2204,15 @@ export class Characters {
   }
   async receivedDamage(
     input: Lease &
-      ReceivedDamage & { name: string; epoch: string; request: string; revision: number; death?: DeathContext },
+      ReceivedDamage & {
+        name: string;
+        epoch: string;
+        request: string;
+        revision: number;
+        death?: DeathContext;
+        /** Mana left after a Mana Shield absorption, committed with the Life loss. */
+        mana?: number;
+      },
     preview = false,
   ) {
     if (
@@ -2216,6 +2224,7 @@ export class Characters {
       input.life <= 0 ||
       input.life > 2147483647 ||
       (input.wear !== null && (!Number.isInteger(input.wear) || input.wear < 0 || input.wear > 6)) ||
+      (input.mana !== undefined && (!Number.isFinite(input.mana) || input.mana < 0 || input.mana > 2147483647)) ||
       !Number.isSafeInteger(input.revision) ||
       input.revision < 0 ||
       typeof input.inventoryHash !== "string" ||
@@ -2255,6 +2264,7 @@ export class Characters {
           input.damage,
           input.wear,
           d ?? null,
+          input.mana ?? null,
         ]),
       )
       .digest();
@@ -2288,6 +2298,7 @@ export class Characters {
           !lease.item_operation_hash.equals(digest) ||
           cached?.Inventory !== bytes.toString("hex") ||
           cached?.Life !== hero.Life ||
+          (input.mana !== undefined && cached?.Mana !== input.mana) ||
           (d &&
             cached?.death &&
             (cached.death.Experience !== unsignedExperience(hero.Experience) ||
@@ -2306,12 +2317,14 @@ export class Characters {
           (loaded && loadedMoney !== d.warehouseMoney))
       )
         throw new DataFailure(409);
+      if (input.mana !== undefined && input.mana > hero.MaxMana) throw new DataFailure(409);
       const result = receiveDamage(bytes, hero, this.catalog!, input),
         revision = lease.inventory_revision + (result.ok ? 1 : 0);
       if (preview) {
         if (!result.ok || result.Life !== 0 || !d) throw new DataFailure(409);
         return {
           ...result,
+          ...(input.mana !== undefined ? { Mana: input.mana } : {}),
           ...(await this.ground.deathState(trx, input.owner, d.map, Buffer.from(result.Inventory, "hex"))),
           worldRevision: groundState!.revision,
           revision: lease.inventory_revision,
@@ -2356,12 +2369,18 @@ export class Characters {
         if (loaded && penalty.WarehouseMoney !== loadedMoney)
           await trx("warehouse").where("AccountID", loaded.AccountID).update({ Money: penalty.WarehouseMoney });
       }
-      const reply = { ...result, revision, ...(d ? { death } : {}) };
+      const reply = {
+        ...result,
+        revision,
+        ...(input.mana !== undefined ? { Mana: input.mana } : {}),
+        ...(d ? { death } : {}),
+      };
       if (result.ok)
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({
             Life: result.Life,
+            ...(input.mana !== undefined ? { Mana: input.mana } : {}),
             ...(result.changes.length || death?.ground ? { Inventory: Buffer.from(result.Inventory, "hex") } : {}),
             ...(death ? { Experience: storedExperience(death.Experience), Money: death.Money } : {}),
           });

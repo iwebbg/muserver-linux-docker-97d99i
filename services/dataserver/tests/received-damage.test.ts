@@ -158,6 +158,9 @@ test(
         { wear: -1 },
         { wear: "1" },
         { wear: undefined },
+        { mana: -1 },
+        { mana: "5" },
+        { mana: 2147483648 },
         { revision: -1 },
         { inventoryHash: "bad" },
         { request: "bad" },
@@ -189,6 +192,7 @@ test(
           revision: 1,
           life: first.Life,
           inventoryHash: hash(first.Inventory),
+          mana: 7, // a Mana Shield absorption commits with the HP loss
         },
         receipt = () => f.db.withSchema("mu_runtime").table("session_leases").where("account_id", "Audio").first(),
         beforeReceipt = await receipt(),
@@ -212,6 +216,7 @@ test(
       assert.equal(raced.filter((r) => r.status === "fulfilled").length, 1);
       const second = await row();
       assert.equal(second.Life, 70.5);
+      assert.equal(second.Mana, 7);
       assert.equal(second.Inventory[12], 0);
       assert.equal(second.Money, 1234);
       assert.deepEqual(await f.db.withSchema("mu_runtime").table("item_serials").orderBy("serial"), serials);

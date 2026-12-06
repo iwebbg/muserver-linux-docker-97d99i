@@ -423,6 +423,8 @@ export function createGameServer(
         current.hero = next;
         inventoryRevision = result.revision;
         for (const packet of injury.packets) send(packet);
+        if (result.ok && hit.mana !== undefined && !fatal)
+          send(manaRegenerationPacket(next.Mana, current.ability ?? 0));
         if (fatal && result.ok) {
           const death = result.death;
           warehouseMoney = death.WarehouseMoney;
@@ -1737,7 +1739,8 @@ export function createGameServer(
             if (plain[2] === 0x19) {
               const spell = spellAttack(plain, wire[0]!);
               if (conversation !== null) return;
-              await characters.world.combat.spell(actor, spell.skill, spell.target);
+              if (spell.skill === 16) await characters.world.combat.manaShield(actor, spell.target);
+              else await characters.world.combat.spell(actor, spell.skill, spell.target);
               return;
             }
             if (plain[2] === 0x1c && plain.length === 6 && plain[3] !== 0) {

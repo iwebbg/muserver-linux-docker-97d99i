@@ -7,6 +7,15 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 Mana Shield (skill 16, scroll 495 "Defense Up", Pasi 27 rows): C3/19 on oneself pays
+  MP/AG, broadcasts the 0x19 animation and absorbs (10 + dex/50 + energy/200)% of monster
+  hits for 60 + energy/40 s; each absorption costs mana, committed atomically with the HP
+  loss (dataserver received-damage accepts an optional `mana`), and expiry sends the 1B
+  cancel. Deliberate corrections of source bugs (docs/COMBAT.md): only the caster can be
+  shielded (the source lets anyone through when two players have no party), refused casts
+  are free, low mana pays at least 1 and there is no 16-bit wrap. Focused shared-audio tests
+  and TypeScript pass. Completed task cadence:8/10.
+
 - M6 Multi Arrow native test: an elf with a worn crossbow and bolts casts C3/1E and hits
   through C3/1D over the socket; one bolt is spent and persisted. The test found that the
   dataserver spell-cost refused every cast by an elf holding ammunition

@@ -1243,3 +1243,13 @@ Skill 24 Multi Arrow (Elf, granted by a worn crossbow/bow with the skill bit) ca
 for 5 MP; each C3/1D target then takes a normal ranged hit with one arrow and the usual weapon
 wear. Activation: partial; no 0x19 animation (the source sends none for 1D), per-shot serial speed
 detection is approximated, and Windows animation acceptance is pending. Evidence: sword-skill test.
+
+Skill 16 Mana Shield (Wizard/Magic Gladiator, scroll 495) uses C3/19 on oneself only. Effect: absorbs
+(10 + dexterity/50 + energy/200)% of each monster hit for 60 + energy/40 seconds while each absorption
+costs max(1, trunc(mana/100)*2) mana and is skipped when the cost reaches the current mana; mana and
+HP commit in one dataserver transaction and the 1B cancel is sent at expiry or dropped on death/leave.
+Corrections to the source (not ported on purpose): the party check there lets any player be shielded
+when both have no party (-1 == -1), MP was spent even when the effect was refused, and the cost
+`(WORD)mana/100*2` was free below 100 mana and wrapped above 65535. Party members need a party system;
+until then only the caster is accepted. Activation: partial; PvP damage, Windows animation acceptance
+and party targets are pending. Evidence: mana-shield, sword-live (native) and received-damage tests.

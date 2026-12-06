@@ -41,4 +41,6 @@ export function ordinaryMonsterAttack(monster: { definition: number; attributes:
 export interface ReceivedHit {
   damage: number;
   wear: number | null;
+  /** Mana left after a Mana Shield absorbed part of the hit. */
+  mana?: number;
 }

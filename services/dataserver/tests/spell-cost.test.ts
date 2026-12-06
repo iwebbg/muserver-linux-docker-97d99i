@@ -85,7 +85,7 @@ for (const spell of [17, 3, 7, 1, 6, 9, 5, 8, 10, 13, 14])
           serials = await f.db.withSchema("mu_runtime").table("item_serials").orderBy("serial");
         assert.equal((await post(input, false)).status, 401);
         for (const edit of [
-          { skill: 16 },
+          { skill: 12 },
           { wear: 1 },
           { wear: undefined },
           { ability: -1 },

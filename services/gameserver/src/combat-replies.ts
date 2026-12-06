@@ -91,16 +91,22 @@ export function receivedDamageReply(
   hero: Hero,
   result: any,
   revision: number,
-  hit: { damage: number; wear: number | null },
+  hit: { damage: number; wear: number | null; mana?: number },
 ) {
   if (
     !result ||
     typeof result.ok !== "boolean" ||
     result.revision !== revision + (result.ok ? 1 : 0) ||
-    !Array.isArray(result.changes)
+    !Array.isArray(result.changes) ||
+    (result.ok && hit.mana !== undefined && result.Mana !== hit.mana)
   )
     throw Error("Invalid received damage reply");
-  const next = validateHero({ ...hero, Life: result.Life, Inventory: result.Inventory }),
+  const next = validateHero({
+      ...hero,
+      Life: result.Life,
+      Inventory: result.Inventory,
+      ...(result.ok && hit.mana !== undefined ? { Mana: hit.mana } : {}),
+    }),
     packets: Buffer[] = [];
   if (!result.ok) {
     if (next.Life !== hero.Life || next.Inventory !== hero.Inventory || result.damage !== 0 || result.changes.length)

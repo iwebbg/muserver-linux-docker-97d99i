@@ -10,6 +10,10 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/duration-spell.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/duration-live.test.ts"],
   ],
+  "mana-shield": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/mana-shield.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/received-damage.test.ts"],
+  ],
   sword: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/sword-skill.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/sword-live.test.ts"],
@@ -34,6 +38,8 @@ const tasks = {
       "services/gameserver/tests/duration-live.test.ts",
       "services/gameserver/tests/sword-skill.test.ts",
       "services/gameserver/tests/sword-live.test.ts",
+      "services/gameserver/tests/mana-shield.test.ts",
+      "services/gameserver/src/mana-shield.ts",
       "services/gameserver/src/weapon-skills.ts",
       "services/dataserver/src/weapon-skills.ts",
       "services/gameserver/src/pve-combat.ts",

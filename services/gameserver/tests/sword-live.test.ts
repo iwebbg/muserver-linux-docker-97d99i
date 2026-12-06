@@ -196,3 +196,52 @@ test(
     }
   },
 );
+test(
+  "native Soul Shield C3/19 on oneself pays MP, answers with the 0x19 animation and ignores another player id",
+  { timeout: 30000 },
+  async () => {
+    const sim = fixture(100000),
+      f = await worldFixture({ world: sim.world }),
+      clients: any[] = [];
+    try {
+      const connect = await clientFactory(f, sim, clients, {
+          Class: 0,
+          Energy: 400, // starting AG is half of the maximum; Soul Shield costs 22 AG
+          Inventory: Buffer.alloc(760, 255),
+          MagicList: Buffer.from([16, 0, 0, ...Array(57).fill(255)]),
+        }),
+        c = await connect(true),
+        own: Buffer[] = [],
+        recv = c.receive.bind(c),
+        { soulShieldRequest } = await source("/packages/protocol/src/skill-cast.ts"),
+        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+        profile = await readBundledLoginProfile(clientRoot),
+        send = (packet: Uint8Array) => {
+          c.send(packet);
+          c.outgoingSequence = (c.outgoingSequence + 1) & 255;
+        };
+      c.receive = (p: Uint8Array, s: number | null) => {
+        own.push(Buffer.from(p));
+        recv(p, s);
+      };
+      const id = [...sim.world.actors.values()].find((a) => a.hero.Name === "EvilHero")!.id,
+        before = c.snapshot().entry.mana;
+      send(soulShieldRequest(id + 1, c.outgoingSequence, profile));
+      await new Promise((resolve) => setTimeout(resolve, 200));
+      assert.equal(c.snapshot().entry.mana, before, "another player id is refused for free");
+      send(soulShieldRequest(id, c.outgoingSequence, profile));
+      await until(() => c.snapshot().entry.mana < before, "Soul Shield MP commit missing");
+      assert.ok(own.some((p) => p[2] === 0x19 && p[3] === 16));
+      const mana = c.snapshot().entry.mana;
+      c.disconnect();
+      await until(
+        () => ![...sim.world.actors.values()].some((a) => a.hero.Name === "EvilHero"),
+        "caster leave missing",
+      );
+      assert.equal((await f.db("Character").where("Name", "EvilHero").first()).Mana, mana);
+    } finally {
+      clients.forEach((c) => c.disconnect());
+      await f.close();
+    }
+  },
+);
