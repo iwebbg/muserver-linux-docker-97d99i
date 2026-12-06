@@ -1,5 +1,6 @@
 import type { Actor } from "./world.ts";
 import { wingOption } from "./combat-profile.ts";
+import { withWingBonus } from "./wing-bonus.ts";
 /** UserUseItem gObjRestPotionFill, the not-resting branch: a worn wing whose additional option is life
  * regeneration (12/0, or a second-generation wing per wingOption) returns Option3 percent (1..4) of the maximum
  * Life while it has durability. Only supported wings count (no skill bit, no excellent bits except 0x20). */
@@ -8,7 +9,7 @@ export function wingRegenerationPercent(inventory: string) {
     id = bytes.length === 10 ? bytes[0]! | ((bytes[7]! & 128) << 1) : 0;
   if (id < 384 || id > 390 || bytes[2]! < 1 || bytes[1]! & 128) return 0;
   const flags = bytes[7]! & 63;
-  if (flags !== 0 && !(flags === 0x20 && id >= 387)) return 0;
+  if (flags !== 0 && !(id >= 387 && (flags & ~0x27) === 0)) return 0;
   return wingOption(id - 384, flags) === "regeneration" ? (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0) : 0;
 }
 /** Every seventh counted second the wing returns percent of MaxLife through the owner's own connection.
@@ -36,7 +37,7 @@ export class WingRegeneration {
         continue;
       }
       this.counts.set(actor, 0);
-      const maximum = actor.hero.MaxLife;
+      const maximum = withWingBonus(actor.hero).MaxLife;
       if (!actor.healed || this.pending.has(actor) || !(actor.hero.Life < maximum)) continue;
       const amount = Math.fround(Math.fround(maximum * percent) / 100);
       if (!(amount > 0 && amount <= 65535)) continue;

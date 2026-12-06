@@ -1,3 +1,4 @@
+import { withWingBonus } from "./wing-bonus.ts";
 import { validateHero, type Hero } from "./character-packets.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import type { ItemDefinition } from "./items/definitions.ts";
@@ -115,8 +116,11 @@ export function potionReply(
     (bytes[offset + 7]! & 127) !== 0 ||
     quantity < 0 ||
     next.Mana !==
-      (definition < 452 ? hero.Mana : potionMana(hero.Mana, hero.MaxMana, hero.cLevel, definition, item.value)) ||
-    result.fillLife !== (definition < 452 ? potionLife(hero.MaxLife, hero.cLevel, definition, item.value) : null)
+      (definition < 452
+        ? hero.Mana
+        : potionMana(hero.Mana, withWingBonus(hero).MaxMana, hero.cLevel, definition, item.value)) ||
+    result.fillLife !==
+      (definition < 452 ? potionLife(withWingBonus(hero).MaxLife, hero.cLevel, definition, item.value) : null)
   )
     throw Error("Invalid potion delta");
   if (quantity) bytes[offset + 2] = quantity;
@@ -134,7 +138,7 @@ export function potionReply(
 }
 
 export function potionRecoveryReply(hero: Hero, result: any, revision: number, fill: PotionFill) {
-  const expected = recoverPotion(hero.Life, hero.MaxLife, fill);
+  const expected = recoverPotion(hero.Life, withWingBonus(hero).MaxLife, fill);
   if (
     !result ||
     result.ok !== true ||

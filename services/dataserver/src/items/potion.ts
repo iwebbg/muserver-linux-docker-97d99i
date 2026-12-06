@@ -1,4 +1,5 @@
 import { plainHelper, plainWing } from "./helper.ts";
+import { wingBonus } from "./wing-bonus.ts";
 import { storedInventory } from "./inventory.ts";
 import type { ItemCatalog } from "./catalog.ts";
 /** ProtocolUseItem14/0..3 creates transient FillLife; UserUseItem drains it. */
@@ -119,11 +120,13 @@ export function usePotion(
     )
   )
     return refused("unsupported_equipment_effects");
+  const bonus = wingBonus(bytes);
   let Mana = hero.Mana,
     fillLife: number | null = null;
   try {
-    if (item.definition < 452) fillLife = potionLife(hero.MaxLife, hero.cLevel, item.definition, item.metadata.value);
-    else Mana = potionMana(hero.Mana, hero.MaxMana, hero.cLevel, item.definition, item.metadata.value);
+    if (item.definition < 452)
+      fillLife = potionLife(hero.MaxLife + bonus.life, hero.cLevel, item.definition, item.metadata.value);
+    else Mana = potionMana(hero.Mana, hero.MaxMana + bonus.mana, hero.cLevel, item.definition, item.metadata.value);
   } catch {
     return refused("unsupported_mana");
   }

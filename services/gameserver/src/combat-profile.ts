@@ -16,6 +16,9 @@ export interface CombatItem {
   readonly additionalMagic: number;
   readonly additionalDefense: number;
   readonly additionalBlocking: number;
+  /** AT_PLUS_WING_MAXLIFE / MAXMANA of a worn second-generation wing: 50 + 5 * level each. */
+  readonly addLife: number;
+  readonly addMana: number;
 }
 export interface CombatProfile {
   readonly rightMin: number;
@@ -29,6 +32,9 @@ export interface CombatProfile {
   readonly attackSpeed: number;
   readonly magicSpeed: number;
   readonly criticalPercent: number;
+  /** Maximum Life/Mana added by the worn wing (UserCalc AddLife/AddMana). */
+  readonly addLife: number;
+  readonly addMana: number;
   readonly attackRate: number;
   readonly legacyAttackRating: number;
   readonly detectionIntervalMs: number;
@@ -84,9 +90,10 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
     additional = (bytes[1]! & 3) + (bytes[7]! & 64 ? 4 : 0),
     ammo = definition.id === 135 || definition.id === 143;
   const wing = definition.group === 12 && definition.index <= 6;
-  // Only the 0x20 option selector of the second-generation wings is supported among the excellent bits.
+  // Of the excellent bits only the second-generation wings' own are supported: 0x20 picks the additional
+  // option, 0x01 / 0x02 add max life / mana, 0x04 is the +1% damage bit (no effect in the source).
   const flags = bytes.length === 10 ? bytes[7]! & 63 : 0,
-    wingFlags = wing && definition.index >= 3 ? flags & ~0x20 : flags;
+    wingFlags = wing && definition.index >= 3 ? flags & ~0x27 : flags;
   if (bytes.length !== 10 || (definition.group > 11 && !wing) || level > 11 || additional > 4 || wingFlags) return null;
   const option = wing ? wingOption(definition.index, flags) : null;
   const u16 = (value: number) => value & 65535,
@@ -137,6 +144,8 @@ export function combatItem(bytes: Buffer, definition: Readonly<ItemDefinition>):
     additionalMagic: definition.group === 5 || option === "magic" ? special(4) : 0,
     additionalDefense: definition.group >= 7 && definition.group <= 11 ? special(4) : 0,
     additionalBlocking: definition.group === 6 ? special(5) : 0,
+    addLife: wing && definition.index >= 3 && flags & 1 ? 50 + level * 5 : 0,
+    addMana: wing && definition.index >= 3 && flags & 2 ? 50 + level * 5 : 0,
   });
 }
 /** Active UserCalc.cpp gObjCalCharacter plus the player hit rate actually used
@@ -273,6 +282,8 @@ export function deriveCombatProfile(
     attackSpeed,
     magicSpeed,
     criticalPercent: items.reduce((sum, item) => sum + (item?.critical ?? 0), 0),
+    addLife: items[7]?.addLife ?? 0,
+    addMana: items[7]?.addMana ?? 0,
     attackRate: hero.cLevel * 5 + trunc((d * 3) / 2) + trunc(s / 4),
     legacyAttackRating: trunc((s + d) / 2) + itemDefense(items[5]),
     detectionIntervalMs: Math.max(

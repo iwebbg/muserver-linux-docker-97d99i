@@ -1,11 +1,15 @@
 import type { Actor } from "./world.ts";
-/** A plain wing (12/0..6) with durability left in the wing slot (7); the 0x20 option bit is allowed on 12/3..6. */
+/** A plain wing (12/0..6) with durability left in the wing slot (7); the excellent bits 0x01/0x02/0x04/0x20 are allowed on 12/3..6. */
 export function wornWing(inventory: string) {
   const bytes = Buffer.from(inventory.slice(140, 160), "hex"),
     id = bytes[0]! | ((bytes[7]! & 128) << 1);
   const flags = bytes[7]! & 63;
   return (
-    bytes.length === 10 && id >= 384 && id <= 390 && bytes[2]! > 0 && (flags === 0 || (flags === 0x20 && id >= 387))
+    bytes.length === 10 &&
+    id >= 384 &&
+    id <= 390 &&
+    bytes[2]! > 0 &&
+    (flags === 0 || (id >= 387 && (flags & ~0x27) === 0))
   );
 }
 /** UserMagic gObjSecondDurDown: every tenth second of a selection the worn wing adds 1 to its small

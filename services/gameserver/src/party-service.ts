@@ -1,3 +1,4 @@
+import { withWingBonus } from "./wing-bonus.ts";
 import { PartyBook, partyLevelGapOk } from "./party.ts";
 import {
   partyLifePacket,
@@ -101,7 +102,15 @@ export class PartyService {
       if (!member || this.host.actors.get(member.id) !== member) return;
       this.host.sync(member);
       const h = member.hero;
-      out.push({ name: h.Name, slot, map: h.MapNumber, x: h.MapPosX, y: h.MapPosY, life: h.Life, maxLife: h.MaxLife });
+      out.push({
+        name: h.Name,
+        slot,
+        map: h.MapNumber,
+        x: h.MapPosX,
+        y: h.MapPosY,
+        life: h.Life,
+        maxLife: withWingBonus(h).MaxLife,
+      });
     });
     return out;
   }

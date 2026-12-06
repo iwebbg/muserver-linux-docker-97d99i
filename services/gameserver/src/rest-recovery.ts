@@ -1,6 +1,7 @@
 import { validateHero, type Hero } from "./character-packets.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import type { Actor } from "./world.ts";
+import { withWingBonus } from "./wing-bonus.ts";
 export interface RestVitals {
   Life: number;
   MaxLife: number;
@@ -29,7 +30,7 @@ export function restPackets(hero: RestVitals, ability: number) {
   return [hp, manaRegenerationPacket(hero.Mana, ability)];
 }
 export function restRecoveryReply(hero: Hero, result: any, revision: number, ability: number) {
-  const expected = restVitals(hero);
+  const expected = restVitals(withWingBonus(hero));
   if (
     !result ||
     result.ok !== true ||

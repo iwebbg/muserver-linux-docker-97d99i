@@ -50,7 +50,7 @@ test("a worn wing (12/0..6) is accepted beside the damaged shield; other 12/x it
   }
   for (const [label, bytes] of [
     ["not a wing", worn(391)],
-    ["second generation excellent life bit", worn(387, (b) => (b[77]! |= 1))],
+    ["second generation unsupported bit", worn(387, (b) => (b[77]! |= 8))],
     ["excellent bits", worn(384, (b) => (b[77]! |= 1))],
     ["skill bit", worn(384, (b) => (b[71]! |= 128))],
   ] as const)

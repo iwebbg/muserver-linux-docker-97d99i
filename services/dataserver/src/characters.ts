@@ -34,6 +34,7 @@ import { moveVault, transferVaultMoney, vaultState, type VaultMove } from "./ite
 import { characterTemplate, starterItems } from "./character-template.ts";
 import { commerce as mutateCommerce, shopStock } from "./items/commerce.ts";
 import { plainHelper, plainWing } from "./items/helper.ts";
+import { withWingBonus } from "./items/wing-bonus.ts";
 import { tradeInventories } from "./items/trade.ts";
 import { moveInventory, storedInventory, storedWarehouse } from "./items/inventory.ts";
 import type { ItemCatalog } from "./items/catalog.ts";
@@ -461,12 +462,22 @@ export class Characters {
         input.destination,
         Buffer.from(input.item, "hex"),
       );
-      const revision = lease.inventory_revision + (result.ok ? 1 : 0),
-        reply = { ...result, revision };
-      if (result.ok)
-        await trx("Character")
-          .where({ AccountID: input.account, Name: input.name })
-          .update({ Inventory: Buffer.from(result.Inventory, "hex") });
+      const revision = lease.inventory_revision + (result.ok ? 1 : 0);
+      const reply: Record<string, unknown> = { ...result, revision };
+      if (result.ok) {
+        const inventory = Buffer.from(result.Inventory, "hex"),
+          before = withWingBonus(hero),
+          after = withWingBonus({ ...hero, Inventory: inventory }),
+          update: Record<string, unknown> = { Inventory: inventory };
+        // A worn wing's AddLife/AddMana changed: Life/Mana never stay above the new effective maximum.
+        if (before.MaxLife !== after.MaxLife || before.MaxMana !== after.MaxMana) {
+          update.Life = Math.min(hero.Life, Math.fround(after.MaxLife));
+          update.Mana = Math.min(hero.Mana, Math.fround(after.MaxMana));
+          reply.Life = update.Life;
+          reply.Mana = update.Mana;
+        }
+        await trx("Character").where({ AccountID: input.account, Name: input.name }).update(update);
+      }
       await trx
         .withSchema("mu_runtime")
         .table("session_leases")
@@ -963,7 +974,7 @@ export class Characters {
         throw new DataFailure(409);
       let step;
       try {
-        step = recoverPotion(hero.Life, hero.MaxLife, input.fill);
+        step = recoverPotion(hero.Life, withWingBonus(hero).MaxLife, input.fill);
       } catch {
         throw new DataFailure(409);
       }
@@ -1053,7 +1064,7 @@ export class Characters {
         throw new DataFailure(409);
       let step;
       try {
-        step = restVitals(hero);
+        step = restVitals(withWingBonus(hero));
       } catch {
         throw new DataFailure(409);
       }
@@ -1628,7 +1639,7 @@ export class Characters {
         createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
       )
         throw new DataFailure(409);
-      const Life = Math.min(hero.MaxLife, Math.fround(hero.Life + input.heal)),
+      const Life = Math.min(withWingBonus(hero).MaxLife, Math.fround(hero.Life + input.heal)),
         revision = lease.inventory_revision + 1,
         reply = { ok: true, Life, Inventory: inventory, revision };
       await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Life });
@@ -1715,7 +1726,7 @@ export class Characters {
         throw new DataFailure(409);
       let step;
       try {
-        step = regenerateMana(hero, input.ability, input.safe);
+        step = regenerateMana(withWingBonus(hero), input.ability, input.safe);
       } catch {
         throw new DataFailure(409);
       }
@@ -2625,7 +2636,7 @@ export class Characters {
           Mana: ok ? vitals.Mana : hero.Mana,
           Ability: ok ? vitals.Ability : input.ability,
           ...(input.heal !== undefined
-            ? { Life: ok ? Math.min(hero.MaxLife, Math.fround(hero.Life + input.heal)) : hero.Life }
+            ? { Life: ok ? Math.min(withWingBonus(hero).MaxLife, Math.fround(hero.Life + input.heal)) : hero.Life }
             : {}),
           changes: ok ? delta.changes : [],
           revision: lease.inventory_revision + (ok ? 1 : 0),
@@ -2788,8 +2799,8 @@ export class Characters {
         hero.MaxMana <= 2147483647;
       const values = valid
         ? {
-            Life: Math.fround(hero.MaxLife),
-            Mana: Math.fround(hero.MaxMana),
+            Life: Math.fround(withWingBonus(hero).MaxLife),
+            Mana: Math.fround(withWingBonus(hero).MaxMana),
             MapNumber: input.map,
             MapPosX: input.x,
             MapPosY: input.y,
@@ -2947,7 +2958,7 @@ export class Characters {
           (loaded && loadedMoney !== d.warehouseMoney))
       )
         throw new DataFailure(409);
-      if (input.mana !== undefined && input.mana > hero.MaxMana) throw new DataFailure(409);
+      if (input.mana !== undefined && input.mana > withWingBonus(hero).MaxMana) throw new DataFailure(409);
       const result = receiveDamage(bytes, hero, this.catalog!, input),
         revision = lease.inventory_revision + (result.ok ? 1 : 0);
       if (preview) {

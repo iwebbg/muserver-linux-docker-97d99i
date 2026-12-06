@@ -1,3 +1,4 @@
+import { wingBonus } from "./wing-bonus.ts";
 export interface Hero {
   Name: string;
   Class: number;
@@ -174,8 +175,9 @@ export function mapEntry(hero: Hero, levelRules: { startingLevelUpPoints: number
     [22, 25, 20, 15, 80, 30, 1, 1.5, 2, 1.5],
     [26, 26, 26, 26, 110, 60, 1, 1, 2, 2],
   ][base]!;
-  const maxLife = (v - stats[2]!) * stats[8]! + (level - 1) * stats[6]! + stats[4]!,
-    maxMana = (e - stats[3]!) * stats[9]! + (level - 1) * stats[7]! + stats[5]!;
+  const bonus = wingBonus(hero.Inventory),
+    maxLife = (v - stats[2]!) * stats[8]! + (level - 1) * stats[6]! + stats[4]! + bonus.life,
+    maxMana = (e - stats[3]!) * stats[9]! + (level - 1) * stats[7]! + stats[5]! + bonus.mana;
   const bp = Math.trunc(
     [
       [0.2, 0.3, 0.3, 0.2],

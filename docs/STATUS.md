@@ -1,5 +1,15 @@
 # Current status
 
+- Wing max Life/Mana (AT_PLUS_WING_MAXLIFE/MAXMANA): a worn second-generation wing (12/3..6) with the 0x01 / 0x02
+  excellent bit adds 50 + 5 * item level to the maximum Life / Mana (the 0x04 +1% damage bit is accepted and has no
+  effect, as in the source). The combat profile exposes addLife/addMana; the DataServer validators and the wing
+  recognisers accept the bits. The effective maximum (MaxLife + AddLife) now caps potions, resting and mana
+  regeneration, member/wing heals, respawn (full vitals), the character-entry vitals and the party roster; equipping
+  or removing the wing sends the client the new maxima (0x26/0x27 0xFE) and the DataServer move clamps Life/Mana
+  durably when the cap falls. The wing slot (7) now also broadcasts its equipment change. Tested (pure functions,
+  DataServer equip/clamp through the Characters API, profile); not socket-tested with a real client. Not covered:
+  other AddLife sources (Swell Life, Death Cow ring), monster-kill life gain, and the 112+2L% damage / life cost of
+  gObjWingSprite. Focused shared-audio tests and TypeScript pass. Completed task cadence:7/10.
 - Second-generation wings (12/3..6, Item.json ids 387..390) are supported when worn: the combat profile counts
   their defense and the additional option picked by the 0x20 bit of the excellent byte (12/3 regeneration or damage,
   12/4 magic or regeneration, 12/5 damage or regeneration, 12/6 damage or magic; +4 per point), the regeneration

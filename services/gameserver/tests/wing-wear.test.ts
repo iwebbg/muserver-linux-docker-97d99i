@@ -140,5 +140,19 @@ test("Fairy Wings regenerate their option percent of MaxLife every seventh secon
   assert.equal(wingRegenerationPercent(worn(picked(wing(387, 20, 2)))), 2, "12/3 regenerates with the 0x20 bit");
   assert.equal(wingRegenerationPercent(worn(wing(387, 20, 2))), 0, "...and adds damage without it");
   assert.equal(wingRegenerationPercent(worn(wing(390, 20, 2))), 0, "12/6 never regenerates");
+  const { wingBonus, withWingBonus } = await import("../src/wing-bonus.ts");
+  const bonus = (id: number, level: number, flags: number) => {
+    const bytes = wing(id, 20);
+    bytes[1]! |= level << 3;
+    bytes[7]! |= flags;
+    return worn(bytes);
+  };
+  assert.deepEqual(wingBonus(bonus(387, 0, 1)), { life: 50, mana: 0 });
+  assert.deepEqual(wingBonus(bonus(390, 3, 3)), { life: 65, mana: 65 });
+  assert.deepEqual(wingBonus(bonus(386, 0, 3)), { life: 0, mana: 0 }, "first generation has no such bits");
+  assert.deepEqual(wingBonus(bonus(388, 0, 4)), { life: 0, mana: 0 }, "the +1% damage bit adds no vitals");
+  const hero = { Inventory: bonus(387, 2, 1), MaxLife: 200, MaxMana: 100 };
+  assert.deepEqual([withWingBonus(hero).MaxLife, withWingBonus(hero).MaxMana], [260, 100]);
+  assert.equal(wornWing(bonus(387, 0, 3)), true);
   await f.world.close();
 });

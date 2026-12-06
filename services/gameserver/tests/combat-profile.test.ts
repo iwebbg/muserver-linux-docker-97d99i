@@ -172,8 +172,18 @@ test("second-generation wings pick their additional option by the 0x20 bit and r
       );
     }
   assert.ok(worn(387, 0)!.defense > plain.defense, "the wing's defense counts");
-  for (const flags of [1, 2, 4, 8, 16])
-    assert.equal(worn(387, 0, flags), null, `second-generation bit ${flags} is not supported yet`);
+  for (const flags of [8, 16])
+    assert.equal(worn(387, 0, flags), null, `second-generation bit ${flags} is not supported`);
+  assert.ok(worn(387, 0, 4), "+1% damage bit is accepted (no effect in the source)");
+  assert.deepEqual([worn(387, 0, 1)!.addLife, worn(387, 0, 1)!.addMana], [50, 0]);
+  assert.deepEqual([worn(388, 0, 3)!.addLife, worn(388, 0, 3)!.addMana], [50, 50]);
+  assert.deepEqual([plain.addLife, plain.addMana], [0, 0]);
+  const high = equip(base(), 7, 390, 4, 255);
+  const data = Buffer.from(high.Inventory, "hex");
+  data[77]! |= 2;
+  high.Inventory = data.toString("hex");
+  const p4 = deriveCombatProfile(high, definitions, settings)!;
+  assert.deepEqual([p4.addLife, p4.addMana], [0, 70], "50 + 5 * 4 mana only");
   assert.equal(worn(384, 0, 0x20), null, "0x20 is meaningless on a first-generation wing and refused");
 });
 test("first-generation wings add defense and their damage or magic option; other wings and options are refused", () => {

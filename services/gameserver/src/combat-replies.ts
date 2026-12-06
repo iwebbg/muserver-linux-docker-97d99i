@@ -1,3 +1,4 @@
+import { withWingBonus } from "./wing-bonus.ts";
 import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { validateHero, mapEntry, type Hero } from "./character-packets.ts";
 import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
@@ -151,8 +152,8 @@ export function respawnReply(
     result.Inventory !== hero.Inventory ||
     result.Experience !== hero.Experience ||
     result.Money !== hero.Money ||
-    result.Life !== Math.fround(hero.MaxLife) ||
-    result.Mana !== Math.fround(hero.MaxMana) ||
+    result.Life !== Math.fround(withWingBonus(hero).MaxLife) ||
+    result.Mana !== Math.fround(withWingBonus(hero).MaxMana) ||
     result.MaxLife !== hero.MaxLife ||
     result.MaxMana !== hero.MaxMana ||
     result.MapNumber !== position.map ||
@@ -185,7 +186,7 @@ export function respawnReply(
 }
 
 export function manaRegenerationReply(hero: Hero, result: any, revision: number, ability: number, safe: boolean) {
-  const expected = regenerateMana(hero, ability, safe);
+  const expected = regenerateMana(withWingBonus(hero), ability, safe);
   if (
     !result ||
     result.ok !== expected.changed ||

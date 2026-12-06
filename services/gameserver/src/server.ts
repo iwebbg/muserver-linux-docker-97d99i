@@ -9,7 +9,7 @@ import { ordinaryDeathPenalty } from "./death-penalty.ts";
 import { validateGround, dropResult, pickupRefused, pickupResult } from "./ground.ts";
 import { restVitals, restPackets, restRecoveryReply } from "./rest-recovery.ts";
 import { potionReply, potionRefused, potionRecoveryReply } from "./potion.ts";
-import { regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
+import { maximumAbility, regenerateMana, manaRegenerationPacket } from "./mana-regeneration.ts";
 import { statAllocation, statAllocationReply } from "./stat-allocation.ts";
 import { normalAttack } from "./normal-combat.ts";
 import type { Monster } from "./monsters.ts";
@@ -87,6 +87,7 @@ import {
   type Hero,
 } from "./character-packets.ts";
 import { World, type Actor } from "./world.ts";
+import { maximumPackets, wingBonus, withWingBonus } from "./wing-bonus.ts";
 export interface AuthReply {
   result: number;
   account?: string;
@@ -581,7 +582,7 @@ export function createGameServer(
       if (closed || closing || actor !== current) return false;
       if (
         result?.ok !== true ||
-        result.Life !== Math.min(current.hero.MaxLife, Math.fround(current.hero.Life + heal)) ||
+        result.Life !== Math.min(withWingBonus(current.hero).MaxLife, Math.fround(current.hero.Life + heal)) ||
         result.Inventory !== current.hero.Inventory ||
         result.revision !== inventoryRevision + 1
       )
@@ -629,7 +630,7 @@ export function createGameServer(
         cost.heal === undefined
           ? current.hero.Life
           : expected.ok
-            ? Math.min(current.hero.MaxLife, Math.fround(current.hero.Life + cost.heal))
+            ? Math.min(withWingBonus(current.hero).MaxLife, Math.fround(current.hero.Life + cost.heal))
             : current.hero.Life;
       if (
         result.ok !== expected.ok ||
@@ -840,7 +841,7 @@ export function createGameServer(
       characters!.world.sync(current);
       const ability = current.ability!,
         safe = characters!.world.safe(current),
-        expected = regenerateMana(current.hero, ability, safe);
+        expected = regenerateMana(withWingBonus(current.hero), ability, safe);
       if (!expected.changed) return;
       // AG is transient source world state; an AG-only tick needs no DB roundtrip.
       if (expected.Mana === current.hero.Mana) {
@@ -903,7 +904,7 @@ export function createGameServer(
         return;
       current.restCount = ((current.restCount ?? 0) + 1) % 5;
       if (current.restCount !== 0) return;
-      const expected = restVitals(current.hero);
+      const expected = restVitals(withWingBonus(current.hero));
       if (expected.Life === current.hero.Life && expected.Mana === current.hero.Mana) {
         for (const packet of restPackets(current.hero, current.ability!)) send(packet);
         return;
@@ -2416,6 +2417,7 @@ export function createGameServer(
                     )
                   : null;
               if (stackPackets && !result.ok) throw Error("Stack mutation without committed result");
+              const wingBefore = wingBonus(current.hero.Inventory);
               current.hero.Inventory = next.Inventory;
               inventoryRevision = result.revision;
               if (stackPackets) for (const packet of stackPackets) send(packet);
@@ -2428,8 +2430,21 @@ export function createGameServer(
                   revision: inventoryRevision,
                 });
                 for (const slot of [source, destination])
-                  if (slot < 7 || slot === 8)
-                    characters.world.equipmentChanged(current, equipmentChange(current.hero, id, slot));
+                  if (slot <= 8) characters.world.equipmentChanged(current, equipmentChange(current.hero, id, slot));
+                const wingAfter = wingBonus(current.hero.Inventory);
+                if (wingBefore.life !== wingAfter.life || wingBefore.mana !== wingAfter.mana) {
+                  // AddLife/AddMana changed: the client gets the new maxima and, when the cap fell below the
+                  // current value, the Life/Mana the DataServer clamped durably.
+                  if (Number.isFinite(result.Life) && Number.isFinite(result.Mana)) {
+                    current.hero.Life = result.Life;
+                    current.hero.Mana = result.Mana;
+                  }
+                  for (const packet of maximumPackets(current.hero, maximumAbility(current.hero))) send(packet);
+                  const life = Buffer.from([0xc1, 7, 0x26, 0xff, 0, 0, 0]);
+                  life.writeUInt16BE(Math.trunc(current.hero.Life) & 65535, 4);
+                  send(life);
+                  send(manaRegenerationPacket(current.hero.Mana, current.ability ?? 0));
+                }
                 if (source < 12 || destination < 12)
                   send(skills(current.hero, characters.world.heroMagic(current.hero)));
               } else {
