@@ -75,10 +75,12 @@ test("a disabled manager or event never starts", () => {
 test("Happy Hour is announced to every player with MSG297/298 and ended with MSG299", { timeout: 40000 }, async () => {
   const terrain = new Map([0].map((map) => [map, Buffer.alloc(65536)])),
     world = new World(terrain, undefined, undefined, readSimulationSettings({ MU_MONSTER_AI_ENABLED: "0" }));
-  world.events = manager([row()], {
+  world.events = manager([row(), row({ event: 1 })], {
     MU_HAPPY_HOUR_DURATION: "1",
     MU_HAPPY_HOUR_BONUS_EXP: "300",
     MU_HAPPY_HOUR_BONUS_DROP: "7",
+    MU_PARTY_BONUS_DURATION: "1",
+    MU_PARTY_BONUS_EXP_PERCENT: "15",
   });
   let now = new Date(2026, 5, 1, 21, 0, 0);
   const f = await worldFixture({ world, gameOptions: { eventClock: () => now } }),
@@ -119,11 +121,24 @@ test("Happy Hour is announced to every player with MSG297/298 and ended with MSG
         .map((p) => Buffer.from(decodeSystemNotice(p)!.textBytes).toString("ascii"));
     await until(() => texts().includes("Happy Hour Event has started!"), "start notice");
     assert.ok(texts().includes("Experience has been changed to 700x, Drop to 77%."), "base 400 + 300, drop 70 + 7");
+    await until(() => texts().includes("Party bonus experience is increased with 15x"), "party notice");
+    assert.ok(texts().includes("Party Bonus Event has started!"));
     now = new Date(2026, 5, 1, 21, 2, 0);
     await until(() => texts().includes("Happy Hour has ended"), "end notice");
+    await until(() => texts().includes("Party Bonus Event has ended"), "party end notice");
     assert.equal(world.events.expBonus, 0);
+    assert.equal(world.events.partyBonus, 0);
   } finally {
     for (const c of clients) c.disconnect?.();
     await f.close();
   }
+});
+test("Party Bonus adds its percent to the experience rate only while it runs", () => {
+  const m = manager([row({ event: 1, hour: 12 })], { MU_PARTY_BONUS_DURATION: "2", MU_PARTY_BONUS_EXP_PERCENT: "25" }),
+    start = new Date(2026, 5, 1, 12, 0, 0);
+  assert.equal(m.partyBonus, 0);
+  assert.deepEqual(m.tick(start), [{ kind: "partyBonus", phase: "start" }]);
+  assert.deepEqual([m.partyBonus, m.expBonus, m.dropBonus], [25, 0, 0]);
+  assert.deepEqual(m.tick(new Date(start.getTime() + 120000)), [{ kind: "partyBonus", phase: "end" }]);
+  assert.equal(m.partyBonus, 0);
 });

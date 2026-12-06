@@ -278,7 +278,13 @@ export function createGameServer(
             for (const other of w.actors.values()) other.send(line);
           };
         for (const change of w.events.tick(characters!.eventClock?.() ?? new Date())) {
-          if (change.kind === "happyHour") {
+          if (change.kind === "partyBonus") {
+            if (change.phase === "end") say(303);
+            else {
+              say(301);
+              say(302, w.events.partyBonus);
+            }
+          } else if (change.kind === "happyHour") {
             if (change.phase === "end") say(299);
             else {
               say(297);
