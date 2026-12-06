@@ -926,6 +926,7 @@ export class World {
       return fail();
     actor.rest = undefined;
     actor.viewState = 0;
+    this.trades.forget(actor);
     h.MapNumber = destination.map;
     h.MapPosX = destination.x;
     h.MapPosY = destination.y;

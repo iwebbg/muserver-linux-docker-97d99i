@@ -230,3 +230,16 @@ test("path cells reached within two source steps count for the gate rectangle an
   assert.equal(b.travel, true);
   assert.equal(b.hero.MapNumber, 0);
 });
+test("a successful gate warp cancels the traveller's open trade and tells the partner", async () => {
+  const f = fixture(),
+    mover = actor(4810, "Trader1", 0, 0, 122, 232),
+    partner = actor(4811, "Trader2", 0, 0, 123, 232);
+  [mover, partner].forEach((a) => f.world.add(a));
+  f.world.trades.request(mover, partner.id);
+  f.world.trades.answer(partner, true);
+  assert.equal(f.world.trades.isOpen(mover), true);
+  assert.equal(f.world.moveGate(mover, 1), true);
+  assert.equal(f.world.trades.has(mover) || f.world.trades.has(partner), false);
+  assert.equal(partner.packets.filter((p) => p[2] === 0x3d).at(-1)![3], 0);
+  await f.world.close();
+});

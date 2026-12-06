@@ -1,5 +1,9 @@
 # Current status
 
+- M5 trade: a successful gate warp now closes the traveller's open trade window (result 0 to the partner; the source
+  never did, see SOURCE_BUG_FIXES #15). Focused shared-audio gate test and TypeScript pass.
+  Completed task cadence:1/10.
+
 - M5 player trade active end to end: the GameServer completes the second ready flag through the DataServer
   `trade-settle` operation (both connections' leases and fences, results adopted by both actors, bag lists and zen
   resent when the window closes). Two real NativeSession clients complete a trade of one item each plus zen
