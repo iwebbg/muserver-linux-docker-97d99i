@@ -1,5 +1,12 @@
 # Current status
 
+- M6 wing durability use is active: every tenth second of a selection a worn plain first-generation wing adds 1 to
+  an in-memory counter and loses one durability point (durable `wing-wear`, item-durability notice 0x2A) after the
+  565th call, about every 94 minutes, like the source's m_DurabilitySmall. The wing-wear and member-heal closures
+  now run inside the owning connection's operation queue so a heal from another connection cannot race its
+  revision. The timing/counter is unit-tested; the socket closures are covered by types only. Focused shared-audio
+  tests and TypeScript pass. Completed task cadence:7/10.
+
 - M6 DataServer `wing-wear` operation (UserMagic gObjSecondDurDown): a worn plain first-generation wing loses one
   durability point, fenced by lease revision and inventory hash and replay-safe; no wing or a spent wing changes
   nothing. Not yet called by the GameServer (it must count the source's 565 ten-second calls first). Focused

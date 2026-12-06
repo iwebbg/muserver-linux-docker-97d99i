@@ -800,6 +800,83 @@ export function createGameServer(
       inventoryRevision = result.revision;
       for (const packet of reply.packets) send(packet);
     };
+    const wingWear = async (current: Actor) => {
+      if (closed || closing || !lease || actor !== current) return;
+      const request = {
+        ...lease,
+        name: current.hero.Name,
+        epoch: current.epoch,
+        request: randomUUID(),
+        revision: inventoryRevision,
+        inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+      };
+      let result;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          result = await data("wing-wear", request);
+          break;
+        } catch (error) {
+          if (attempt === 1 || closed || closing) throw error;
+        }
+      }
+      if (closed || closing || actor !== current) return;
+      const before = Buffer.from(current.hero.Inventory, "hex"),
+        after = typeof result?.Inventory === "string" ? Buffer.from(result.Inventory, "hex") : null;
+      if (
+        typeof result?.ok !== "boolean" ||
+        !after ||
+        after.length !== 760 ||
+        result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+        (result.ok
+          ? before[72]! < 1 ||
+            result.durability !== before[72]! - 1 ||
+            !before.subarray(0, 72).equals(after.subarray(0, 72)) ||
+            !before.subarray(73).equals(after.subarray(73))
+          : !before.equals(after))
+      )
+        throw Error("Invalid wing wear reply");
+      inventoryRevision = result.revision;
+      if (!result.ok) return;
+      current.hero = { ...current.hero, Inventory: result.Inventory };
+      send(Buffer.from([0xc1, 6, 0x2a, 7, result.durability, 0]));
+    };
+    const queueWingWear = (current: Actor) => {
+      if (closed || closing || actor !== current || pending >= 16) return;
+      pending++;
+      const queued = state.tail.then(async () => {
+        try {
+          await wingWear(current);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = queued.catch(() => {
+        log("error", "wing_wear_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return state.tail;
+    };
+    /** A party member's Heal lands on this connection's own character, in this connection's queue. */
+    const queueHealed = (current: Actor, heal: number) => {
+      if (closed || closing || actor !== current || pending >= 16) return Promise.resolve(false);
+      pending++;
+      let ok = false;
+      const queued = state.tail.then(async () => {
+        try {
+          ok = await healed(current, heal);
+        } finally {
+          pending--;
+        }
+      });
+      state.tail = queued.catch(() => {
+        log("error", "life_heal_failed", { connection, character: current.hero.Name });
+        socket.destroy();
+      });
+      return queued.then(
+        () => ok,
+        () => false,
+      );
+    };
     const queueRestRecovery = (current: Actor) => {
       if (closed || closing || actor !== current || pending >= 16) return;
       pending++;
@@ -1094,7 +1171,8 @@ export function createGameServer(
             selected.spellCost = (cost) => spellCost(selected, cost);
             selected.combatCost = (cost) => combatCost(selected, cost);
             selected.helperCost = (cost) => helperCost(selected, cost);
-            selected.healed = (heal) => healed(selected, heal);
+            selected.healed = (heal) => queueHealed(selected, heal);
+            selected.wingWear = () => queueWingWear(selected);
             selected.tradeSettle = (settlement) => tradeSettle(selected, settlement);
             selected.tradeLease = () => tradeLease(selected);
             selected.tradeApply = (side) => tradeApply(selected, side);

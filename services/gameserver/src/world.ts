@@ -4,6 +4,7 @@ import { MonsterCold } from "./monster-cold.ts";
 import { MonsterHarden } from "./monster-harden.ts";
 import { GroundWorld } from "./ground.ts";
 import { RestRecovery } from "./rest-recovery.ts";
+import { WingWear } from "./wing-wear.ts";
 import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
 import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
@@ -54,6 +55,8 @@ export interface Actor {
   helperCost?: (cost: 1 | 3) => Promise<boolean>;
   /** Life added by a party member's Heal, committed on this connection's own character. */
   healed?: (heal: number) => Promise<boolean>;
+  /** One durability point of the worn wing, committed on this connection's own character. */
+  wingWear?: () => Promise<void> | void;
   /** Trade settlement of the connection that owns this actor (the second ready flag runs it). */
   tradeSettle?: (settlement: TradeSettlement) => Promise<1 | 2>;
   /** This connection's lease and fences for a trade settlement. */
@@ -118,6 +121,7 @@ export class World {
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly restRecovery: RestRecovery;
+  private readonly wingWear: WingWear;
   private readonly potionRecovery: PotionRecovery;
   private readonly manaRegeneration: ManaRegeneration | undefined;
   private readonly lethalPending = new WeakSet<Actor>();
@@ -159,6 +163,7 @@ export class World {
     this.manaRegeneration = manaRegeneration ? new ManaRegeneration(manaRegeneration, lifecycleAt) : undefined;
     this.potionRecovery = new PotionRecovery(lifecycleAt);
     this.restRecovery = new RestRecovery(lifecycleAt);
+    this.wingWear = new WingWear(lifecycleAt);
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom, attackSpeed);
@@ -735,6 +740,7 @@ export class World {
     }
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);
+    this.wingWear.tick(this.actors, lifecycleAt);
     this.potionRecovery.tick(this.actors, lifecycleAt);
     for (const actor of this.actors.values()) {
       const at = this.playerDeaths.get(actor);
