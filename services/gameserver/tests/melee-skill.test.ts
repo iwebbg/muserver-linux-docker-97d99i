@@ -192,3 +192,12 @@ test("Fire Slash lowers monster defense by 10% for 10 s on a 45% roll made befor
   assert.equal(defense(), 95, "expired");
   await w.close();
 });
+test("the dataserver spell-cost allowlist accepts every skill the gameserver can cast", async () => {
+  const { readFile } = await import("node:fs/promises"),
+    { durationSpells, targetedSpells } = await import("../src/spell-combat.ts"),
+    source = await readFile("services/dataserver/src/characters.ts", "utf8"),
+    list = /!\[([\d,\s]+)\]\.includes\(input\.skill\)/.exec(source)?.[1]?.split(",").map(Number).filter(Boolean);
+  assert.ok(list);
+  for (const id of [...durationSpells, ...targetedSpells].filter((id) => id !== 15))
+    assert.ok(list.includes(id), `dataserver spell-cost must accept skill ${id}`);
+});
