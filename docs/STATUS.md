@@ -1,5 +1,10 @@
 # Current status
 
+- M7 party Mana Shield: skill 16 may target oneself or a visible member of the caster's party (the receiver gets the
+  shield, its mana pays the absorption and it receives the cancel; the caster pays the cast). Elf Heal/Defense/Attack
+  and Inner Strength remain caster-only. Focused shared-audio tests and TypeScript pass. Completed task cadence:10/10
+  (full regression follows).
+
 - M7 party experience (monster-experience.ts `partyExperience`, pve-combat.ts): when the killing hit comes from a
   party member, the whole party within 10 tiles of the monster on its map shares one gObjExpParty total (percent
   by headcount, wizard+knight+elf set bonus, level scaling, one random draw) instead of the damage division;

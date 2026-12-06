@@ -271,18 +271,19 @@ export class PveCombat {
     if (key && step) counters.set(key, step.counter);
     await this.landHit(actor, monster, hit, stagger, announce ? skill : undefined, hold);
   }
-  /** Skill 16 Mana Shield on oneself (see mana-shield.ts for the corrected rules). */
+  /** Skill 16 Mana Shield on oneself or a visible member of the caster's party (see mana-shield.ts). */
   async manaShield(actor: Actor, target: number) {
     const world = this.world;
+    if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0 || actor.travel || !actor.spellCost) return;
+    world.sync(actor);
+    const receiver = world.actors.get(target);
     if (
-      world.actors.get(actor.id) !== actor ||
-      actor.hero.Life <= 0 ||
-      actor.travel ||
-      !actor.spellCost ||
-      target !== actor.id
+      !receiver ||
+      receiver.hero.Life <= 0 ||
+      receiver.travel ||
+      (receiver !== actor && (!world.parties.sameParty(actor, receiver) || !actor.visible.has(receiver.id)))
     )
       return;
-    world.sync(actor);
     const skill = world.skillDefinition(16),
       profile = world.combatProfile(actor);
     if (!skill || !profile) return;
@@ -293,10 +294,13 @@ export class PveCombat {
     try {
       if (!(await actor.spellCost({ skill: 16, wear: null }))) return;
       if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
-      this.shields.set(actor, { percent: effect.percent, until: this.clock() + effect.seconds * 1000 });
-      const packet = spellAnimationPacket(16, actor.id, actor.id, true);
-      actor.send(packet);
-      world.equipmentChanged(actor, packet);
+      // The effect needs a live receiver; the cost is already committed like any cast whose target left.
+      if (world.actors.get(receiver.id) !== receiver || receiver.hero.Life <= 0) return;
+      this.shields.set(receiver, { percent: effect.percent, until: this.clock() + effect.seconds * 1000 });
+      const packet = spellAnimationPacket(16, actor.id, receiver.id, true);
+      // The caster sees the receiver, so the viewport broadcast already reaches the caster.
+      receiver.send(packet);
+      world.equipmentChanged(receiver, packet);
     } finally {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }

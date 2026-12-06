@@ -316,3 +316,28 @@ test("a Horn of Unilia with durability suppresses the reaction flag of monster h
   assert.equal(await reaction(), true, "other pets keep the reaction");
   await world.close();
 });
+test("Mana Shield can be cast on a visible party member, who pays the absorption and gets the cancel", async () => {
+  const f = fixture(),
+    { world, owner, peer } = f;
+  world.parties.request(owner, peer.id);
+  world.parties.answer(peer, true, owner.id);
+  assert.equal(world.parties.sameParty(owner, peer), true);
+  peer.hero.MapPosX = 101;
+  peer.hero.MapPosY = 101;
+  world.tick();
+  await world.combat.monsterAttack(world.monsters.get(512)!, peer);
+  const plain = peer.hits.at(-1);
+  await world.combat.manaShield(owner, peer.id);
+  assert.equal(owner.hero.Mana, 1000 - skills.get(16)!.mana, "the caster pays the cost");
+  assert.equal(owner.packets.filter((p) => p[2] === 0x19 && p[3] === 16).length, 1, "caster hears it once");
+  assert.equal(peer.packets.filter((p) => p[2] === 0x19 && p[3] === 16).length, 1, "receiver hears it once");
+  await world.combat.monsterAttack(world.monsters.get(512)!, peer);
+  assert.equal(peer.hits.at(-1).damage, plain.damage - Math.trunc((plain.damage * 14) / 100));
+  assert.equal(peer.hits.at(-1).mana, peer.hero.Mana, "the receiver's mana pays");
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.equal(owner.hits.at(-1).mana, undefined, "the caster is not shielded by casting on a member");
+  f.time(70001);
+  world.tick();
+  assert.equal(peer.packets.filter((p) => p[2] === 0x1b).length, 1);
+  await world.close();
+});

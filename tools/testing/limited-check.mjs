@@ -34,6 +34,7 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/party-service.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/party-experience.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/pve-combat.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/mana-shield.test.ts"],
   ],
   teleport: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/teleport-skill.test.ts"]],
   "gate-format": [
