@@ -275,3 +275,36 @@ test("elf Heal heals only the caster up to the maximum, costs MP once and is cla
   assert.equal(typeof learnScroll, "function");
   await w.close();
 });
+test("Twisting Slash (41, orb 391): 1E cast pays MP once, each 1D target takes the sword multiplier without animation", async () => {
+  const { skillDamage, durationCastPacket } = await import("../src/spell-combat.ts"),
+    { resolveNormalHit } = await import("../src/normal-combat.ts"),
+    { learnedSkillId } = await import("../src/skills/learning.ts"),
+    w = world(),
+    { a, packets } = prepared(w);
+  assert.equal(learnedSkillId(391), 41);
+  assert.equal(skillDamage(41, 33, 99, 17), Math.trunc((33 * 209) / 100));
+  assert.equal(skillDamage(41, 33, 99, 48), Math.trunc((33 * 203) / 100));
+  assert.equal(durationCastPacket(41, 4800, 1, 2, 3)[3], 41);
+  a.hero.Energy = 100;
+  a.hero.MagicList = Buffer.from([41, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  const first = monster(100000),
+    second = { ...monster(100000), id: 513, x: 184, spawn: { ...monster(1).spawn, x: 184 } };
+  w.monsters.set(512, first);
+  w.monsters.set(513, second);
+  w.add(a);
+  const normal = resolveNormalHit(w.combatProfile(a)!, a.hero.cLevel, first.attributes, () => 0);
+  await w.combat.cast(a, 41, 183, 128, 0);
+  assert.equal(a.hero.Mana, 300 - skills.get(41)!.mana);
+  await w.combat.beattack(a, 41, [512, 513]);
+  const expected = skillDamage(41, normal.damage, 100, 16);
+  assert.ok(expected >= normal.damage * 2 && normal.damage > 0);
+  assert.equal(100000 - first.life, expected);
+  assert.equal(100000 - second.life, expected);
+  assert.equal(packets.filter((p) => p[2] === 0x19).length, 0, "1D hits send no 0x19 animation");
+  await w.combat.beattack(a, 41, [512]);
+  assert.equal(100000 - first.life, expected * 2, "five hit packets per cast");
+  a.hero.Class = 0;
+  await w.combat.cast(a, 41, 183, 128, 0);
+  assert.equal(a.hero.Mana, 300 - skills.get(41)!.mana, "wizards cannot cast it");
+  await w.close();
+});

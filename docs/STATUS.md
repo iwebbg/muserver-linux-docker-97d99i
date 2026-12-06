@@ -1,5 +1,11 @@
 # Current status
 
+- M6 Twisting Slash (41, orb 391, Knight/Magic Gladiator): the first melee skill on the 1E cast / 1D hit
+  path (source allowlist); each target takes one normal hit times (200+energy/div)/100 with the usual
+  weapon wear, no 0x19 animation and no knockback (the source pushes only skills 19-23 and Lightning).
+  Shared melee table in spell-combat.ts for the next orbs. Focused shared-audio tests and TypeScript
+  pass. Completed task cadence:2/10.
+
 - M6 directional skills: Flame, Twister, Hell Fire, Blast and Inferno now use the
   1E/1D path with scrolls484/487/489/492/493 learned atomically and sold by Pasi
   (26 of29 rows); Aqua Beam was added later (see below). Focused

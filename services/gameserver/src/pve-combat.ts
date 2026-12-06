@@ -4,6 +4,8 @@ import { log } from "./logger.ts";
 import { skillClassAllowed } from "./skills/definitions.ts";
 import {
   physicalSpells,
+  meleeDurationSpells,
+  skillDamage,
   swordSkillDamage,
   durationCastPacket,
   durationSpells,
@@ -201,7 +203,12 @@ export class PveCombat {
   }
   /** gObjAttack for a normal hit: ammunition (also on misses), weapon wear and landing. Shared by
    * the plain attack and by Multi Arrow, which calls gObjAttack once per target. */
-  private async strike(actor: Actor, monster: Monster, profile: NonNullable<ReturnType<World["combatProfile"]>>) {
+  private async strike(
+    actor: Actor,
+    monster: Monster,
+    profile: NonNullable<ReturnType<World["combatProfile"]>>,
+    skill?: number,
+  ) {
     if (!actor.combatCost) return;
     const right = profile.items[0]?.definition ?? -1,
       left = profile.items[1]?.definition ?? -1;
@@ -209,7 +216,11 @@ export class PveCombat {
       actor.hero.Class >> 4 === 2 &&
       ((right >= 136 && right < 143) || right === 144 || (left >= 128 && left < 135) || left === 145);
     // The source consumes ammunition on misses as well as hits.
-    const hit = resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random, this.buff(actor, 28));
+    const plain = resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random, this.buff(actor, 28));
+    const hit =
+      skill === undefined
+        ? plain
+        : { ...plain, damage: skillDamage(skill, plain.damage, actor.hero.Energy, actor.hero.Class) };
     const slot = hit.wearWeapon ? normalWearSlot(profile, actor.hero.Class, this.random) : null;
     const bytes = Buffer.from(actor.hero.Inventory, "hex");
     let counters = this.counters.get(actor);
@@ -505,8 +516,8 @@ export class PveCombat {
       const monster = world.combatTarget(actor, target),
         profile = world.combatProfile(actor);
       if (!monster || !profile || !actor.awardExperience) continue;
-      if (skillId === 24) {
-        await this.strike(actor, monster, profile);
+      if (skillId === 24 || meleeDurationSpells.has(skillId)) {
+        await this.strike(actor, monster, profile, skillId === 24 ? undefined : skillId);
         continue;
       }
       const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),

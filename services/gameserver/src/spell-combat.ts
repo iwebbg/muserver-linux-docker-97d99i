@@ -9,9 +9,33 @@ export function swordSkillDamage(damage: number, energy: number, heroClass: numb
   if (damage <= 0) return damage;
   return Math.trunc(Math.imul(damage, 200 + Math.trunc(energy / (heroClass >> 4 === 3 ? 30 : 10))) / 100);
 }
+/** Melee skills the source routes through the 1E cast and 1D hit protocol (ProtocolAttack allowlist).
+ * Each target takes one normal hit (gObjGetAttackDamage) scaled by skillDamage(). */
+export const meleeDurationSpells: ReadonlySet<number> = new Set([41]);
+/** gObjAttack per-skill multiplier in percent, applied after the normal hit and its minimum; the
+ * skill-specific energy divisor is 10 (30 for Magic Gladiators) unless the source says otherwise. */
+export function skillMultiplier(skill: number, energy: number, heroClass: number): number | null {
+  const div = heroClass >> 4 === 3 ? 30 : 10;
+  switch (skill) {
+    case 19:
+    case 20:
+    case 21:
+    case 22:
+    case 23:
+    case 41:
+      return 200 + Math.trunc(energy / div);
+    default:
+      return null;
+  }
+}
+export function skillDamage(skill: number, damage: number, energy: number, heroClass: number) {
+  const percent = skillMultiplier(skill, energy, heroClass);
+  if (percent === null) throw Error("Skill has no damage multiplier");
+  return damage <= 0 ? damage : Math.trunc(Math.imul(damage, percent) / 100);
+}
 export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 16, 17, 26, 27, 28, 19, 20, 21, 22, 23]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
-export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 12, 13, 14, 24]);
+export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 12, 13, 14, 24, ...meleeDurationSpells]);
 /** CObjUseSkill::UseSkill(x,y,dir) notice, encrypted by the socket owner. */
 export function durationCastPacket(skill: number, caster: number, x: number, y: number, direction: number) {
   if (
