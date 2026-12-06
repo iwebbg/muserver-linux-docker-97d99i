@@ -7,6 +7,8 @@ export interface VaultCommandSettings {
   readonly onlyVip: boolean;
   readonly minResets: number;
   readonly requiredCredits: number;
+  /** Common.ini [Other] MaxZenInVault: the most Zen a vault holds and the most one transfer moves. */
+  readonly maxZen: number;
 }
 /** VaultCommand fields from DTData/Commands.ini through validated .env.
  * RequiredCredits is the documented minimum, not a second currency debit. */
@@ -30,5 +32,6 @@ export function readVaultCommandSettings(env: NodeJS.ProcessEnv = {}): VaultComm
     onlyVip: integer("MU_VAULT_COMMAND_ONLY_VIP", 0, 0, 1) === 1,
     minResets: integer("MU_VAULT_COMMAND_MIN_RESETS", 0, 0, 2147483647),
     requiredCredits: integer("MU_VAULT_COMMAND_REQUIRED_CREDITS", 0, 0, 2147483647),
+    maxZen: integer("MU_MAX_ZEN_IN_VAULT", 100000000, 1, 2000000000),
   });
 }

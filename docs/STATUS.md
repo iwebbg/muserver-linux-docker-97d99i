@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MaxZenInVault (task 18): MU_MAX_ZEN_IN_VAULT replaces the vault Zen constant in the DataServer transfer and the GameServer reply check. Unit tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:18/10 (owner-run regression pending).
 - DarksTeam NewsSystem (task 17): config/messages/NewsSystem.json (named fields, validated) with a rotating periodic notice to all players. Live tested with a
   short interval. Focused shared-audio tests and TypeScript pass. Completed task cadence:17/10 (owner-run regression pending).
 - DarksTeam MaxOnline (task 16): MU_MAX_ONLINE login cap with the client's server-full reply, released on close. Live tested. Focused shared-audio tests and

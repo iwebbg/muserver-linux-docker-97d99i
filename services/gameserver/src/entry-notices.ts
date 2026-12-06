@@ -10,6 +10,13 @@ export function readMaxOnline(env: NodeJS.ProcessEnv = {}) {
   if (!/^\d{1,6}$/.test(value) || Number(value) > 100000) throw Error("Invalid MU_MAX_ONLINE");
   return Number(value);
 }
+/** MU_MAX_ZEN_IN_VAULT (the same setting the DataServer enforces). */
+export function readVaultMaxZen(env: NodeJS.ProcessEnv = {}) {
+  const value = env.MU_MAX_ZEN_IN_VAULT ?? "100000000";
+  if (!/^\d{1,10}$/.test(value) || Number(value) < 1 || Number(value) > 2000000000)
+    throw Error("Invalid MU_MAX_ZEN_IN_VAULT");
+  return Number(value);
+}
 export function readEntryNotices(env: NodeJS.ProcessEnv = {}): EntryNotices {
   const text = env.MU_CONNECT_NOTICE ?? "",
     flag = (name: string) => {

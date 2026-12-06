@@ -150,7 +150,14 @@ export function vaultMovePackets(hero: Hero, state: VaultSnapshot, input: VaultR
 export const vaultMoneyRefused = () => Buffer.from([0xc1, 12, 0x81, 0, 0, 0, 0, 0, 0, 0, 0, 0]);
 /** CGWarehouseMoneyInOut sends fee22FE then final81 when carried Zen pays.
  * Vault-funded fees send the same81 inside the fee branch and again at the end. */
-export function vaultMoneyPackets(hero: Hero, state: VaultSnapshot, mode: number, amount: number, reply: VaultReply) {
+export function vaultMoneyPackets(
+  hero: Hero,
+  state: VaultSnapshot,
+  mode: number,
+  amount: number,
+  reply: VaultReply,
+  limit = 100000000,
+) {
   validateVault(state);
   validateVault(reply);
   if (!reply || typeof reply.ok !== "boolean" || reply.Inventory !== hero.Inventory || reply.Items !== state.Items)
@@ -160,10 +167,10 @@ export function vaultMoneyPackets(hero: Hero, state: VaultSnapshot, mode: number
     fee = 0,
     fromCarried = false;
   if (reply.ok) {
-    if ((mode !== 0 && mode !== 1) || !Number.isInteger(amount) || amount <= 0 || amount > 100000000)
+    if ((mode !== 0 && mode !== 1) || !Number.isInteger(amount) || amount <= 0 || amount > limit)
       throw Error("Invalid vault money request");
     if (mode === 0) {
-      if (amount > carried || stored + amount > 100000000) throw Error("Invalid vault deposit");
+      if (amount > carried || stored + amount > limit) throw Error("Invalid vault deposit");
       carried -= amount;
       stored += amount;
     } else {

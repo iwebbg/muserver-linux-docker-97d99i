@@ -143,3 +143,15 @@ test(
     }
   },
 );
+test("MU_MAX_ZEN_IN_VAULT moves the vault and transfer limits", async () => {
+  const { readVaultCommandSettings } = await import("../src/config/vault-command.ts");
+  assert.equal(readVaultCommandSettings({}).maxZen, 100000000);
+  assert.equal(readVaultCommandSettings({ MU_MAX_ZEN_IN_VAULT: "500" }).maxZen, 500);
+  for (const bad of ["0", "2000000001", "x"])
+    assert.throws(() => readVaultCommandSettings({ MU_MAX_ZEN_IN_VAULT: bad }), /MU_MAX_ZEN_IN_VAULT/);
+  assert.equal(transferVaultMoney(1000, 0, 100, 0, 500, false, 500).ok, true);
+  assert.equal(transferVaultMoney(1000, 100, 100, 0, 500, false, 500).reason, "deposit_limit");
+  assert.equal(transferVaultMoney(1000, 0, 100, 0, 501, false, 500).reason, "invalid_transfer");
+  assert.equal(transferVaultMoney(1000, 0, 100, 0, 150000000, false, 2000000000).ok, false, "money is only 1000");
+  assert.equal(transferVaultMoney(300000000, 0, 100, 0, 200000000, false, 2000000000).ok, true, "raised limit");
+});

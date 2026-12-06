@@ -163,13 +163,14 @@ export function transferVaultMoney(
   mode: number,
   amount: number,
   protectedVault = false,
+  limit = 100000000,
 ) {
   if (![money, stored].every((n) => Number.isInteger(n) && n >= 0 && n <= maxMoney)) throw Error("invalid_money");
   const refuse = (reason: string) => ({ ok: false, reason, Money: money, WarehouseMoney: stored, fee: 0 });
-  if ((mode !== 0 && mode !== 1) || !Number.isInteger(amount) || amount <= 0 || amount > 100000000)
+  if ((mode !== 0 && mode !== 1) || !Number.isInteger(amount) || amount <= 0 || amount > limit)
     return refuse("invalid_transfer");
   if (mode === 0) {
-    if (amount > money || stored + amount > 100000000) return refuse("deposit_limit");
+    if (amount > money || stored + amount > limit) return refuse("deposit_limit");
     return { ok: true, reason: "deposited", Money: money - amount, WarehouseMoney: stored + amount, fee: 0 };
   }
   if (amount > stored || money + amount > maxMoney) return refuse("withdrawal_limit");

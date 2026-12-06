@@ -139,6 +139,8 @@ export function createGameServer(
     entryNotices?: EntryNotices;
     /** Most logged-in connections (0 = no limit). */
     maxOnline?: number;
+    /** MU_MAX_ZEN_IN_VAULT (the DataServer owns the real limit; this validates its replies). */
+    vaultMaxZen?: number;
     news?: NewsSystem;
     /** Test hook: milliseconds between news sections instead of repeatMinutes. */
     newsIntervalMs?: number;
@@ -169,6 +171,7 @@ export function createGameServer(
     moveAllEnabled = characters?.moveAllEnabled ?? true,
     entryNoticeSettings = characters?.entryNotices ?? { connectNotice: "", gmLoginNotice: false, vipHint: false },
     maxOnline = characters?.maxOnline ?? 0,
+    vaultMaxZen = characters?.vaultMaxZen ?? 100000000,
     authenticated = new Set<string>(),
     exitSettings = characters?.exitCommand ?? readExitSettings(),
     charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
@@ -3111,7 +3114,7 @@ export function createGameServer(
                 throw Error("Invalid vault money revision");
               const next = validateHero({ ...current.hero, Money: result.Money }),
                 snapshot = validateVault(result),
-                packets = vaultMoneyPackets(current.hero, vault, request.mode, request.amount, result);
+                packets = vaultMoneyPackets(current.hero, vault, request.mode, request.amount, result, vaultMaxZen);
               current.hero.Money = next.Money;
               vault = snapshot;
               warehouseMoney = snapshot.WarehouseMoney;

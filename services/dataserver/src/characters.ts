@@ -2356,7 +2356,15 @@ export class Characters {
       input,
       digest,
       (hero, state) => ({
-        ...transferVaultMoney(hero.Money, state.WarehouseMoney, hero.cLevel, input.mode, input.amount, state.Protected),
+        ...transferVaultMoney(
+          hero.Money,
+          state.WarehouseMoney,
+          hero.cLevel,
+          input.mode,
+          input.amount,
+          state.Protected,
+          this.vaultCommand.maxZen,
+        ),
         Inventory: hero.Inventory.toString("hex"),
         Items: state.Items,
       }),

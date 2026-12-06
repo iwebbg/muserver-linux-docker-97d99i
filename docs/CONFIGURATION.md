@@ -607,3 +607,8 @@ The ini default of 100 is below the M8 200-300 player load requirement, so raise
 
 Host path config/messages/NewsSystem.json (read-only mount `/config/messages`, MU_MESSAGES_DIR): `enabled` (0), `repeatMinutes` (30), `sections[].lines[]`. Active: every
 repeatMinutes the next section's lines are shown to all players as notices; the section rotation is an assumption. Shipped disabled because the original lines advertise DarksTeam.
+
+## MU_MAX_ZEN_IN_VAULT
+
+MU_MAX_ZEN_IN_VAULT (100000000, 1..2000000000): active in DataServer and GameServer. It is the most Zen a vault holds and the most one vault transfer moves (the source uses one
+constant for both). The trade-window Zen limit is a separate constant and is unchanged.
