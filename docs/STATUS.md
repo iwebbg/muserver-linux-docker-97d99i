@@ -1,5 +1,9 @@
 # Current status
 
+- M7 party core (party.ts, not yet wired to the protocol): five-slot parties with the leader in slot 0,
+  source add/remove/disband rules (leader removal or a two-member party ends it) and the 130-level gap gate
+  over live member levels. Focused shared-audio test and TypeScript pass. Completed task cadence:6/10.
+
 - M6 Spit Fire (49, granted by a worn Dinorant, Blade Knight/Dark Knight class rule of Skill.json): C3/19 on a
   monster pays MP, lands the normal hit times (230+energy/div)/100 with weapon wear and the 0x19 animation, no
   knockback. The Dinorant's own +15% damage for 1 Life per hit stays pending. Focused shared-audio tests and
