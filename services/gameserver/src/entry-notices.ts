@@ -4,6 +4,12 @@ export interface EntryNotices {
   readonly gmLoginNotice: boolean;
   readonly vipHint: boolean;
 }
+/** MU_MAX_ONLINE: 0 = unlimited, else 1..100000 logged-in connections. */
+export function readMaxOnline(env: NodeJS.ProcessEnv = {}) {
+  const value = env.MU_MAX_ONLINE ?? "100";
+  if (!/^\d{1,6}$/.test(value) || Number(value) > 100000) throw Error("Invalid MU_MAX_ONLINE");
+  return Number(value);
+}
 export function readEntryNotices(env: NodeJS.ProcessEnv = {}): EntryNotices {
   const text = env.MU_CONNECT_NOTICE ?? "",
     flag = (name: string) => {

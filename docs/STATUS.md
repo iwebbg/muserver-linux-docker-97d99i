@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MaxOnline (task 16): MU_MAX_ONLINE login cap with the client's server-full reply, released on close. Live tested. Focused shared-audio tests and
+  TypeScript pass. Completed task cadence:16/10 (owner-run regression pending).
 - DarksTeam entry notices (task 15): ConnectNotice, GM login announcement (MSG260), GM row expiry (MSG262/311) and the VIP hint (MSG236). Live tested.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:15/10 (owner-run regression pending).
 - DarksTeam /exit (task 14): delayed or immediate connection close through the normal close path, OnlyForVIPs, MSG83/84. Live tested (type 1).

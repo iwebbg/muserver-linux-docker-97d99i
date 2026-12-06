@@ -136,6 +136,8 @@ export function createGameServer(
     charInfo?: CharInfoSettings;
     exitCommand?: ExitSettings;
     entryNotices?: EntryNotices;
+    /** Most logged-in connections (0 = no limit). */
+    maxOnline?: number;
     gmoveEnabled?: boolean;
   },
 ) {
@@ -162,6 +164,8 @@ export function createGameServer(
     unbanCharEnabled = characters?.unbanCharEnabled ?? true,
     moveAllEnabled = characters?.moveAllEnabled ?? true,
     entryNoticeSettings = characters?.entryNotices ?? { connectNotice: "", gmLoginNotice: false, vipHint: false },
+    maxOnline = characters?.maxOnline ?? 0,
+    authenticated = new Set<string>(),
     exitSettings = characters?.exitCommand ?? readExitSettings(),
     charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
     traceReady = new WeakMap<Actor, number>(),
@@ -1228,6 +1232,7 @@ export function createGameServer(
     socket.once("close", () => {
       log("info", "connection_closed", { connection, account: lease?.account, character: actor?.hero.Name });
       closed = true;
+      authenticated.delete(connection);
       accepting = false;
       clearTimeout(deadline);
       clearInterval(heartbeat);
@@ -3213,6 +3218,12 @@ export function createGameServer(
           socket.end(loginResult(6));
           return;
         }
+        if (maxOnline > 0 && authenticated.size >= maxOnline) {
+          log("warn", "login_rejected", { connection, reason: "server_full" });
+          // Like the other refusals the connection stays open so the client can retry (bounded by `attempts`).
+          if (!closed) socket.write(loginResult(4));
+          return;
+        }
         let result: AuthReply;
         try {
           result = await api("/login", {
@@ -3245,6 +3256,7 @@ export function createGameServer(
           )
             throw Error("Invalid AuthServer response");
           lease = { account: result.account, owner, connection, token: result.token };
+          authenticated.add(connection);
           if (closed || closing) {
             await release();
             return;

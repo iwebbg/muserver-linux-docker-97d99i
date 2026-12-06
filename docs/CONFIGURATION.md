@@ -597,3 +597,8 @@ normal connection close), 1 at once; refused with MSG84 while dead, travelling o
 MU_CONNECT_NOTICE (empty = none), MU_GM_NOTICE_ENABLED (1): active. Every entering player sees the connect notice and, while MU_VIP_ENABLED is 1 and no VIP is
 active, the /buyvip hint (MSG236); a Game Master with a GMSystem.json row sees the row's expiry (MSG262, day.month.year), an expired row shows MSG311, and a Game
 Master's entry is announced to everyone (MSG260) while MU_GM_NOTICE_ENABLED is 1. The original ConnectNotice default (a DarksTeam advertisement) is not shipped.
+
+## MU_MAX_ONLINE
+
+MU_MAX_ONLINE (100; 0 = unlimited): active. Counts logged-in GameServer connections; the next login gets the client's server-full reply (result 4) before the AuthServer is asked.
+The ini default of 100 is below the M8 200-300 player load requirement, so raise it for load tests.
