@@ -637,3 +637,9 @@ MU_POTION_APPLE_PERCENT / _SMALL_LIFE_PERCENT / _MEDIUM_LIFE_PERCENT / _LARGE_LI
 (20 / 30 / 40) and MU_POTION_HEAL_DELAY_MS / MU_POTION_MANA_DELAY_MS (150 / 150, 0 = none): active in DataServer and GameServer (same variables). The defaults for the percents are the 97d source
 values that the bit-exact potion tests were built from; DarksTeam's Common.ini ships apple 10, small 20, medium 30, large 40 (set those to match it). A potion used inside the delay is refused
 with MSG277 / MSG278 (remaining milliseconds) and consumes nothing; the delay is tracked per connection and kind.
+
+## Mana Shield formula (Common.ini [ManaShield])
+
+MU_MANA_SHIELD_AGILITY_DIVISOR / _ENERGY_DIVISOR / _START_SECONDS / _DURATION_DIVISOR / _MAX_PERCENT (50 / 200 / 60 / 40 / 100): active for the Wizard Mana Shield. The ini names
+(AgilityPercent, EnergyPercent, StartTime, DurationPointsPerSecond, MaximumPercentage) match the source's constants 200, 60 and 40, so they are read as the divisors of the source formula
+(assumption); the 50 for Dexterity is the source value while DarksTeam's ini ships 80.

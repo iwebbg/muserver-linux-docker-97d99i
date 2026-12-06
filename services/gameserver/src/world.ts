@@ -31,6 +31,7 @@ import { MonsterMotion } from "./monster-motion.ts";
 import { readMonsterSettings, type MonsterSettings } from "./config/monsters.ts";
 import { readMonsterResources, spawnMonsters, monsterPacket, type Monster, type MonsterSpawn } from "./monsters.ts";
 import { pkLevelPacket } from "./pk-clear.ts";
+import { readManaShieldSettings, type ManaShieldSettings } from "./mana-shield.ts";
 import type { ZenDropRule } from "./config/zen-drops.ts";
 import { ExperienceRules } from "./config/experience.ts";
 import { readGameplaySettings, type GameplaySettings } from "./config/gameplay.ts";
@@ -119,6 +120,8 @@ export class World {
   readonly gameplay: GameplaySettings;
   /** Common.ini AllowKillersToUseShops: a murderer (PK level 5+) may talk to merchants (shops and vaults). */
   allowKillersToUseShops = false;
+  /** Common.ini [ManaShield] formula settings. */
+  manaShield: ManaShieldSettings = readManaShieldSettings();
   /** ZenDropSystem rows (operator JSON); none by default. */
   zenDrops: readonly ZenDropRule[] = [];
   /** Dynamic / map-bonus experience tables (operator JSON); defaults to none. */

@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam Common.ini [ManaShield] (task 27): MU_MANA_SHIELD_* settings parametrize the Mana Shield percent and duration (source defaults, cap, operator divisors). Unit tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:27/10 (owner-run regression pending).
 - DarksTeam Common.ini [Heal]/[Mana] (tasks 25 and 26): potion percents (MU_POTION_*_PERCENT, both services, 97d source defaults) and the potion usage delay with MSG277/278. Unit and live
   tested; the older potion tests set the delay to 0. Focused shared-audio tests and TypeScript pass. Completed task cadence:26/10 (owner-run regression pending).
 - DarksTeam Character.ini (task 24): config/commands/CharacterStatLimits.json per-class stat maxima for point allocation and the add commands, bounded by MU_MAX_STAT. Unit tested.

@@ -307,7 +307,7 @@ export class PveCombat {
     const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
     if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
     if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
-    const effect = manaShieldEffect(actor.hero);
+    const effect = manaShieldEffect(actor.hero, world.manaShield);
     try {
       if (!(await actor.spellCost({ skill: 16, wear: null }))) return;
       if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;

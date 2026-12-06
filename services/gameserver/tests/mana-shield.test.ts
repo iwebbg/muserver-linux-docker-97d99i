@@ -10,7 +10,7 @@ import { readMonsterResources, type Monster } from "../src/monsters.ts";
 import { readSimulationSettings } from "../src/config/simulation.ts";
 import { readMonsterCombatSettings } from "../src/config/monster-combat.ts";
 import { spellVitals } from "../src/spell-cost.ts";
-import { absorbWithManaShield, manaShieldEffect } from "../src/mana-shield.ts";
+import { absorbWithManaShield, manaShieldEffect, readManaShieldSettings } from "../src/mana-shield.ts";
 import { characterTemplate } from "../../dataserver/src/character-template.ts";
 const items = await readItemDefinitions("config/items"),
   skills = await readSkillDefinitions(),
@@ -121,6 +121,31 @@ function fixture() {
 }
 test("Mana Shield effect and absorption follow the source formulas with the corrected low-mana and wrap rules", () => {
   assert.deepEqual(manaShieldEffect({ Dexterity: 100, Energy: 400 }), { percent: 14, seconds: 70 });
+  const dt = readManaShieldSettings({
+    MU_MANA_SHIELD_AGILITY_DIVISOR: "80",
+    MU_MANA_SHIELD_START_SECONDS: "10",
+    MU_MANA_SHIELD_DURATION_DIVISOR: "100",
+  });
+  assert.deepEqual(
+    manaShieldEffect({ Dexterity: 160, Energy: 400 }, dt),
+    { percent: 10 + 2 + 2, seconds: 14 },
+    "operator formula",
+  );
+  assert.deepEqual(
+    manaShieldEffect({ Dexterity: 65535, Energy: 65535 }, readManaShieldSettings({ MU_MANA_SHIELD_MAX_PERCENT: "40" })),
+    { percent: 40, seconds: 60 + 1638 },
+    "the percent is capped",
+  );
+  assert.deepEqual(
+    { ...readManaShieldSettings({}) },
+    { agilityDivisor: 50, energyDivisor: 200, startSeconds: 60, durationDivisor: 40, maxPercent: 100 },
+  );
+  for (const [name, value] of [
+    ["MU_MANA_SHIELD_AGILITY_DIVISOR", "0"],
+    ["MU_MANA_SHIELD_MAX_PERCENT", "101"],
+    ["MU_MANA_SHIELD_START_SECONDS", "x"],
+  ])
+    assert.throws(() => readManaShieldSettings({ [name!]: value }), new RegExp(name!));
   assert.deepEqual(absorbWithManaShield(14, 1000, 2000), { damage: 2000 - 280, mana: 980 });
   assert.deepEqual(absorbWithManaShield(14, 70000, 100), { damage: 86, mana: 68600 }, "no 16-bit wrap");
   assert.deepEqual(absorbWithManaShield(14, 50, 100), { damage: 86, mana: 49 }, "below 100 mana still costs 1");
