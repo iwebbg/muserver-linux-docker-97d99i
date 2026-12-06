@@ -55,6 +55,7 @@ export interface Actor {
   vipUntil?: number;
   /** Character.Resets at entry (a reset closes the actor), for the dynamic experience rate. */
   resets?: number;
+  grandResets?: number;
   /** The spouse's name ("" = not married); a marriage updates both live actors. */
   marryName?: string;
   /** The owning connection's inventory fence, so a marriage can charge both players. */

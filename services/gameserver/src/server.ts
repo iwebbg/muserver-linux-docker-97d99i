@@ -39,6 +39,7 @@ import {
 import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
 import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
+import { charInfoLines, readCharInfoSettings, type CharInfoSettings } from "./charinfo-command.ts";
 import {
   hasHeartOfLove,
   isWife,
@@ -128,6 +129,7 @@ export function createGameServer(
     unbanPostEnabled?: boolean;
     moveAllEnabled?: boolean;
     marryCommand?: MarrySettings;
+    charInfo?: CharInfoSettings;
     gmoveEnabled?: boolean;
   },
 ) {
@@ -151,6 +153,7 @@ export function createGameServer(
     banPostEnabled = characters?.banPostEnabled ?? true,
     unbanPostEnabled = characters?.unbanPostEnabled ?? true,
     moveAllEnabled = characters?.moveAllEnabled ?? true,
+    charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
     marrySettings = characters?.marryCommand ?? readMarrySettings(),
     /** Pending /marry proposals by the invited player: the proposer and the answer deadline (10 s). */
     marriages = new Map<Actor, { from: Actor; until: number }>(),
@@ -1317,6 +1320,7 @@ export function createGameServer(
               disconnect: () => socket.destroy(),
               vipUntil: Number.isSafeInteger(result.vipUntil) && result.vipUntil > 0 ? result.vipUntil : 0,
               resets: Number.isSafeInteger(result.resets) && result.resets > 0 ? result.resets : 0,
+              grandResets: Number.isSafeInteger(result.grandResets) && result.grandResets > 0 ? result.grandResets : 0,
             };
             const selected = actor;
             selected.marryName = typeof result.marryName === "string" ? result.marryName : "";
@@ -1518,6 +1522,20 @@ export function createGameServer(
                 if (typeof result?.ok !== "boolean" || typeof result.target !== "string")
                   throw Error("Invalid post ban reply");
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
+              const charInfo = bareCommand(text, commandSyntax.charInfo);
+              if (charInfo !== "unsupported") {
+                if (!charInfoSettings.enabled) send(commandNotice(messages.text(237)));
+                else if (charInfo === "usage") send(commandNotice(`Usage: ${commandSyntax.charInfo}.`));
+                else
+                  for (const line of charInfoLines(charInfoSettings, messages, {
+                    resets: actor.resets ?? 0,
+                    grandResets: actor.grandResets ?? 0,
+                    marryName: actor.marryName ?? "",
+                    vipUntil: actor.vipUntil ?? 0,
+                  }))
+                    send(commandNotice(line));
                 return;
               }
               const marryLine = textCommand(text, commandSyntax.marry),

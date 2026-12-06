@@ -316,7 +316,7 @@ export class Characters {
         throw new DataFailure(409);
       const meta = await trx("Character")
         .where({ AccountID: input.account, Name: input.name })
-        .first("IsVip", "VipExpirationTime", "IsMarried", "MarryName", "Resets");
+        .first("IsVip", "VipExpirationTime", "IsMarried", "MarryName", "Resets", "GrandResets");
       // user.cpp character load floors Life/Mana to1. Persist the admitted
       // values so received-damage expected HP remains SQL-authoritative.
       if (!Number.isFinite(hero.Life) || !Number.isFinite(hero.Mana)) throw new DataFailure(409);
@@ -352,6 +352,7 @@ export class Characters {
       return {
         hero: serialize(hero),
         resets: Number.isInteger(resetRow?.Resets) && resetRow.Resets > 0 ? resetRow.Resets : 0,
+        grandResets: Number.isInteger(meta.GrandResets) && meta.GrandResets > 0 ? meta.GrandResets : 0,
         // The character's VIP expiry (0 = never bought) so the GameServer can grant the bonus and notices; the
         // GameServer compares it with its own clock, the DataServer re-checks every gated operation itself.
         // The spouse's name ("" = not married); /marry compares it, the DataServer re-checks every marriage.

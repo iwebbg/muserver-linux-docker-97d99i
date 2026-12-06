@@ -211,6 +211,12 @@ test(
       assert.deepEqual(await husband.say("/marry MarryWife"), ["You are already married."]);
       // the spouse's own later operation still works with the advanced fence
       assert.equal((await husband.say("/online")).length, 1);
+      assert.deepEqual(await husband.say("/charinfo", 4), [
+        "Resets: 0",
+        "Grand Resets: 0",
+        "Married to: MarryWife",
+        "VIP Status: Not a vip",
+      ]);
       // Game Master moves
       assert.deepEqual(await wife.say("/moveall 0 100 100"), ["Only Game Masters can use the moveall command."]);
       assert.deepEqual(await husband.say("/gmove MarryWife 0 100"), ["Usage: /gmove <name> <map> <x> <y>."]);

@@ -1,5 +1,8 @@
 # Current status
 
+- DarksTeam /charinfo (task 11): resets, grand resets, spouse and VIP expiry of the caller with per-line switches
+  (MU_CHARINFO_COMMAND_*). Unit and live tested. Focused shared-audio tests and TypeScript pass. Completed task cadence:11/10
+  (owner-run regression pending).
 - DarksTeam /marry, /accept, /gmove, /moveall (task 10): /marry + /accept marry two players in one fenced DataServer
   transaction (both pay, both leases advance, IsMarried/MarryName set on both rows, replay-safe); /gmove and /moveall warp
   players for Game Masters with a GMSystem `moveall` row. The DataServer select now also returns the spouse and Resets,

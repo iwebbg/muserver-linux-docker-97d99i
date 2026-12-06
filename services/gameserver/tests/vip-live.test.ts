@@ -180,3 +180,47 @@ test(
     }
   },
 );
+test("/charinfo lines follow their switches", async () => {
+  const { readCharInfoSettings, charInfoLines } = await import("../src/charinfo-command.ts");
+  const messages = readMessagesSync(),
+    who = { resets: 3, grandResets: 1, marryName: "Wifey", vipUntil: 1798761600 };
+  const now = Date.UTC(2026, 11, 1);
+  assert.deepEqual(charInfoLines(readCharInfoSettings({}), messages, who, now), [
+    "Resets: 3",
+    "Grand Resets: 1",
+    "Married to: Wifey",
+    "VIP status expires on: 01.01.2027 00:00",
+  ]);
+  assert.deepEqual(
+    charInfoLines(
+      readCharInfoSettings({ MU_CHARINFO_COMMAND_SHOW_RESETS: "0", MU_CHARINFO_COMMAND_SHOW_GRAND_RESETS: "0" }),
+      messages,
+      { ...who, marryName: "", vipUntil: 0 },
+      now,
+    ),
+    ["Married to: Not married", "VIP Status: Not a vip"],
+  );
+  assert.throws(() => readCharInfoSettings({ MU_CHARINFO_COMMAND_ENABLED: "2" }), /MU_CHARINFO_COMMAND_ENABLED/);
+});
+test("/charinfo lines follow their switches", async () => {
+  const { readCharInfoSettings, charInfoLines } = await import("../src/charinfo-command.ts");
+  const messages = readMessagesSync(),
+    who = { resets: 3, grandResets: 1, marryName: "Wifey", vipUntil: 1798761600 };
+  const now = Date.UTC(2026, 11, 1);
+  assert.deepEqual(charInfoLines(readCharInfoSettings({}), messages, who, now), [
+    "Resets: 3",
+    "Grand Resets: 1",
+    "Married to: Wifey",
+    "VIP status expires on: 01.01.2027 00:00",
+  ]);
+  assert.deepEqual(
+    charInfoLines(
+      readCharInfoSettings({ MU_CHARINFO_COMMAND_SHOW_RESETS: "0", MU_CHARINFO_COMMAND_SHOW_GRAND_RESETS: "0" }),
+      messages,
+      { ...who, marryName: "", vipUntil: 0 },
+      now,
+    ),
+    ["Married to: Not married", "VIP Status: Not a vip"],
+  );
+  assert.throws(() => readCharInfoSettings({ MU_CHARINFO_COMMAND_ENABLED: "2" }), /MU_CHARINFO_COMMAND_ENABLED/);
+});

@@ -18,6 +18,7 @@ export interface CommandSyntax {
   readonly marry: string;
   readonly accept: string;
   readonly buyVip: string;
+  readonly charInfo: string;
 }
 /** DarksTeam Syntax fields through .env. Missing/blank text keeps source defaults;
  * numeric Enable fields remain validated by their owning DataServer policy. */
@@ -49,6 +50,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     banPost: syntax("MU_BANPOST_COMMAND_SYNTAX", "/banpost"),
     unbanPost: syntax("MU_UNBANPOST_COMMAND_SYNTAX", "/unbanpost"),
     buyVip: syntax("MU_BUYVIP_COMMAND_SYNTAX", "/buyvip"),
+    charInfo: syntax("MU_CHARINFO_COMMAND_SYNTAX", "/charinfo"),
     moveAll: syntax("MU_MOVEALL_COMMAND_SYNTAX", "/moveall"),
     gmove: syntax("MU_GMOVE_COMMAND_SYNTAX", "/gmove"),
     marry: syntax("MU_MARRY_COMMAND_SYNTAX", "/marry"),
@@ -70,6 +72,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.banPost,
     result.unbanPost,
     result.buyVip,
+    result.charInfo,
     result.moveAll,
     result.gmove,
     result.marry,

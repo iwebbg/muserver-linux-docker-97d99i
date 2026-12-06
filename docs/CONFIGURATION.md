@@ -568,3 +568,8 @@ wife and every other class the husband; the Heart of Love is item 14/11 level 3 
 both players pay the price. /gmove and /moveall skip dead or travelling players and apply no event-map rules; /gmove
 uses the `moveall` GMSystem permission (the table has no separate column). The accept command is `/accept` as in
 Commands.ini [MarryCommand] AcceptSyntax.
+
+## /charinfo
+
+MU_CHARINFO_COMMAND_ENABLED / _SHOW_RESETS / _SHOW_GRAND_RESETS / _SHOW_MARRY / _SHOW_VIP_STATUS / _SYNTAX (1 / 1 / 1 / 1 / 1 / /charinfo): active; shows
+the entry-time resets, grand resets, spouse and VIP expiry of the caller (MSG237..MSG243).
