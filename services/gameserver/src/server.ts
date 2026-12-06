@@ -27,6 +27,7 @@ import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
 import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
+import { relayChat, relayWhisper } from "./chat.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
 import {
@@ -1088,6 +1089,7 @@ export function createGameServer(
                 return;
               }
               const command = vaultCommand(plain, commandSyntax.vault);
+              if (command.kind === "unsupported" && relayChat(characters.world, actor, plain)) return;
               if (command.kind !== "select") {
                 send(
                   commandNotice(
@@ -1750,6 +1752,10 @@ export function createGameServer(
               return;
             }
 
+            if (plain[2] === 0x02) {
+              relayWhisper(characters.world, actor, plain);
+              return;
+            }
             if (plain[2] === 0x40) {
               const target = parsePartyRequest(plain, wire[0]!);
               characters.world.parties.request(actor, target);

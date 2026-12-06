@@ -1,5 +1,11 @@
 # Current status
 
+- M7 chat (chat.ts, server.ts): C1/00 normal chat reaches the speaker and the viewport under the authenticated name,
+  '~' reaches the whole party, C1/02 whispers reach the named player anywhere (not echoed; an absent name answers
+  C1 0C 00). Packets are checked against the web client decoders. '!' notices and '@' guild chat, the chat ban
+  penalty and the packet-rate check are not implemented yet; '/' stays command-only. Focused shared-audio tests
+  and TypeScript pass. Completed task cadence:2/10.
+
 - M7 party elf buffs: Defense (27) and Attack (28) may target oneself or a visible party member; the receiver's
   Wizard class loses 10% of the value and Knight gains 10% (float32, truncated, source SkillDefense/SkillAttack).
   Elf Heal on a member stays pending: it needs a durable Life write on another character's connection.
