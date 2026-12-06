@@ -1,5 +1,9 @@
 # Current status
 
+- M6 Horn of Unilia (13/2): a worn Unilia with durability suppresses the damage-packet reaction flag of
+  monster hits (the 1-in-4 roll is still consumed). Focused shared-audio test and TypeScript pass.
+  Completed task cadence:3/10.
+
 - M6 Guardian Angel (13/0): a worn Angel with durability keeps 8/10 of monster hits above 1 (gObjAngelSprite,
   float32), applied after the blocking stance and before Mana Shield. Its +50 Life and durability wear are
   pending. Focused shared-audio test and TypeScript pass. Completed task cadence:2/10.

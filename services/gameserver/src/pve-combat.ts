@@ -185,7 +185,8 @@ export class PveCombat {
     if (damage >= 5) {
       const value = this.random();
       if (!Number.isInteger(value) || value < 0 || value > 32767) throw Error("Invalid reaction random source");
-      reaction = value % 4 === 0;
+      // gObjUniriaSprite: a Horn of Unilia with durability stops the reaction flag, not the roll.
+      reaction = value % 4 === 0 && !(pet?.definition === 418 && pet.durability > 0);
     }
     if (
       !(await actor.receivedDamage({

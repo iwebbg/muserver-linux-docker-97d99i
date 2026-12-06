@@ -294,3 +294,25 @@ test("a Guardian Angel with durability keeps 80% of monster hits above 1; Satan,
   }
   await world.close();
 });
+test("a Horn of Unilia with durability suppresses the reaction flag of monster hits", async () => {
+  const f = fixture(),
+    { world, owner } = f,
+    wear = (definition: number, durability: number) => {
+      const bytes = Buffer.alloc(760, 255);
+      bytes.set([definition & 255, 0, durability, 0, 0, 0, 0, definition > 255 ? 128 : 0, 0, 0], 80);
+      owner.hero.Inventory = bytes.toString("hex");
+    },
+    reaction = async () => {
+      owner.packets.length = 0;
+      await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+      return (owner.packets.find((p) => p[2] === 0x15)![3]! & 128) !== 0;
+    };
+  assert.equal(await reaction(), true, "the fixture roll 30000 is a multiple of 4");
+  wear(418, 10);
+  assert.equal(await reaction(), false);
+  wear(418, 0);
+  assert.equal(await reaction(), true, "a spent Unilia protects nothing");
+  wear(419, 10);
+  assert.equal(await reaction(), true, "other pets keep the reaction");
+  await world.close();
+});
