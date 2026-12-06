@@ -1,5 +1,12 @@
 # Current status
 
+- M5 trade routing (server.ts): C3 0x36 request, plain 0x37 answer and 0x3A money, C3 0x3C ready and 0x3D cancel,
+  and inventory moves to location 1 (bag to offer cell, cell to cell, cell back to a free bag slot through the
+  durable move). While a window is open pickup, drop, item use, NPC/shop/repair/vault and slash commands are
+  refused. The socket paths (tradeMove, routing) are covered by types and the unchanged ground/potion/character
+  suites only; the end-to-end socket test comes with the durable settlement, which still fails closed (result 2).
+  Completed task cadence:7/10.
+
 - M5 trade service (trade-service.ts, world.ts; not yet routed to the socket or durable): request/invitation,
   answer, 5 s timeout, window with 32 offer cells (8x4, bag slots only), money offer (cap 100,000,000), ready flags,
   cancel and disconnect. Both ready flags call a settlement hook that fails closed (result 2) until the DataServer

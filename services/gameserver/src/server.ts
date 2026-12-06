@@ -28,6 +28,13 @@ import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-c
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
 import { statCommand, statCommandMessage, statReplyFields, validateStatReply } from "./stat-command.ts";
 import { relayChat, relayWhisper } from "./chat.ts";
+import {
+  isTradeCancel,
+  parseTradeAnswer,
+  parseTradeMoney,
+  parseTradeReady,
+  parseTradeRequest,
+} from "./trade-packets.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
 import {
@@ -157,6 +164,7 @@ export function createGameServer(
             packet[2] === 0x30 ||
             packet[2] === 0x1e ||
             packet[2] === 0x1c ||
+            packet[2] === 0x36 ||
             (packet[2] === 0xf3 && packet[3] === 4))
         ) {
           packet = encodeServerC3(packet, outgoingSequence, profile);
@@ -256,6 +264,69 @@ export function createGameServer(
       inventoryRevision = result.revision;
       for (const packet of packets) send(packet);
       return result.ok;
+    };
+    const tradeMove = async (current: Actor, move: Buffer) => {
+      const trades = characters!.world.trades,
+        from = move[3]!,
+        to = move[9]!,
+        source = move[4]!,
+        destination = move[10]!,
+        refuse = () => send(inventoryMoveResult(current.hero, 0, false)),
+        matches = (bytes: Buffer) =>
+          bytes.length === 10 &&
+          bytes[0] === move[5] &&
+          bytes[1] === move[6] &&
+          bytes[2] === move[7] &&
+          bytes[7] === move[8];
+      if (!trades.isOpen(current)) return refuse();
+      const reply = (cell: number, bytes: Buffer) =>
+        send(Buffer.from([0xc1, 9, 0x24, 1, cell, bytes[0]!, bytes[1]!, bytes[2]!, bytes[7]!]));
+      if (from === 0 && to === 1) {
+        const held = Buffer.from(current.hero.Inventory, "hex").subarray(source * 10, source * 10 + 10);
+        if (source < 12 || source > 75 || !matches(held)) return refuse();
+        const stored = trades.offer(current, source, destination);
+        return stored ? reply(destination, stored) : refuse();
+      }
+      if (from === 1 && to === 1) {
+        const offer = trades.offered(current, source);
+        if (!offer || !matches(offer.bytes)) return refuse();
+        const stored = trades.shift(current, source, destination);
+        return stored ? reply(destination, stored) : refuse();
+      }
+      if (from !== 1 || to !== 0) return refuse();
+      const offer = trades.offered(current, source);
+      if (!offer || !matches(offer.bytes) || destination < 12 || destination > 75) return refuse();
+      if (destination !== offer.slot) {
+        const bag = Buffer.from(current.hero.Inventory, "hex");
+        if (bag.subarray(destination * 10, destination * 10 + 10).some((b) => b !== 255)) return refuse();
+        const request = {
+          ...lease,
+          name: current.hero.Name,
+          epoch: current.epoch,
+          request: randomUUID(),
+          revision: inventoryRevision,
+          source: offer.slot,
+          destination,
+          item: move.subarray(5, 9).toString("hex"),
+        };
+        let result;
+        for (let attempt = 0; attempt < 2; attempt++) {
+          try {
+            result = await data("move", request);
+            break;
+          } catch (error) {
+            if (attempt === 1 || closed || closing) throw error;
+          }
+        }
+        if (closed || closing || actor !== current) return;
+        if (!result || typeof result.ok !== "boolean" || result.revision !== inventoryRevision + (result.ok ? 1 : 0))
+          throw Error("Invalid trade withdrawal move");
+        if (!result.ok || result.merge != null) return refuse();
+        current.hero.Inventory = validateHero({ ...current.hero, Inventory: result.Inventory }).Inventory;
+        inventoryRevision = result.revision;
+      }
+      if (!trades.withdraw(current, source)) return refuse();
+      send(inventoryMoveResult(current.hero, destination, true));
     };
     const helperCost = async (current: Actor, cost: 1 | 3) => {
       if (closed || closing || !lease || actor !== current) return false;
@@ -987,6 +1058,10 @@ export function createGameServer(
                 grand = grandReset !== "unsupported",
                 reset = grand ? grandReset : normalReset,
                 resetSyntax = grand ? commandSyntax.grandReset : commandSyntax.reset;
+              if (text.startsWith("/") && characters.world.trades.isOpen(actor)) {
+                send(commandNotice("Close your trade window first."));
+                return;
+              }
               if (reset === "usage") {
                 send(commandNotice(`Usage: ${resetSyntax}.`));
                 return;
@@ -1129,6 +1204,10 @@ export function createGameServer(
               }
               const command = vaultCommand(plain, commandSyntax.vault);
               if (command.kind === "unsupported" && relayChat(characters.world, actor, plain)) return;
+              if (characters.world.trades.isOpen(actor)) {
+                send(commandNotice("Close your trade window first."));
+                return;
+              }
               if (command.kind !== "select") {
                 send(
                   commandNotice(
@@ -1256,6 +1335,7 @@ export function createGameServer(
               if (kind === "drop" && slot >= 76) throw Error("Invalid ground origin slot");
               if (
                 slot >= (kind === "drop" ? 76 : 300) ||
+                characters.world.trades.isOpen(current) ||
                 (conversation !== null && (!merchant || merchant.shop === 11))
               ) {
                 refused();
@@ -1394,6 +1474,7 @@ export function createGameServer(
                 slot < 12 ||
                 slot >= 76 ||
                 plain[4] !== 0 ||
+                characters.world.trades.isOpen(current) ||
                 (conversation !== null && (!merchant || merchant.shop === 11)) ||
                 !characters.world.combatProfile(current)
               ) {
@@ -1644,6 +1725,10 @@ export function createGameServer(
             }
             if (plain[2] === 0x24 && plain.length === 11) {
               if (wire[0] !== 0xc3) throw Error("Inventory move requires encryption");
+              if (plain[3] === 1 || plain[9] === 1 || characters.world.trades.isOpen(actor)) {
+                await tradeMove(actor, plain);
+                return;
+              }
               if (plain[3] === 2 || plain[9] === 2) {
                 const current = actor,
                   merchant =
@@ -1794,6 +1879,28 @@ export function createGameServer(
 
             if (plain[2] === 0x02) {
               relayWhisper(characters.world, actor, plain);
+              return;
+            }
+            if (characters.world.trades.isOpen(actor) && [0x30, 0x32, 0x33, 0x34, 0x81, 0x82, 0x83].includes(plain[2]!))
+              return;
+            if (plain[2] === 0x36) {
+              characters.world.trades.request(actor, parseTradeRequest(plain, wire[0]!));
+              return;
+            }
+            if (plain[2] === 0x37) {
+              characters.world.trades.answer(actor, parseTradeAnswer(plain, wire[0]!));
+              return;
+            }
+            if (plain[2] === 0x3a) {
+              characters.world.trades.money(actor, parseTradeMoney(plain, wire[0]!));
+              return;
+            }
+            if (plain[2] === 0x3c) {
+              await characters.world.trades.ready(actor, parseTradeReady(plain, wire[0]!));
+              return;
+            }
+            if (plain[2] === 0x3d && isTradeCancel(plain, wire[0]!)) {
+              characters.world.trades.cancel(actor);
               return;
             }
             if (plain[2] === 0x40) {
