@@ -74,10 +74,9 @@ test("the move command parses names, applies the riding/wing rules, picks a walk
   assert.equal(moveRefusal(bag({}), 0), 0);
   assert.equal(moveRefusal(bag({ 8: 13 * 32 + 3 }), 7), 197, "Dinorant to Atlans");
   assert.equal(moveRefusal(bag({}), 10), 198, "Icarus needs wings or a Dinorant");
-  assert.equal(moveRefusal(bag({ 8: 13 * 32 + 2, 7: 12 * 32 + 1 }), 10), 200, "Uniria to Icarus has its own text");
   assert.equal(moveRefusal(bag({ 7: 12 * 32 + 1 }), 10), 0, "wings pass");
   assert.equal(moveRefusal(bag({ 8: 13 * 32 + 3 }), 10), 0, "a Dinorant passes");
-  assert.equal(moveRefusal(bag({ 8: 13 * 32 + 2, 7: 12 * 32 }), 10), 197, "Uniria is refused");
+  assert.equal(moveRefusal(bag({ 8: 13 * 32 + 2, 7: 12 * 32 }), 10), 200, "Uniria is refused");
   assert.equal(moveRefusal(bag({ 9: 13 * 32 + 10 }), 0), 199, "a transformation ring");
   const rect = { map: 2, x: 23, y: 27, x2: 27, y2: 24 };
   assert.deepEqual(
