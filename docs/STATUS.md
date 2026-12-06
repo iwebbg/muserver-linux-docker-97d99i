@@ -1,5 +1,17 @@
 # Current status
 
+- M6 Ice7: owned targeted Wizard/Soul Master/MG casts now check cold resistance
+  before accuracy, skip resistance RNG for existing cold and commit MP/AG/staff
+  wear before applying the effect. No refresh across pending costs; resistance
+  and existing cold still allow damage. Scroll486 learns atomically and joins
+  Pasi (18 of29 stock rows). Forty-seven focused shared-audio tests and TypeScript
+  pass, zero OOM:1200 compiled Ice effect/damage states, nine owner lifecycle
+  cases, SQL rollback/replay/races, native lost-cost/peer/no-refresh/expiry/reentry,
+  Pasi buy/learn/staff wear,840 learning and1240 price source states. No new
+  scalar/table/schema or reference edits. Logs: ignored .local/ice-*.log and
+  audio receipts. Physical Windows casting and other skills/effects remain
+  pending. Completed task cadence:5/10.
+
 - M6 prepared ordinary monster cold: owner-only ten-call status now supplies
   source700/910ms movement, AI deadline+800, aligned viewport flag2 and plain
   expiry1B. No refresh; caster departure, corpses, AI-off lifecycle and fresh
@@ -8,8 +20,8 @@
   conservation. Forty-seven targeted tests including adjacent path/AI/respawn,
   knockback and spells, plus TypeScript pass under shared audio, zero OOM.
   No scalar/table/schema or reference edits. Logs: ignored .local/cold-*.log and
-  audio receipts. Ice7 cast/resistance/scroll activation and physical animation
-  acceptance remain pending. Completed task cadence:4/10.
+  audio receipts. Ice7 now uses this lifecycle; physical animation acceptance
+  remains pending.
 
 - M6 Lightning3: owned targeted Wizard/Soul Master/MG casts now use source
   thunder resistance before accuracy and queue delayed message2 after atomic
@@ -761,10 +773,11 @@ and nine vault checks pass; vault C3 evidence includes encrypted22/FE fee packet
 Receipts:113.0s/83.1s (196.1s aggregate), peak617.8MB, zero OOM. Logs: ignored
 .local/m6-scrolls-regression-full.log and .local/checks/regression-1/2-*.json;
 matching file manifests are adjacent. No containers or persistent DB edits.
-Completed since baseline:4/10 — Pasi/active scroll commerce with source staff
+Completed since baseline:5/10 — Pasi/active scroll commerce with source staff
 durability integration, prepared delayed monster knockback2 dispatch, and
 Lightning resistance/cost/knockback with scroll learning/commerce, and prepared
-ordinary monster cold lifecycle/motion/transport. The completed cycle sincebcdf7f4 (289 tests/77 files)
+ordinary monster cold lifecycle/motion/transport, and Ice7 resistance/no-refresh/
+atomic cost with scroll learning/commerce. The completed cycle sincebcdf7f4 (289 tests/77 files)
 covered resting recovery, attacked0/escape, manual ground transfers, atomic lethal
 penalties, ground Zen, generated item awards, delayed ordinary monster drops,
 targeted Wizard spells, shared attack/spell speed detection and ordinary scroll
@@ -776,4 +789,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is4/10 after the clean393-test regression.
+harness or a verified capacity result. Task cadence is5/10 after the clean393-test regression.

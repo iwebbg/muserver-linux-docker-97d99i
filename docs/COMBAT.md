@@ -657,7 +657,7 @@ The safe/map/view checks always apply here, including when the original
 IsIgnorePacketHackDetect default0 would merely log an invalid-area request.
 That is an explicit server admission policy, not disabled-source-hack parity.
 The source speed-detection penalty/count state machine is active for this admitted
-ordinary path and the five targeted spells; default DarksTeam ignore/kick flags
+ordinary path and the six targeted spells; default DarksTeam ignore/kick flags
 remain0. Its source semantics and operator settings are documented below.
 
 Peers receive C1/18 attack animation; the attacker already animates locally.
@@ -904,11 +904,11 @@ and Compose pass. Logs: ignored .local/attack-speed-*.log and audio resource rec
 
 ## Ordinary targeted Wizard spells
 
-C3/19 now admits owned Meteorite2, Lightning3, Fire Ball4, Power Wave11 and Energy Ball17
+C3/19 now admits owned Meteorite2, Lightning3, Fire Ball4, Ice7, Power Wave11 and Energy Ball17
 for ordinary Wizard/Soul Master and Magic Gladiator profiles against ordinary
 monsters. Casting checks the source class rule and owned MagicList; learning-level
 and energy requirements are not reapplied to an already-owned skill. Starter17
-therefore works at level1. Four ordinary scrolls now teach2/3/4/11 as documented
+therefore works at level1. Five ordinary scrolls now teach2/3/4/7/11 as documented
 below. Other skills/learning items, weapon/area skills, buffs,
 PvP and monster spells remain pending. The existing combat profile still refuses
 unsupported equipment/effects.
@@ -916,8 +916,8 @@ unsupported equipment/effects.
 Operator table config/skills/Skill.json preserves all45 DarksTeam skill(Kor).txt
 rows as named objects. Both services load independent validated snapshots through
 read-only /config/skills mounts; recreate both after edits. Damage, MP/AG cost and
-class rules affect these five handlers; requiredLevel/energyRate also feed the
-four active scroll-learning requirements below. Other rows and range fields are
+class rules affect these six handlers; requiredLevel/energyRate also feed the
+five active scroll-learning requirements below. Other rows and range fields are
 retained without activating their handlers. CGMagicAttack does not use a server
 skill-table radius; existing viewport/terrain admission applies. Original client
 BMD range/input preflight remains separate. Reference resources and compiled
@@ -931,7 +931,7 @@ sender produces six decoded bytes, despite the old C++ struct's unused Dis field
 Decoded request17/target512: c10619110200, accepted only from encrypted C3.
 Animation17/caster4800/target512: c108191112c08200 before C3 encryption; the high
 bit of the target marks the skill effect success, including an accuracy miss;
-Lightning resistance can clear it while damage still applies. Owner and
+Lightning resistance or Ice resistance/existing cold can clear it while damage still applies. Owner and
 visible peers receive encrypted19. The socket owner supplies its own sequence.
 
 Damage uses normal target defense; right-staff wear uses magicDefense. Only the
@@ -967,7 +967,7 @@ lethal level-up, lost cost/EXP replies, restart/reentry and serial audits.
 ## Durable ordinary scroll learning
 
 Encrypted native26 with bag slot12..75 and target0 now teaches Meteorite2 from
-15/1 (definition481), Lightning3 from15/2 (482), Fire Ball4 from15/3 (483), and Power Wave11 from15/10
+15/1 (definition481), Lightning3 from15/2 (482), Fire Ball4 from15/3 (483), Ice7 from15/6 (486), and Power Wave11 from15/10
 (490). Only plain level0 scrolls are active; zero durability is valid and the
 whole item is consumed. Wizard/Soul Master/MG follow both Item.json and Skill.json
 class rules. Other scrolls/orbs/options and their handlers remain pending;
@@ -1010,7 +1010,7 @@ a newly learned Fire Ball cast, duplicate refusal and lost-reply reentry. These
 prove the server/transport path; physical Windows/browser learning UI is unverified.
 Logs: ignored .local/scroll-*.log and .local/learn-scroll.log, plus audio receipts.
 
-The four active scrolls can now be purchased from source Pasi254/shop2 in
+The five active scrolls can now be purchased from source Pasi254/shop2 in
 Lorencia. Staff stock uses the same combined base durability as this combat
 profile; actual purchase/learn/equip/cast/wear/sale/reentry is checked under
 audio. Commerce scope, operator paths and source price evidence: ITEMS.md.
@@ -1082,13 +1082,28 @@ or physical Windows/browser animation. Adjacent attacked/stagger, path/respawn,
 combat/reward and spell checks plus TypeScript pass. Evidence: ignored
 .local/knockback-_.log/.local/monster-knockback_.log and audio receipts.
 
-## Prepared ordinary monster cold
+## Ordinary monster cold
 
-World.monsterCold is an owner-only foundation for ordinary Ice7. It checks the
-current actor/monster identities, live caster/target and same map. No client
-request, spell-cost allowlist or scroll handler is expanded by this step.
-Ice casting, RESISTANCE_COLD rolls, damage/cost ordering and learning/commerce
-remain pending; other cold producers and PvP are also outside this scope.
+Owned targeted C3/19 Ice7 now uses World.monsterCold after its atomic MP/AG/
+right-staff cost. Plain scroll486 (15/6) learns7 with the same Inventory/MagicList
+receipt and joins Pasi stock. Other cold producers and PvP remain pending.
+
+The independently audited original targeted Ice sender uses c10619070200 after
+C3 decoding. Before accuracy, source AT_SKILL_SLOW checks existing cold. Active
+cold skips resistance RNG and cannot refresh. Otherwise retResistance reads
+RESISTANCE_COLD=0 (Monster.json resistances[0]): BYTE0 consumes no draw; raw
+rand()%(r+1)==0 permits the effect for positive r. Resistance/existing cold
+clears only the cast success bit. Damage, MP/AG and staff wear still apply;
+an accuracy miss can still apply cold. Animation caster4800/target512:
+c108190712c08200 succeeds, c108190712c00200 has no new cold effect.
+
+Admission freezes the effect outcome and damage/wear/stagger RNG before durable
+cost. Refused cost, stale actor or replaced/dead target cannot install cold.
+If another committed cast applies cold during the DB wait, final application
+clears this cast's effect bit and keeps the existing counter, while its damage
+and cost still apply. An already-cold admission that expires during the wait
+remains a no-effect cast; it does not reroll RNG. Already-consumed random draws
+are never replayed during cost retries or final conflict reconciliation.
 
 UserAttack.cpp's admitted AT_SKILL_SLOW branch sets m_ColdBeattackCount10,
 DelayActionTime800, DelayLevel1 and m_ViewSkillState|2. Existing cold refuses
@@ -1112,9 +1127,9 @@ UserViewport.cpp assigns BYTE m_ViewSkillState to the aligned viewport13 WORD
 at record+4, little endian; record+3 remains padding. Cold monster512 at100,100:
 c200111301820000000200646464643000. ProtocolAttack GCMagicCancelSend emits
 c1061b070200 (plain C1, skill7, full targetBE512); it has no duration or success
-bit. Existing viewers will learn the initial effect from the future cast19;
-late entrants already receive the active viewport flag. Only expiry is broadcast
-by this foundation. No MP/AG/HP/EXP/item mutation occurs here.
+bit. Existing viewers learn the initial effect from encrypted cast19;
+late entrants receive the active viewport flag. The cold lifecycle itself
+only broadcasts expiry; durable spell costs remain owned by the cast path.
 
 Cold belongs to the monster object, survives caster departure and is discarded
 on replacement/respawn/close. Respawn must clear the inherited viewport bit
@@ -1126,3 +1141,11 @@ source packet decoding, live path/AI deadlines and native two-viewer/late-entry/
 caster-departure/respawn/resource-conservation checks. These establish source
 and socket behavior; physical Windows Ice animation remains pending. Logs:
 ignored .local/cold-*.log and shared audio receipts.
+
+Ice activation evidence adds1200 compiled effect/accuracy/damage RNG states,
+nine owner lifecycle cases (including active/raced/expired cold across a cost
+wait), SQL rollback/replay/races for7, and native lost-cost/peer/no-refresh/
+expiry/reentry plus Pasi purchase/learning/staff-wear checks. Scroll learning
+matches840 literal source states; all five scroll prices match1240 compiled
+BuyMoney states and original Windows metadata. Logs: ignored .local/ice-*.log
+and shared audio receipts. Physical Windows casting remains unverified.

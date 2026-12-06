@@ -276,3 +276,93 @@ for (const mode of ["hit", "resisted", "miss", "denied", "stale", "lethal"] as c
       await world.close();
     }
   });
+
+for (const mode of ["hit", "resisted", "miss", "denied", "stale", "lethal", "active", "race", "expired"] as const)
+  test(`Ice ${mode}: cold RNG precedes accuracy; status follows cost without refresh across waits`, async () => {
+    let now = 0;
+    const draws: number[] = [],
+      packets: Buffer[] = [],
+      world = new World(
+        new Map([[0, Buffer.alloc(65536)]]),
+        () => now,
+        undefined,
+        readSimulationSettings({ MU_MONSTER_AI_ENABLED: "0" }),
+        undefined,
+        items,
+        undefined,
+        () => {
+          const value = draws.length === 0 && mode === "resisted" ? 1 : mode === "miss" && draws.length > 0 ? 3 : 0;
+          draws.push(value);
+          return value;
+        },
+        undefined,
+        undefined,
+        undefined,
+        skills,
+      ),
+      a = caster(),
+      base = monster(mode === "lethal" ? 1 : 100),
+      m: Monster = {
+        ...base,
+        attributes: {
+          ...base.attributes,
+          resistances: [1, 0, 0, 0],
+          ...(mode === "miss" ? { blocking: 2147483647 } : {}),
+        },
+      };
+    a.hero.MagicList = Buffer.from([7, 0, 0, ...Array(57).fill(255)]).toString("hex");
+    a.send = (p) => {
+      packets.push(p);
+    };
+    a.rest = 108;
+    let release!: () => void;
+    const gate = new Promise<void>((yes) => {
+      release = yes;
+    });
+    a.spellCost = async (cost) => {
+      await gate;
+      return mode === "denied" ? false : charge(a)(cost);
+    };
+    try {
+      world.monsters.set(512, m);
+      world.add(a);
+      if (mode === "active" || mode === "expired") assert.equal(world.monsterCold(m, a), true);
+      const cast = world.combat.spell(a, 7, 512);
+      assert.equal(a.hero.Mana, 60);
+      assert.equal(world.monsterColdActive(m), mode === "active" || mode === "expired");
+      assert.equal(draws.length, mode === "miss" ? 2 : mode === "active" || mode === "expired" ? 4 : 5);
+      if (mode === "stale") world.monsters.set(512, { ...m });
+      if (mode === "race") assert.equal(world.monsterCold(m, a), true);
+      if (mode === "race" || mode === "active" || mode === "expired")
+        for (let second = 1; second <= (mode === "expired" ? 10 : 8); second++) {
+          now = second * 1000;
+          world.tick();
+        }
+      release();
+      await cast;
+      if (mode === "denied" || mode === "stale") {
+        assert.equal(packets.filter((p) => p[2] === 0x19).length, 0);
+        assert.equal(m.viewState ?? 0, 0);
+        assert.equal(m.life, 100);
+      } else {
+        const success = !["resisted", "active", "race", "expired"].includes(mode),
+          animation = packets.find((p) => p[2] === 0x19)!;
+        assert.equal(animation.toString("hex"), success ? "c108190712c08200" : "c108190712c00200");
+        assert.equal(m.viewState ?? 0, mode === "resisted" || mode === "expired" ? 0 : 2);
+        assert.equal(m.life < 100, mode !== "miss");
+        assert.equal(a.rest, mode === "miss" ? 108 : undefined);
+        if (mode === "active" || mode === "race") {
+          now = 9000;
+          world.tick();
+          assert.equal(world.monsterColdActive(m), true);
+          now = 10000;
+          world.tick();
+          assert.equal(world.monsterColdActive(m), false, "cast did not refresh the original ten calls");
+        }
+      }
+      assert.equal(a.hero.Mana, mode === "denied" ? 60 : 22);
+    } finally {
+      release();
+      await world.close();
+    }
+  });

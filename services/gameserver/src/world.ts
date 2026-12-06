@@ -353,7 +353,10 @@ export class World {
       return false;
     return this.monsterMotion.knockback(monster, attacker);
   }
-  /** Prepared owner-only cold application; Ice cast/resistance admission is separate. */
+  monsterColdActive(monster: Monster) {
+    return this.monsters.get(monster.id) === monster && this.cold.active(monster);
+  }
+  /** Commit Ice cold only after durable costs and final identity checks. */
   monsterCold(monster: Monster, attacker: Actor) {
     if (
       this.monsters.get(monster.id) !== monster ||

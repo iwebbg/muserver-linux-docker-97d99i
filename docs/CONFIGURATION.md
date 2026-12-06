@@ -119,7 +119,7 @@ advertise unimplemented systems as enabled configuration switches.
 Pasi NPC254/shop2 is active in Lorencia. Existing config/shops/shop2.json owns
 stock, config/monsters/Spawns.json owns location, and config/items/Item.json owns
 scroll price (source raw BuyMoney) and staff durability/magicDurability. Default
-stock offers13 equipment rows plus the four active scrolls15/1,15/2,15/3,15/10;
+stock offers13 equipment rows plus the five active scrolls15/1,15/2,15/3,15/6,15/10;
 unsupported rows retain their grid space. Scroll prices must be positive for
 this commerce slice; .env gains no extra scalar or switch. Recreate DataServer
 for stock/prices, GameServer for NPC changes, both services for item metadata.
@@ -156,13 +156,15 @@ Source150ms/shared-slot/
 stand/path mechanics require no new scalar or JSON table. Recreate GameServer
 for simulation setting changes. Scope and transport evidence: COMBAT.md.
 
-Prepared ordinary monster cold also uses the existing simulation owner. Its
+Ice7 ordinary monster cold also uses the existing simulation owner. Its
 DelayLevel300 movement addition and DelayActionTime800 AI addition are source
 constants; no new .env scalar or JSON field is added. MU_MONSTER_AI_ENABLED=0
 stops motion/decisions while the global cold expiry pulse and cancel1B still run.
-No player skill currently applies cold: Ice7 casting/resistance/scroll activation
-remain pending. Editing tables or .env does not enable that handler. Source and
-native transport scope: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-cold).
+Monster.json resistances[0] supplies BYTE cold resistance. An already-cold
+target skips that RNG and keeps its remaining count. Cold0 uses no draw;
+otherwise raw rand()%(resistance+1)==0 permits cold. Resistance or existing
+cold clears only the cast success bit: damage/MP/AG/staff wear remain. Source and
+native transport scope: [COMBAT.md](COMBAT.md#ordinary-monster-cold).
 
 ## Monster population
 
@@ -505,9 +507,9 @@ are integers. Class0 disallows,1 allows base/evolved,2 allows first evolution.
 Unknown/missing fields, duplicate IDs and documents above1MiB refuse. Optional
 _comment fields do not affect gameplay or the canonical cross-service fingerprint.
 
-Only targeted2/3/4/11/17 have active cast handlers, for already-owned Wizard/MG skills.
+Only targeted2/3/4/7/11/17 have active cast handlers, for already-owned Wizard/MG skills.
 Damage, mana, abilityCost and classRequirements are active there. Ordinary plain
-scrolls15/1,15/2,15/3,15/10 now teach2/3/4/11 atomically through encrypted item-use26.
+scrolls15/1,15/2,15/3,15/6,15/10 now teach2/3/4/7/11 atomically through encrypted item-use26.
 Their Skill.json requiredLevel/energyRate compute the source Energy requirement;
 requiredLevel is not a separate hero-level check. Both skill and Item.json class
 rules apply; scroll Item.json strength/agility/level feed item requirements.

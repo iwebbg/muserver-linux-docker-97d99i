@@ -1913,7 +1913,7 @@ export class Characters {
     if (
       !input ||
       !this.catalog ||
-      ![2, 3, 4, 11, 17].includes(input.skill) ||
+      ![2, 3, 4, 7, 11, 17].includes(input.skill) ||
       (input.wear !== null && input.wear !== 0) ||
       !Number.isSafeInteger(input.revision) ||
       input.revision < 0 ||

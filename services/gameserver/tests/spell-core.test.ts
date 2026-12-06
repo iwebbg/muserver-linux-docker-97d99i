@@ -19,7 +19,13 @@ import {
   spellVitals as dataVitals,
   remainingSpellResources as dataResources,
 } from "../../dataserver/src/spell-cost.ts";
-import { spellAttack, spellAnimationPacket, resolveSpellHit, lightningEffect } from "../src/spell-combat.ts";
+import {
+  spellAttack,
+  spellAnimationPacket,
+  resolveSpellHit,
+  resistanceEffect,
+  coldEffect,
+} from "../src/spell-combat.ts";
 import { readItemDefinitions } from "../src/items/definitions.ts";
 import { deriveCombatProfile } from "../src/combat-profile.ts";
 import { readCombatSettings } from "../src/config/combat.ts";
@@ -107,6 +113,14 @@ test("targeted C3/19 request and encrypted-result template match unchanged nativ
   assert.equal(packet.toString("hex"), "c108191112c08200");
   assert.deepEqual(decodeSkillCast(packet), { definition: 17, caster: 4800, target: 512, success: true });
   assert.deepEqual(spellAttack(Buffer.from("c10619110200", "hex"), 0xc3), { skill: 17, target: 512 });
+  assert.deepEqual(spellAttack(Buffer.from("c10619070200", "hex"), 0xc3), { skill: 7, target: 512 });
+  for (const success of [true, false])
+    assert.deepEqual(decodeSkillCast(spellAnimationPacket(7, 4800, 512, success)), {
+      definition: 7,
+      caster: 4800,
+      target: 512,
+      success,
+    });
   for (const p of ["c10619110200", "c1071911020000", "c10619160200", "c1061911ffff"])
     if (p !== "c10619110200") assert.throws(() => spellAttack(Buffer.from(p, "hex"), 0xc3));
   assert.throws(() => spellAttack(Buffer.from("c10619110200", "hex"), 0xc1));
@@ -179,7 +193,7 @@ test(
     }
   },
 );
-for (const mode of ["damage", "lightning"] as const)
+for (const mode of ["damage", "lightning", "ice"] as const)
   test(
     `${mode} hits preserve resistance/damage/critical RNG order and staff durability across1200 actual-source states`,
     { timeout: 30000 },
@@ -213,16 +227,20 @@ for (const mode of ["damage", "lightning"] as const)
           const profile = deriveCombatProfile(h, items, readCombatSettings())!;
           assert.ok(profile);
           const staff = profile.items[0],
-            skill = skills.get([2, 3, 4, 11, 17][i % 5]!)!,
+            skill = skills.get(mode === "ice" ? 7 : [2, 3, 4, 7, 11, 17][i % 6]!)!,
             target = { defense: roll() % 3000, blocking: i % 3 === 0 ? profile.attackRate + 100 : roll() % 300 },
             randoms = Array.from({ length: 16 }, roll);
           let at = 0;
           const resistance = i % 4 === 0 ? 0 : i % 256,
-            success = mode !== "lightning" || skill.id !== 3 || lightningEffect(resistance, () => randoms[at++]!),
+            active = i % 3 === 0,
+            success =
+              mode === "ice"
+                ? coldEffect(resistance, active, () => randoms[at++]!)
+                : mode !== "lightning" || skill.id !== 3 || resistanceEffect(resistance, () => randoms[at++]!),
             hit = resolveSpellHit(profile, h.cLevel, skill, target, () => randoms[at++]!);
           inputs.push(
             [
-              ...(mode === "lightning" ? [resistance] : []),
+              ...(mode === "ice" ? [resistance, +active] : mode === "lightning" ? [resistance] : []),
               h.cLevel,
               h.Strength,
               h.Dexterity,
@@ -247,7 +265,11 @@ for (const mode of ["damage", "lightning"] as const)
               hit.flags,
               Number(hit.wearWeapon),
               at,
-              ...(mode === "lightning" ? [+success, +(skill.id === 3 && success)] : []),
+              ...(mode === "ice"
+                ? [+success, active || success ? 10 : 0, active || success ? 2 : 0]
+                : mode === "lightning"
+                  ? [+success, +(skill.id === 3 && success)]
+                  : []),
             ].join(" "),
           );
         }

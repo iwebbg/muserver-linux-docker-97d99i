@@ -294,9 +294,11 @@ scope. MU_MONSTER_AI_ENABLED governs the reaction, with no new scalar
 or table. Source arithmetic/queue/native packet evidence and explicit scope
 limitations: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-knockback-message2).
 
-## Prepared ordinary monster cold
+## Ordinary monster cold
 
-The owner can apply ten-call cold to an existing live monster. Reapplication
+Owned targeted Ice7 applies ten-call cold to an existing live monster after
+its atomic MP/AG/staff cost. Cold resistance uses Monster.json resistances[0];
+already-cold targets skip resistance RNG. Reapplication
 refuses without refreshing the count. Active paths keep their absolute points
 and step clock; ordinary400/520ms becomes700/910ms with strict elapsed>duration.
 AI uses the existing decision deadline plus800 while cold is active; expiry
@@ -309,5 +311,5 @@ in its aligned little-endian WORD at record+4. Expiry clears flag2 and emits
 plain1B/skill7/targetBE to current viewers. Caster departure does not cancel cold.
 Respawn clears the inherited bit and drops the old object's counter; replacement
 and shutdown cannot send a stale cancellation for a reused ID. No SQL state or
-resource changes are needed. Ice, cold resistance, poison precedence and other
-producers remain separate work; see [COMBAT.md](COMBAT.md#prepared-ordinary-monster-cold).
+resource changes are needed. Poison precedence and other
+producers remain separate work; see [COMBAT.md](COMBAT.md#ordinary-monster-cold).
