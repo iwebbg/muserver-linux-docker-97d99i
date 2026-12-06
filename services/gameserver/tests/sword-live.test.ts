@@ -67,7 +67,12 @@ function fixture(hp = 500) {
   };
 }
 
-async function clientFactory(f: any, sim: ReturnType<typeof fixture>, clients: any[]) {
+async function clientFactory(
+  f: any,
+  sim: ReturnType<typeof fixture>,
+  clients: any[],
+  setup: Record<string, unknown> = { Class: 16, Inventory: weapon(12) },
+) {
   const { NativeSession } = await source("/apps/desktop/session.ts"),
     { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
     profile = await readBundledLoginProfile(clientRoot);
@@ -94,14 +99,7 @@ async function clientFactory(f: any, sim: ReturnType<typeof fixture>, clients: a
         await f
           .db("Character")
           .where("Name", "EvilHero")
-          .update({
-            Class: 16,
-            MagicList: Buffer.alloc(60, 255),
-            Energy: 100,
-            Mana: 300,
-            MaxMana: 300,
-            Inventory: weapon(12),
-          });
+          .update({ MagicList: Buffer.alloc(60, 255), Energy: 100, Mana: 300, MaxMana: 300, ...setup });
     }
     c.chooseCharacter(0);
     await until(
@@ -153,6 +151,45 @@ test(
       const row = await f.db("Character").where("Name", "EvilHero").first();
       assert.equal(row.Mana, 291);
       assert.equal(row.MagicList.compare(Buffer.alloc(60, 255)), 0, "the weapon skill is never stored");
+    } finally {
+      clients.forEach((c) => c.disconnect());
+      await f.close();
+    }
+  },
+);
+test(
+  "an elf with a worn crossbow casts native Multi Arrow 1E and each 1D target spends one bolt",
+  { timeout: 30000 },
+  async () => {
+    const sim = fixture(100000),
+      bolts = Buffer.alloc(760, 255);
+    bolts.set([136, 128, 30, 0, 0, 0, 2, 0, 0, 0], 0);
+    bolts.set([135, 0, 50, 0, 0, 0, 3, 0, 0, 0], 10);
+    const f = await worldFixture({ world: sim.world }),
+      clients: any[] = [];
+    try {
+      const connect = await clientFactory(f, sim, clients, { Class: 32, Inventory: bolts }),
+        c = await connect(true),
+        { elfMultishot24Request } = await source("/packages/protocol/src/skill-cast.ts"),
+        { ownHitRequest } = await source("/packages/protocol/src/own-hit-request.ts"),
+        { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+        profile = await readBundledLoginProfile(clientRoot),
+        send = (packet: Uint8Array) => {
+          c.send(packet);
+          c.outgoingSequence = (c.outgoingSequence + 1) & 255;
+        };
+      send(elfMultishot24Request(182, 128, 2, c.outgoingSequence, profile, 0));
+      await until(() => c.snapshot().entry.mana === 295, "Multi Arrow MP commit missing");
+      send(ownHitRequest(24, 183, 128, 1, [512], c.outgoingSequence, profile, 0));
+      await until(() => sim.monster.life < 100000, "Multi Arrow hit missing");
+      c.disconnect();
+      await until(
+        () => ![...sim.world.actors.values()].some((a) => a.hero.Name === "EvilHero"),
+        "caster leave missing",
+      );
+      const row = await f.db("Character").where("Name", "EvilHero").first();
+      assert.equal(row.Mana, 295);
+      assert.equal(row.Inventory[10 + 2], 49, "one bolt was spent and persisted");
     } finally {
       clients.forEach((c) => c.disconnect());
       await f.close();

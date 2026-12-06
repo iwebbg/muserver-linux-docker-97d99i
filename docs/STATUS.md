@@ -7,6 +7,12 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 Multi Arrow native test: an elf with a worn crossbow and bolts casts C3/1E and hits
+  through C3/1D over the socket; one bolt is spent and persisted. The test found that the
+  dataserver spell-cost refused every cast by an elf holding ammunition
+  (missing_ammunition_charge); casts now spend no ammunition, plain attacks still must.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:7/10.
+
 - M6 skill-weapon equipment: a native socket test (knight with a worn skill weapon, C3/19
   skill 19) found that the dataserver refused every equipment effect with the skill bit in
   spell/combat cost, received damage, potions, repair and equipped drops; those guards now

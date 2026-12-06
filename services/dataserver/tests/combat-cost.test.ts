@@ -50,6 +50,15 @@ test("ammo and weapon wear change only the source durability bytes; last ammo cl
   assert.equal(dual.ok, true);
   assert.equal(Buffer.from(dual.Inventory, "hex")[2], 9);
 });
+test("a skill cast with an ammunition weapon spends no ammunition but still refuses a plain attack without the charge", () => {
+  const bag = inventory(),
+    plain = cost(bag, false, null);
+  assert.equal(consumeCombatCost(bag, 32, catalog, plain).reason, "missing_ammunition_charge");
+  const cast = consumeCombatCost(bag, 32, catalog, { ...plain, cast: true });
+  assert.equal(cast.ok, true);
+  assert.deepEqual(cast.changes, []);
+  assert.equal(cast.Inventory, bag.toString("hex"));
+});
 test("combat costs reject stale, missing/wrong ammo, wrong wear hand, broken and unsupported effects atomically", () => {
   for (const [right, left, Class, ammo, wear, reason] of [
     [143, 128, 32, false, 1, "missing_ammunition_charge"],

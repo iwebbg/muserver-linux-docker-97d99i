@@ -5,6 +5,8 @@ export interface CombatCost {
   readonly ammo: boolean;
   readonly wear: number | null;
   readonly inventoryHash: string;
+  /** Skill casts spend no ammunition. */
+  readonly cast?: boolean;
 }
 /** Source UserAttack normal weapon selection and Elf-only ammunition gate.
  * No item can be minted/moved by this mutation; at most1 ammo and1 durability. */
@@ -45,7 +47,8 @@ export function consumeCombatCost(bytes: Buffer, Class: number, catalog: ItemCat
   const ammoSlot =
     base !== 2 ? null : (r >= 136 && r < 143) || r === 144 ? 1 : (l >= 128 && l < 135) || l === 145 ? 0 : null;
   if (input.ammo && ammoSlot === null) return refused("not_an_ammunition_attack");
-  if (!input.ammo && ammoSlot !== null) return refused("missing_ammunition_charge");
+  // A skill cast (1E/19) spends no ammunition; only gObjAttack does.
+  if (!input.ammo && ammoSlot !== null && !input.cast) return refused("missing_ammunition_charge");
   const ammunition = ammoSlot === 0 ? right : ammoSlot === 1 ? left : undefined;
   if (input.ammo && (!ammunition || ammunition.definition !== (ammoSlot === 0 ? 143 : 135) || ammunition.bytes[2]! < 1))
     return refused("no_ammunition");

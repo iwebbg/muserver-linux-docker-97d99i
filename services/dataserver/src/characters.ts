@@ -1987,6 +1987,7 @@ export class Characters {
           ammo: false,
           wear: input.wear,
           inventoryHash: input.inventoryHash,
+          cast: true,
         });
       // Magic casts wear only a staff; the source sword skills wear their ordinary weapon like a normal hit.
       if (input.wear === 0 && input.skill < 19 && (right < 160 || right >= 192)) throw new DataFailure(400);
