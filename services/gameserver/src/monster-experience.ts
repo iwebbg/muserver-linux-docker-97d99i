@@ -1,6 +1,68 @@
 import type { Actor } from "./world.ts";
 import type { Monster } from "./monsters.ts";
 import { legacyCombatRandom } from "./normal-combat.ts";
+/** The Linux entry/progression curve extends the source's initialized1..349 table to400. Its SIGNED
+ * cap may be negative; never turn that into a grant. */
+export function experienceCap(level: number) {
+  const over = level - 255;
+  return ((9 + level) * level * level * 10 + (level > 255 ? (9 + over) * over * over * 1000 : 0)) | 0;
+}
+/** UserParty.cpp gObjExpParty for the members within 10 tiles of the monster on its map (the caller
+ * filters them). Returns the monster's money (the shared total scaled by the rate) and each member's
+ * experience in input order. Corrections: an empty party yields nothing instead of dividing by zero. */
+export function partyExperience(
+  members: readonly { level: number; heroClass: number; map: number }[],
+  killerLevel: number,
+  monsterLevel: number,
+  rate: number,
+  random = legacyCombatRandom,
+) {
+  const n = members.length;
+  if (
+    n < 1 ||
+    n > 5 ||
+    ![killerLevel, monsterLevel, rate].every(Number.isInteger) ||
+    monsterLevel < 0 ||
+    monsterLevel > 65535 ||
+    rate < 0 ||
+    rate > 100000 ||
+    members.some((m) => !Number.isInteger(m.level) || m.level < 1 || m.level > 400 || !Number.isInteger(m.heroClass))
+  )
+    throw Error("Unsupported party experience state");
+  const totalLevel = members.reduce((sum, m) => sum + m.level, 0),
+    classes = new Set(members.map((m) => m.heroClass >> 4)),
+    set = classes.has(0) && classes.has(1) && classes.has(2);
+  let percent = 100;
+  if (n > 1) percent = set ? [120, 120, 200, 230, 260][n - 1]! : [120, 120, 150, 170, 190][n - 1]!;
+  const partyLevel = n > 1 ? Math.trunc(totalLevel / n) : totalLevel;
+  let level = Math.trunc(Math.imul(monsterLevel + 10, monsterLevel) / 4);
+  if (monsterLevel + 10 < partyLevel) level = Math.trunc(Math.imul(level, monsterLevel + 10) / partyLevel);
+  if (monsterLevel >= 65)
+    level =
+      n === 1
+        ? (level + Math.imul(monsterLevel - 64, Math.trunc(monsterLevel / 4))) | 0
+        : Math.trunc(level + (200 - killerLevel * 0.2));
+  let total = 0;
+  if (level > 0) {
+    const maximum = Math.trunc(level / 2);
+    total = level;
+    if (maximum >= 1) {
+      const raw = random();
+      if (!Number.isInteger(raw) || raw < 0 || raw > 32767) throw Error("Invalid experience random source");
+      total = (total + (raw % maximum)) | 0;
+    }
+  }
+  const scale = (value: number) => {
+    const scaled = Math.fround(Math.fround(value) * Math.fround(rate));
+    return scaled > 0 && scaled < 2147483648 ? Math.trunc(scaled) : 0;
+  };
+  const experiences = members.map((m) => {
+    let exp = Math.trunc(Math.trunc(Math.imul(Math.imul(total, percent), m.level) / totalLevel) / 100);
+    if (m.map >= 11 && m.map <= 16) exp = Math.trunc(Math.imul(exp, 60) / 100);
+    return scale(Math.min(exp, experienceCap(m.level)));
+  });
+  return { money: scale(total), experiences };
+}
 /** UserCalc.cpp gObjMonsterExpSingle. Keep every signed32 multiplication,
  * integer division and float32 conversion in source order. Map9 is event-owned. */
 export function monsterExperience(
@@ -42,11 +104,7 @@ export function monsterExperience(
   }
   experience = Math.trunc(Math.imul(damage, experience) / maxLife);
   if (map >= 11) experience = Math.trunc(Math.imul(experience, 60) / 100);
-  const over = heroLevel - 255;
-  // The Linux entry/progression curve extends the source's initialized1..349
-  // table to400. Its SIGNED cap may be negative; never turn that into a grant.
-  const cap =
-    ((9 + heroLevel) * heroLevel * heroLevel * 10 + (heroLevel > 255 ? (9 + over) * over * over * 1000 : 0)) | 0;
+  const cap = experienceCap(heroLevel);
   experience = Math.fround(Math.fround(Math.min(experience, cap)) * Math.fround(rate));
   // Source float->int overflow has no portable C++ result. Refuse an award
   // outside positive signed32 rather than silently minting a wrapped reward.

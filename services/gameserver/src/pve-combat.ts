@@ -27,7 +27,7 @@ import { absorbWithManaShield, magicCancelPacket, manaShieldEffect } from "./man
 import { resolveMonsterHit, ordinaryMonsterAttack } from "./monster-combat.ts";
 import { monsterDirection } from "./monster-ai.ts";
 import { armorWearSlot, armorWearStep, normalWearSlot, weaponWearStep } from "./combat-wear.ts";
-import { MonsterContributions, monsterExperience, monsterDropMoney } from "./monster-experience.ts";
+import { MonsterContributions, monsterExperience, monsterDropMoney, partyExperience } from "./monster-experience.ts";
 import {
   resolveNormalHit,
   attackActionPacket,
@@ -727,26 +727,55 @@ export class PveCombat {
     // Source prunes actual current positions before division, not route endpoints.
     for (const a of world.actors.values()) world.sync(a);
     const contributors = ledger.eligible(this.clock());
-    const awards = contributors
-      .map((row) => ({
-        actor: row.actor,
-        award: {
-          target,
-          ...(spell !== undefined && row.actor === actor ? { preserveMana: true } : {}),
-          damage: row.actor === actor ? hit.damage : 0,
-          experience: monsterExperience(
-            row.actor.hero.cLevel,
+    const party = world.parties.book.partyOf(actor),
+      near = party
+        ? world.parties.book.members(party).filter((m) => {
+            if (world.actors.get(m.id) !== m || m.hero.MapNumber !== monster.map) return false;
+            const dx = m.hero.MapPosX - monster.x,
+              dy = m.hero.MapPosY - monster.y;
+            return dx === 0 && dy === 0 ? true : Math.trunc(Math.sqrt(Math.fround(dx * dx + dy * dy))) < 10;
+          })
+        : [];
+    // gObjExpParty: a kill by a party member is shared by the whole party near the monster instead of the
+    // damage division (map 9 stays event-owned and uses the division below).
+    const shared =
+      party && monster.map !== 9 && near.length > 0
+        ? partyExperience(
+            near.map((m) => ({ level: m.hero.cLevel, heroClass: m.hero.Class, map: m.hero.MapNumber })),
+            actor.hero.cLevel,
             monster.attributes.level,
-            monster.map,
-            row.damage,
-            monster.maxLife,
             world.gameplay.experienceRate,
             this.random,
-          ),
-        },
-      }))
-      .filter(({ award }) => award.experience > 0);
-    const money = monsterDropMoney(awards.map((row) => row.award.experience));
+          )
+        : null;
+    const toAward = (row: { actor: Actor }, experience: number) => ({
+      actor: row.actor,
+      award: {
+        target,
+        ...(spell !== undefined && row.actor === actor ? { preserveMana: true } : {}),
+        damage: row.actor === actor ? hit.damage : 0,
+        experience,
+      },
+    });
+    const awards = (
+      shared
+        ? near.map((m, i) => toAward({ actor: m }, shared.experiences[i]!))
+        : contributors.map((row) =>
+            toAward(
+              row,
+              monsterExperience(
+                row.actor.hero.cLevel,
+                monster.attributes.level,
+                monster.map,
+                row.damage,
+                monster.maxLife,
+                world.gameplay.experienceRate,
+                this.random,
+              ),
+            ),
+          )
+    ).filter(({ award }) => award.experience > 0);
+    const money = shared ? shared.money : monsterDropMoney(awards.map((row) => row.award.experience));
     let finish = () => {};
     const ready = new Promise<void>((resolve) => {
         finish = resolve;

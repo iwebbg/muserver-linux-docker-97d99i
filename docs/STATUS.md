@@ -1,5 +1,10 @@
 # Current status
 
+- M7 party experience (monster-experience.ts `partyExperience`, pve-combat.ts): when the killing hit comes from a
+  party member, the whole party within 10 tiles of the monster on its map shares one gObjExpParty total (percent
+  by headcount, wizard+knight+elf set bonus, level scaling, one random draw) instead of the damage division;
+  map 9 stays on the division. Focused shared-audio tests and TypeScript pass. Completed task cadence:9/10.
+
 - M7 party service wired (party-service.ts, world.ts, server.ts): C3 0x40 request, C3 0x41 answer, plain 0x42
   roster and 0x43 remove, 5 s request timeout, disconnect leaves the party, once-per-second 0x44 life summary.
   Not yet done: party EXP sharing, party targets for buffs, party item rules, party chat. Focused shared-audio

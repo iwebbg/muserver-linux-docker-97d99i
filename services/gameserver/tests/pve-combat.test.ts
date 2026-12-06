@@ -519,3 +519,29 @@ for (const lost of ["combat-cost", "experience"] as const)
       }
     },
   );
+test("a party member's kill shares the experience with the whole party near the monster", async () => {
+  const f = fixture(),
+    m = monster(0, 1);
+  f.world.monsters.set(0, m);
+  const a = f.actor(),
+    b = f.actor(4801, hero("HeroTwo")),
+    far = f.actor(4802, hero("HeroFar"));
+  far.a.hero.MapPosX = 250;
+  far.a.hero.MapPosY = 250;
+  try {
+    f.world.sync(a.a);
+    f.world.sync(b.a);
+    f.world.parties.request(a.a, b.a.id);
+    f.world.parties.answer(b.a, true, a.a.id);
+    assert.equal(f.world.parties.sameParty(a.a, b.a), true);
+    await f.world.combat.attack(a.a, 0, 3);
+    assert.equal(m.life, 0);
+    assert.equal(a.awards.length, 1);
+    assert.equal(b.awards.length, 1, "the member who never hit still gets experience");
+    assert.equal(far.awards.length, 0);
+    assert.equal(a.awards[0].experience + b.awards[0].experience > 0, true);
+    assert.equal(b.awards[0].damage, 0);
+  } finally {
+    await f.world.close();
+  }
+});
