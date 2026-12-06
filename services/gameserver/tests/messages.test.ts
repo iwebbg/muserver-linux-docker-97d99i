@@ -87,3 +87,24 @@ test("reset and grandreset refusals use the DarksTeam texts and the policy value
   assert.equal(resetCommandMessage("numeric_limit", m, true), "You cannot grand reset right now.");
   assert.throws(() => resetCommandMessage("level", m, true), /limit/);
 });
+test("the time command reads its settings, tells UTC or local time with the DarksTeam texts and takes no arguments", async () => {
+  const { readTimeCommandSettings, timeCommand, timeCommandMessage } = await import("../src/time-command.ts"),
+    m = await readMessages(),
+    now = new Date(Date.UTC(2026, 11, 6, 9, 5, 7));
+  assert.deepEqual({ ...readTimeCommandSettings({}) }, { enabled: true, type: 0 });
+  assert.equal(timeCommandMessage(readTimeCommandSettings({}), m, now), "The server time is: 09:05, 06.12.26");
+  assert.match(
+    timeCommandMessage(readTimeCommandSettings({ MU_TIME_COMMAND_TYPE: "1" }), m, now),
+    /^The local time is: \d\d:\d\d, \d\d\.\d\d\.26$/,
+  );
+  assert.equal(
+    timeCommandMessage(readTimeCommandSettings({ MU_TIME_COMMAND_ENABLED: "0" }), m, now),
+    "Time command is currently disabled.",
+  );
+  for (const bad of ["", "2", "on", " 1"])
+    assert.throws(() => readTimeCommandSettings({ MU_TIME_COMMAND_TYPE: bad }), /MU_TIME_COMMAND_TYPE/);
+  assert.deepEqual(
+    ["/time", "/time x", "/timer", "/Time"].map((t) => timeCommand(t)),
+    ["time", "usage", "unsupported", "unsupported"],
+  );
+});

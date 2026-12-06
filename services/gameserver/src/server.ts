@@ -36,6 +36,7 @@ import {
   parseTradeReady,
   parseTradeRequest,
 } from "./trade-packets.ts";
+import { readTimeCommandSettings, timeCommand, timeCommandMessage, type TimeCommandSettings } from "./time-command.ts";
 import { readMessagesSync, type Messages } from "./config/messages.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
 import { repairResult, repairedDurability } from "./repair-packets.ts";
@@ -86,11 +87,18 @@ export function createGameServer(
   authUrl: string,
   secret: string,
   serverName = "MU97d",
-  characters?: { url: string; world: World; commandSyntax?: CommandSyntax; messages?: Messages },
+  characters?: {
+    url: string;
+    world: World;
+    commandSyntax?: CommandSyntax;
+    messages?: Messages;
+    timeCommand?: TimeCommandSettings;
+  },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
   const commandSyntax = characters?.commandSyntax ?? readCommandSyntax(),
-    messages = characters?.messages ?? readMessagesSync();
+    messages = characters?.messages ?? readMessagesSync(),
+    timeSettings = characters?.timeCommand ?? readTimeCommandSettings();
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
@@ -1238,6 +1246,17 @@ export function createGameServer(
                 resetSyntax = grand ? commandSyntax.grandReset : commandSyntax.reset;
               if (text.startsWith("/") && characters.world.trades.isOpen(actor)) {
                 send(commandNotice("Close your trade window first."));
+                return;
+              }
+              const time = timeCommand(text, commandSyntax.time);
+              if (time !== "unsupported") {
+                send(
+                  commandNotice(
+                    time === "usage"
+                      ? `Usage: ${commandSyntax.time}.`
+                      : timeCommandMessage(timeSettings, messages, new Date()),
+                  ),
+                );
                 return;
               }
               if (reset === "usage") {

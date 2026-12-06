@@ -1,5 +1,9 @@
 # Current status
 
+- DarksTeam /time command: MU_TIME_COMMAND_ENABLED/TYPE/SYNTAX, replies MSG80..82 (hh:mm, dd.mm.yy), takes no
+  arguments. Socket-tested through the vault NativeSession; OnlyForVIPs and the exact date argument order are not
+  confirmed. Focused shared-audio tests and TypeScript pass. Completed task cadence:7/10.
+
 - DarksTeam messages: /reset and /grandreset replies use MSG32..39, 308 and MSG206..214 (the refusal reply carries
   the rule's level, zen price or required resets as `limit`; dead, no-rule, ambiguous, unsupported-policy and numeric
   refusals share the generic "cannot reset right now" text; the grand reset success has no DarksTeam text and

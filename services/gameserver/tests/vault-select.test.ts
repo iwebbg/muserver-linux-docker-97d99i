@@ -174,6 +174,8 @@ test(
       }
       let client = await connect();
       assert.equal(await command(client, "/vault 0"), "Usage: /vault <number>.");
+      assert.match(await command(client, "/time"), /^The server time is: \d\d:\d\d, \d\d\.\d\d\.\d\d$/);
+      assert.equal(await command(client, "/time now"), "Usage: /time.");
       assert.equal(f.vaultSelectAttempts.length, 0);
       assert.equal(await command(client, "/vault 2"), "You have opened vault number 2.");
       assert.equal(packets[0]!.toString("hex"), "c10822fe000002bc");
