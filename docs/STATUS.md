@@ -1,5 +1,10 @@
 # Current status
 
+- DarksTeam command messages: config/messages/Messages.json holds the 329 MSG rows of DTData/Messages.ini (named
+  id/text rows) and `readMessages` fills their %d/%02d/%s placeholders in order. The existing /vault, /add*,
+  /pkclear and /reset notices used invented texts; they move to this table in the next tasks. Loader and table
+  tested; not wired into the server yet. Completed task cadence:1/10.
+
 - M5 trade now honours DarksTeam's DTData/TradeSystem.ini through MU_TRADE_DISABLED_MAPS (default empty = every
   map except 9): a request on a disabled map is ignored like map 9; the binary's reply is unconfirmed (the .ini was
   not read before). Other DTData files still to review against the rewrite: Party.ini (exp percents are hardcoded to

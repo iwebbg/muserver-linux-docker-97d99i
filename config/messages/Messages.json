@@ -1,0 +1,1321 @@
+{
+  "_comment": "DarksTeam DTData/Messages.ini MSG1..MSG329 as named rows; %d/%02d/%s are filled in order by the caller. Edit directly and recreate GameServer.",
+  "messages": [
+    {
+      "id": 1,
+      "text": "Post command is currently disabled."
+    },
+    {
+      "id": 2,
+      "text": "Usage: /post <message>."
+    },
+    {
+      "id": 3,
+      "text": "You must be at least level %d to use the post command."
+    },
+    {
+      "id": 4,
+      "text": "You need %d zen to use the post command."
+    },
+    {
+      "id": 5,
+      "text": "Only Game Masters can use the post command."
+    },
+    {
+      "id": 6,
+      "text": "You must have at least %d resets to use the post command."
+    },
+    {
+      "id": 7,
+      "text": "Your post chatting is banned."
+    },
+    {
+      "id": 8,
+      "text": "You need %d credits to use the post command."
+    },
+    {
+      "id": 9,
+      "text": "You can post again in %d second."
+    },
+    {
+      "id": 10,
+      "text": "You can post again in %d seconds."
+    },
+    {
+      "id": 11,
+      "text": "Add command is currently disabled."
+    },
+    {
+      "id": 12,
+      "text": "You must be at least level %d to use the add command."
+    },
+    {
+      "id": 13,
+      "text": "You need %d zen to use the add command."
+    },
+    {
+      "id": 14,
+      "text": "Only Game Masters can use the add command."
+    },
+    {
+      "id": 15,
+      "text": "You dont have enough points."
+    },
+    {
+      "id": 16,
+      "text": "You cannot add so much points at once."
+    },
+    {
+      "id": 17,
+      "text": "You have reached the maximum points on Strength."
+    },
+    {
+      "id": 18,
+      "text": "You have reached the maximum points on Agility."
+    },
+    {
+      "id": 19,
+      "text": "You have reached the maximum points on Vitality."
+    },
+    {
+      "id": 20,
+      "text": "You have reached the maximum points on Energy."
+    },
+    {
+      "id": 21,
+      "text": "You will exceed the limit of %d points on Strength."
+    },
+    {
+      "id": 22,
+      "text": "You will exceed the limit of %d points on Agility."
+    },
+    {
+      "id": 23,
+      "text": "You will exceed the limit of %d points on Vitality."
+    },
+    {
+      "id": 24,
+      "text": "You will exceed the limit of %d points on Energy."
+    },
+    {
+      "id": 25,
+      "text": "Points added successfully, relog to refresh your stats."
+    },
+    {
+      "id": 26,
+      "text": "PKClear command is currently disabled."
+    },
+    {
+      "id": 27,
+      "text": "You must be at least level %d to use the pkclear command."
+    },
+    {
+      "id": 28,
+      "text": "You need %d zen to use the pkclear command."
+    },
+    {
+      "id": 29,
+      "text": "Only Game Masters can use the pkclear command."
+    },
+    {
+      "id": 30,
+      "text": "You dont have any kills."
+    },
+    {
+      "id": 31,
+      "text": "You have been successfully cleared."
+    },
+    {
+      "id": 32,
+      "text": "Reset command is currently disabled."
+    },
+    {
+      "id": 33,
+      "text": "You must be at least level %d to reset."
+    },
+    {
+      "id": 34,
+      "text": "You cannot reset right now."
+    },
+    {
+      "id": 35,
+      "text": "You have reached the maximum possible resets."
+    },
+    {
+      "id": 36,
+      "text": "You need %d zen to reset."
+    },
+    {
+      "id": 37,
+      "text": "Only Game Masters can use the reset command."
+    },
+    {
+      "id": 38,
+      "text": "Please remove your equipment first."
+    },
+    {
+      "id": 39,
+      "text": "Please empty your inventory."
+    },
+    {
+      "id": 40,
+      "text": "Marry command is currently disabled."
+    },
+    {
+      "id": 41,
+      "text": "Usage: /marry <player name>."
+    },
+    {
+      "id": 42,
+      "text": "%s is offline or doesnt exist."
+    },
+    {
+      "id": 43,
+      "text": "You are not married."
+    },
+    {
+      "id": 44,
+      "text": "Your husband is offline."
+    },
+    {
+      "id": 45,
+      "text": "Your wife is offline."
+    },
+    {
+      "id": 46,
+      "text": "Your husband is online."
+    },
+    {
+      "id": 47,
+      "text": "Your wife is online."
+    },
+    {
+      "id": 48,
+      "text": "Your husband is inside event map, you cant teleport now."
+    },
+    {
+      "id": 49,
+      "text": "Your wife is inside event map, you cant teleport now."
+    },
+    {
+      "id": 50,
+      "text": "The required level to trace there is %d."
+    },
+    {
+      "id": 51,
+      "text": "You have been traced to your wife."
+    },
+    {
+      "id": 52,
+      "text": "You have been traced to your husband."
+    },
+    {
+      "id": 53,
+      "text": "You are married to %s"
+    },
+    {
+      "id": 54,
+      "text": "You are already married."
+    },
+    {
+      "id": 55,
+      "text": "This player is already married."
+    },
+    {
+      "id": 56,
+      "text": "Are you kidding me?"
+    },
+    {
+      "id": 57,
+      "text": "Homo-sexual weddings are not allowed."
+    },
+    {
+      "id": 58,
+      "text": "You need a Heart of Love."
+    },
+    {
+      "id": 59,
+      "text": "Your husband doesnt have Heart of Love."
+    },
+    {
+      "id": 60,
+      "text": "Your wife doesnt have Heart of Love."
+    },
+    {
+      "id": 61,
+      "text": "You need %d zen to marry."
+    },
+    {
+      "id": 62,
+      "text": "Your husband doesnt have enough money."
+    },
+    {
+      "id": 63,
+      "text": "Your wife doesnt have enough money."
+    },
+    {
+      "id": 64,
+      "text": "The required level is %d"
+    },
+    {
+      "id": 65,
+      "text": "Your husband doesnt have the required level."
+    },
+    {
+      "id": 66,
+      "text": "Your wife doesnt have the required level."
+    },
+    {
+      "id": 67,
+      "text": "You must be at coordinates %d/%d"
+    },
+    {
+      "id": 68,
+      "text": "Your husband is not in the right coordinates %d/%d"
+    },
+    {
+      "id": 69,
+      "text": "Your wife is not in the right coordinates %d/%d"
+    },
+    {
+      "id": 70,
+      "text": "%s wants to marry with you."
+    },
+    {
+      "id": 71,
+      "text": "Request was sent to your fiance."
+    },
+    {
+      "id": 72,
+      "text": "You have 10 seconds to answer."
+    },
+    {
+      "id": 73,
+      "text": "You dont have any requests."
+    },
+    {
+      "id": 74,
+      "text": "Time for answer has expired."
+    },
+    {
+      "id": 75,
+      "text": "Your fiance has left the game."
+    },
+    {
+      "id": 76,
+      "text": "Congratulations, you are now married!"
+    },
+    {
+      "id": 77,
+      "text": "Congratulations to the new couple: %s and %s!"
+    },
+    {
+      "id": 78,
+      "text": "You have been successfully divorced."
+    },
+    {
+      "id": 79,
+      "text": "You are now divorced."
+    },
+    {
+      "id": 80,
+      "text": "Time command is currently disabled."
+    },
+    {
+      "id": 81,
+      "text": "The server time is: %02d:%02d, %02d.%02d.%02d"
+    },
+    {
+      "id": 82,
+      "text": "The local time is: %02d:%02d, %02d.%02d.%02d"
+    },
+    {
+      "id": 83,
+      "text": "Exit command is currently disabled."
+    },
+    {
+      "id": 84,
+      "text": "You cannot exit right now."
+    },
+    {
+      "id": 85,
+      "text": "BuyCommand command is currently disabled."
+    },
+    {
+      "id": 86,
+      "text": "Usage: /buy <message>."
+    },
+    {
+      "id": 87,
+      "text": "You must be at least level %d to use the buy command."
+    },
+    {
+      "id": 88,
+      "text": "You need %d zen to use the buy command."
+    },
+    {
+      "id": 89,
+      "text": "Only Game Masters can use the buy command."
+    },
+    {
+      "id": 90,
+      "text": "You must have at least %d resets to use the buy command."
+    },
+    {
+      "id": 91,
+      "text": "You need %d credits to use the buy command."
+    },
+    {
+      "id": 92,
+      "text": "Sell command is currently disabled."
+    },
+    {
+      "id": 93,
+      "text": "Usage: /sell <message>."
+    },
+    {
+      "id": 94,
+      "text": "You must be at least level %d to use the sell command."
+    },
+    {
+      "id": 95,
+      "text": "You need %d zen to use the sell command."
+    },
+    {
+      "id": 96,
+      "text": "Only Game Masters can use the sell command."
+    },
+    {
+      "id": 97,
+      "text": "You must have at least %d resets to use the sell command."
+    },
+    {
+      "id": 98,
+      "text": "You need %d credits to use the sell command."
+    },
+    {
+      "id": 99,
+      "text": "Online command is currently disabled."
+    },
+    {
+      "id": 100,
+      "text": "You must be at least level %d to use the online command."
+    },
+    {
+      "id": 101,
+      "text": "You need %d zen to use the online command."
+    },
+    {
+      "id": 102,
+      "text": "Only Game Masters can use the online command."
+    },
+    {
+      "id": 103,
+      "text": "Currently there are %d online players and %d Game Masters."
+    },
+    {
+      "id": 104,
+      "text": "Clear Inventory command is currently disabled."
+    },
+    {
+      "id": 105,
+      "text": "You must be at least level %d to use the clearinventory command."
+    },
+    {
+      "id": 106,
+      "text": "You need %d zen to use the clearinventory command."
+    },
+    {
+      "id": 107,
+      "text": "Only Game Masters can use the clearinventory command."
+    },
+    {
+      "id": 108,
+      "text": "You must have at least %d resets to use the clearinventory command."
+    },
+    {
+      "id": 109,
+      "text": "You need %d credits to use the clearinventory command.."
+    },
+    {
+      "id": 110,
+      "text": "Inventory cleared."
+    },
+    {
+      "id": 111,
+      "text": "MoveAll command is currently disabled."
+    },
+    {
+      "id": 112,
+      "text": "Only Game Masters can use the moveall command."
+    },
+    {
+      "id": 113,
+      "text": "Usage: /moveall <map> <x> <y>."
+    },
+    {
+      "id": 114,
+      "text": "You are not allowed to use that command."
+    },
+    {
+      "id": 115,
+      "text": "Vault command is currently disabled."
+    },
+    {
+      "id": 116,
+      "text": "You must be at least level %d to use the vault command."
+    },
+    {
+      "id": 117,
+      "text": "You need %d zen to use the vault command."
+    },
+    {
+      "id": 118,
+      "text": "Only Game Masters can use the vault command."
+    },
+    {
+      "id": 119,
+      "text": "You must have at least %d resets to use the vault command."
+    },
+    {
+      "id": 120,
+      "text": "You need %d credits to use the vault command."
+    },
+    {
+      "id": 121,
+      "text": "Usage: /vault <number>."
+    },
+    {
+      "id": 122,
+      "text": "Close your vault first."
+    },
+    {
+      "id": 123,
+      "text": "You have opened vault number %d."
+    },
+    {
+      "id": 124,
+      "text": "Skin command is currently disabled."
+    },
+    {
+      "id": 125,
+      "text": "You must be at least level %d to use the skin command."
+    },
+    {
+      "id": 126,
+      "text": "You need %d zen to use the skin command."
+    },
+    {
+      "id": 127,
+      "text": "Only Game Masters can use the skin command."
+    },
+    {
+      "id": 128,
+      "text": "You must have at least %d resets to use the skin command."
+    },
+    {
+      "id": 129,
+      "text": "You need %d credits to use the skin command."
+    },
+    {
+      "id": 130,
+      "text": "This skin is blocked."
+    },
+    {
+      "id": 131,
+      "text": "Quest command is currently disabled."
+    },
+    {
+      "id": 132,
+      "text": "You dont have any active quests."
+    },
+    {
+      "id": 133,
+      "text": "[Quest] Number: %d"
+    },
+    {
+      "id": 134,
+      "text": "[Quest] Subject: %s"
+    },
+    {
+      "id": 135,
+      "text": "[Quest] Monsters killed: %d/%d"
+    },
+    {
+      "id": 136,
+      "text": "[Quest] Requirements: %s"
+    },
+    {
+      "id": 137,
+      "text": "[Quest] Found items: %d/%d"
+    },
+    {
+      "id": 138,
+      "text": "[Quest] Reward: %s"
+    },
+    {
+      "id": 139,
+      "text": "You have finished all quests."
+    },
+    {
+      "id": 140,
+      "text": "[Quest]: You must be at least level %d."
+    },
+    {
+      "id": 141,
+      "text": "[Quest]: You must have at least %d resets."
+    },
+    {
+      "id": 142,
+      "text": "[Quest]: You must have at least %d grand resets."
+    },
+    {
+      "id": 143,
+      "text": "[Quest]: Complete the quest and come back"
+    },
+    {
+      "id": 144,
+      "text": "Quest completed, enjoy your reward!"
+    },
+    {
+      "id": 145,
+      "text": "Quest not completed."
+    },
+    {
+      "id": 146,
+      "text": "[Quest] %d zen obtained."
+    },
+    {
+      "id": 147,
+      "text": "[Quest] %d levels obtained."
+    },
+    {
+      "id": 148,
+      "text": "[Quest] %d exp obtained."
+    },
+    {
+      "id": 149,
+      "text": "[Quest] %d points obtained."
+    },
+    {
+      "id": 150,
+      "text": "GG Command is currently disabled."
+    },
+    {
+      "id": 151,
+      "text": "Only Game Masters can use the gg command."
+    },
+    {
+      "id": 152,
+      "text": "You are not allowed to use the gg command."
+    },
+    {
+      "id": 153,
+      "text": "Drop command is currently disabled."
+    },
+    {
+      "id": 154,
+      "text": "Only Game Masters can use the drop command."
+    },
+    {
+      "id": 155,
+      "text": "/drop GROUP ID LEVEL SKILL LUCK ADD EXC"
+    },
+    {
+      "id": 156,
+      "text": "Item has been droped."
+    },
+    {
+      "id": 157,
+      "text": "You are not allowed to use the drop command."
+    },
+    {
+      "id": 158,
+      "text": "Ban post command is currently disabled."
+    },
+    {
+      "id": 159,
+      "text": "Only Game Masters can use banpost command."
+    },
+    {
+      "id": 160,
+      "text": "Usage: /banpost <player name>."
+    },
+    {
+      "id": 161,
+      "text": "%s's post has been banned."
+    },
+    {
+      "id": 162,
+      "text": "You are not allowed to use the banpost command."
+    },
+    {
+      "id": 163,
+      "text": "UnBanPost command is currently disabled."
+    },
+    {
+      "id": 164,
+      "text": "Only Game Masters can use the unbanpost command."
+    },
+    {
+      "id": 165,
+      "text": "Usage: /unbanpost <player name>."
+    },
+    {
+      "id": 166,
+      "text": "%s post has been unbanned."
+    },
+    {
+      "id": 167,
+      "text": "BanChar command is currently disabled."
+    },
+    {
+      "id": 168,
+      "text": "Only Game Masters can use banchar command."
+    },
+    {
+      "id": 169,
+      "text": "Usage: /banchar <player name>."
+    },
+    {
+      "id": 170,
+      "text": "%s has been banned."
+    },
+    {
+      "id": 171,
+      "text": "You are not allowed to use the banchar command."
+    },
+    {
+      "id": 172,
+      "text": "UnBanChar command is currently disabled."
+    },
+    {
+      "id": 173,
+      "text": "Only Game Masters can use the unbanchar command."
+    },
+    {
+      "id": 174,
+      "text": "Usage: /unbanchar <player name>."
+    },
+    {
+      "id": 175,
+      "text": "%s has been unbanned."
+    },
+    {
+      "id": 176,
+      "text": "You are not allowed to use the unbanchar command."
+    },
+    {
+      "id": 177,
+      "text": "Reload command is currently disabled."
+    },
+    {
+      "id": 178,
+      "text": "Only Game Masters can use the reload command."
+    },
+    {
+      "id": 179,
+      "text": "What to reload?"
+    },
+    {
+      "id": 180,
+      "text": "1 - Monsters, 2 - Shops"
+    },
+    {
+      "id": 181,
+      "text": "Monsters reloaded successfully."
+    },
+    {
+      "id": 182,
+      "text": "Shops reloaded successfully."
+    },
+    {
+      "id": 183,
+      "text": "You are not allowed to use the reload command."
+    },
+    {
+      "id": 184,
+      "text": "Evo command is currently disabled."
+    },
+    {
+      "id": 185,
+      "text": "You must be at least level %d to use the evo command."
+    },
+    {
+      "id": 186,
+      "text": "You need %d zen to use the evo command."
+    },
+    {
+      "id": 187,
+      "text": "Only Game Masters can use the evo command."
+    },
+    {
+      "id": 188,
+      "text": "You must have at least %d resets to use the evo command."
+    },
+    {
+      "id": 189,
+      "text": "You need %d credits to use the evo command."
+    },
+    {
+      "id": 190,
+      "text": "Magic Gladiators dont have a quest."
+    },
+    {
+      "id": 191,
+      "text": "You have already completed the quest."
+    },
+    {
+      "id": 192,
+      "text": "Quest completed."
+    },
+    {
+      "id": 193,
+      "text": "Usage: /move <map name>."
+    },
+    {
+      "id": 194,
+      "text": "You cannot move right now."
+    },
+    {
+      "id": 195,
+      "text": "Use /gmove <name> <map> <x> <y> instead."
+    },
+    {
+      "id": 196,
+      "text": "Only VIP players can warp there using move command."
+    },
+    {
+      "id": 197,
+      "text": "You cannot move there while riding."
+    },
+    {
+      "id": 198,
+      "text": "You need wings or dinorant."
+    },
+    {
+      "id": 199,
+      "text": "You cannot move while transformed."
+    },
+    {
+      "id": 200,
+      "text": "You cannot move there while riding uniria."
+    },
+    {
+      "id": 201,
+      "text": "Killers are not allowed to move."
+    },
+    {
+      "id": 202,
+      "text": "You must be at least level %d to use the move command."
+    },
+    {
+      "id": 203,
+      "text": "You need %d zen to use the move command."
+    },
+    {
+      "id": 204,
+      "text": "You must have at least %d resets to move there."
+    },
+    {
+      "id": 205,
+      "text": "You must have at least %d grand resets to move there."
+    },
+    {
+      "id": 206,
+      "text": "Grand Reset command is currently disabled."
+    },
+    {
+      "id": 207,
+      "text": "You must be at least level %d to use the grand reset command."
+    },
+    {
+      "id": 208,
+      "text": "You cannot grand reset right now."
+    },
+    {
+      "id": 209,
+      "text": "You must have at least %d resets."
+    },
+    {
+      "id": 210,
+      "text": "You have reached the maximum possible grand resets."
+    },
+    {
+      "id": 211,
+      "text": "You need %d zen to make a grand reset."
+    },
+    {
+      "id": 212,
+      "text": "Only Game Masters can use the grand reset command."
+    },
+    {
+      "id": 213,
+      "text": "Please remove your equipment first."
+    },
+    {
+      "id": 214,
+      "text": "Please empty your inventory."
+    },
+    {
+      "id": 215,
+      "text": "Pet command is currently disabled."
+    },
+    {
+      "id": 216,
+      "text": "You must be at least level %d to use the pet command."
+    },
+    {
+      "id": 217,
+      "text": "You need %d zen to use the pet command."
+    },
+    {
+      "id": 218,
+      "text": "Usage: /pet <monster id>."
+    },
+    {
+      "id": 219,
+      "text": "This pet is blocked."
+    },
+    {
+      "id": 220,
+      "text": "VIP System is currently disabled."
+    },
+    {
+      "id": 221,
+      "text": "You are already a vip member."
+    },
+    {
+      "id": 222,
+      "text": "Your vip status expires on %s."
+    },
+    {
+      "id": 223,
+      "text": "You must be at least level %d to use the buyvip command."
+    },
+    {
+      "id": 224,
+      "text": "You need %d zen to use the buyvip command."
+    },
+    {
+      "id": 225,
+      "text": "You need %d credits to use the buyvip command."
+    },
+    {
+      "id": 226,
+      "text": "You must have at least %d resets to use the buyvip command."
+    },
+    {
+      "id": 227,
+      "text": "You must have at least %d grand resets to use the buyvip command."
+    },
+    {
+      "id": 228,
+      "text": "You have successfully purchased vip status for 1 day."
+    },
+    {
+      "id": 229,
+      "text": "You have successfully purchased vip status for %d days."
+    },
+    {
+      "id": 230,
+      "text": "Bonus exp: +%dx"
+    },
+    {
+      "id": 231,
+      "text": "Bonus drop: +%d%%"
+    },
+    {
+      "id": 232,
+      "text": "Expiration date: %s"
+    },
+    {
+      "id": 233,
+      "text": "Your VIP status expires on %s."
+    },
+    {
+      "id": 234,
+      "text": "This command can only be used by VIP players."
+    },
+    {
+      "id": 235,
+      "text": "You are currently not a vip member."
+    },
+    {
+      "id": 236,
+      "text": "- Use /buyvip to buy a vip membership now!"
+    },
+    {
+      "id": 237,
+      "text": "CharInfo command is currently disabled."
+    },
+    {
+      "id": 238,
+      "text": "Resets: %d"
+    },
+    {
+      "id": 239,
+      "text": "Grand Resets: %d"
+    },
+    {
+      "id": 240,
+      "text": "Married to: %s"
+    },
+    {
+      "id": 241,
+      "text": "Married to: Not married"
+    },
+    {
+      "id": 242,
+      "text": "VIP status expires on: %s"
+    },
+    {
+      "id": 243,
+      "text": "VIP Status: Not a vip"
+    },
+    {
+      "id": 244,
+      "text": "Only VIP players can use this NPC buffer."
+    },
+    {
+      "id": 245,
+      "text": "You must be at least level %d to use this npc."
+    },
+    {
+      "id": 246,
+      "text": "You cant use this npc after level %d."
+    },
+    {
+      "id": 247,
+      "text": "You must have at least %d reset(s)."
+    },
+    {
+      "id": 248,
+      "text": "You cant use this npc after %d reset(s)."
+    },
+    {
+      "id": 249,
+      "text": "You must have at least %d grand reset(s)."
+    },
+    {
+      "id": 250,
+      "text": "You cant use this npc after %d grand reset(s)."
+    },
+    {
+      "id": 251,
+      "text": "You need %d zen to use this npc."
+    },
+    {
+      "id": 252,
+      "text": "You are already buffed with Swell of Life."
+    },
+    {
+      "id": 253,
+      "text": "You have been blessed with Swell of Life."
+    },
+    {
+      "id": 254,
+      "text": "You are already buffed with Mana Shield."
+    },
+    {
+      "id": 255,
+      "text": "You have been blessed with Mana Shield."
+    },
+    {
+      "id": 256,
+      "text": "You are already buffed with Greater Defense."
+    },
+    {
+      "id": 257,
+      "text": "You have been blessed with Greater Defense."
+    },
+    {
+      "id": 258,
+      "text": "You are already buffed with Greater Damage."
+    },
+    {
+      "id": 259,
+      "text": "You have been blessed with Greater Damage."
+    },
+    {
+      "id": 260,
+      "text": "%s has logged in!"
+    },
+    {
+      "id": 261,
+      "text": "You have a quest in progress."
+    },
+    {
+      "id": 262,
+      "text": "[GM System] Your GM status expires on %d.%d.%d."
+    },
+    {
+      "id": 263,
+      "text": "Your vip status has expired."
+    },
+    {
+      "id": 264,
+      "text": "Trading is disabled in Lorencia!"
+    },
+    {
+      "id": 265,
+      "text": "Trading is disabled in Dungeon!"
+    },
+    {
+      "id": 266,
+      "text": "Trading is disabled in Davias!"
+    },
+    {
+      "id": 267,
+      "text": "Trading is disabled in Noria!"
+    },
+    {
+      "id": 268,
+      "text": "Trading is disabled in LostTower!"
+    },
+    {
+      "id": 269,
+      "text": "Trading is disabled in Exile!"
+    },
+    {
+      "id": 270,
+      "text": "Trading is disabled in Stadium!"
+    },
+    {
+      "id": 271,
+      "text": "Trading is disabled in Atlans!"
+    },
+    {
+      "id": 272,
+      "text": "Trading is disabled in Tarkan!"
+    },
+    {
+      "id": 273,
+      "text": "Trading is disabled in Icarus!"
+    },
+    {
+      "id": 274,
+      "text": "Pets are disabled in Icarus."
+    },
+    {
+      "id": 275,
+      "text": "Your pet has been removed."
+    },
+    {
+      "id": 276,
+      "text": "Your pet has been summoned."
+    },
+    {
+      "id": 277,
+      "text": "You can use healing potions again in %dms."
+    },
+    {
+      "id": 278,
+      "text": "You can use mana potions again in %dms."
+    },
+    {
+      "id": 279,
+      "text": "Sky Event starting in %d minute(s)."
+    },
+    {
+      "id": 280,
+      "text": "Due to lack of enough players,"
+    },
+    {
+      "id": 281,
+      "text": "the Sky Event has ended."
+    },
+    {
+      "id": 282,
+      "text": "Sky Event has started!"
+    },
+    {
+      "id": 283,
+      "text": "Sky Event ending in %d second(s)."
+    },
+    {
+      "id": 284,
+      "text": "%s has won the Sky Event with %d kills!"
+    },
+    {
+      "id": 285,
+      "text": "Sky Event is not open."
+    },
+    {
+      "id": 286,
+      "text": "The required level to enter in Sky event is %d."
+    },
+    {
+      "id": 287,
+      "text": "You must have at least %d resets to enter in Sky event."
+    },
+    {
+      "id": 288,
+      "text": "You must have at least %d grand resets to enter in Sky event."
+    },
+    {
+      "id": 289,
+      "text": "You dont have the required item to enter in Sky event."
+    },
+    {
+      "id": 290,
+      "text": "You need %dx%s"
+    },
+    {
+      "id": 291,
+      "text": "The limit of players that can join has been reached."
+    },
+    {
+      "id": 292,
+      "text": "You need wings or dinorant to enter in Sky event."
+    },
+    {
+      "id": 293,
+      "text": "You cannot move while transformed."
+    },
+    {
+      "id": 294,
+      "text": "You cannot move there while riding uniria."
+    },
+    {
+      "id": 295,
+      "text": "Killers are not allowed to enter in Sky event."
+    },
+    {
+      "id": 296,
+      "text": "Happy Hour starting in %d minute(s)"
+    },
+    {
+      "id": 297,
+      "text": "Happy Hour Event has started!"
+    },
+    {
+      "id": 298,
+      "text": "Experience has been changed to %dx, Drop to %d%%."
+    },
+    {
+      "id": 299,
+      "text": "Happy Hour has ended"
+    },
+    {
+      "id": 300,
+      "text": "Party Bonus starting in %d minute(s)"
+    },
+    {
+      "id": 301,
+      "text": "Party Bonus Event has started!"
+    },
+    {
+      "id": 302,
+      "text": "Party bonus experience is increased with %dx"
+    },
+    {
+      "id": 303,
+      "text": "Party Bonus Event has ended"
+    },
+    {
+      "id": 304,
+      "text": "Lucky Jewels starting in %d minute(s)"
+    },
+    {
+      "id": 305,
+      "text": "Lucky Jewels event has started!"
+    },
+    {
+      "id": 306,
+      "text": "Jewels success rate increased with %d%%"
+    },
+    {
+      "id": 307,
+      "text": "Lucky Jewels event has ended"
+    },
+    {
+      "id": 308,
+      "text": "You have been successfully resetted."
+    },
+    {
+      "id": 309,
+      "text": "You dont have the required item to reset."
+    },
+    {
+      "id": 310,
+      "text": "You need %dx%s."
+    },
+    {
+      "id": 311,
+      "text": "Your GM status has expired."
+    },
+    {
+      "id": 312,
+      "text": "Warning! Afk is not allowed here!"
+    },
+    {
+      "id": 313,
+      "text": "You have received %d of %d afk warnings."
+    },
+    {
+      "id": 314,
+      "text": "You have received %d of %d afk warnings, warping to town..."
+    },
+    {
+      "id": 315,
+      "text": "You have received %d of %d afk warnings, disconnecting..."
+    },
+    {
+      "id": 316,
+      "text": "You can not trace there."
+    },
+    {
+      "id": 317,
+      "text": "You can trace again in %d second(s)."
+    },
+    {
+      "id": 318,
+      "text": "%d credits has been added to your account."
+    },
+    {
+      "id": 319,
+      "text": "You must be at least level %d to teleport there."
+    },
+    {
+      "id": 320,
+      "text": "Reset skills command is disabled."
+    },
+    {
+      "id": 321,
+      "text": "You must be at least level %d to reset your skills."
+    },
+    {
+      "id": 322,
+      "text": "You need %d zen to reset your skills."
+    },
+    {
+      "id": 323,
+      "text": "Only Game Masters can use the resetskills command."
+    },
+    {
+      "id": 324,
+      "text": "You don't have any skills."
+    },
+    {
+      "id": 325,
+      "text": "Your skills has been successfully resetted."
+    },
+    {
+      "id": 326,
+      "text": "Lucky Mixes starting in %d minute(s)"
+    },
+    {
+      "id": 327,
+      "text": "Lucky Mixes event has started!"
+    },
+    {
+      "id": 328,
+      "text": "Chaos Mix +10 increased with %d%%, +11 with %d%%"
+    },
+    {
+      "id": 329,
+      "text": "Lucky Mixes event has ended"
+    }
+  ]
+}
