@@ -30,6 +30,7 @@ import { merchantsFromSpawns, merchantPacket, type Merchant } from "./merchants.
 import { readFile } from "node:fs/promises";
 import { resolve } from "node:path";
 import { appearance, type Hero } from "./character-packets.ts";
+import { readGates, gateDestination, gateRequiredLevel, type Gate } from "./gates.ts";
 export interface Actor {
   id: number;
   hero: Hero;
@@ -53,6 +54,8 @@ export interface Actor {
   spellCost?: (cost: SpellCost) => Promise<boolean>;
   combatCost?: (cost: CombatCost) => Promise<boolean>;
   awardExperience?: (award: ExperienceAward, immediate: boolean) => Promise<void> | void;
+  /** Source RegenOk: set by a gate reply until the client acknowledges with F3/12. */
+  travel?: boolean;
 }
 type Cell = { x: number; y: number; direction: number };
 type Route = { nodes: Cell[]; virtualAt: number; stepAt: number; index: number };
@@ -78,6 +81,8 @@ export class World {
   readonly monsters = new Map<number, Monster>();
   readonly unplacedMonsterSpawns: MonsterSpawn[] = [];
   readonly merchants = new Map<number, Merchant>();
+  private gates: ReadonlyMap<number, Readonly<Gate>> = new Map();
+  private gateRandom: () => number = () => Math.floor(Math.random() * 32768);
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly restRecovery: RestRecovery;
@@ -190,6 +195,7 @@ export class World {
     monsterDrops = readMonsterDropSettings(),
     skillsDirectory = "config/skills",
     attackSpeed = readAttackSpeedSettings(),
+    gatesDirectory = "config/gates",
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -230,6 +236,7 @@ export class World {
         world.monsters.set(monster.id, monster);
     }
     world.enableMonsterDrops(resources.definitions, monsterDrops);
+    world.enableGates(await readGates(gatesDirectory));
     return world;
   }
   enableMonsterDrops(
@@ -319,6 +326,8 @@ export class World {
   private visible(a: Actor, b: Actor) {
     return (
       a !== b &&
+      !a.travel &&
+      !b.travel &&
       a.hero.MapNumber === b.hero.MapNumber &&
       Math.abs(a.hero.MapPosX - b.hero.MapPosX) <= 15 &&
       Math.abs(a.hero.MapPosY - b.hero.MapPosY) <= 15
@@ -327,6 +336,7 @@ export class World {
   combatTarget(actor: Actor, id: number) {
     const monster = this.monsters.get(id),
       h = actor.hero;
+    if (actor.travel) return null;
     if (
       !monster ||
       monster.life <= 0 ||
@@ -467,6 +477,7 @@ export class World {
     const m = this.merchants.get(id),
       h = actor.hero;
     return m &&
+      !actor.travel &&
       h.MapNumber === m.map &&
       h.PkLevel <= 4 &&
       Math.abs(h.MapPosX - m.x) <= 5 &&
@@ -475,8 +486,13 @@ export class World {
       : null;
   }
   private refresh() {
-    this.ground.refresh(this.actors);
+    this.ground.refresh(
+      [...this.actors.values()].some((a) => a.travel)
+        ? new Map([...this.actors].filter(([, a]) => !a.travel))
+        : this.actors,
+    );
     for (const actor of this.actors.values()) {
+      if (actor.travel) continue;
       const nearby = [...this.merchants.values()].filter(
         (m) =>
           m.map === actor.hero.MapNumber &&
@@ -675,7 +691,7 @@ export class World {
     actor.send(Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, actor.hero.MapPosX, actor.hero.MapPosY]));
   }
   setPosition(actor: Actor, packet: Buffer) {
-    if (actor.hero.Life <= 0) return;
+    if (actor.hero.Life <= 0 || actor.travel) return;
     this.sync(actor);
     const x = packet[3]!,
       y = packet[4]!,
@@ -697,7 +713,7 @@ export class World {
     this.broadcast(actor, Buffer.from([0xc1, 7, 0x11, actor.id >>> 8, actor.id & 255, x, y]));
   }
   move(actor: Actor, packet: Buffer) {
-    if (actor.hero.Life <= 0) return;
+    if (actor.hero.Life <= 0 || actor.travel) return;
     if (packet.length < 6) throw Error("Invalid movement packet");
     const count = packet[5]! & 15,
       dir = packet[5]! >> 4;
@@ -733,6 +749,114 @@ export class World {
     this.routes.set(actor, { nodes, virtualAt, stepAt: this.clock(), index: 0 });
     this.refresh();
     this.broadcast(actor, Buffer.from([0xc1, 8, 0x10, actor.id >>> 8, actor.id & 255, x, y, dir << 4]));
+  }
+  enableGates(gates: ReadonlyMap<number, Readonly<Gate>>, random?: () => number) {
+    this.gates = gates;
+    if (random) this.gateRandom = random;
+  }
+  /** CGTeleportRecv nonzero branch: CheckGateLevel, then gObjMoveGate. Unconfirmed
+   * source quirks are documented in COMBAT.md. Returns whether the actor moved. */
+  moveGate(actor: Actor, number: number, busy = false) {
+    if (this.actors.get(actor.id) !== actor) throw Error("Stale gate actor");
+    this.sync(actor);
+    const h = actor.hero,
+      entry = this.gates.get(number),
+      reply = (map: number, x: number, y: number, direction: number) =>
+        actor.send(Buffer.from([0xc1, 8, 0x1c, number, map, x, y, direction])),
+      clear = () => {
+        actor.visible.clear();
+        this.monsterViews.delete(actor);
+        this.merchantViews.delete(actor);
+        this.ground.forget(actor);
+      },
+      // gObjMoveGateFail: stay in place, rebuild the viewport after the client acknowledges.
+      fail = () => {
+        clear();
+        actor.travel = true;
+        reply(h.MapNumber, h.MapPosX, h.MapPosY, h.MapDir);
+        this.refresh();
+        return false;
+      };
+    if (
+      !entry ||
+      h.MapNumber !== entry.map ||
+      h.cLevel < gateRequiredLevel(entry, h.Class >> 4 === 3) ||
+      !this.inGate(actor, entry)
+    ) {
+      clear();
+      reply(h.MapNumber, h.MapPosX, h.MapPosY, h.MapDir);
+      this.refresh();
+      return false;
+    }
+    // Devil Square invitations are not implemented, so gates 58..61 stay silently unavailable.
+    if (number >= 58 && number <= 61) return false;
+    if (actor.travel) return fail();
+    const destination = gateDestination(this.gates, number, this.gateRandom, this.terrain.get(0));
+    if (!destination) return fail();
+    const slot = (at: number) => {
+        const bytes = Buffer.from(h.Inventory.slice(at * 20, at * 20 + 20), "hex");
+        return bytes[0]! | ((bytes[7]! & 128) << 1);
+      },
+      helper = slot(8),
+      wing = slot(7),
+      rings = [slot(9), slot(10)];
+    if (destination.map === 7 && (helper === 13 * 32 + 2 || helper === 13 * 32 + 3)) return fail();
+    if (
+      destination.map === 10 &&
+      ((helper !== 13 * 32 + 3 && (wing < 12 * 32 || wing > 12 * 32 + 6)) ||
+        helper === 13 * 32 + 2 ||
+        rings.includes(13 * 32 + 10))
+    )
+      return fail();
+    const required = gateRequiredLevel(this.gates.get(destination.gate)!, h.Class >> 4 === 3);
+    if (
+      busy ||
+      h.Life <= 0 ||
+      (required !== 0 && h.cLevel < required) ||
+      !this.valid(destination.map, destination.x, destination.y)
+    )
+      return fail();
+    actor.rest = undefined;
+    actor.viewState = 0;
+    h.MapNumber = destination.map;
+    h.MapPosX = destination.x;
+    h.MapPosY = destination.y;
+    h.MapDir = destination.direction & 7;
+    actor.revision++;
+    this.routes.set(actor, {
+      nodes: [{ x: destination.x, y: destination.y, direction: h.MapDir }],
+      virtualAt: this.clock(),
+      stepAt: this.clock(),
+      index: 0,
+    });
+    clear();
+    actor.travel = true;
+    reply(destination.map, destination.x, destination.y, destination.direction);
+    this.refresh();
+    return true;
+  }
+  /** F3/12 after a gate reply: the client has loaded the map, so rebuild the viewport. */
+  travelReady(actor: Actor) {
+    if (this.actors.get(actor.id) !== actor || !actor.travel) return;
+    actor.travel = false;
+    this.refresh();
+  }
+  /** gObjMoveIsInRect: current cell, or cells of the current path reached within two 200ms steps. */
+  private inGate(actor: Actor, gate: Readonly<Gate>) {
+    const inside = (x: number, y: number) =>
+        x >= gate.startX - 5 && x <= gate.endX + 5 && y >= gate.startY - 5 && y <= gate.endY + 5,
+      h = actor.hero;
+    if (inside(h.MapPosX, h.MapPosY)) return true;
+    const route = this.routes.get(actor);
+    if (!route) return false;
+    const now = this.clock();
+    let at = route.stepAt;
+    for (let i = route.index + 1; i < route.nodes.length; i++) {
+      at += route.nodes[i]!.direction % 2 === 0 ? 520 : 400;
+      if (at - now > 400) break;
+      if (inside(route.nodes[i]!.x, route.nodes[i]!.y)) return true;
+    }
+    return false;
   }
   turn(actor: Actor, packet: Buffer) {
     if (packet.length !== 5 || packet[3]! > 7 || ![102, 108, 109, 110].includes(packet[4]!))

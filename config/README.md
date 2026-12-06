@@ -16,6 +16,10 @@ source, set `MU_CONFIG_SOURCE` for that command. Original sources stay read-only
   monster visibility is active; AI/combat/events
   remain pending. Edit directly and recreate GameServer; config:import does not
   replace these files. Field guide and placement limits: docs/MONSTERS.md.
+- `gates/`: Gate.json holds the 83 gate.txt rows as named fields (flag, map, start/end
+  rectangle, target gate, direction, minimum level). GameServer reads it through a
+  read-only mount (MU_GATES_DIR); edit directly and recreate GameServer. Activation:
+  nonzero C3/1C gate requests (docs/GATES.md).
 - `commands/`: ResetSystem.json and GrandResetSystem.json contain named reset
   rules matching the original .dat defaults. DataServer loads/validates both at
   startup via a read-only mount. Reset/grandreset execute their supported subsets

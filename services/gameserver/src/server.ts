@@ -153,6 +153,7 @@ export function createGameServer(
             packet[2] === 0x16 ||
             packet[2] === 0x24 ||
             packet[2] === 0x30 ||
+            (packet[2] === 0x1c && packet[3] !== 0) ||
             (packet[2] === 0xf3 && packet[3] === 4))
         ) {
           packet = encodeServerC3(packet, outgoingSequence, profile);
@@ -1729,6 +1730,15 @@ export function createGameServer(
               const spell = spellAttack(plain, wire[0]!);
               if (conversation !== null) return;
               await characters.world.combat.spell(actor, spell.skill, spell.target);
+              return;
+            }
+            if (plain[2] === 0x1c && plain.length === 6 && plain[3] !== 0) {
+              if (plain[4] !== 0 || plain[5] !== 0) throw Error("Invalid gate request");
+              characters.world.moveGate(actor, plain[3]!, conversation !== null || vault !== null);
+              return;
+            }
+            if (plain[2] === 0xf3 && plain[3] === 0x12 && plain.length === 4) {
+              characters.world.travelReady(actor);
               return;
             }
             if (plain[2] === 0x10) {

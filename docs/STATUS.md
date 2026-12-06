@@ -1,5 +1,14 @@
 # Current status
 
+- M6 gates: C3/1C nonzero requests now warp between maps from
+  config/gates/Gate.json (83 named source rows) with CheckGateLevel/
+  gObjMoveGate refusals, Atlans/Icarus item rules, source GetGate destination
+  RNG, encrypted 1C reply, F3/12 travel gate, peer viewport rebuild and
+  durable map/XY. Focused shared-audio checks (996 compiled GetGate states, five
+  world cases, native encrypted live flow) and TypeScript pass, zero OOM.
+  Teleport skill/Mass Teleport, /move, Devil Square and Blood Castle gates stay
+  pending (docs/GATES.md). Completed task cadence:8/10.
+
 - M6 Poison1: owned targeted Wizard/Soul Master/MG casts now check poison
   resistance before accuracy, skip RNG for active poison and apply the 20-call
   status only after atomic MP/AG/staff cost, never refreshing it across waits.

@@ -77,7 +77,7 @@ Event and other text .dat configuration tables migrate to JSON as their systems
 are implemented. Command switches/syntax stay in .env. See CONFIGURATION.md for
 activation status. Hot reload remains separate future work.
 
-M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
+Nonzero gate warps between maps are active (docs/GATES.md); skill Teleport and /move remain pending. M6 is partial: normal monster JSON/spawn/viewport and roaming with bounded path
 workers plus ordinary PvE damage/death/durable kill EXP and normal monster
 respawn are active. Normal targeting/chase is active. Ordinary monster attacks
 are opt-in via MU_MONSTER_ATTACKS_ENABLED=0 by default: durable HP/armor wear,

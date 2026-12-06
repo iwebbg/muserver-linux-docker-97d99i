@@ -6,6 +6,33 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "gate-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/gates.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/server.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/tests/gate.test.ts",
+      "services/gameserver/tests/gate-reference.ts",
+      "services/gameserver/tests/gate-travel.test.ts",
+      "services/gameserver/tests/gate-live.test.ts",
+      "tools/testing/limited-check.mjs",
+      "config/gates/Gate.json",
+      "config/README.md",
+      "ROADMAP.md",
+      "docs/GATES.md",
+      "docs/STATUS.md",
+      "docs/CONFIGURATION.md",
+    ],
+  ],
+  gate: [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/gate.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/gate-travel.test.ts"],
+  ],
+  "gate-live": [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/gate-live.test.ts"]],
   "poison-spell-format": [
     [
       process.execPath,

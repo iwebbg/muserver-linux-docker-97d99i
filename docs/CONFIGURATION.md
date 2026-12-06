@@ -91,6 +91,7 @@ operator files; original text files are read-only import/reference inputs.
 | config/shops/shop0..12.json             | DataServer /config/shops, active stock for implemented merchants              |
 | config/eventitembags/eventitembag*.json | GameServer /config/eventitembags mount; validated tables, event drops pending |
 | config/skills/Skill.json                | DataServer/GameServer /config/skills, four targeted Wizard/MG spells          |
+| config/gates/Gate.json                  | GameServer /config/gates (MU_GATES_DIR), 83 named gate rows, active warps     |
 | config/maps/Terrain*.att                | GameServer /config/maps, active terrain                                       |
 
 Compose mounts these folders read-only. Recreate DataServer and GameServer after
