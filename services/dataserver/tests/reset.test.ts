@@ -230,6 +230,7 @@ test(
             r.Resets === 1 &&
             r.LevelUpPoint === 1000 &&
             r.credits === 20 &&
+            r.creditsAdded === 20 &&
             r.revision === 1,
         ),
       );

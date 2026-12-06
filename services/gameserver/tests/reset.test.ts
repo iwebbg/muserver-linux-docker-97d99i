@@ -157,6 +157,16 @@ for (const Class of [0, 16])
         assert.equal(f.resetAttempts.length, 0);
         client.closeNpcConversation();
         assert.equal(await command("/rebirth"), "You have been successfully resetted.");
+        await until(
+          () =>
+            packets.some(
+              (p) =>
+                p[2] === 0x0d &&
+                Buffer.from(decodeSystemNotice(p)!.textBytes).toString("ascii") ===
+                  "20 credits has been added to your account.",
+            ),
+          "MSG318 missing",
+        );
         await until(() => client.snapshot().phase === "characters", "reset must return to actual roster");
         assert.equal(f.resetAttempts.length, 2);
         assert.equal(f.resetAttempts[0]!.request, f.resetAttempts[1]!.request);

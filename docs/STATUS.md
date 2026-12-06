@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MSG318 (task 51): reset/grand reset replies carry creditsAdded and the player gets "%d credits has been added to your account.". DataServer and native live tests updated.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:51/10 (owner-run regression pending).
 - DarksTeam MSG235 (task 50): the non-VIP entry hint now has its first line "You are currently not a vip member." Live test updated.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:50/10 (owner-run regression pending).
 - DarksTeam MSG200 (task 49): /move to Icarus on Uniria answers "...while riding uniria." instead of the generic riding text. Unit tested.

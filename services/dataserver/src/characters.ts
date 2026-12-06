@@ -650,6 +650,8 @@ export class Characters {
       }
       const reply = {
         ...result,
+        /** The credits this reset added to the account (the rule's bonusCredits), for the player's notice. */
+        creditsAdded: result.ok ? result.credits - credits : 0,
         revision: lease.inventory_revision + (result.ok ? 1 : 0),
       };
       if (result.ok) {

@@ -702,3 +702,9 @@ wording is specific to Uniria, and Icarus is the only map that refuses Uniria al
 
 No setting (it follows MU_VIP_ENABLED like the hint). A non-VIP player entering the game while the VIP system is enabled now gets MSG235 "You are currently not a vip member." followed by the existing
 MSG236 "- Use /buyvip ...". Assumption: MSG235 and MSG236 are consecutive lines of one notice (the hyphen continues the first). An expired VIP keeps MSG263 only. Covered by the entry-notice live test.
+
+## Reset credits notice (MSG318)
+
+No setting. After a successful /reset or /grandreset whose rule gives `bonusCredits`, the player gets MSG318 "%d credits has been added to your account." with the credits that reset added (DataServer reply
+field `creditsAdded`, the difference of the account balance; the notice follows the success text and precedes the return to character selection). Assumption: MSG318 is that notice; no other source of
+credits (Sky Event, quests) exists yet. Covered by the DataServer reset test and the native /rebirth live test.
