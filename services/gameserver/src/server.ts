@@ -131,6 +131,7 @@ export function createGameServer(
     vipSettings?: { durationDays: number };
     clearInventoryCommand?: FixedCommandSettings;
     resetSkillsCommand?: FixedCommandSettings;
+    evoCommand?: FixedCommandSettings;
     postCommand?: BroadcastCommandSettings;
     buyCommand?: BroadcastCommandSettings;
     sellCommand?: BroadcastCommandSettings;
@@ -171,6 +172,7 @@ export function createGameServer(
     clearSettings =
       characters?.clearInventoryCommand ??
       readFixedCommand({}, "MU_CLEAR_INVENTORY_COMMAND", { minLevel: 1, price: 100000 }),
+    evoSettings = characters?.evoCommand ?? readFixedCommand({}, "MU_EVO_COMMAND", { minLevel: 150, price: 100000 }),
     resetSkillsSettings =
       characters?.resetSkillsCommand ??
       readFixedCommand({}, "MU_RESETSKILLS_COMMAND", { minLevel: 1, price: 10000000 }),
@@ -388,7 +390,7 @@ export function createGameServer(
       if (closed || closing || actor !== current) return null;
       if (
         typeof result?.ok !== "boolean" ||
-        ((operation === "command-charge" || operation === "reset-skills") &&
+        ((operation === "command-charge" || operation === "reset-skills" || operation === "evolve") &&
           result.Inventory !== current.hero.Inventory) ||
         result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
         !Number.isInteger(result.Money) ||
@@ -2314,6 +2316,62 @@ export function createGameServer(
                 current.hero.Inventory = result.Inventory;
                 send(inventory(current.hero));
                 send(commandNotice(messages.text(110)));
+                return;
+              }
+              const evo = bareCommand(text, commandSyntax.evo);
+              if (evo !== "unsupported") {
+                if (evo === "usage") {
+                  send(commandNotice(`Usage: ${commandSyntax.evo}.`));
+                  return;
+                }
+                const current = actor;
+                if (!evoSettings.enabled) {
+                  send(commandNotice(messages.text(184)));
+                  return;
+                }
+                if (evoSettings.onlyForGm && !isGm(current)) {
+                  send(commandNotice(messages.text(187)));
+                  return;
+                }
+                if (evoSettings.onlyForVips && !vipActive(current.vipUntil)) {
+                  send(commandNotice(messages.text(234)));
+                  return;
+                }
+                if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0) {
+                  send(commandNotice(vault !== null ? messages.text(122) : "Close your NPC window first."));
+                  return;
+                }
+                // The second class: Magic Gladiators (48) have none (MSG190); 1, 17 and 33 are already evolved (MSG191).
+                if (current.hero.Class === 48) {
+                  send(commandNotice(messages.text(190)));
+                  return;
+                }
+                if (![0, 16, 32].includes(current.hero.Class)) {
+                  send(commandNotice(messages.text(191)));
+                  return;
+                }
+                const result = await fixedCharge(
+                  current,
+                  "evolve",
+                  evoSettings,
+                  { level: 185, money: 186, resets: 188, credits: 189 },
+                  "evolve",
+                );
+                if (!result || characters.world.actors.get(current.id) !== current) return;
+                if ((result as { Class?: unknown }).Class !== current.hero.Class + 1) throw Error("Invalid evo reply");
+                // The class is stored: leave the world and return to character selection, like a reset, so the
+                // client reloads the character with its new class.
+                clearInterval(saveTimer);
+                characters.world.remove(current);
+                await flush();
+                const left = await data("leave", { ...lease, name: current.hero.Name, epoch: current.epoch });
+                if (left.ok !== true) throw Error("Evolved character release rejected");
+                actor = null;
+                listed.clear();
+                conversation = null;
+                vault = null;
+                send(commandNotice(messages.text(192)));
+                send(Buffer.from([0xc1, 5, 0xf1, 2, 1]));
                 return;
               }
               const resetSkills = bareCommand(text, commandSyntax.resetSkills);

@@ -27,6 +27,7 @@ export interface CommandSyntax {
   readonly charInfo: string;
   readonly resetSkills: string;
   readonly drop: string;
+  readonly evo: string;
   readonly setLevel: string;
   readonly setZen: string;
 }
@@ -69,6 +70,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     charInfo: syntax("MU_CHARINFO_COMMAND_SYNTAX", "/charinfo"),
     resetSkills: syntax("MU_RESETSKILLS_COMMAND_SYNTAX", "/resetskills"),
     drop: syntax("MU_DROP_COMMAND_SYNTAX", "/drop"),
+    evo: syntax("MU_EVO_COMMAND_SYNTAX", "/evo"),
     setLevel: syntax("MU_SETLEVEL_COMMAND_SYNTAX", "/setlevel"),
     setZen: syntax("MU_SETZEN_COMMAND_SYNTAX", "/setzen"),
     moveAll: syntax("MU_MOVEALL_COMMAND_SYNTAX", "/moveall"),
@@ -101,6 +103,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.charInfo,
     result.resetSkills,
     result.drop,
+    result.evo,
     result.setLevel,
     result.setZen,
     result.moveAll,

@@ -715,3 +715,10 @@ MU_SETLEVEL_COMMAND_ENABLED / _SYNTAX and MU_SETZEN_COMMAND_ENABLED / _SYNTAX (1
 Only a Game Master (CtlCode 8 or a GMSystem.json row) whose row has setlevel / setzen = 1. DarksTeam Messages.ini has no texts for these two commands, so the notices are plain English. The change is a durable
 DataServer write (name may be offline). /setlevel also sets Experience to the start of that level; stats, free points and vitals stay as they are (assumption). An online target is disconnected after the
 write and re-enters with the stored values (assumption: its live copy is not edited). Live tested with a native client.
+
+## /evo (Commands.ini [EvoCommand])
+
+MU_EVO_COMMAND_ENABLED / _MIN_LEVEL / _PRICE / _ONLY_FOR_GM / _ONLY_FOR_VIPS / _MIN_RESETS / _REQUIRED_CREDITS / _SYNTAX (1 / 150 / 100000 / 0 / 0 / 0 / 0 / /evo, the DarksTeam values). As described by the owner,
+`/evo` changes the class to its second form for the fee: Dark Wizard 0 -> Soul Master 1, Dark Knight 16 -> Blade Knight 17, Fairy Elf 32 -> Muse Elf 33, in one fenced DataServer transaction with the
+Zen debit. Messages MSG184-192: disabled, level, Zen, GM only, resets, credits, MSG190 for Magic Gladiators (no second class), MSG191 for an already evolved class, MSG192 on success. Assumptions: only the
+Class changes (stats, skills and quest bytes are kept), and the player is returned to character selection like after a reset so the client reloads the new class. Live tested with a native client.

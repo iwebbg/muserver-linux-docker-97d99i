@@ -45,6 +45,7 @@ test("syntax fallback uses DarksTeam defaults; blanks/trailing source spaces wor
     charInfo: "/charinfo",
     resetSkills: "/resetskills",
     drop: "/drop",
+    evo: "/evo",
     setLevel: "/setlevel",
     setZen: "/setzen",
     moveAll: "/moveall",

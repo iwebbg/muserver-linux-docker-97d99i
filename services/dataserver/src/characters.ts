@@ -1639,6 +1639,15 @@ export class Characters {
       return Buffer.from(template.MagicList);
     });
   }
+  /** /evo: the fixed charge, and on success the character changes to its second class (Dark Wizard 0 -> Soul
+   * Master 1, Dark Knight 16 -> Blade Knight 17, Fairy Elf 32 -> Muse Elf 33). Any other class is refused 409:
+   * the GameServer answers Magic Gladiators and already evolved characters before it asks. */
+  async evolve(input: ChargeInput) {
+    return this.fixedCharge("evolve", "evolved", "evolve", input, undefined, undefined, undefined, (hero) => {
+      if (![0, 16, 32].includes(hero.Class)) throw new DataFailure(409);
+      return hero.Class + 1;
+    });
+  }
   /** /buyvip: the fenced charge with the MU_VIP_* gates (level, resets, grand resets, credits threshold, zen);
    * an active VIP is refused with its expiry as the limit, a purchase sets IsVip and VipExpirationTime (now + days).
    * The request carries only the lease and the fences: every number comes from the DataServer's own settings. */
@@ -1671,6 +1680,7 @@ export class Characters {
     effect?: (inventory: Buffer) => Buffer,
     purchase?: VipSettings,
     magic?: (hero: { Class: number }) => Buffer,
+    evolve?: (hero: { Class: number }) => number,
   ) {
     const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
     if (
@@ -1734,7 +1744,8 @@ export class Characters {
           !lease.item_operation_hash.equals(digest) ||
           cached?.Inventory !== inventory ||
           cached.Money !== hero.Money ||
-          (magic && cached.MagicList !== hero.MagicList.toString("hex"))
+          (magic && cached.MagicList !== hero.MagicList.toString("hex")) ||
+          (evolve && cached.Class !== hero.Class)
         )
           throw new DataFailure(409);
         return cached;
@@ -1788,6 +1799,7 @@ export class Characters {
         revision = lease.inventory_revision + (ok ? 1 : 0),
         next = ok && effect ? effect(hero.Inventory) : hero.Inventory,
         nextMagic: Buffer | undefined = magic ? (ok ? magic(hero) : hero.MagicList) : undefined,
+        nextClass: number | undefined = evolve ? (ok ? evolve(hero) : hero.Class) : undefined,
         reply = {
           ok,
           reason,
@@ -1796,9 +1808,17 @@ export class Characters {
           Inventory: next.toString("hex"),
           revision,
           ...(nextMagic ? { MagicList: nextMagic.toString("hex") } : {}),
+          ...(nextClass !== undefined ? { Class: nextClass } : {}),
           ...(purchase ? { vipUntil: vipUntil ?? (vip ? hero.VipExpirationTime : 0) } : {}),
         };
-      if (ok && (input.price > 0 || next !== hero.Inventory || vipUntil !== null || nextMagic !== undefined))
+      if (
+        ok &&
+        (input.price > 0 ||
+          next !== hero.Inventory ||
+          vipUntil !== null ||
+          nextMagic !== undefined ||
+          nextClass !== undefined)
+      )
         await trx("Character")
           .where({ AccountID: input.account, Name: input.name })
           .update({
@@ -1806,6 +1826,7 @@ export class Characters {
             ...(next !== hero.Inventory ? { Inventory: next } : {}),
             ...(nextMagic && !nextMagic.equals(hero.MagicList) ? { MagicList: nextMagic } : {}),
             ...(vipUntil !== null ? { IsVip: 1, VipExpirationTime: vipUntil } : {}),
+            ...(nextClass !== undefined && nextClass !== hero.Class ? { Class: nextClass } : {}),
           });
       await trx
         .withSchema("mu_runtime")

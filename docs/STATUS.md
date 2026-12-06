@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam /evo (task 55): MU_EVO_COMMAND_* settings, fenced class change with fee (DataServer evolve), MSG184-192, return to character selection. Live native-client test (success, level, Zen, evolved, Magic Gladiator).
+  Focused shared-audio tests, compose and TypeScript pass. Completed task cadence:55/10 (owner-run regression pending).
 - DarksTeam /setlevel and /setzen (tasks 53 and 54): GM commands with a durable DataServer write (set-character-value), MU_SETLEVEL_/MU_SETZEN_ settings, GMSystem permissions. Live native-client test.
   Focused shared-audio tests, compose and TypeScript pass. Completed task cadence:54/10 (owner-run regression pending).
 - DarksTeam reset required item (task 52): requireItem consumes `requiredItem` count from the bag on /reset and /grandreset (MSG309/310); stacking items stay unsupported. Rule-function and message tests; no live DB test of the deletion.
