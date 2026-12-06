@@ -1,5 +1,12 @@
 # Current status
 
+- M5 trade service (trade-service.ts, world.ts; not yet routed to the socket or durable): request/invitation,
+  answer, 5 s timeout, window with 32 offer cells (8x4, bag slots only), money offer (cap 100,000,000), ready flags,
+  cancel and disconnect. Both ready flags call a settlement hook that fails closed (result 2) until the DataServer
+  swap exists. Every offer or money change resets both ready flags (the source only did so on withdrawal) and a
+  request needs a nearby target (SOURCE_BUG_FIXES.md). Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:6/10.
+
 - M5 trade packets (trade-packets.ts, not yet routed): server 0x36 invitation (the only encrypted C3), 0x37 response
   (20 bytes: result, name, level LE16, guild LE32), 0x38/0x39 partner offer cells (32 = 8x4), 0x3A/0x3B money, 0x3C
   ready, 0x3D result; client parsers for C3 0x36/0x3C/0x3D and plain 0x37/0x3A with the 100,000,000 money cap in the

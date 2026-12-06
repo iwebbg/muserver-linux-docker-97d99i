@@ -15,6 +15,8 @@ export interface PartyHost {
   /** Same-map viewport distance (the client only lists nearby players; the source accepted any index). */
   near(a: Actor, b: Actor): boolean;
   sync(actor: Actor): void;
+  /** Another interface (an open trade) keeps the actor from taking a party request. */
+  busy?(actor: Actor): boolean;
 }
 /** ProtocolParty.cpp request/answer/list/remove over one authoritative party book. Corrections of the
  * source are listed in docs/SOURCE_BUG_FIXES.md: the invitee must be nearby, an answer must match a real
@@ -31,6 +33,13 @@ export class PartyService {
   private live(actor: Actor) {
     return this.host.actors.get(actor.id) === actor && actor.hero.Life > 0 && !actor.travel;
   }
+  private busy(actor: Actor) {
+    return actor.busy?.() === true || this.host.busy?.(actor) === true;
+  }
+  /** An unanswered party request involves the actor (the shared interface slot of the source). */
+  hasPending(actor: Actor) {
+    return this.pending.has(actor);
+  }
   private result(actor: Actor, code: number) {
     actor.send(partyResultPacket(code));
   }
@@ -39,7 +48,7 @@ export class PartyService {
     if (!this.live(actor)) return;
     const target = this.host.actors.get(targetId);
     if (!target || target === actor || !this.host.near(actor, target)) return this.result(actor, 3);
-    if (!this.live(target) || actor.busy?.() || target.busy?.()) return this.result(actor, 0);
+    if (!this.live(target) || this.busy(actor) || this.busy(target)) return this.result(actor, 0);
     const own = this.book.partyOf(actor);
     if (own && !this.book.isLeader(actor)) return this.result(actor, 0);
     if (this.pending.has(actor)) return;

@@ -62,9 +62,9 @@ export function tradeOkPacket(flag: number) {
   if (flag !== 0 && flag !== 1 && flag !== 2) throw Error("Invalid trade ready flag");
   return Buffer.from([0xc1, 4, 0x3c, flag]);
 }
-/** SC [0x3D] CGTradeResult: 0 cancelled, 1 completed, 2 an inventory had no room. */
+/** SC [0x3D] CGTradeResult: 0 cancelled, 1 completed, 2 an inventory had no room, 3 the request timed out. */
 export function tradeResultPacket(result: number) {
-  if (result !== 0 && result !== 1 && result !== 2) throw Error("Invalid trade result");
+  if (!Number.isInteger(result) || result < 0 || result > 3) throw Error("Invalid trade result");
   return Buffer.from([0xc1, 4, 0x3d, result]);
 }
 /** CS C3 C1/5/36: the target's actor index. */

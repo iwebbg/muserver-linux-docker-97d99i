@@ -49,7 +49,7 @@ test("server trade packets match the source layouts and the unchanged web client
   });
   for (const flag of [0, 1, 2])
     assert.deepEqual(decodeTradeEvent(tradeOkPacket(flag)), { kind: "ready", result: flag });
-  for (const result of [0, 1, 2])
+  for (const result of [0, 1, 2, 3])
     assert.deepEqual(decodeTradeEvent(tradeResultPacket(result)), { kind: "finished", result });
   for (const bad of [
     () => tradeInvitationPacket("has space"),
@@ -58,7 +58,7 @@ test("server trade packets match the source layouts and the unchanged web client
     () => tradeOtherAddPacket(0, Buffer.alloc(9)),
     () => tradeOtherMoneyPacket(100_000_001),
     () => tradeOkPacket(3),
-    () => tradeResultPacket(3),
+    () => tradeResultPacket(4),
     () => tradeMoneyResultPacket(2),
   ])
     assert.throws(bad);

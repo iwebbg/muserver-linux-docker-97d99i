@@ -35,6 +35,7 @@ import { appearance, type Hero } from "./character-packets.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import { spellVitals } from "./spell-cost.ts";
 import { PartyService } from "./party-service.ts";
+import { TradeService, type TradeSettlement } from "./trade-service.ts";
 import { readGates, gateDestination, gateRequiredLevel, type Gate } from "./gates.ts";
 export interface Actor {
   id: number;
@@ -84,6 +85,9 @@ export class World {
   readonly gameplay: GameplaySettings;
   readonly combat: PveCombat;
   readonly parties: PartyService;
+  readonly trades: TradeService;
+  /** Durable settlement of an agreed trade; installed by the socket owner. */
+  tradeSettle?: (settlement: TradeSettlement) => Promise<1 | 2>;
   private partyLifeAt = 0;
   private readonly skillDefinitions: ReadonlyMap<number, SkillDefinition>;
   private monsterRewards: MonsterRewards | undefined;
@@ -146,6 +150,24 @@ export class World {
         actors: this.actors,
         near: (a, b) => this.visible(a, b),
         sync: (a) => this.sync(a),
+        busy: (a) => this.trades.has(a),
+      },
+      clock,
+    );
+    this.trades = new TradeService(
+      {
+        actors: this.actors,
+        near: (a, b) => this.visible(a, b),
+        sync: (a) => this.sync(a),
+        busy: (a) => a.busy?.() === true || this.parties.hasPending(a),
+        item: (a, slot) => {
+          if (!Number.isInteger(slot) || slot < 12 || slot > 75) return null;
+          const bytes = Buffer.from(a.hero.Inventory, "hex").subarray(slot * 10, slot * 10 + 10);
+          if (bytes.length !== 10 || (bytes[0] === 255 && (bytes[7]! & 128) !== 0)) return null;
+          const definition = this.itemDefinitions.get(bytes[0]! | ((bytes[7]! & 128) << 1));
+          return definition ? { bytes: Buffer.from(bytes), width: definition.width, height: definition.height } : null;
+        },
+        settle: (settlement) => (this.tradeSettle ? this.tradeSettle(settlement) : Promise.resolve(2)),
       },
       clock,
     );
@@ -342,6 +364,7 @@ export class World {
       this.combatProfiles.delete(actor);
       this.combat.forgetShield(actor);
       this.parties.forget(actor);
+      this.trades.forget(actor);
       this.merchantViews.delete(actor);
       this.monsterViews.delete(actor);
       this.actors.delete(actor.id);
@@ -684,6 +707,7 @@ export class World {
     this.harden.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet));
     this.combat.tickShields();
     this.parties.tick();
+    this.trades.tick();
     if (lifecycleAt - this.partyLifeAt >= 1000 || lifecycleAt < this.partyLifeAt) {
       this.partyLifeAt = lifecycleAt;
       this.parties.lifeTick();
