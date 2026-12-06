@@ -1,5 +1,10 @@
 # Current status
 
+- DataServer `move-charge` operation for /move: checks the destination's level, resets, grand resets and VIP gates
+  and debits the price in one fenced, replay-safe transaction; a refusal names the missing value as `limit` and
+  changes nothing. Not called by the GameServer yet. Focused shared-audio test and TypeScript pass. Completed task
+  cadence:9/10.
+
 - /move data: config/commands/MoveSystem.json holds the 24 rows of DTData/MoveSystem.dat as named fields (name, map,
   x/y/x2/y2 corners in either order, minLevel, price, minResets, minGrandResets, vipOnly) with a validating loader
   (`readMoveSystem`). The command itself (price debit, level/reset/VIP gates, riding/transformed/wings rules and

@@ -1297,6 +1297,126 @@ export class Characters {
       return reply;
     });
   }
+  /** /move: checks the destination's level, reset, grand reset and VIP gates against the durable character and
+   * debits the price in one fenced transaction. The caller warps only after an ok reply. A refusal names the
+   * value it needs as `limit` and changes nothing. */
+  async moveCharge(
+    input: Lease & {
+      name: string;
+      epoch: string;
+      request: string;
+      revision: number;
+      inventoryHash: string;
+      destination: string;
+      price: number;
+      minLevel: number;
+      minResets: number;
+      minGrandResets: number;
+      vipOnly: 0 | 1;
+    },
+  ) {
+    const bounded = (n: unknown, max: number) => Number.isInteger(n) && (n as number) >= 0 && (n as number) <= max;
+    if (
+      typeof input?.request !== "string" ||
+      !/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/.test(input.request) ||
+      !Number.isSafeInteger(input.revision) ||
+      input.revision < 0 ||
+      typeof input.inventoryHash !== "string" ||
+      !/^[a-f0-9]{64}$/.test(input.inventoryHash) ||
+      typeof input.destination !== "string" ||
+      !/^[a-z][a-z0-9]{0,23}$/.test(input.destination) ||
+      !bounded(input.price, 2000000000) ||
+      !bounded(input.minLevel, 400) ||
+      !bounded(input.minResets, 2147483647) ||
+      !bounded(input.minGrandResets, 2147483647) ||
+      (input.vipOnly !== 0 && input.vipOnly !== 1)
+    )
+      throw new DataFailure(400);
+    const digest = createHash("sha256")
+      .update(
+        JSON.stringify([
+          "move-charge",
+          input.name,
+          input.epoch,
+          input.revision,
+          input.inventoryHash,
+          input.destination,
+          input.price,
+          input.minLevel,
+          input.minResets,
+          input.minGrandResets,
+          input.vipOnly,
+        ]),
+      )
+      .digest();
+    return this.db.transaction(async (trx) => {
+      const lease = await this.lease(trx, input);
+      if (lease.character_name !== input.name || lease.character_epoch !== input.epoch) throw new DataFailure(403);
+      const hero = await trx("Character").where({ AccountID: input.account, Name: input.name }).forUpdate().first();
+      if (
+        !hero ||
+        hero.DbVersion !== 1 ||
+        !Buffer.isBuffer(hero.Inventory) ||
+        hero.Inventory.length !== 760 ||
+        !Number.isInteger(hero.Money) ||
+        hero.Money < 0 ||
+        hero.Money > 2000000000
+      )
+        throw new DataFailure(409);
+      const inventory = hero.Inventory.toString("hex");
+      if (lease.item_operation_id === input.request) {
+        const cached = lease.item_operation_result;
+        if (
+          !Buffer.isBuffer(lease.item_operation_hash) ||
+          !lease.item_operation_hash.equals(digest) ||
+          cached?.Inventory !== inventory ||
+          cached.Money !== hero.Money
+        )
+          throw new DataFailure(409);
+        return cached;
+      }
+      if (
+        lease.inventory_revision !== input.revision ||
+        lease.inventory_revision >= 2147483647 ||
+        createHash("sha256").update(hero.Inventory).digest("hex") !== input.inventoryHash
+      )
+        throw new DataFailure(409);
+      const vip =
+        hero.IsVip === 1 &&
+        Number.isInteger(hero.VipExpirationTime) &&
+        hero.VipExpirationTime >
+          Number((await trx.raw("SELECT extract(epoch from clock_timestamp()) AS now")).rows[0].now);
+      const [reason, limit] =
+        hero.cLevel < input.minLevel
+          ? ["level", input.minLevel]
+          : (hero.Resets ?? 0) < input.minResets
+            ? ["resets", input.minResets]
+            : (hero.GrandResets ?? 0) < input.minGrandResets
+              ? ["grand_resets", input.minGrandResets]
+              : input.vipOnly === 1 && !vip
+                ? ["vip", null]
+                : hero.Money < input.price
+                  ? ["money", input.price]
+                  : ["moved", null];
+      const ok = reason === "moved",
+        Money = hero.Money - (ok ? input.price : 0),
+        revision = lease.inventory_revision + (ok ? 1 : 0),
+        reply = { ok, reason, limit, Money, Inventory: inventory, revision };
+      if (ok && input.price > 0)
+        await trx("Character").where({ AccountID: input.account, Name: input.name }).update({ Money });
+      await trx
+        .withSchema("mu_runtime")
+        .table("session_leases")
+        .where("account_id", input.account)
+        .update({
+          inventory_revision: revision,
+          item_operation_id: input.request,
+          item_operation_hash: digest,
+          item_operation_result: JSON.stringify(reply),
+        });
+      return reply;
+    });
+  }
   /** UserMagic gObjSecondDurDown: the worn wing loses one durability point. The caller counts the source's
    * 565 ten-second calls; the durable change is fenced like the other single-item operations and refused
    * (no change, no revision) when no plain first-generation wing with durability is worn. */
