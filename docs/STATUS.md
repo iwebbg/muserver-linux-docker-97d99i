@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam EventManager + Happy Hour (task 39): config/events/EventManager.json schedule, MU_EVENT_MANAGER__/MU_HAPPY_HOUR__; experience and drop bonuses with MSG297-299. Unit and live tested (the live test drives a fake clock). Also fixed: messages.text printed %% literally;
+  the time-command test expected the old settings. Focused shared-audio tests and TypeScript pass. Completed task cadence:39/10 (owner-run regression pending).
 - DarksTeam ItemDropRate.txt (task 38): the table rows now add extra item piles to real kills. Live kill test. Focused shared-audio tests and TypeScript pass.
   Completed task cadence:38/10 (owner-run regression pending).
 - DarksTeam ItemDropRate.txt table (task 37): config/monsters/ItemDropRate.json (65 rows as named fields), parser, start-up validation against the item tables and the per-kill roll (rollItemDrops). Unit tested; not yet wired into kills (task 38).

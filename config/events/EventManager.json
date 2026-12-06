@@ -1,0 +1,67 @@
+{
+  "events": [
+    {
+      "event": 0,
+      "dayOfMonth": null,
+      "dayOfWeek": null,
+      "month": null,
+      "year": null,
+      "hour": 21,
+      "minute": 0
+    },
+    {
+      "event": 0,
+      "dayOfMonth": null,
+      "dayOfWeek": 7,
+      "month": null,
+      "year": null,
+      "hour": 19,
+      "minute": 0
+    },
+    {
+      "event": 0,
+      "dayOfMonth": null,
+      "dayOfWeek": 1,
+      "month": null,
+      "year": null,
+      "hour": 19,
+      "minute": 0
+    },
+    {
+      "event": 1,
+      "dayOfMonth": null,
+      "dayOfWeek": null,
+      "month": null,
+      "year": null,
+      "hour": 12,
+      "minute": 0
+    },
+    {
+      "event": 2,
+      "dayOfMonth": null,
+      "dayOfWeek": null,
+      "month": null,
+      "year": null,
+      "hour": 19,
+      "minute": 0
+    },
+    {
+      "event": 3,
+      "dayOfMonth": null,
+      "dayOfWeek": null,
+      "month": null,
+      "year": null,
+      "hour": 15,
+      "minute": 0
+    },
+    {
+      "event": 4,
+      "dayOfMonth": null,
+      "dayOfWeek": null,
+      "month": null,
+      "year": null,
+      "hour": 10,
+      "minute": 0
+    }
+  ]
+}

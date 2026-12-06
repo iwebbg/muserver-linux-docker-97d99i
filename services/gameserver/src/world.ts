@@ -1,3 +1,5 @@
+import { EventManager } from "./event-manager.ts";
+import { readEventSettings } from "./config/events.ts";
 import type { ItemDropRule } from "./config/item-drops.ts";
 import type { ExcellentOptionRange } from "./monster-drop.ts";
 import { withWeaponSkills } from "./weapon-skills.ts";
@@ -127,6 +129,7 @@ export class World {
   /** ZenDropSystem rows (operator JSON); none by default. */
   zenDrops: readonly ZenDropRule[] = [];
   itemDrops: readonly ItemDropRule[] = [];
+  events = new EventManager(readEventSettings());
   excellentOptions: ExcellentOptionRange | undefined;
   /** Dynamic / map-bonus experience tables (operator JSON); defaults to none. */
   experienceRules = new ExperienceRules();

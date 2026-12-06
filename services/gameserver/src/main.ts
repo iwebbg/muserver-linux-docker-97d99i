@@ -17,6 +17,8 @@ import { readPotionSettings } from "./config/potions.ts";
 import { readEntryNotices } from "./entry-notices.ts";
 import { readKillerRules, readMaxOnline, readVaultMaxZen } from "./entry-notices.ts";
 import { readItemDrops, validateItemDrops } from "./config/item-drops.ts";
+import { EventManager } from "./event-manager.ts";
+import { readEventSchedule, readEventSettings } from "./config/events.ts";
 import { readNews } from "./config/news.ts";
 import { readAfkSafeZones, readAntiAfkSettings } from "./config/anti-afk.ts";
 import { readMarrySettings } from "./marry-command.ts";
@@ -56,6 +58,9 @@ const world = await World.load(
 world.manaShield = readManaShieldSettings(process.env);
 world.allowKillersToUseShops = readKillerRules(process.env).shops;
 world.excellentOptions = readExcellentOptionRange(process.env);
+world.events = new EventManager(
+  readEventSettings(process.env, await readEventSchedule(process.env.MU_EVENTS_DIR ?? "/config/events")),
+);
 world.itemDrops = validateItemDrops(
   await readItemDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters"),
   world.dropDefinitions(),

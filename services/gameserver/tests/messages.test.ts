@@ -10,6 +10,7 @@ test("the DarksTeam message table loads whole and fills its placeholders in orde
   assert.equal(m.text(81, 9, 5, 1, 2, 26), "The server time is: 09:05, 01.02.26");
   assert.equal(m.text(42, "Someone"), "Someone is offline or doesnt exist.");
   assert.equal(m.text(199), "You cannot move while transformed.");
+  assert.equal(m.text(231, 100), "Bonus drop: +100%", "%% is a literal percent sign");
   assert.throws(() => m.text(1000), /Unknown/);
   assert.throws(() => m.text(116), /Bad message/, "a missing argument");
   assert.throws(() => m.text(1, 5), /Bad message/, "an extra argument");
@@ -91,7 +92,7 @@ test("the time command reads its settings, tells UTC or local time with the Dark
   const { readTimeCommandSettings, timeCommand, timeCommandMessage } = await import("../src/time-command.ts"),
     m = await readMessages(),
     now = new Date(Date.UTC(2026, 11, 6, 9, 5, 7));
-  assert.deepEqual({ ...readTimeCommandSettings({}) }, { enabled: true, type: 0 });
+  assert.deepEqual({ ...readTimeCommandSettings({}) }, { enabled: true, type: 0, onlyForVips: false });
   assert.equal(timeCommandMessage(readTimeCommandSettings({}), m, now), "The server time is: 09:05, 06.12.26");
   assert.match(
     timeCommandMessage(readTimeCommandSettings({ MU_TIME_COMMAND_TYPE: "1" }), m, now),

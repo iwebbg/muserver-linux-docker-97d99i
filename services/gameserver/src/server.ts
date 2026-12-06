@@ -148,6 +148,8 @@ export function createGameServer(
     vaultMaxZen?: number;
     news?: NewsSystem;
     antiAfk?: AntiAfkSettings;
+    /** Test hook: the wall clock the EventManager follows. */
+    eventClock?: () => Date;
     /** Test hook: milliseconds between AFK checks instead of checkMinutes. */
     afkIntervalMs?: number;
     /** Test hook: milliseconds between news sections instead of repeatMinutes. */
@@ -268,6 +270,29 @@ export function createGameServer(
         )
       : undefined;
   newsTimer?.unref();
+  const eventTimer = characters?.world.events.settings.managerEnabled
+    ? setInterval(() => {
+        const w = characters!.world,
+          say = (id: number, ...args: number[]) => {
+            const line = commandNotice(messages.text(id, ...args));
+            for (const other of w.actors.values()) other.send(line);
+          };
+        for (const change of w.events.tick(characters!.eventClock?.() ?? new Date())) {
+          if (change.kind === "happyHour") {
+            if (change.phase === "end") say(299);
+            else {
+              say(297);
+              say(
+                298,
+                w.gameplay.experienceRate + w.events.expBonus,
+                Math.min(100, w.gameplay.itemDropPercent + w.events.dropBonus),
+              );
+            }
+          }
+        }
+      }, 1000)
+    : undefined;
+  eventTimer?.unref();
   const server = createServer((socket) => {
     if (closing || clients.size >= 256) {
       socket.destroy();
@@ -3456,6 +3481,7 @@ export function createGameServer(
       closing = true;
       clearInterval(worldTimer);
       clearInterval(newsTimer);
+      clearInterval(eventTimer);
       await ready.catch(() => {});
       await characters?.world.close();
       const entries = [...clients.entries()];

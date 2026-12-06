@@ -377,6 +377,12 @@ services:
       MU_IS_KICK_DETEC_HACK_COUNT_LIMIT: ${MU_IS_KICK_DETEC_HACK_COUNT_LIMIT-0}
       MU_DETECTED_HACK_KICK_COUNT: ${MU_DETECTED_HACK_KICK_COUNT-15}
       MU_MONSTERS_DIR: /config/monsters
+      MU_EVENTS_DIR: /config/events
+      MU_EVENT_MANAGER_ENABLED: ${MU_EVENT_MANAGER_ENABLED-0}
+      MU_HAPPY_HOUR_ENABLED: ${MU_HAPPY_HOUR_ENABLED-1}
+      MU_HAPPY_HOUR_DURATION: ${MU_HAPPY_HOUR_DURATION-60}
+      MU_HAPPY_HOUR_BONUS_EXP: ${MU_HAPPY_HOUR_BONUS_EXP-400}
+      MU_HAPPY_HOUR_BONUS_DROP: ${MU_HAPPY_HOUR_BONUS_DROP-10}
       MU_MANA_REGEN_ENABLED: ${MU_MANA_REGEN_ENABLED-1}
       MU_MONSTER_ATTACKS_ENABLED: ${MU_MONSTER_ATTACKS_ENABLED-0}
       MU_MONSTER_AI_ENABLED: ${MU_MONSTER_AI_ENABLED-1}
@@ -413,6 +419,7 @@ services:
       - ./config/commands:/config/commands:ro
       - ./config/experience:/config/experience:ro
       - ./config/monsters:/config/monsters:ro
+      - ./config/events:/config/events:ro
       - ./config/maps:/config/maps:ro
       - ./config/eventitembags:/config/eventitembags:ro
       - ${MU_SERVER_DATA_DIR:-./.local/mu-data}:/data/mu:ro

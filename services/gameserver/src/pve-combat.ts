@@ -776,7 +776,8 @@ export class PveCombat {
       baseFor = (member: Actor) => world.experienceRules.baseRate(world.gameplay.experienceRate, ruleAt(member)),
       bonusFor = (member: Actor) =>
         (vipActive(member.vipUntil) ? world.gameplay.vipBonusExperience : 0) +
-        world.experienceRules.mapBonus(ruleAt(member));
+        world.experienceRules.mapBonus(ruleAt(member)) +
+        world.events.expBonus;
     const party = world.parties.book.partyOf(actor),
       near = party
         ? world.parties.book.members(party).filter((m) => {

@@ -28,7 +28,8 @@ export function parseMessages(json: unknown): Messages {
       const template = table.get(id);
       if (template === undefined) throw Error(`Unknown message ${id}`);
       let next = 0;
-      const out = template.replace(/%(02d|d|s)/g, (_, kind: string) => {
+      const out = template.replace(/%(02d|d|s|%)/g, (_, kind: string) => {
+        if (kind === "%") return "%";
         const value = args[next++];
         if (value === undefined || (kind === "s") !== (typeof value === "string")) throw Error(`Bad message ${id}`);
         return kind === "02d" ? String(value).padStart(2, "0") : String(value);

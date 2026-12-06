@@ -139,7 +139,7 @@ export class MonsterRewards {
                 money: death.money,
                 itemRate: monster.attributes.itemRate,
                 moneyRate: monster.attributes.moneyRate,
-                dropPercent: w.gameplay.itemDropPercent,
+                dropPercent: Math.min(100, w.gameplay.itemDropPercent + w.events.dropBonus),
                 moneyBonus: 0,
                 common: this.common.get(monster.attributes.level) ?? [],
                 excellent: this.excellent.get(monster) ?? [],
