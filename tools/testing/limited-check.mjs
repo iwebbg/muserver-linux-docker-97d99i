@@ -501,7 +501,10 @@ const tasks = {
       "docs/STATUS.md",
     ],
   ],
-  "drop-core": [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-drop.test.ts"]],
+  "drop-core": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-drop.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/item-drops.test.ts"],
+  ],
   "drop-core-format": [
     [
       process.execPath,
