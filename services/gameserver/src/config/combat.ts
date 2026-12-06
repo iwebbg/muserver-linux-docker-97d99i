@@ -4,7 +4,7 @@ export interface CombatSettings {
   readonly decTimePerAttackSpeed: number;
 }
 /** commonserver.cfg GameServerInfo, consumed by UserCalc speed-hack threshold.
- * These fields do not by themselves implement the legacy penalty state machine. */
+ * The live ordinary attack/spell paths consume the resulting interval. */
 export function readCombatSettings(env: NodeJS.ProcessEnv = {}): CombatSettings {
   const integer = (name: string, fallback: number) => {
     const text = env[name] ?? String(fallback);

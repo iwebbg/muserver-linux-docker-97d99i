@@ -1,3 +1,6 @@
+import { checkAttackSpeed, initialAttackSpeedState, type AttackSpeedState } from "./attack-speed.ts";
+import { readAttackSpeedSettings, type AttackSpeedSettings } from "./config/attack-speed.ts";
+import { log } from "./logger.ts";
 import { resolveSpellHit, spellAnimationPacket, targetedSpells } from "./spell-combat.ts";
 import { spellVitals } from "./spell-cost.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
@@ -34,6 +37,9 @@ export interface CombatCost {
  * Awaiting another actor's reward queue would deadlock simultaneous kills;
  * the socket owner queues those awards and only awaits its own inline award. */
 export class PveCombat {
+  private readonly speed = new WeakMap<Actor, AttackSpeedState>();
+  private readonly speedClosed = new WeakSet<Actor>();
+  private readonly speedSettings: AttackSpeedSettings;
   private readonly hits = new WeakMap<Monster, MonsterContributions>();
   private readonly counters = new WeakMap<Actor, Map<string, number>>();
   private readonly incoming = new WeakSet<Monster>();
@@ -41,10 +47,38 @@ export class PveCombat {
   private readonly world: World;
   private readonly clock: () => number;
   private readonly random: () => number;
-  constructor(world: World, clock: () => number, random = legacyCombatRandom) {
+  constructor(
+    world: World,
+    clock: () => number,
+    random = legacyCombatRandom,
+    speedSettings = readAttackSpeedSettings(),
+  ) {
+    this.speedSettings = speedSettings;
     this.world = world;
     this.clock = clock;
     this.random = random;
+  }
+  private admitSpeed(actor: Actor, profile: { detectionIntervalMs: number; weaponInHand: boolean }, spell: boolean) {
+    if (this.speedClosed.has(actor)) return false;
+    let state = this.speed.get(actor);
+    if (!state) {
+      state = initialAttackSpeedState();
+      this.speed.set(actor, state);
+    }
+    const result = checkAttackSpeed(
+      state,
+      this.speedSettings,
+      this.clock(),
+      profile.detectionIntervalMs,
+      profile.weaponInHand,
+      spell,
+    );
+    if (result === "kick") {
+      this.speedClosed.add(actor);
+      log("warn", "attack_speed_kick", { character: actor.hero.Name, count: state.kicks });
+      actor.disconnect();
+    }
+    return result === "allow";
   }
   deathDraw() {
     return this.random();
@@ -122,6 +156,7 @@ export class PveCombat {
     const monster = world.combatTarget(actor, target),
       profile = world.combatProfile(actor);
     if (!monster || !profile || !actor.combatCost || !actor.awardExperience) return;
+    if (!this.admitSpeed(actor, profile, false)) return;
     actor.hero.MapDir = direction;
     actor.revision++;
     world.equipmentChanged(actor, attackActionPacket(actor.id, direction));
@@ -172,13 +207,14 @@ export class PveCombat {
     const monster = world.combatTarget(actor, target),
       skill = world.skillDefinition(skillId),
       profile = world.combatProfile(actor);
-    if (
-      !monster ||
-      !skill ||
-      !profile ||
-      !spellVitals({ ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") }, actor.ability ?? 0, skill).ok
-    )
-      return;
+    if (!monster || !skill || !profile) return;
+    const vitals = spellVitals(
+      { ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") },
+      actor.ability ?? 0,
+      skill,
+    );
+    if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
+    if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
     const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],

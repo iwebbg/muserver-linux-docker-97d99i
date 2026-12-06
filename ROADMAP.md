@@ -61,7 +61,9 @@ Ordinary mana potions452..454 recover MP atomically; HP potions448..451 consume
 into transient FillLife with durable one-second recovery. Native resting actions
 108/109/110 now restore ordinary HP/MP every fifth resting second.
 MaxLevel and per-class point policy now feed the durable EXP/level-up API.
-Normal PvE kill/contribution awards now use the durable EXP API; ordinary drops are active within COMBAT.md scope. Owned targeted Wizard/MG spells2/4/11/17 are active with durable MP/staff costs; other skills and
+Normal PvE kill/contribution awards now use the durable EXP API; ordinary drops are active within COMBAT.md scope. Owned targeted Wizard/MG spells2/4/11/17 are active with durable MP/staff costs;
+source speed-detection counters/penalties and opt-in kicking cover normal attacks
+and these spells, with DarksTeam ignore/kick defaults0; other skills and
 full combat remain M6 work. Item/shop/event bag/skill tables use commented named JSON in config/items, shops,
 eventitembags and skills; terrain stays binary in config/maps. config:validate checks all
 four table types; event/drop activation remains separate. Reset/grandreset JSON rules with named fields are loaded and

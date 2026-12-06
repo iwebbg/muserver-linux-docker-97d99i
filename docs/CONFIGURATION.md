@@ -373,8 +373,29 @@ commonserver.cfg threshold fields use MU_ATTACK_SPEED_TIME_LIMIT=800ms,
 MU_MINIMUM_ATTACK_SPEED_TIME=200ms and MU_DEC_TIME_PER_ATTACK_SPEED=5.33.
 Integer fields accept1..60000; the decrement accepts0..1000 with up to4 decimal
 places and uses float32. Blank/invalid values refuse startup. These configure the
-computed speed-hack detection threshold; normal PvE attacks are active, while the source penalty/count state
-machine remains pending. Scope/evidence: [COMBAT.md](COMBAT.md).
+computed speed-hack detection threshold used by active normal PvE/targeted spell
+detection. Five GameServer-only settings map commonserver.cfg policy:
+
+| Source field              | .env name                         | DarksTeam default |
+| ------------------------- | --------------------------------- | ----------------- |
+| IsIgnorePacketHackDetect  | MU_IS_IGNORE_PACKET_HACK_DETECT   | 0                 |
+| HackCheckCount            | MU_HACK_CHECK_COUNT               | 3                 |
+| SpeedHackPenalty          | MU_SPEED_HACK_PENALTY             | 3                 |
+| IsKickDetecHackCountLimit | MU_IS_KICK_DETEC_HACK_COUNT_LIMIT | 0                 |
+| DetectedHackKickCount     | MU_DETECTED_HACK_KICK_COUNT       | 15                |
+
+Flags accept0/1; counts/penalty accept integers0..2147483647. Empty, whitespace,
+negative, fractional and overflowing values stop startup. Compose explicitly
+forwards all five only to GameServer. Edit .env and recreate GameServer; no hot
+reload, table or migration is involved. Source spelling Detec is retained.
+
+Ignore1 discards requests while decrementing positive penalties; kick-enable1
+closes the socket when the cumulative detection count strictly exceeds the
+kick-count limit, independently of ignore. Defaults0/0 impose no attack cooldown.
+A zero HackCheckCount detects the first fast interval; penalty0 suppresses no
+packets; kick-count0 closes on the first detection if kicking is enabled. Shared
+normal/spell counters, source weapon/nonzero-interval rules, existing stricter
+safe/view admission and unimplemented handler boundaries: [COMBAT.md](COMBAT.md).
 
 The internal received-damage API and armor wear helpers use the same Item.json
 snapshot and source constants. The opt-in monster attack path consumes both;

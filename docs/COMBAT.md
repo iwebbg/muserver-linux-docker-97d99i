@@ -656,8 +656,9 @@ No extra melee radius is invented: the supplied server checks the viewport.
 The safe/map/view checks always apply here, including when the original
 IsIgnorePacketHackDetect default0 would merely log an invalid-area request.
 That is an explicit server admission policy, not disabled-source-hack parity.
-The source speed-detection penalty/count state machine is still pending; default
-DarksTeam ignore/kick flags are0, so no artificial hard cooldown is added.
+The source speed-detection penalty/count state machine is active for this admitted
+ordinary path and the four targeted spells; default DarksTeam ignore/kick flags
+remain0. Its source semantics and operator settings are documented below.
 
 Peers receive C1/18 attack animation; the attacker already animates locally.
 Elf ammunition is charged even on misses. Needed ammo/wear uses one immutable
@@ -859,6 +860,47 @@ compiled source list/death-drop comparisons, and atomic batch tests cover
 rollback/full/blocked maps and malformed/duplicate replies. Source harnesses
 keep event/quest hooks/transport inert and isolate Value's sole durability side
 effect; these results do not prove upgraded Windows rendering or full gameplay.
+
+## Ordinary attack speed detection
+
+ProtocolAttack.cpp CGAttack and ObjUseSkill.cpp SpeedHackCheck now share one
+bounded transient state per selected actor in PveCombat. Normal attacks count
+fast nonzero intervals only with source HaveWeaponInHand; targeted spells count
+without that weapon gate. A strict interval<threshold and count>HackCheckCount
+increment the cumulative kick count and set SpeedHackPenalty. Source DWORD
+tick/count/sum wrap and signed32 elapsed/kick behavior are preserved, including
+same-millisecond requests resetting the streak. This is the source detector,
+not a minimum inter-packet cooldown. Thresholds still use UserCalc and Item.json.
+
+IsIgnorePacketHackDetect1 drains one outstanding penalty per admitted request,
+including slow and unarmed requests, and refuses it before attack animation,
+RNG, durable MP/AG/ammo/wear and damage. A new fast streak can refill the penalty.
+IsKickDetecHackCountLimit1 disconnects only at cumulative kicks>
+DetectedHackKickCount; it is independent of the ignore flag. The selected owner
+fences later coalesced requests after kick even if disconnect cleanup is pending.
+Native closure uses the existing socket cleanup; no success or resource packet
+is fabricated for a refused attack. State remains across ordinary death/respawn
+but a fresh selection receives fresh counters; persistent MP/items are unaffected.
+
+Existing map/view/safe/profile/ordinary-target admission remains authoritative
+and runs before detection. This intentionally does not implement source invalid-area
+count/kick behavior. Owned/class spell validation runs before detection; an owned
+cast lacking MP/AG still updates detection before resource refusal, matching
+CGMagicAttack -> SpeedHackCheck -> UseSkill. Other skills, directional/multi-hit
+requests and client check/F1 speed reporting are outside this handler scope.
+
+Five validated GameServer-only .env scalars map the source fields with DarksTeam
+commonserver.cfg defaults: ignore0, HackCheckCount3, penalty3, kick-enable0,
+kick-count15. See CONFIGURATION.md. No schema, JSON rule table or migration is
+needed. Recreate GameServer after edits. Default flags keep packet timing accepted;
+Windows executable enforcement/physical UI acceptance is not claimed.
+
+Six focused audio checks include1413 compiled literal CGAttack/SpeedHackCheck
+states and mixed sequences, numeric/Compose policy bounds, world-owner ammo/
+unarmed/resource ordering and actual encrypted TCP mixed requests, penalty drain,
+strict kick closure, coalesced requests, lost-cost retry and durable reentry.
+Adjacent ordinary PvE, targeted spell and combat-profile checks plus TypeScript
+and Compose pass. Logs: ignored .local/attack-speed-*.log and audio resource receipts.
 
 ## Ordinary targeted Wizard spells
 

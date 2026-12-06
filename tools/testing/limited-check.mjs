@@ -6,6 +6,35 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "attack-speed": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/attack-speed.test.ts"],
+  ],
+  "attack-speed-live": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/attack-speed-live.test.ts"],
+  ],
+  "attack-speed-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/attack-speed.ts",
+      "services/gameserver/src/config/attack-speed.ts",
+      "services/gameserver/src/config/combat.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/main.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/tests/attack-speed.test.ts",
+      "services/gameserver/tests/attack-speed-reference.ts",
+      "services/gameserver/tests/attack-speed-live.test.ts",
+      "tools/testing/compose-config.mjs",
+      "tools/testing/limited-check.mjs",
+      "compose.yaml",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+      "ROADMAP.md",
+    ],
+  ],
   "spell-live": [
     [
       process.execPath,

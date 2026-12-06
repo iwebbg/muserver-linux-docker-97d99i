@@ -1,5 +1,16 @@
 # Current status
 
+- M6 ordinary attack/spell speed detection: source shared counters, strict
+  penalty/kick boundaries and DWORD wrap now gate animation and durable costs.
+  Five validated GameServer .env scalars preserve DarksTeam defaults (ignore0/
+  kick0). Six focused audio checks include1413 compiled literal source states,
+  world-owner ammo/unarmed/MP admission, actual encrypted mixed TCP requests,
+  coalesced kick fencing, lost-cost retry and durable reentry. Adjacent PvE,
+  spell and combat-profile checks, TypeScript and Compose pass; no OOM.
+  Logs: ignored .local/attack-speed-*.log and .local/checks/ audio receipts.
+  Invalid-area kicking, other skill handlers/client speed reporting and physical
+  Windows acceptance remain pending. Completed task cadence:9/10.
+
 - M6 owned targeted Wizard/MG spells2/4/11/17: encrypted native19, source damage/
   staff wear and atomic MP/AG costs now share revision/UUID receipts. Twelve focused
   audio checks include2370 compiled source states, SQL rollback/replay/races and
@@ -11,7 +22,6 @@
   TypeScript and Compose checks pass. Logs: ignored .local/final-spell-_.log and
   adjacent final-_.log receipts, all audio with zero OOM.
   Other handlers/learning/effects and physical Windows acceptance remain pending.
-  Completed task cadence:8/10.
 
 - M6 ordinary monster drops: validated .env activation1 now loads source common/
   excellent pools and dispatches corpse message1 after800ms on the shared ten-slot
@@ -688,7 +698,7 @@ baseline:bcdf7f4 — all77 service/tool test files,289 tests passed, zero skippe
 TypeScript, Compose and full Prettier check passed under the same audio lease.
 Resource receipt:150.6s, peak579MB, no OOM. No containers or persistent DB edits.
 Reproducible runner log: ignored .local/m6-potions-regression.log.
-Completed since baseline:8/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen, durable generated item awards, ordinary delayed monster drops and targeted Wizard spells. The completed ten-task cycle covered normal
+Completed since baseline:9/10 — resting posture/recovery, ordinary attacked0/escape, durable manual ground transfers, atomic ordinary lethal penalties, durable ground Zen, durable generated item awards, ordinary delayed monster drops, targeted Wizard spells and shared ordinary attack/spell speed detection. The completed ten-task cycle covered normal
 monster respawn and targeting/chase, received-damage/armor-wear foundation,
 opt-in ordinary monster attacks, normal player respawn, delayed physical
 monster hit-stagger, native one-point stats, natural MP/AG recovery, mana potions
@@ -702,4 +712,4 @@ read-only.
 M8 load acceptance requirement:200–300 simultaneous protocol players with real
 login/selection and mixed gameplay, response/resource measurements and durable
 state audits. See LOAD-TEST.md. This is a recorded requirement, not an implemented
-harness or a verified capacity result. Task cadence is8/10 after the clean289-test regression.
+harness or a verified capacity result. Task cadence is9/10 after the clean289-test regression.

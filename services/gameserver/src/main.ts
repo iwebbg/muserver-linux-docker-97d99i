@@ -1,3 +1,4 @@
+import { readAttackSpeedSettings } from "./config/attack-speed.ts";
 import { readMonsterDropSettings } from "./config/monster-drops.ts";
 import { readManaRegenerationSettings } from "./config/mana-regeneration.ts";
 import { readMonsterCombatSettings } from "./config/monster-combat.ts";
@@ -29,6 +30,7 @@ const world = await World.load(
   readManaRegenerationSettings(process.env),
   readMonsterDropSettings(process.env),
   process.env.MU_SKILLS_DIR ?? "/config/skills",
+  readAttackSpeedSettings(process.env),
 );
 log("info", "monster_population_loaded", { count: world.monsters.size });
 if (world.unplacedMonsterSpawns.length)

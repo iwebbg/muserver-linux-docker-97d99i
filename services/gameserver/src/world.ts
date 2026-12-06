@@ -6,6 +6,7 @@ import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
 import { readManaRegenerationSettings, type ManaRegenerationSettings } from "./config/mana-regeneration.ts";
 import { readSkillDefinitions, type SkillDefinition } from "./skills/definitions.ts";
 import { MonsterRewards } from "./monster-rewards.ts";
+import { readAttackSpeedSettings } from "./config/attack-speed.ts";
 import { readMonsterDropSettings, type MonsterDropSettings } from "./config/monster-drops.ts";
 import type { MonsterDefinition } from "./monsters.ts";
 import { playerRespawnDue, playerRespawnPosition, type RespawnPosition } from "./player-respawn.ts";
@@ -104,6 +105,7 @@ export class World {
     monsterCombat: MonsterCombatSettings = readMonsterCombatSettings(),
     manaRegeneration?: ManaRegenerationSettings,
     skills: ReadonlyMap<number, SkillDefinition> = new Map(),
+    attackSpeed = readAttackSpeedSettings(),
   ) {
     // World.load supplies validated runtime settings; raw simulation worlds
     // can omit this independent lifecycle component.
@@ -115,7 +117,7 @@ export class World {
     this.restRecovery = new RestRecovery(lifecycleAt);
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
-    this.combat = new PveCombat(this, clock, combatRandom);
+    this.combat = new PveCombat(this, clock, combatRandom, attackSpeed);
     this.itemDefinitions = items;
     this.combatSettings = combatSettings;
     this.gameplay = gameplay;
@@ -178,6 +180,7 @@ export class World {
     manaRegeneration = readManaRegenerationSettings(),
     monsterDrops = readMonsterDropSettings(),
     skillsDirectory = "config/skills",
+    attackSpeed = readAttackSpeedSettings(),
   ) {
     const maps = new Map<number, Buffer>();
     for (let map = 0; map < 12; map++) {
@@ -202,6 +205,7 @@ export class World {
       monsterCombat,
       manaRegeneration,
       await readSkillDefinitions(skillsDirectory),
+      attackSpeed,
     );
     const resources = await readMonsterResources(monstersDirectory);
     for (const merchant of merchantsFromSpawns(resources.spawns)) world.merchants.set(merchant.id, merchant);

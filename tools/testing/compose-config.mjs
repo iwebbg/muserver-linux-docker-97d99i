@@ -17,6 +17,11 @@ const out = spawnSync(
       MU_MAX_LEVEL: "350",
       MU_EXPERIENCE_RATE: "800",
       MU_ITEM_DROP_PERCENT: "45",
+      MU_IS_IGNORE_PACKET_HACK_DETECT: "1",
+      MU_HACK_CHECK_COUNT: "7",
+      MU_SPEED_HACK_PENALTY: "8",
+      MU_IS_KICK_DETEC_HACK_COUNT_LIMIT: "1",
+      MU_DETECTED_HACK_KICK_COUNT: "9",
       MU_CLIENT_VERSION: "0.97.05",
       MU_CLIENT_SERIAL: "0123456789ABCDEF",
     },
@@ -46,6 +51,16 @@ for (const [key, value] of Object.entries({
   MU_CLIENT_SERIAL: "0123456789ABCDEF",
 }))
   assert.equal(game.environment[key], value);
+for (const [key, value] of Object.entries({
+  MU_IS_IGNORE_PACKET_HACK_DETECT: "1",
+  MU_HACK_CHECK_COUNT: "7",
+  MU_SPEED_HACK_PENALTY: "8",
+  MU_IS_KICK_DETEC_HACK_COUNT_LIMIT: "1",
+  MU_DETECTED_HACK_KICK_COUNT: "9",
+})) {
+  assert.equal(game.environment[key], value);
+  assert.equal(data.environment[key], undefined);
+}
 for (const [service, targets] of [
   [data, ["/config/shops"]],
   [game, ["/config/maps", "/config/eventitembags"]],
