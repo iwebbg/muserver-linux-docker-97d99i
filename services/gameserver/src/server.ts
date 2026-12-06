@@ -1757,6 +1757,7 @@ export function createGameServer(
               const spell = spellAttack(plain, wire[0]!);
               if (conversation !== null) return;
               if (spell.skill === 16) await characters.world.combat.manaShield(actor, spell.target);
+              else if (spell.skill === 18) await characters.world.combat.block(actor);
               else if (spell.skill === 26) await characters.world.combat.heal(actor, spell.target);
               else if (spell.skill === 27 || spell.skill === 28)
                 await characters.world.combat.elfBuff(actor, spell.skill, spell.target);

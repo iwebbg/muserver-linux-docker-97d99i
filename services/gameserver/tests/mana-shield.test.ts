@@ -225,3 +225,46 @@ test("elf Defense and Attack buffs affect only the caster for 60 s and cancel at
   assert.equal(owner.hits.at(-1).damage, plain, "no defense bonus after expiry");
   await world.close();
 });
+test("skill 18 Defense needs a worn skill-bit shield, halves monster hits for 4 s and broadcasts action 18", async () => {
+  const { blockingPacket } = await import("../src/spell-combat.ts"),
+    f = fixture(),
+    { world, owner, peer } = f,
+    shield = (bit: boolean) => {
+      const bytes = Buffer.alloc(760, 255);
+      bytes.set([6 * 32 + 5, bit ? 128 : 0, 30, 0, 0, 0, 1, 0, 0, 0], 10);
+      owner.hero.Inventory = bytes.toString("hex");
+    };
+  assert.deepEqual([...blockingPacket(4800, 3)], [0xc1, 7, 0x18, 0x12, 0xc0, 3, 18]);
+  owner.hero.Class = 16;
+  owner.hero.MagicList = Buffer.alloc(60, 255).toString("hex");
+  shield(false);
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  const plain = owner.hits.at(-1).damage;
+  assert.ok(plain > 100);
+  await world.combat.block(owner);
+  assert.equal(owner.hero.Mana, 1000, "no skill bit: no skill, free refusal");
+  shield(true);
+  assert.ok(world.magicList(owner).includes(18), "the shield grants Defense");
+  await world.combat.block(owner);
+  assert.equal(owner.hero.Mana, 1000 - skills.get(18)!.mana);
+  assert.deepEqual(
+    peer.packets.filter((p) => p[2] === 0x18 && p[6] === 18).map((p) => [...p]),
+    [[0xc1, 7, 0x18, 0x12, 0xc0, 3, 18]],
+  );
+  assert.equal(
+    owner.packets.filter((p) => p[2] === 0x18 && p[6] === 18).length,
+    0,
+    "GCActionSend reaches only the viewport",
+  );
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  const halved = owner.hits.at(-1).damage;
+  assert.ok(Math.abs(halved - plain / 2) <= 1 && halved < plain);
+  f.time(4001);
+  world.tick();
+  await world.combat.monsterAttack(world.monsters.get(512)!, owner);
+  assert.equal(owner.hits.at(-1).damage, plain, "back to full damage after 4 s");
+  owner.hero.Class = 0;
+  await world.combat.block(owner);
+  assert.equal(owner.hero.Mana, 1000 - skills.get(18)!.mana, "wizards cannot use it");
+  await world.close();
+});

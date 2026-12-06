@@ -8,6 +8,7 @@ import {
   skillDamage,
   swordSkillDamage,
   durationCastPacket,
+  blockingPacket,
   durationSpells,
   coldEffect,
   poisonEffect,
@@ -61,6 +62,7 @@ export class PveCombat {
   private readonly counters = new WeakMap<Actor, Map<string, number>>();
   /** gObj UseMagicTime/UseMagicCount: any committed cast authorizes up to five 0x1D packets for 8s. */
   private readonly casts = new WeakMap<Actor, { at: number; count: number }>();
+  private readonly blocking = new Map<Actor, number>();
   private readonly softened = new Map<Monster, number>();
   private readonly shields = new Map<Actor, { percent: number; until: number }>();
   /** Elf Defense (27) and Attack (28) buffs on the caster: bonus value and expiry. */
@@ -148,9 +150,11 @@ export class PveCombat {
       actor.send(damagePacket(actor.id, 0, hit.flags));
       return;
     }
-    const shield = this.shields.get(actor),
-      absorbed = shield ? absorbWithManaShield(shield.percent, actor.hero.Mana, hit.damage) : null,
-      damage = absorbed ? absorbed.damage : hit.damage,
+    // gObjAttack: an active blocking stance halves hits above 1 before the Mana Shield absorbs.
+    const halved = this.blocking.has(actor) && hit.damage > 1 ? hit.damage >> 1 : hit.damage,
+      shield = this.shields.get(actor),
+      absorbed = shield ? absorbWithManaShield(shield.percent, actor.hero.Mana, halved) : null,
+      damage = absorbed ? absorbed.damage : halved,
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       slot = armorWearSlot(profile, this.random),
       item = slot === null ? null : profile.items[slot];
@@ -284,6 +288,30 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
+  /** Skill 18 Defense (Knight/Magic Gladiator): needs a left-hand shield (group 6, index 4+) with the
+   * skill bit; for 4 s monster hits are halved. The source spends MP even without the shield and lets
+   * any later skill cast end the stance; here a refused cast is free and only time ends it. */
+  async block(actor: Actor) {
+    const world = this.world;
+    if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0 || actor.travel || !actor.spellCost) return;
+    world.sync(actor);
+    const skill = world.skillDefinition(18),
+      profile = world.combatProfile(actor),
+      bytes = Buffer.from(actor.hero.Inventory, "hex"),
+      shield = bytes[10]! | ((bytes[17]! & 128) << 1);
+    if (!skill || !profile || shield < 6 * 32 + 4 || shield >= 7 * 32 || (bytes[11]! & 128) === 0) return;
+    const vitals = spellVitals({ ...actor.hero, MagicList: world.magicList(actor) }, actor.ability ?? 0, skill);
+    if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
+    if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
+    try {
+      if (!(await actor.spellCost({ skill: 18, wear: null }))) return;
+      if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
+      this.blocking.set(actor, this.clock() + 4000);
+      world.equipmentChanged(actor, blockingPacket(actor.id, actor.hero.MapDir));
+    } finally {
+      if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
   /** Skills 27 Defense (+(level+1)*2 + energy/8) and 28 Attack (+(level+1)*3 + energy/7) for 60 s on the
    * caster. The source applies them to any player index at any range with no party check; only the
    * caster is accepted here. */
@@ -374,6 +402,8 @@ export class PveCombat {
   /** Expired shields send the source 1B cancel to the owner and viewers. */
   tickShields() {
     const now = this.clock();
+    for (const [actor, until] of this.blocking)
+      if (now >= until || this.world.actors.get(actor.id) !== actor) this.blocking.delete(actor);
     for (const [monster, until] of this.softened)
       if (now >= until) {
         this.softened.delete(monster);
@@ -403,6 +433,7 @@ export class PveCombat {
   forgetShield(actor: Actor) {
     this.shields.delete(actor);
     this.buffs.delete(actor);
+    this.blocking.delete(actor);
   }
   async spell(actor: Actor, skillId: number, target: number) {
     const world = this.world;
@@ -413,6 +444,7 @@ export class PveCombat {
       !actor.awardExperience ||
       !targetedSpells.has(skillId) ||
       skillId === 16 ||
+      skillId === 18 ||
       skillId === 26 ||
       skillId === 27 ||
       skillId === 28

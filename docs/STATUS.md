@@ -1,5 +1,11 @@
 # Current status
 
+- M6 skill 18 Defense (shield blocking): a worn skill-bit shield grants it (computed list); C3/19 pays MP,
+  broadcasts action 0x18/18 to viewers only and halves monster hits above 1 for 4 s before Mana Shield
+  absorption. Refused casts are free; the source's cancel-on-any-later-cast is not ported. Also fixed the
+  dataserver spell-cost allowlist missing Penetration (52), now covered by a parity test.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:8/10.
+
 - M6 elf Penetration (52, orb 401): melee-table 1E/1D skill, normal ranged hit times 250% per target; the
   shared strike spends one arrow per target like Multi Arrow. Focused shared-audio test and TypeScript pass.
   Completed task cadence:7/10.

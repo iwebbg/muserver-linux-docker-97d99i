@@ -41,7 +41,9 @@ export function skillDamage(skill: number, damage: number, energy: number, heroC
   if (percent === null) throw Error("Skill has no damage multiplier");
   return damage <= 0 ? damage : Math.trunc(Math.imul(damage, percent) / 100);
 }
-export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 16, 17, 26, 27, 28, 19, 20, 21, 22, 23]);
+export const targetedSpells: ReadonlySet<number> = new Set([
+  1, 2, 3, 4, 7, 11, 16, 17, 26, 27, 28, 18, 19, 20, 21, 22, 23,
+]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
 export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 12, 13, 14, 24, ...meleeDurationSpells]);
 /** CObjUseSkill::UseSkill(x,y,dir) notice, encrypted by the socket owner. */
@@ -71,6 +73,20 @@ export function spellAttack(packet: Buffer, wireType: number) {
   const target = packet.readUInt16BE(4);
   if (target > 5599) throw Error("Invalid spell target");
   return Object.freeze({ skill: packet[3]!, target });
+}
+/** Skill 18 Defense (AT_SKILL_BLOCKING): a shield worn on the left with the skill bit halves
+ * incoming hits for 4 seconds. GCActionSend broadcasts action 18 to the viewport only. */
+export function blockingPacket(actor: number, direction: number) {
+  if (
+    !Number.isInteger(actor) ||
+    actor < 0 ||
+    actor > 5599 ||
+    !Number.isInteger(direction) ||
+    direction < 0 ||
+    direction > 7
+  )
+    throw Error("Invalid blocking action");
+  return Buffer.from([0xc1, 7, 0x18, actor >>> 8, actor & 255, direction, 18]);
 }
 /** ProtocolAttack GCMagicAttackNumberSend, encrypted by the socket owner. */
 export function spellAnimationPacket(skill: number, caster: number, target: number, success = true) {

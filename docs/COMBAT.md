@@ -1245,6 +1245,11 @@ one normal physical hit times (200+energy/10)/100 (energy/30 for Magic Gladiator
 animation and no knockback (source pushes only 19-23 and Lightning). Skill 42 (Orb 396, Blade Knight) uses (240+energy/10)/100. Skill 43 (Orb 403) uses (230+energy/10)/100. Skill 55 Fire Slash (Magic Gladiator, Orb 400) uses (230+energy/30)/100; its 45% roll lowers the monster's defense 10% for 10 s before the hit (0x19 animation, 1B cancel at expiry; the source also sets viewport bit 0x40, not sent). Skill 52 Penetration (Elf, Orb 401) hits each 1D target for 250% of a normal ranged hit and spends one arrow per target. Other melee 1E/1D skills (47) share
 `skillMultiplier` in spell-combat.ts. Activation: partial; Windows animation acceptance pending. Evidence: sword-skill test.
 
+Skill 18 Defense (Knight/Magic Gladiator, granted by a worn shield with the skill bit) uses C3/19: MP is paid, action 0x18/18 goes
+to the viewport and, for 4 s, monster hits above 1 are halved (`>>1`) before the Mana Shield absorbs. The source also spends MP when
+no shield is worn and ends the stance on any later targeted cast; here a refused cast is free and only time ends it. Activation:
+partial (monster hits only, no PvP); Windows animation acceptance pending. Evidence: mana-shield test.
+
 Skill 24 Multi Arrow (Elf, granted by a worn crossbow/bow with the skill bit) casts with C3/1E
 for 5 MP; each C3/1D target then takes a normal ranged hit with one arrow and the usual weapon
 wear. Activation: partial; no 0x19 animation (the source sends none for 1D), per-shot serial speed
