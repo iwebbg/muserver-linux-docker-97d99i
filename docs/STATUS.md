@@ -1,5 +1,8 @@
 # Current status
 
+- Full regression at 285fbe6: all 122 test files passed (second half 257/257), TypeScript, Compose and
+  Prettier passed; completed task cadence:0/10.
+
 - M6 Fire Slash view state: the monster's transient viewState bit 0x40 now follows the 10 s defense drop, so
   late-entering clients see it in the monster viewport record; expiry and respawn clear it. Focused
   shared-audio tests and TypeScript pass. Completed task cadence:11/10 (full regression follows).
