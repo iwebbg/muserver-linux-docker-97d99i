@@ -89,3 +89,57 @@ test(
     }
   },
 );
+test("AllowKillersToMove lets a murderer use /move and pays the price", { timeout: 40000 }, async () => {
+  const terrain = new Map([0, 3, 6].map((map) => [map, Buffer.alloc(65536)])),
+    world = new World(terrain, undefined, undefined, readSimulationSettings({ MU_MONSTER_AI_ENABLED: "0" })),
+    f = await worldFixture({
+      world,
+      moveSystem: await readMoveSystem(),
+      gameOptions: { allowKillers: { move: true, shops: false } },
+    }),
+    clients: any[] = [];
+  try {
+    const { NativeSession } = await source("/apps/desktop/session.ts"),
+      { readBundledLoginProfile } = await source("/apps/desktop/bundled-login-profile.ts"),
+      { rollingEncode } = await source("/packages/protocol/src/game-login.ts"),
+      profile = await readBundledLoginProfile(clientRoot),
+      packets: Buffer[] = [],
+      client = new NativeSession(
+        { host: "127.0.0.1", port: f.csPort },
+        profile,
+        () => {},
+        (name: string) => Buffer.from(name, "ascii"),
+        undefined,
+        undefined,
+        terrain.get(0),
+      ),
+      receive = client.receive.bind(client);
+    clients.push(client);
+    client.receive = (packet: Uint8Array, sequence: number | null) => {
+      packets.push(Buffer.from(packet));
+      receive(packet, sequence);
+    };
+    await client.refresh();
+    await client.chooseServer(0);
+    await until(() => client.snapshot().phase === "login", "login ready");
+    client.login("Audio", "TestPass");
+    await until(() => client.snapshot().phase === "characters", "roster ready");
+    client.createCharacter("KillerMove", 0);
+    await until(() => client.snapshot().characters.length === 1, "create ready");
+    await f
+      .db("Character")
+      .where("Name", "KillerMove")
+      .update({ cLevel: 60, Money: 5000, MapNumber: 0, MapPosX: 130, MapPosY: 130 });
+    client.chooseCharacter(0);
+    await until(() => client.snapshot().phase === "selected", "entry ready");
+    [...world.actors.values()].find((a) => a.hero.Name === "KillerMove")!.hero.PkLevel = 6;
+    packets.length = 0;
+    client.send(rollingEncode(plain("/move noria"), profile.rolling));
+    await until(() => packets.some((p) => p[2] === 0x1c), "warp reply missing");
+    await until(async () => (await f.db("Character").where("Name", "KillerMove").first()).Money === 3000, "debit");
+    assert.equal([...world.actors.values()].find((a) => a.hero.Name === "KillerMove")!.hero.MapNumber, 3);
+  } finally {
+    for (const c of clients) c.disconnect?.();
+    await f.close();
+  }
+});

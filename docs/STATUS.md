@@ -1,5 +1,7 @@
 # Current status
 
+- AllowKillersToMove live test (task 30): a murderer's /move is accepted and charged when MU_ALLOW_KILLERS_TO_MOVE is on (the refusal case already existed). Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:30/10 (owner-run regression pending).
 - DarksTeam Common.ini [AntiAfk] + AfkSafeZones.txt (task 29): MU_ANTI_AFK_* with config/commands/AfkSafeZones.json; per-connection check timer, MSG312-315, warp to town or disconnect. Disabled by default; the AFK definition is an
   assumption (see CONFIGURATION.md). Unit and live tested. Focused shared-audio tests and TypeScript pass. Completed task cadence:29/10 (owner-run regression pending).
 - DarksTeam Common.ini [ExcellentItemDrop] (task 28): MU_EXCELLENT_DROP_MIN/MAX_OPTIONS bound the excellent option count of monster drops (0/0 = source roll). Unit tested.
