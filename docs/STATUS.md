@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam ItemDropRate.txt (task 38): the table rows now add extra item piles to real kills. Live kill test. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:38/10 (owner-run regression pending).
 - DarksTeam ItemDropRate.txt table (task 37): config/monsters/ItemDropRate.json (65 rows as named fields), parser, start-up validation against the item tables and the per-kill roll (rollItemDrops). Unit tested; not yet wired into kills (task 38).
   Focused shared-audio tests and TypeScript pass. Completed task cadence:37/10 (owner-run regression pending).
 - DarksTeam CalCharacter.ini [MagicDamage] (task 36): magicMinEne/magicMaxEne divisors of CalCharacter.json applied to the player combat profile. Unit tested.

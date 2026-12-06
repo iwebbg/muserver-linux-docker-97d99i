@@ -1,3 +1,4 @@
+import type { ItemDropRule } from "./config/item-drops.ts";
 import type { ExcellentOptionRange } from "./monster-drop.ts";
 import { withWeaponSkills } from "./weapon-skills.ts";
 import { MonsterPoison } from "./monster-poison.ts";
@@ -125,6 +126,7 @@ export class World {
   manaShield: ManaShieldSettings = readManaShieldSettings();
   /** ZenDropSystem rows (operator JSON); none by default. */
   zenDrops: readonly ZenDropRule[] = [];
+  itemDrops: readonly ItemDropRule[] = [];
   excellentOptions: ExcellentOptionRange | undefined;
   /** Dynamic / map-bonus experience tables (operator JSON); defaults to none. */
   experienceRules = new ExperienceRules();

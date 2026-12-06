@@ -1,3 +1,4 @@
+import { rollItemDrops } from "./config/item-drops.ts";
 import { randomUUID } from "node:crypto";
 import type { World, Actor } from "./world.ts";
 import type { Monster, MonsterDefinition } from "./monsters.ts";
@@ -152,7 +153,24 @@ export class MonsterRewards {
         { definition: monster.definition, level: monster.attributes.level, map: monster.map },
         this.random,
       ).map((money) => ({ x: monster.x, y: monster.y, money })),
+      extraItems =
+        monster.definition === 43
+          ? []
+          : rollItemDrops(
+              w.itemDrops,
+              { definition: monster.definition, level: monster.attributes.level, map: monster.map },
+              w.dropDefinitions(),
+              this.random,
+              w.excellentOptions,
+            ),
       drops = [
+        ...extraItems.map((item) => ({
+          map: monster.map,
+          x: monster.x,
+          y: monster.y,
+          item: { ...item, durability: item.durability & 255 },
+          looter,
+        })),
         ...(result.item
           ? [
               {

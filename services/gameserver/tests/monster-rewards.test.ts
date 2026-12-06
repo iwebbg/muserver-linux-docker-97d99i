@@ -764,6 +764,36 @@ test("ZenDropSystem rows add independent extra Zen piles to a real ordinary kill
   });
   assert.equal(none.requests[0].drops.length, plain.requests[0].drops.length);
 });
+test("ItemDropRate rows add extra item piles to a real ordinary kill", { timeout: 30000 }, async () => {
+  const { parseItemDrops } = await import("../src/config/item-drops.ts"),
+    row = (extra: object = {}) => ({
+      group: 14,
+      index: 13,
+      minLevel: 0,
+      maxLevel: 0,
+      skill: 0,
+      luck: 0,
+      add: 0,
+      excellent: 0,
+      minMonsterLevel: null,
+      maxMonsterLevel: null,
+      dropMap: 0,
+      exceptMap: null,
+      monster: 0,
+      rate: 1000,
+      ...extra,
+    });
+  const plain = await kill(() => {}),
+    withItems = await kill((f) => {
+      f.world.itemDrops = parseItemDrops({
+        rules: [row(), row({ group: 14, index: 14 }), row({ dropMap: 3 }), row({ rate: 0 }), row({ monster: 1 })],
+      });
+    }),
+    extra = withItems.requests[0].drops.filter((d: any) => d.item && [461, 462].includes(d.item.definition));
+  assert.deepEqual(extra.map((d: any) => d.item.definition).sort(), [461, 462], "two matching rows");
+  for (const pile of extra) assert.deepEqual([pile.map, pile.x, pile.y], [0, 182, 128], "dropped at the monster");
+  assert.equal(withItems.requests[0].drops.length, plain.requests[0].drops.length + 2);
+});
 test(
   "DynamicExpSystem, ExpSystem map bonus and VIP bonus set the experience of a real kill",
   { timeout: 30000 },
