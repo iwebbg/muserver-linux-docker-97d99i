@@ -47,6 +47,7 @@ const world = await World.load(
   readAttackSpeedSettings(process.env),
   process.env.MU_GATES_DIR ?? "/config/gates",
 );
+world.allowKillersToUseShops = readKillerRules(process.env).shops;
 world.zenDrops = await readZenDrops(process.env.MU_MONSTERS_DIR ?? "/config/monsters");
 world.experienceRules = await readExperienceRules(process.env.MU_EXPERIENCE_DIR ?? "/config/experience");
 log("info", "monster_population_loaded", { count: world.monsters.size });

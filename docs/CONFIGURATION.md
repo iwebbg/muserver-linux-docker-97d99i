@@ -616,7 +616,7 @@ constant for both). The trade-window Zen limit is a separate constant and is unc
 ## AllowKillersToMove / AllowKillersToUseShops
 
 MU_ALLOW_KILLERS_TO_MOVE / MU_ALLOW_KILLERS_TO_USE_SHOPS (0 / 0): active. With 0 a murderer (PK level 6 or more, the level the existing /move check used) is refused by /move (MSG201 instead of the
-generic MSG194) and /tracemarry, and an NPC shop does not open for it (silently, as other refused talks); vaults stay open. Shop use is not covered by a live test.
+generic MSG194) and /tracemarry, and `World.merchant` (source: PK level above 4) refuses it for NPC shops and the vault (the flag lifts that). Covered by a unit test of the merchant gate.
 
 ## ZenDropSystem (config/monsters/ZenDropSystem.json)
 

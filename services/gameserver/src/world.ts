@@ -117,6 +117,8 @@ export class World {
   readonly ground: GroundWorld;
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
+  /** Common.ini AllowKillersToUseShops: a murderer (PK level 5+) may talk to merchants (shops and vaults). */
+  allowKillersToUseShops = false;
   /** ZenDropSystem rows (operator JSON); none by default. */
   zenDrops: readonly ZenDropRule[] = [];
   /** Dynamic / map-bonus experience tables (operator JSON); defaults to none. */
@@ -612,7 +614,7 @@ export class World {
     return m &&
       !actor.travel &&
       h.MapNumber === m.map &&
-      h.PkLevel <= 4 &&
+      (h.PkLevel <= 4 || this.allowKillersToUseShops) &&
       Math.abs(h.MapPosX - m.x) <= 5 &&
       Math.abs(h.MapPosY - m.y) <= 5
       ? m

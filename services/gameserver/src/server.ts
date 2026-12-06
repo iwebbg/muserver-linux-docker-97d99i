@@ -2376,7 +2376,6 @@ export function createGameServer(
                 log("info", "vault_opened", { connection, character: current.hero.Name });
                 return;
               }
-              if (actor.hero.PkLevel >= 6 && !allowKillers.shops) return;
               const stock = await data("stock", {
                 ...lease,
                 name: current.hero.Name,
