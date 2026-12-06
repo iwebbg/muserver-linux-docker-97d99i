@@ -1,5 +1,11 @@
 # Current status
 
+- M6 Evil Spirits: encrypted C3/1E casts now pay MP atomically and notify viewers,
+  and C3/1D hits (five per cast within 8s) damage viewport monsters with normal magic
+  rules; scroll488 learns and joins Pasi (21 of29). Focused shared-audio checks and
+  TypeScript pass. Other directional skills remain pending (docs/COMBAT.md).
+  Completed task cadence:10/10; full regression due next.
+
 - M6 gates: C3/1C nonzero requests now warp between maps from
   config/gates/Gate.json (83 named source rows) with CheckGateLevel/
   gObjMoveGate refusals, Atlans/Icarus item rules, source GetGate destination

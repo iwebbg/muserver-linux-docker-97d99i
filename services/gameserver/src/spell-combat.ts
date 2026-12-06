@@ -2,6 +2,20 @@ import type { CombatProfile } from "./combat-profile.ts";
 import { legacyCombatRandom, type NormalHit } from "./normal-combat.ts";
 import type { SkillDefinition } from "./skills/definitions.ts";
 export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 17]);
+/** Directional skills implemented through the 1E cast and 1D hit protocol. */
+export const durationSpells: ReadonlySet<number> = new Set([9]);
+/** CObjUseSkill::UseSkill(x,y,dir) notice, encrypted by the socket owner. */
+export function durationCastPacket(skill: number, caster: number, x: number, y: number, direction: number) {
+  if (
+    !durationSpells.has(skill) ||
+    !Number.isInteger(caster) ||
+    caster < 0 ||
+    caster > 5599 ||
+    ![x, y, direction].every((n) => Number.isInteger(n) && n >= 0 && n <= 255)
+  )
+    throw Error("Invalid duration cast");
+  return Buffer.from([0xc1, 9, 0x1e, skill, caster >>> 8, caster & 255, x, y, direction]);
+}
 /** The original client sends six decoded bytes in C3/19. Dis from the old
  * seven-byte struct is not sent by its independently audited targeted sender. */
 export function spellAttack(packet: Buffer, wireType: number) {

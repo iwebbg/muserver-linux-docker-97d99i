@@ -1,7 +1,10 @@
 import { checkAttackSpeed, initialAttackSpeedState, type AttackSpeedState } from "./attack-speed.ts";
 import { readAttackSpeedSettings, type AttackSpeedSettings } from "./config/attack-speed.ts";
 import { log } from "./logger.ts";
+import { skillClassAllowed } from "./skills/definitions.ts";
 import {
+  durationCastPacket,
+  durationSpells,
   coldEffect,
   poisonEffect,
   resistanceEffect,
@@ -49,6 +52,8 @@ export class PveCombat {
   private readonly speedSettings: AttackSpeedSettings;
   private readonly hits = new WeakMap<Monster, MonsterContributions>();
   private readonly counters = new WeakMap<Actor, Map<string, number>>();
+  /** gObj UseMagicTime/UseMagicCount: any committed cast authorizes up to five 0x1D packets for 8s. */
+  private readonly casts = new WeakMap<Actor, { at: number; count: number }>();
   private readonly incoming = new WeakSet<Monster>();
   readonly deaths = new WeakMap<Monster, number>();
   private readonly world: World;
@@ -252,6 +257,101 @@ export class PveCombat {
       await this.landHit(actor, monster, hit, stagger, skillId, success);
     } finally {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
+  /** CGDurationMagicRecv + CObjUseSkill::UseSkill(x,y,dir): learned skill, shared speed
+   * check, atomic MP/AG cost, then the encrypted 1E notice to the owner and viewers.
+   * Damage arrives later through beattack(); this cast never hits anything itself. */
+  async cast(actor: Actor, skillId: number, x: number, y: number, direction: number) {
+    const world = this.world;
+    if (
+      world.actors.get(actor.id) !== actor ||
+      actor.hero.Life <= 0 ||
+      actor.travel ||
+      !actor.spellCost ||
+      !durationSpells.has(skillId)
+    )
+      return;
+    world.sync(actor);
+    const skill = world.skillDefinition(skillId),
+      profile = world.combatProfile(actor);
+    if (!skill || !profile) return;
+    const vitals = spellVitals(
+      { ...actor.hero, MagicList: Buffer.from(actor.hero.MagicList, "hex") },
+      actor.ability ?? 0,
+      skill,
+    );
+    if (!vitals.ok && vitals.reason !== "not_enough_mana" && vitals.reason !== "not_enough_ability") return;
+    if (!this.admitSpeed(actor, profile, true) || !vitals.ok) return;
+    try {
+      if (!(await actor.spellCost({ skill: skillId, wear: null }))) return;
+      if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
+      this.casts.set(actor, { at: this.clock(), count: 0 });
+      const packet = durationCastPacket(skillId, actor.id, x, y, direction);
+      actor.send(packet);
+      world.equipmentChanged(actor, packet);
+    } finally {
+      if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
+    }
+  }
+  /** CGBeattackRecv for the directional skills: the skill need not match the last cast, but
+   * a cast within 8s must exist and each cast accepts five packets. Repeats are cheating. */
+  async beattack(actor: Actor, skillId: number, targets: readonly number[]) {
+    const world = this.world;
+    if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0 || actor.travel || !actor.combatCost) return;
+    if (targets.length < 1 || targets.length > 5) throw Error("Invalid hit target count");
+    const skill = world.skillDefinition(skillId),
+      magic = Buffer.from(actor.hero.MagicList, "hex");
+    if (!skill || !Array.from({ length: 20 }, (_, slot) => magic[slot * 3]).includes(skillId)) return;
+    if (!skillClassAllowed(skill, actor.hero.Class)) {
+      actor.disconnect();
+      return;
+    }
+    const cast = this.casts.get(actor);
+    if (!cast || this.clock() - cast.at > 8000 || cast.count > 4) return;
+    cast.count++;
+    if (!durationSpells.has(skillId)) return;
+    if (this.speedSettings.ignorePackets) {
+      const state = this.speed.get(actor);
+      if (state && state.penalty > 0) {
+        state.penalty--;
+        return;
+      }
+    }
+    if (new Set(targets).size !== targets.length) {
+      log("warn", "multi_attack_detected", { character: actor.hero.Name });
+      actor.disconnect();
+      return;
+    }
+    for (const target of targets) {
+      if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
+      world.sync(actor);
+      const monster = world.combatTarget(actor, target),
+        profile = world.combatProfile(actor);
+      if (!monster || !profile || !actor.awardExperience) continue;
+      const hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
+        bytes = Buffer.from(actor.hero.Inventory, "hex"),
+        right = profile.items[0],
+        slot = hit.wearWeapon && right && right.definition >= 160 && right.definition < 192 ? 0 : null;
+      let counters = this.counters.get(actor);
+      if (!counters) {
+        counters = new Map();
+        this.counters.set(actor, counters);
+      }
+      const keyAt = (at: number) =>
+          bytes.subarray(at * 10, at * 10 + 2).toString("hex") +
+          bytes.subarray(at * 10 + 3, at * 10 + 10).toString("hex"),
+        present = new Set(Array.from({ length: 76 }, (_, at) => keyAt(at)));
+      for (const key of counters.keys()) if (!present.has(key)) counters.delete(key);
+      const key = slot === null ? null : keyAt(slot),
+        step =
+          key && right
+            ? weaponWearStep(right, bytes[2]!, counters.get(key) ?? 0, monster.attributes.magicDefense)
+            : null,
+        stagger = monsterStaggerRoll(hit.damage, this.random);
+      if (step?.wear && !(await actor.combatCost({ ammo: false, wear: 0 }))) continue;
+      if (key && step) counters.set(key, step.counter);
+      await this.landHit(actor, monster, hit, stagger);
     }
   }
   /** UserPk gObjLifeCheck records positive poison damage before the send-type1

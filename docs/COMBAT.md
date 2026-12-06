@@ -1211,3 +1211,21 @@ sell9600). Evidence: 1200 compiled poison source states, SQL rollback/replay/
 races, lifecycle hit/resisted/miss/denied/stale/lethal/active/race/expired and
 native lost-cost/peer/no-refresh/20-call expiry/reentry. Physical Windows
 animation and other skills remain pending.
+
+## Directional skills: 1E cast and 1D hits (Evil Spirits 9)
+
+Source: ProtocolAttack.cpp CGDurationMagicRecv/CGBeattackRecv, CObjUseSkill::UseSkill
+(x,y,dir), SpeedHackCheck, EnableSkill. Client codecs: evil-spirits.ts.
+C3/1E [skill,x,y,dir,0] needs a learned skill and the shared speed check, then charges
+MP/AG through the existing atomic endpoint (no staff wear), broadcasts the encrypted
+C1/1E [skill, caster BE, x, y, dir] to the owner and viewers and sends the MP/AG packet.
+Short MP is silent. C3/1D [skill,x,y,serial,count,ids BE] has no 1E-skill match
+requirement: any committed cast within 8s authorizes five 1D packets. A skill the class
+may not use disconnects; repeated target IDs disconnect; the speed penalty drops
+packets; each live ordinary monster in the owner's viewport takes normal magic damage
+with per-hit staff wear and ordinary kill/EXP/drop handling, with no 0x19 animation.
+Only skill 9 is enabled (durationSpells); Flame, Twister, Hell Fire, Aqua Beam, Blast
+and Inferno still need their own area/effect rules. Plain scroll488 (energy 220) learns
+and joins Pasi (21 of29 rows, buy117600/sell39200). Evidence: 1344 scroll-learning,
+1384 price and 1200 damage source states, two world tests and a native encrypted
+lost-reply cast/hit/reentry test. Physical Windows acceptance remains pending.

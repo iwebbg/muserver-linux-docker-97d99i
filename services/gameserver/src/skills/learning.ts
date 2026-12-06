@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { skillClassAllowed, skillRequiredEnergy, skillFingerprint, type SkillDefinition } from "./definitions.ts";
 import type { ItemDefinition } from "../items/definitions.ts";
-export const learnableScrolls: ReadonlySet<number> = new Set([480, 481, 482, 483, 485, 486, 490]);
+export const learnableScrolls: ReadonlySet<number> = new Set([480, 481, 482, 483, 485, 486, 488, 490]);
 export interface ScrollLearner {
   Class: number;
   Life: number;

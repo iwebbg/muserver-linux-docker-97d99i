@@ -6,6 +6,10 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  duration: [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/duration-spell.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/duration-live.test.ts"],
+  ],
   teleport: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/teleport-skill.test.ts"]],
   "gate-format": [
     [
@@ -21,6 +25,11 @@ const tasks = {
       "services/gameserver/tests/gate-travel.test.ts",
       "services/gameserver/tests/gate-live.test.ts",
       "services/gameserver/tests/teleport-skill.test.ts",
+      "services/gameserver/tests/duration-spell.test.ts",
+      "services/gameserver/tests/duration-live.test.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/src/spell-combat.ts",
+      "docs/COMBAT.md",
       "services/gameserver/tests/pasi.test.ts",
       "services/gameserver/tests/scroll-core.test.ts",
       "services/dataserver/tests/scroll-commerce.test.ts",

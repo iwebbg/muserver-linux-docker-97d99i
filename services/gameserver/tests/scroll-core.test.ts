@@ -54,7 +54,7 @@ test(
       const binary = await buildScrollReference(directory),
         input: number[][] = [],
         expected: number[][] = [];
-      for (const definition of [480, 481, 482, 483, 485, 486, 490])
+      for (const definition of [480, 481, 482, 483, 485, 486, 488, 490])
         for (const Class of [0, 1, 16, 17, 32, 33, 48])
           for (const delta of [-1, 0, 1])
             for (let mode = 0; mode < 8; mode++) {
@@ -124,7 +124,7 @@ test(
           .map((line) => line.split(" ").map(Number)),
         expected,
       );
-      assert.equal(expected.length, 1176);
+      assert.equal(expected.length, 1344);
     } finally {
       await rm(directory, { recursive: true, force: true });
     }

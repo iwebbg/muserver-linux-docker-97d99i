@@ -153,6 +153,7 @@ export function createGameServer(
             packet[2] === 0x16 ||
             packet[2] === 0x24 ||
             packet[2] === 0x30 ||
+            packet[2] === 0x1e ||
             packet[2] === 0x1c ||
             (packet[2] === 0xf3 && packet[3] === 4))
         ) {
@@ -1735,6 +1736,18 @@ export function createGameServer(
             if (plain[2] === 0x1c && plain.length === 6 && plain[3] !== 0) {
               if (plain[4] !== 0 || plain[5] !== 0) throw Error("Invalid gate request");
               characters.world.moveGate(actor, plain[3]!, conversation !== null || vault !== null);
+              return;
+            }
+            if (plain[2] === 0x1e && plain.length === 8 && plain[7] === 0) {
+              if (conversation !== null) return;
+              await characters.world.combat.cast(actor, plain[3]!, plain[4]!, plain[5]!, plain[6]!);
+              return;
+            }
+            if (plain[2] === 0x1d && plain.length >= 10 && plain.length === 8 + plain[7]! * 2 && plain[7]! <= 5) {
+              if (conversation !== null) return;
+              const body = plain,
+                targets = Array.from({ length: body[7]! }, (_, i) => body.readUInt16BE(8 + i * 2));
+              await characters.world.combat.beattack(actor, body[3]!, targets);
               return;
             }
             if (plain[2] === 0x1c && plain.length === 6 && plain[3] === 0) {
