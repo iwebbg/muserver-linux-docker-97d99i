@@ -1,5 +1,10 @@
 # Current status
 
+- M7 party packets (party-packets.ts, not yet routed): server C1 0x40 request, 0x41 result, 0x42 roster (24-byte
+  rows), 0x43 removed, 0x44 life nibbles, and client parsers that accept 0x40/0x41 only as encrypted C3 and
+  0x42/0x43 only as plain C1. Checked against the web client's unchanged decoders. Focused shared-audio tests
+  and TypeScript pass. Completed task cadence:7/10.
+
 - M7 party core (party.ts, not yet wired to the protocol): five-slot parties with the leader in slot 0,
   source add/remove/disband rules (leader removal or a two-member party ends it) and the 130-level gap gate
   over live member levels. Focused shared-audio test and TypeScript pass. Completed task cadence:6/10.
