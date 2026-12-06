@@ -55,6 +55,23 @@ export interface CombatCost {
 /** One world owner commits HP/death synchronously after each durable cost.
  * Awaiting another actor's reward queue would deadlock simultaneous kills;
  * the socket owner queues those awards and only awaits its own inline award. */
+/** Skills 27 Defense (+(level+1)*2 + energy/8) and 28 Attack (+(level+1)*3 + energy/7); the receiver's Wizard class loses
+ * 10% of the value and its Knight class gains 10% (float32, truncated). */
+export function elfBuffValue(skillId: number, level: number, energy: number, receiverClassCode: number) {
+  const raw = Math.fround(
+      skillId === 27
+        ? Math.fround((level + 1) * 2) + Math.trunc(energy / 8)
+        : Math.fround((level + 1) * 3) + Math.fround(energy / 7),
+    ),
+    receiverClass = receiverClassCode >> 4,
+    adjusted =
+      receiverClass === 0
+        ? Math.fround(raw - Math.fround(raw / 10))
+        : receiverClass === 1
+          ? Math.fround(raw + Math.fround(raw / 10))
+          : raw;
+  return Math.trunc(adjusted);
+}
 export class PveCombat {
   private readonly speed = new WeakMap<Actor, AttackSpeedState>();
   private readonly speedClosed = new WeakSet<Actor>();
@@ -324,15 +341,17 @@ export class PveCombat {
   }
   /** NPC buffer types (config/commands/NPCBuffers.json) this server can apply; the others are refused without a charge. */
   npcBufferSupported(type: number) {
-    return type === 2;
+    return type >= 2 && type <= 4;
   }
   /** Whether the effect of an NPC buffer type is still running on the actor. */
   npcBufferActive(actor: Actor, type: number) {
     if (type === 2) return (this.shields.get(actor)?.until ?? 0) > this.clock();
+    if (type === 3 || type === 4) return (this.buffs.get(actor)?.get(type === 3 ? 27 : 28)?.until ?? 0) > this.clock();
     return false;
   }
   /** Applies a paid NPC buffer to the actor. Mana Shield (type 2) uses the Wizard formula with the actor's own
-   * Dexterity/Energy and the same animation (assumption: the original NPC code is not available). */
+   * Dexterity/Energy; the Elf orbs (3 Defense, 4 Damage) the skill 27/28 value at skill level 0 with the actor's own Energy for 60 s
+   * (assumption: the original NPC code is not available). */
   applyNpcBuffer(actor: Actor, type: number) {
     const world = this.world;
     if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return false;
@@ -340,6 +359,19 @@ export class PveCombat {
       const effect = manaShieldEffect(actor.hero, world.manaShield),
         packet = spellAnimationPacket(16, actor.id, actor.id, true);
       this.shields.set(actor, { percent: effect.percent, until: this.clock() + effect.seconds * 1000 });
+      actor.send(packet);
+      world.equipmentChanged(actor, packet);
+      return true;
+    }
+    if (type === 3 || type === 4) {
+      const skillId = type === 3 ? 27 : 28;
+      let set = this.buffs.get(actor);
+      if (!set) this.buffs.set(actor, (set = new Map()));
+      set.set(skillId, {
+        value: elfBuffValue(skillId, 0, actor.hero.Energy, actor.hero.Class),
+        until: this.clock() + 60000,
+      });
+      const packet = spellAnimationPacket(skillId, actor.id, actor.id, true);
       actor.send(packet);
       world.equipmentChanged(actor, packet);
       return true;
@@ -395,19 +427,7 @@ export class PveCombat {
     const magic = Buffer.from(actor.hero.MagicList, "hex"),
       slot = Array.from({ length: 20 }, (_, i) => magic[i * 3]).indexOf(skillId),
       level = slot < 0 ? 0 : magic[slot * 3 + 1]! & 7,
-      raw = Math.fround(
-        skillId === 27
-          ? Math.fround((level + 1) * 2) + Math.trunc(actor.hero.Energy / 8)
-          : Math.fround((level + 1) * 3) + Math.fround(actor.hero.Energy / 7),
-      ),
-      receiverClass = receiver.hero.Class >> 4,
-      adjusted =
-        receiverClass === 0
-          ? Math.fround(raw - Math.fround(raw / 10))
-          : receiverClass === 1
-            ? Math.fround(raw + Math.fround(raw / 10))
-            : raw,
-      value = Math.trunc(adjusted);
+      value = elfBuffValue(skillId, level, actor.hero.Energy, receiver.hero.Class);
     try {
       if (!(await actor.spellCost({ skill: skillId, wear: null }))) return;
       if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;

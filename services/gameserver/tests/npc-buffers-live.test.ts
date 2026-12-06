@@ -6,6 +6,7 @@ import { World } from "../src/world.ts";
 import { readSimulationSettings } from "../src/config/simulation.ts";
 import { parseNpcBuffers } from "../src/config/npc-buffers.ts";
 import { bufferMerchants } from "../src/merchants.ts";
+import { elfBuffValue } from "../src/pve-combat.ts";
 import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
 const row = (change: object) => ({
   npc: 249,
@@ -137,4 +138,25 @@ test("a buffer NPC refuses a poor player with the price and leaves the Zen alone
     assert.equal(await money(), 99999);
     assert.equal(world.combat.npcBufferActive(actor(), 2), false);
   });
+});
+test("the Elf orb NPCs charge once and apply the skill 27/28 value for 60 seconds", { timeout: 40000 }, async () => {
+  await withBuffers(
+    [row({ type: 3, x: 132, price: 1000 }), row({ type: 4, x: 133, price: 2000 })],
+    { cLevel: 60, Money: 10000, Energy: 80 },
+    async ({ talk, money, world, actor }) => {
+      assert.deepEqual(await talk(0), ["You have been blessed with Greater Defense."]);
+      assert.deepEqual(await talk(0), ["You are already buffed with Greater Defense."]);
+      assert.deepEqual(await talk(1), ["You have been blessed with Greater Damage."]);
+      assert.equal(await money(), 7000);
+      const buffs = (world.combat as any).buffs.get(actor()) as Map<number, { value: number; until: number }>;
+      const hero = actor().hero;
+      // Defense: raw 2 + 80/8 = 12; Damage: raw 3 + 80/7 = 14.43; Wizard loses and Knight gains 10%.
+      assert.equal(buffs.get(27)!.value, elfBuffValue(27, 0, 80, hero.Class));
+      assert.equal(buffs.get(28)!.value, elfBuffValue(28, 0, 80, hero.Class));
+      assert.equal(elfBuffValue(27, 0, 80, 0), 10);
+      assert.equal(elfBuffValue(28, 0, 80, 16), 15);
+      assert.equal(elfBuffValue(27, 0, 80, 32), 12);
+      assert.ok(buffs.get(27)!.until - world.combat["clock"]() <= 60000);
+    },
+  );
 });

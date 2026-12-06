@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam NPC buffers types 3/4 (task 44): the Elf Orb of Defense/Damage NPCs apply the skill 27/28 value (elfBuffValue shared with the Elf skill) for 60 s after the fenced charge. Live native-client test.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:44/10 (owner-run regression pending).
 - DarksTeam NPC buffer conversation + Mana Shield (task 43): talking to a buffer NPC checks VIP/level/reset/grand reset gates (MSG244-250), refuses a running effect (MSG254) and otherwise charges the price through the
   fenced command charge (MSG251) before applying Mana Shield (MSG255). Live native-client test; the fixed charge helper gained grand-reset/VIP text parameters (movecharge suite passes).
   Focused shared-audio tests and TypeScript pass. Completed task cadence:43/10 (owner-run regression pending).
