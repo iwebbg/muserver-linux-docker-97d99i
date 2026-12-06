@@ -143,7 +143,7 @@ test(
       assert.deepEqual(afterA.Inventory.subarray(130, 140), apple(3), "unoffered items stay");
       assert.deepEqual(afterB.Inventory.subarray(120, 130), apple(1));
       assert.equal(
-        afterB.Inventory.subarray(140, 150).every((x) => x === 255),
+        afterB.Inventory.subarray(140, 150).every((x: number) => x === 255),
         true,
       );
       assert.deepEqual([afterA.Money, afterB.Money], [940, 560]);
