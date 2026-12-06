@@ -16,7 +16,7 @@ const id = (inventory: string, slot: number) => {
 };
 /** The riding, wing and transformation rules of UserGate.cpp gObjMoveGate, applied to the destination map:
  * Atlans (7) refuses Uniria and Dinorant (MSG197); Icarus (10) needs wings or a Dinorant and refuses Uniria
- * (MSG197/198); a transformation ring refuses every /move (MSG199). Returns the message id or 0. */
+ * (MSG200 "riding uniria" / MSG198); a transformation ring refuses every /move (MSG199). Returns the message id or 0. */
 export function moveRefusal(inventory: string, map: number) {
   const helper = id(inventory, 8),
     wing = id(inventory, 7),
@@ -26,7 +26,7 @@ export function moveRefusal(inventory: string, map: number) {
   if (rings.includes(13 * 32 + 10)) return 199;
   if (map === 7 && (helper === uniria || helper === dinorant)) return 197;
   if (map === 10) {
-    if (helper === uniria) return 197;
+    if (helper === uniria) return 200;
     if (helper !== dinorant && (wing < 12 * 32 || wing > 12 * 32 + 6)) return 198;
   }
   return 0;

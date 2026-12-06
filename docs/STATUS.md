@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam MSG200 (task 49): /move to Icarus on Uniria answers "...while riding uniria." instead of the generic riding text. Unit tested.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:49/10 (owner-run regression pending).
 - DarksTeam MSG122 (task 48): commands refused because the vault window is open now answer "Close your vault first.". Five existing live suites updated.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:48/10 (owner-run regression pending).
 - DarksTeam MSG319 (task 47): a gate request refused for the destination gate's level now tells the required level. Unit tested in the gate travel suite.

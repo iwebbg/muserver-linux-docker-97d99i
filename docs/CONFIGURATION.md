@@ -692,3 +692,8 @@ trigger); the other refusals stay silent as in the base source. Unit tested.
 No setting. A command that needs a free window (/vault N, /reset, /grandreset, /addstr.., /pkclear, /resetskills, /clearinventory, /move, /marry, /divorce) typed while the vault window is open now answers
 MSG122 "Close your vault first."; with another NPC window open the previous "Close your NPC window first." stays. Assumption: MSG122 (listed between the /vault usage and the "opened vault" texts)
 is this refusal. Covered by the updated reset, grand reset, add-stat, PK clear and vault-select tests.
+
+## /move Uniria refusal (MSG200)
+
+No setting. /move to Icarus while riding Uniria now answers MSG200 "You cannot move there while riding uniria." (it was MSG197); Atlans keeps MSG197 "riding" for Uniria and Dinorant. Assumption: MSG200's
+wording is specific to Uniria, and Icarus is the only map that refuses Uniria alone. Unit tested.
