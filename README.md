@@ -62,6 +62,11 @@ sets up hooks through `prepare`; the bounded `install` task also installs them
 explicitly because it disables dependency lifecycle scripts. Formatting and hooks
 use the shared audio budget. Run `npm run format` or `npm run format:check` for
 all supported files; dependency locks and generated reference data are ignored.
+`npm run test:regression` covers every service/tool test file exactly once across
+two sequential shared-audio jobs, then checks TypeScript, Compose and formatting.
+Each job retains the160s watchdog/180s cgroup runtime; manifests are compared to
+reject missing/duplicate test coverage. Memory/CPU/swap limits are unchanged.
+
 The audio runner verifies a live shared lease and cgroup (<=15GB RAM, swap0,
 25% host CPU); no unrestricted fallback. Receipts stay in `.local/checks/`.
 

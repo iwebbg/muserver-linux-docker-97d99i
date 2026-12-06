@@ -1047,11 +1047,28 @@ const tasks = {
       "services/gameserver/tests/ammo-commerce.test.ts",
     ],
   ],
-  regression: [
-    [process.execPath, "tools/testing/regression.mjs"],
+  regression: [],
+  "regression-1": [[process.execPath, "tools/testing/regression.mjs", "1/2"]],
+  "regression-2": [
+    [process.execPath, "tools/testing/regression.mjs", "2/2"],
     [process.execPath, "node_modules/typescript/bin/tsc", "--noEmit"],
     [process.execPath, "tools/testing/compose-config.mjs"],
     [process.execPath, "node_modules/prettier/bin/prettier.cjs", "--check", "--ignore-unknown", "."],
+  ],
+  "regression-tools": [[process.execPath, "--test", "tools/testing/regression-files.test.mjs"]],
+  "regression-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "tools/testing/limited-check.mjs",
+      "tools/testing/regression.mjs",
+      "tools/testing/regression-files.mjs",
+      "tools/testing/regression-files.test.mjs",
+      "services/gameserver/tests/vault.test.ts",
+      "README.md",
+      "docs/STATUS.md",
+    ],
   ],
   monsters: [
     [
@@ -1344,7 +1361,28 @@ const run = (cmd, args, options = {}) =>
     p.once("error", no);
     p.once("exit", (c) => yes(c ?? 1));
   });
-if (!worker) {
+if (!worker && task === "regression") {
+  console.log(
+    "Full regression: two sequential shared-audio jobs; unchanged 160s watchdog/180s cgroup runtime per job.",
+  );
+  for (const part of ["regression-1", "regression-2"]) {
+    process.exitCode = await run(process.execPath, [fileURLToPath(import.meta.url), part]);
+    if (process.exitCode !== 0) break;
+  }
+  if (process.exitCode === 0) {
+    const a = JSON.parse(await readFile(resolve(root, ".local/checks/regression-manifest-1.json"), "utf8")),
+      b = JSON.parse(await readFile(resolve(root, ".local/checks/regression-manifest-2.json"), "utf8"));
+    if (
+      JSON.stringify(a.files) !== JSON.stringify(b.files) ||
+      JSON.stringify([...a.selected, ...b.selected].sort()) !== JSON.stringify(a.files) ||
+      new Set([...a.selected, ...b.selected]).size !== a.files.length
+    )
+      throw Error("Regression manifest changed or parts did not cover every test exactly once");
+    console.log(
+      `Full regression complete: all ${a.files.length} test files covered exactly once; TypeScript, Compose and Prettier passed.`,
+    );
+  }
+} else if (!worker) {
   const profile = resourceProfile("audio");
   const lease = await acquireProfileLease("audio", { wait: true, waitMs: 45000 });
   const unit = `mu-agent-audio-check-${process.pid}-${Date.now()}.scope`;

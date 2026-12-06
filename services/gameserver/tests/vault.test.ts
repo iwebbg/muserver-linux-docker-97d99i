@@ -222,15 +222,15 @@ for (const [activeBank, payFromVault] of [
           return client;
         }
         let client = await connect();
-        const encryptedSequences: number[] = [];
+        const encryptedSequences: { opcode: number; sequence: number }[] = [];
         const packets: string[] = [],
           receive = client.receive.bind(client);
         client.receive = (packet: Uint8Array, sequence: number | null) => {
           const opcode = packet[packet[0] === 0xc2 ? 3 : 2];
           if (opcode === 0x24 || opcode === 0x30) {
             assert.notEqual(sequence, null);
-            encryptedSequences.push(sequence!);
           }
+          if (sequence !== null) encryptedSequences.push({ opcode: opcode!, sequence });
           if ([0x24, 0x30, 0x31, 0x81, 0x82, 0x83, 0x22].includes(opcode!))
             packets.push(Buffer.from(packet).toString("hex"));
           receive(packet, sequence);
@@ -321,7 +321,12 @@ for (const [activeBank, payFromVault] of [
           async () => (await f.db("MEMB_STAT").where("memb___id", "Audio").first()).ConnectStat === 0,
           "Disconnect cleanup",
         );
-        assert.deepEqual(encryptedSequences, [0, 1, 2, 3, 4, 5, 6, 7]);
+        // The carried-Zen fee is encrypted22/FE on the SAME global C3 sequence.
+        const encryptedOpcodes = [0x24, 0x30, 0x24, 0x24, 0x24, ...(payFromVault ? [] : [0x22]), 0x24, 0x30, 0x24];
+        assert.deepEqual(
+          encryptedSequences,
+          encryptedOpcodes.map((opcode, sequence) => ({ opcode, sequence })),
+        );
         client = await connect();
         client.talkToVault(npc.id);
         await until(
