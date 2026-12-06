@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam /exit (task 14): delayed or immediate connection close through the normal close path, OnlyForVIPs, MSG83/84. Live tested (type 1).
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:14/10 (owner-run regression pending).
 - DarksTeam /banchar and /unbanchar (task 13): GMSystem-permissioned durable CtlCode bit 1 set/clear, online target disconnected, selection already
   refuses blocked characters. Live tested. Focused shared-audio tests and TypeScript pass. Completed task cadence:13/10 (owner-run regression pending).
 - DarksTeam /divorce, /marrystatus, /tracemarry (task 12): durable divorce of both rows, online status, cooldown trace next to the spouse with

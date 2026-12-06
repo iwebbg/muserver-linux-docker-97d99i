@@ -7,6 +7,7 @@ import { readSimulationSettings } from "../src/config/simulation.ts";
 import { parseGmSystem } from "../src/config/gm-system.ts";
 import { parseGmove, parseMoveAll } from "../src/gm-move.ts";
 import { hasHeartOfLove, marryRefusal, readMarrySettings, type MarryParty } from "../src/marry-command.ts";
+import { readExitSettings } from "../src/exit-command.ts";
 import { readMessagesSync } from "../src/config/messages.ts";
 import { readCommandSyntax } from "../src/config/commands.ts";
 import { worldFixture, source, clientRoot, until } from "./world-fixture.ts";
@@ -67,6 +68,8 @@ test("marry rules, Heart of Love detection, settings and the GM move operands", 
     ),
   );
   assert.ok(!hasHeartOfLove(Buffer.alloc(760, 255).toString("hex")));
+  assert.deepEqual([readExitSettings({}).force, readExitSettings({ MU_EXIT_COMMAND_TYPE: "1" }).force], [false, true]);
+  assert.throws(() => readExitSettings({ MU_EXIT_COMMAND_ENABLED: "2" }), /MU_EXIT_COMMAND_ENABLED/);
   assert.deepEqual(parseGmove("Bob 2 10 20"), { name: "Bob", map: 2, x: 10, y: 20 });
   assert.equal(parseGmove("Bob 2 10"), null);
   assert.equal(parseGmove("Bob 2 10 256"), null);
@@ -86,6 +89,7 @@ test(
       f = await worldFixture({
         world,
         gameOptions: {
+          exitCommand: readExitSettings({ MU_EXIT_COMMAND_TYPE: "1" }),
           gameMasters: parseGmSystem({
             enabled: 1,
             gameMasters: [
@@ -252,6 +256,13 @@ test(
       assert.deepEqual(await husband.say("/unbanchar MarryWife"), ["MarryWife has been unbanned."]);
       assert.equal((await row("MarryWife")).CtlCode & 1, 0);
       assert.deepEqual(await husband.say("/banchar Nobody"), ["No such character."]);
+      // /exit (type 1) closes the connection at once
+      assert.deepEqual(await husband.say("/exit now"), ["Usage: /exit."]);
+      husband.client.send(rollingEncode(plain("/exit"), profile.rolling));
+      await until(
+        () => ![...world.actors.values()].some((a) => a.hero.Name === "MarryHusb"),
+        "the exiting player leaves",
+      );
     } finally {
       for (const c of clients) c.disconnect?.();
       await f.close();

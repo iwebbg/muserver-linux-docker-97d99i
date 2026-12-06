@@ -39,6 +39,7 @@ import {
 import type { MoveDestination } from "./config/move-system.ts";
 import { bareCommand, readFixedCommand, textCommand, type FixedCommandSettings } from "./fixed-command.ts";
 import { parseGmove, parseMoveAll, type GmDestination } from "./gm-move.ts";
+import { readExitSettings, type ExitSettings } from "./exit-command.ts";
 import { charInfoLines, readCharInfoSettings, type CharInfoSettings } from "./charinfo-command.ts";
 import {
   hasHeartOfLove,
@@ -132,6 +133,7 @@ export function createGameServer(
     moveAllEnabled?: boolean;
     marryCommand?: MarrySettings;
     charInfo?: CharInfoSettings;
+    exitCommand?: ExitSettings;
     gmoveEnabled?: boolean;
   },
 ) {
@@ -157,6 +159,7 @@ export function createGameServer(
     banCharEnabled = characters?.banCharEnabled ?? true,
     unbanCharEnabled = characters?.unbanCharEnabled ?? true,
     moveAllEnabled = characters?.moveAllEnabled ?? true,
+    exitSettings = characters?.exitCommand ?? readExitSettings(),
     charInfoSettings = characters?.charInfo ?? readCharInfoSettings(),
     traceReady = new WeakMap<Actor, number>(),
     marrySettings = characters?.marryCommand ?? readMarrySettings(),
@@ -1556,6 +1559,22 @@ export function createGameServer(
                   if (online && online !== current) online.disconnect();
                 }
                 send(commandNotice(result.ok ? messages.text(done, result.target) : "No such character."));
+                return;
+              }
+              const exit = bareCommand(text, commandSyntax.exit);
+              if (exit !== "unsupported") {
+                const current = actor;
+                if (!exitSettings.enabled) send(commandNotice(messages.text(83)));
+                else if (exitSettings.onlyForVips && !vipActive(current.vipUntil))
+                  send(commandNotice(messages.text(234)));
+                else if (exit === "usage") send(commandNotice(`Usage: ${commandSyntax.exit}.`));
+                else if (conversation !== null || vault !== null || current.travel || current.hero.Life <= 0)
+                  send(commandNotice(messages.text(84)));
+                else if (exitSettings.force) current.disconnect();
+                else
+                  setTimeout(() => {
+                    if (!closed && !closing && actor === current) current.disconnect();
+                  }, exitSettings.delayMs).unref();
                 return;
               }
               const charInfo = bareCommand(text, commandSyntax.charInfo);

@@ -18,6 +18,7 @@ export interface CommandSyntax {
   readonly marry: string;
   readonly accept: string;
   readonly buyVip: string;
+  readonly exit: string;
   readonly unbanChar: string;
   readonly banChar: string;
   readonly traceMarry: string;
@@ -55,6 +56,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     banPost: syntax("MU_BANPOST_COMMAND_SYNTAX", "/banpost"),
     unbanPost: syntax("MU_UNBANPOST_COMMAND_SYNTAX", "/unbanpost"),
     buyVip: syntax("MU_BUYVIP_COMMAND_SYNTAX", "/buyvip"),
+    exit: syntax("MU_EXIT_COMMAND_SYNTAX", "/exit"),
     unbanChar: syntax("MU_UNBANCHAR_COMMAND_SYNTAX", "/unbanchar"),
     banChar: syntax("MU_BANCHAR_COMMAND_SYNTAX", "/banchar"),
     traceMarry: syntax("MU_MARRY_TRACE_SYNTAX", "/tracemarry"),
@@ -82,6 +84,7 @@ export function readCommandSyntax(env: NodeJS.ProcessEnv = {}): CommandSyntax {
     result.banPost,
     result.unbanPost,
     result.buyVip,
+    result.exit,
     result.unbanChar,
     result.banChar,
     result.traceMarry,

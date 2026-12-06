@@ -586,3 +586,8 @@ A refused status (AllowOnlineMarry = 0) uses MSG114 (assumption).
 
 MU_BANCHAR_COMMAND_ENABLED / _SYNTAX, MU_UNBANCHAR_COMMAND_ENABLED / _SYNTAX (1 / /banchar, 1 / /unbanchar): active for Game Masters with the banchar / unbanchar
 column in config/commands/GMSystem.json; the blocked bit (Character.CtlCode & 1) is set or cleared durably and an online target is disconnected.
+
+## /exit
+
+MU_EXIT_COMMAND_ENABLED / _TYPE / _ONLY_FOR_VIPS / _SYNTAX (1 / 0 / 0 / /exit): active. TYPE 0 closes the connection after 5 seconds (the state is saved by the
+normal connection close), 1 at once; refused with MSG84 while dead, travelling or inside an NPC window (assumption: the source conditions are in the DLL).
