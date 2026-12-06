@@ -22,6 +22,7 @@ import {
   manaRegenerationReply,
 } from "./combat-replies.ts";
 import type { CombatCost, ExperienceAward } from "./pve-combat.ts";
+import { isPartyRosterRequest, parsePartyAnswer, parsePartyRemove, parsePartyRequest } from "./party-packets.ts";
 import { pkClearMessage, validatePkClearReply } from "./pk-clear.ts";
 import { resetCommand, resetCommandMessage, validateResetReply } from "./reset-command.ts";
 import { readCommandSyntax, type CommandSyntax } from "./config/commands.ts";
@@ -884,6 +885,7 @@ export function createGameServer(
             selected.regenerateMana = () => queueManaRegeneration(selected);
             selected.respawn = () => queueRespawn(selected);
             selected.receivedDamage = (hit) => receiveDamage(selected, hit);
+            selected.busy = () => conversation !== null || vault !== null;
             selected.monsterAttack = (monster) => queueMonsterAttack(selected, monster);
             selected.spellCost = (cost) => spellCost(selected, cost);
             selected.combatCost = (cost) => combatCost(selected, cost);
@@ -1748,6 +1750,24 @@ export function createGameServer(
               return;
             }
 
+            if (plain[2] === 0x40) {
+              const target = parsePartyRequest(plain, wire[0]!);
+              characters.world.parties.request(actor, target);
+              return;
+            }
+            if (plain[2] === 0x41) {
+              const answer = parsePartyAnswer(plain, wire[0]!);
+              characters.world.parties.answer(actor, answer.accept, answer.inviter);
+              return;
+            }
+            if (plain[2] === 0x42 && isPartyRosterRequest(plain, wire[0]!)) {
+              characters.world.parties.roster(actor);
+              return;
+            }
+            if (plain[2] === 0x43) {
+              characters.world.parties.remove(actor, parsePartyRemove(plain, wire[0]!));
+              return;
+            }
             if (plain[2] === 0x15) {
               const attack = normalAttack(plain, wire[0]!);
               if (conversation !== null) return;

@@ -34,6 +34,7 @@ import { resolve } from "node:path";
 import { appearance, type Hero } from "./character-packets.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import { spellVitals } from "./spell-cost.ts";
+import { PartyService } from "./party-service.ts";
 import { readGates, gateDestination, gateRequiredLevel, type Gate } from "./gates.ts";
 export interface Actor {
   id: number;
@@ -58,6 +59,8 @@ export interface Actor {
   spellCost?: (cost: SpellCost) => Promise<boolean>;
   combatCost?: (cost: CombatCost) => Promise<boolean>;
   awardExperience?: (award: ExperienceAward, immediate: boolean) => Promise<void> | void;
+  /** Interface in use (NPC dialog, vault, ...): the source refuses party requests while m_IfState.use. */
+  busy?: () => boolean;
   /** Source RegenOk: set by a gate reply until the client acknowledges with F3/12. */
   travel?: boolean;
 }
@@ -78,6 +81,8 @@ export class World {
   readonly monsterCombat: MonsterCombatSettings;
   readonly gameplay: GameplaySettings;
   readonly combat: PveCombat;
+  readonly parties: PartyService;
+  private partyLifeAt = 0;
   private readonly skillDefinitions: ReadonlyMap<number, SkillDefinition>;
   private monsterRewards: MonsterRewards | undefined;
   readonly actors = new Map<number, Actor>();
@@ -134,6 +139,14 @@ export class World {
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom, attackSpeed);
+    this.parties = new PartyService(
+      {
+        actors: this.actors,
+        near: (a, b) => this.visible(a, b),
+        sync: (a) => this.sync(a),
+      },
+      clock,
+    );
     this.itemDefinitions = items;
     this.combatSettings = combatSettings;
     this.gameplay = gameplay;
@@ -326,6 +339,7 @@ export class World {
       this.routes.delete(actor);
       this.combatProfiles.delete(actor);
       this.combat.forgetShield(actor);
+      this.parties.forget(actor);
       this.merchantViews.delete(actor);
       this.monsterViews.delete(actor);
       this.actors.delete(actor.id);
@@ -667,6 +681,11 @@ export class World {
     this.cold.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet), poisoned);
     this.harden.tick(this.monsters, lifecycleAt, (m, packet) => this.monsterEvent(m, packet));
     this.combat.tickShields();
+    this.parties.tick();
+    if (lifecycleAt - this.partyLifeAt >= 1000 || lifecycleAt < this.partyLifeAt) {
+      this.partyLifeAt = lifecycleAt;
+      this.parties.lifeTick();
+    }
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);
     this.potionRecovery.tick(this.actors, lifecycleAt);

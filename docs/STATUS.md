@@ -1,5 +1,10 @@
 # Current status
 
+- M7 party service wired (party-service.ts, world.ts, server.ts): C3 0x40 request, C3 0x41 answer, plain 0x42
+  roster and 0x43 remove, 5 s request timeout, disconnect leaves the party, once-per-second 0x44 life summary.
+  Not yet done: party EXP sharing, party targets for buffs, party item rules, party chat. Focused shared-audio
+  tests and TypeScript pass. Completed task cadence:8/10.
+
 - M7 party packets (party-packets.ts, not yet routed): server C1 0x40 request, 0x41 result, 0x42 roster (24-byte
   rows), 0x43 removed, 0x44 life nibbles, and client parsers that accept 0x40/0x41 only as encrypted C3 and
   0x42/0x43 only as plain C1. Checked against the web client's unchanged decoders. Focused shared-audio tests
