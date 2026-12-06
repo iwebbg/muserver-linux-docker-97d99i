@@ -121,7 +121,7 @@ export class World {
   readonly unplacedMonsterSpawns: MonsterSpawn[] = [];
   readonly merchants = new Map<number, Merchant>();
   private gates: ReadonlyMap<number, Readonly<Gate>> = new Map();
-  private gateRandom: () => number = () => Math.floor(Math.random() * 32768);
+  gateRandom: () => number = () => Math.floor(Math.random() * 32768);
   private readonly monsterViews = new Map<Actor, Set<number>>();
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly restRecovery: RestRecovery;
@@ -945,25 +945,36 @@ export class World {
       !this.valid(destination.map, destination.x, destination.y)
     )
       return fail();
+    this.warp(actor, destination.map, destination.x, destination.y, destination.direction, number);
+    return true;
+  }
+  /** gObjTeleport / the successful end of gObjMoveGate: the actor leaves its viewport, any open trade is
+   * closed (SOURCE_BUG_FIXES #15), the position changes at once and the client gets 1C with `gate` until it
+   * acknowledges with F3/12. The caller has validated the destination. */
+  warp(actor: Actor, map: number, x: number, y: number, direction = 0, gate = 1) {
+    if (this.actors.get(actor.id) !== actor || !this.valid(map, x, y)) throw Error("Invalid warp");
+    const h = actor.hero;
     actor.rest = undefined;
     actor.viewState = 0;
     this.trades.forget(actor);
-    h.MapNumber = destination.map;
-    h.MapPosX = destination.x;
-    h.MapPosY = destination.y;
-    h.MapDir = destination.direction & 7;
+    h.MapNumber = map;
+    h.MapPosX = x;
+    h.MapPosY = y;
+    h.MapDir = direction & 7;
     actor.revision++;
     this.routes.set(actor, {
-      nodes: [{ x: destination.x, y: destination.y, direction: h.MapDir }],
+      nodes: [{ x, y, direction: h.MapDir }],
       virtualAt: this.clock(),
       stepAt: this.clock(),
       index: 0,
     });
-    clear();
+    actor.visible.clear();
+    this.monsterViews.delete(actor);
+    this.merchantViews.delete(actor);
+    this.ground.forget(actor);
     actor.travel = true;
-    reply(destination.map, destination.x, destination.y, destination.direction);
+    actor.send(Buffer.from([0xc1, 8, 0x1c, gate, map, x, y, direction]));
     this.refresh();
-    return true;
   }
   /** CGTeleportRecv MoveNumber 0 + gObjCheckTeleportArea + gObjTeleportMagicUse. The
    * area check precedes learning and cost; refusal returns the old coordinates as

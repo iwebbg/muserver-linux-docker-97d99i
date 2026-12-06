@@ -1,7 +1,7 @@
 # Gates and map travel
 
 Status: active for nonzero C3/1C gate requests and skill 6 Teleport (MoveNumber 0).
-Mass Teleport and /move remain pending. Data: config/gates/Gate.json (83 source rows).
+Mass Teleport remains pending; /move is active (config/commands/MoveSystem.json). Data: config/gates/Gate.json (83 source rows).
 
 Source: Gate.cpp CGate::CheckGateLevel/GetGate, UserGate.cpp gObjMoveGate/
 gObjMoveGateFail, ProtocolAttack.cpp CGTeleportRecv, user.cpp RegenOk states.

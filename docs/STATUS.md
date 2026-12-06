@@ -1,5 +1,14 @@
 # Current status
 
+- DarksTeam /move <name> is active: the name is matched against MoveSystem.json; level, reset, grand reset, VIP and
+  zen gates and the debit run in the fenced DataServer `move-charge` (refusals use MSG196/202..205), the riding,
+  wings and transformation-ring rules of gObjMoveGate map to MSG197..199, a random walkable cell of the
+  destination rectangle is chosen and the actor warps (open trade closed, F3/12 handshake like a gate). Busy
+  NPC/vault/trade/dead/PK>=6 states answer MSG194. Socket-tested with a real client (usage, level refusal, debit
+  and warp). Not covered: transformation rings (no transformation system yet), the bare "/gmove" text (MSG195) and
+  the debit-then-warp window (a crash between them loses the price, the position is saved with the next checkpoint).
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:10/10. The full regression is owner-run.
+
 - DataServer `move-charge` operation for /move: checks the destination's level, resets, grand resets and VIP gates
   and debits the price in one fenced, replay-safe transaction; a refusal names the missing value as `limit` and
   changes nothing. Not called by the GameServer yet. Focused shared-audio test and TypeScript pass. Completed task

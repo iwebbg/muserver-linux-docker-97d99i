@@ -6,6 +6,7 @@ import { readCombatSettings } from "./config/combat.ts";
 import { readSimulationSettings } from "./config/simulation.ts";
 import { readMonsterSettings } from "./config/monsters.ts";
 import { readCommandSyntax } from "./config/commands.ts";
+import { readMoveSystem } from "./config/move-system.ts";
 import { readTimeCommandSettings } from "./time-command.ts";
 import { readGameplaySettings } from "./config/gameplay.ts";
 import { log } from "./logger.ts";
@@ -45,6 +46,7 @@ const app = createGameServer(
   {
     commandSyntax,
     timeCommand: readTimeCommandSettings(process.env),
+    moveSystem: await readMoveSystem(process.env.MU_COMMANDS_DIR ?? "/config/commands"),
     url: process.env.DATA_URL ?? "http://data-server:55960",
     world,
   },

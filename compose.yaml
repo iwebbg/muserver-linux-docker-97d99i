@@ -220,6 +220,8 @@ services:
       MU_SKILLS_DIR: /config/skills
       MU_GATES_DIR: /config/gates
       MU_MESSAGES_DIR: /config/messages
+      MU_COMMANDS_DIR: /config/commands
+      MU_MOVE_COMMAND_SYNTAX: ${MU_MOVE_COMMAND_SYNTAX-}
       MU_TIME_COMMAND_ENABLED: ${MU_TIME_COMMAND_ENABLED-1}
       MU_TIME_COMMAND_TYPE: ${MU_TIME_COMMAND_TYPE-0}
       MU_TIME_COMMAND_SYNTAX: ${MU_TIME_COMMAND_SYNTAX-}
@@ -257,6 +259,7 @@ services:
       - ./config/skills:/config/skills:ro
       - ./config/gates:/config/gates:ro
       - ./config/messages:/config/messages:ro
+      - ./config/commands:/config/commands:ro
       - ./config/monsters:/config/monsters:ro
       - ./config/maps:/config/maps:ro
       - ./config/eventitembags:/config/eventitembags:ro

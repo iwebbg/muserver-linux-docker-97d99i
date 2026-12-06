@@ -26,6 +26,9 @@ source, set `MU_CONFIG_SOURCE` for that command. Original sources stay read-only
   (docs/RESET.md). Edit these
   JSON files directly; config:import does not generate or overwrite them. Field
   guide: docs/CONFIGURATION.md.
+- `commands/MoveSystem.json`: the 24 `/move` destinations of DarksTeam MoveSystem.dat as named fields;
+  GameServer reads it through the same read-only mount. `messages/Messages.json` holds the DarksTeam command
+  message texts (MSG1..MSG329, MU_MESSAGES_DIR). Edit directly and recreate GameServer.
 - `eventitembags/`: original eventitembag*.txt, organized for M6/M7. Event rewards
   are not implemented; placing/editing these files does not enable drops yet.
 

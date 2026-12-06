@@ -27,6 +27,7 @@ test("syntax fallback uses DarksTeam defaults; blanks/trailing source spaces wor
     grandReset: "/grandreset",
     pkClear: "/pkclear",
     time: "/time",
+    move: "/move",
   });
   assert.deepEqual(readCommandSyntax({ MU_VAULT_COMMAND_SYNTAX: "", MU_ADD_STR_SYNTAX: "   " }), defaults);
   assert.equal(readCommandSyntax({ MU_ADD_STR_SYNTAX: "/strength " }).add[0], "/strength");

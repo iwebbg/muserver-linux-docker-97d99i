@@ -19,6 +19,7 @@ import { Sessions } from "../../authserver/src/sessions.ts";
 import { createAuthServer } from "../../authserver/src/server.ts";
 import { createConnectServer } from "../../connectserver/src/server.ts";
 import { createGameServer } from "../src/server.ts";
+import type { MoveDestination } from "../src/config/move-system.ts";
 import { readGameProfile } from "../src/protocol.ts";
 import { World } from "../src/world.ts";
 import { createServer as createProxy } from "node:http";
@@ -75,6 +76,7 @@ export async function worldFixture(
     vaultCommandSettings?: VaultCommandSettings;
     addCommandSettings?: AddCommandSettings;
     commandSyntax?: CommandSyntax;
+    moveSystem?: ReadonlyMap<string, MoveDestination>;
     dropFirstAddStatsReply?: boolean;
     dropFirstResetReply?: boolean;
     resetRules?: ResetRuleTables;
@@ -456,7 +458,7 @@ export async function worldFixture(
       `http://127.0.0.1:${authPort}`,
       secret,
       "AudioTest",
-      { url: dataUrl, world, commandSyntax: options.commandSyntax },
+      { url: dataUrl, world, commandSyntax: options.commandSyntax, moveSystem: options.moveSystem },
     );
     await game.ready;
     const gamePort = await listen(game.server);
@@ -474,7 +476,7 @@ export async function worldFixture(
           `http://127.0.0.1:${authPort}`,
           secret,
           "AudioTest",
-          { url: dataUrl, world, commandSyntax: options.commandSyntax },
+          { url: dataUrl, world, commandSyntax: options.commandSyntax, moveSystem: options.moveSystem },
         );
         await game.ready;
         game.server.listen(gamePort, "127.0.0.1");

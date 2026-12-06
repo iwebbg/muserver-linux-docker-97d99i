@@ -36,6 +36,8 @@ import {
   parseTradeReady,
   parseTradeRequest,
 } from "./trade-packets.ts";
+import type { MoveDestination } from "./config/move-system.ts";
+import { moveCell, moveChargeMessage, moveCommand, moveRefusal } from "./move-command.ts";
 import { readTimeCommandSettings, timeCommand, timeCommandMessage, type TimeCommandSettings } from "./time-command.ts";
 import { readMessagesSync, type Messages } from "./config/messages.ts";
 import { commandText, vaultCommand, commandNotice, vaultCommandMessage } from "./vault-command.ts";
@@ -93,12 +95,14 @@ export function createGameServer(
     commandSyntax?: CommandSyntax;
     messages?: Messages;
     timeCommand?: TimeCommandSettings;
+    moveSystem?: ReadonlyMap<string, MoveDestination>;
   },
 ) {
   if (secret.length < 32 || !/^http:\/\//.test(authUrl)) throw Error("Invalid internal AuthServer configuration");
   const commandSyntax = characters?.commandSyntax ?? readCommandSyntax(),
     messages = characters?.messages ?? readMessagesSync(),
-    timeSettings = characters?.timeCommand ?? readTimeCommandSettings();
+    timeSettings = characters?.timeCommand ?? readTimeCommandSettings(),
+    moveTable = characters?.moveSystem ?? new Map<string, MoveDestination>();
   const owner = randomUUID();
   const clients = new Map<Socket, { tail: Promise<void>; release: () => Promise<void> }>();
   const slots = new Set<number>();
@@ -1257,6 +1261,78 @@ export function createGameServer(
                       : timeCommandMessage(timeSettings, messages, new Date()),
                   ),
                 );
+                return;
+              }
+              const move = moveCommand(text, commandSyntax.move, moveTable);
+              if (move.kind === "usage") {
+                send(commandNotice(messages.text(193).replace("/move", commandSyntax.move)));
+                return;
+              }
+              if (move.kind === "move") {
+                const current = actor,
+                  world = characters.world,
+                  destination = move.destination;
+                world.sync(current);
+                const cell = moveCell(destination, (map, x, y) => world.valid(map, x, y), world.gateRandom),
+                  refusal = moveRefusal(current.hero.Inventory, destination.map);
+                if (
+                  conversation !== null ||
+                  vault !== null ||
+                  current.travel ||
+                  current.hero.Life <= 0 ||
+                  current.hero.PkLevel >= 6 ||
+                  !cell
+                ) {
+                  send(commandNotice(messages.text(194)));
+                  return;
+                }
+                if (refusal) {
+                  send(commandNotice(messages.text(refusal)));
+                  return;
+                }
+                const request = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: randomUUID(),
+                  revision: inventoryRevision,
+                  inventoryHash: createHash("sha256").update(Buffer.from(current.hero.Inventory, "hex")).digest("hex"),
+                  destination: destination.name,
+                  price: destination.price,
+                  minLevel: destination.minLevel,
+                  minResets: destination.minResets,
+                  minGrandResets: destination.minGrandResets,
+                  vipOnly: destination.vipOnly,
+                };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("move-charge", request);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                if (
+                  typeof result?.ok !== "boolean" ||
+                  result.Inventory !== current.hero.Inventory ||
+                  result.revision !== inventoryRevision + (result.ok ? 1 : 0) ||
+                  !Number.isInteger(result.Money) ||
+                  result.Money < 0 ||
+                  result.Money !== current.hero.Money - (result.ok ? destination.price : 0)
+                )
+                  throw Error("Invalid move charge reply");
+                inventoryRevision = result.revision;
+                if (!result.ok) {
+                  send(commandNotice(moveChargeMessage(result.reason, messages, result.limit ?? null)));
+                  return;
+                }
+                if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
+                current.hero.Money = result.Money;
+                // The charge awaited the DataServer: re-check what could have changed meanwhile.
+                if (world.actors.get(current.id) !== current || current.hero.Life <= 0 || current.travel) return;
+                world.warp(current, destination.map, cell.x, cell.y);
                 return;
               }
               if (reset === "usage") {
