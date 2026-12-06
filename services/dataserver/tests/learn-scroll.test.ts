@@ -91,7 +91,7 @@ test(
         { revision: -1 },
         { slot: 0 },
         { slot: 76 },
-        { definition: 480 },
+        { definition: 484 },
         { learningHash: "bad" },
         { magicHash: "bad" },
         { inventoryHash: "bad" },
