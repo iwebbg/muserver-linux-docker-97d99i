@@ -1,7 +1,14 @@
 import { checkAttackSpeed, initialAttackSpeedState, type AttackSpeedState } from "./attack-speed.ts";
 import { readAttackSpeedSettings, type AttackSpeedSettings } from "./config/attack-speed.ts";
 import { log } from "./logger.ts";
-import { coldEffect, resistanceEffect, resolveSpellHit, spellAnimationPacket, targetedSpells } from "./spell-combat.ts";
+import {
+  coldEffect,
+  poisonEffect,
+  resistanceEffect,
+  resolveSpellHit,
+  spellAnimationPacket,
+  targetedSpells,
+} from "./spell-combat.ts";
 import { spellVitals } from "./spell-cost.ts";
 import { manaRegenerationPacket } from "./mana-regeneration.ts";
 import type { NormalHit } from "./normal-combat.ts";
@@ -218,7 +225,9 @@ export class PveCombat {
     const success =
         skillId === 7
           ? coldEffect(monster.attributes.resistances[0]!, world.monsterColdActive(monster), this.random)
-          : skillId !== 3 || resistanceEffect(monster.attributes.resistances[2]!, this.random),
+          : skillId === 1
+            ? poisonEffect(monster.attributes.resistances[1]!, world.monsterPoisonActive(monster), this.random)
+            : skillId !== 3 || resistanceEffect(monster.attributes.resistances[2]!, this.random),
       hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],
@@ -285,6 +294,8 @@ export class PveCombat {
     // Another committed cast may have installed cold during the DB wait.
     // Keep its counter; this cast still deals damage but cannot refresh it.
     if (spell === 7 && success) success = world.monsterCold(monster, actor);
+    // Same rule for Poison: a counter installed during the wait is never refreshed.
+    if (spell === 1 && success) success = world.monsterPoison(monster, actor);
     const animation = () => {
       if (spell !== undefined) {
         const packet = spellAnimationPacket(spell, actor.id, target, success);

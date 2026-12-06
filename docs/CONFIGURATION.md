@@ -169,8 +169,8 @@ native transport scope: [COMBAT.md](COMBAT.md#ordinary-monster-cold).
 Prepared ordinary monster poison uses the same global one-second lifecycle,
 including with MU_MONSTER_AI_ENABLED=0. Source20 calls, seven periodic3% losses
 and poison-before-cold priority are base mechanics with no new .env scalar or
-JSON field. Poison1 cast/resistance/scroll learning/commerce are still inactive;
-editing Skill.json/Item.json does not activate that handler. Owner-only source/
+JSON field. Poison1 cast/resistance and scroll480 learning/commerce are active with no new
+scalar; existing Skill.json/Item.json/shop2 rows supply their data. Owner-only source/
 transport scope: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-poison).
 
 ## Monster population

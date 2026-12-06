@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
  * SEH is adapted for g++; validated tests never take division-error paths. */
 export async function buildSpellReference(
   directory: string,
-  mode: "damage" | "cost" | "flow" | "lightning" | "ice" = "damage",
+  mode: "damage" | "cost" | "flow" | "lightning" | "ice" | "poison" = "damage",
 ) {
   const root = "/home/zdev/Documents/GitHub/MU-0.97d-Full/Source/MuServer/gameserver/GameServer/",
     attack = (await readFile(root + "Source/UserAttack.cpp", "utf8")).replace(/\r/g, ""),
@@ -29,11 +29,15 @@ export async function buildSpellReference(
     iceStart = attack.indexOf("else if( skill == AT_SKILL_SLOW )"),
     iceEnd = attack.indexOf("else if( skill == 51 )", iceStart),
     effect =
-      mode === "ice"
-        ? attack.slice(iceStart, iceEnd).replace(/^else /, "")
-        : mode === "lightning"
-          ? attack.slice(effectStart, effectEnd)
-          : "";
+      mode === "poison"
+        ? attack.slice(effectEnd, iceStart)
+        : mode === "ice"
+          ? attack.slice(iceStart, iceEnd).replace(/^else /, "")
+          : mode === "lightning"
+            ? attack.slice(effectStart, effectEnd)
+            : "";
+  if (mode === "poison" && (effectEnd < 0 || iceStart < effectEnd || iceStart >= a))
+    throw Error("Missing Poison source ordering");
   if (mode === "ice" && (iceStart < 0 || iceEnd < iceStart || iceEnd >= a)) throw Error("Missing Ice source ordering");
   if (mode === "lightning" && (effectStart < 0 || effectEnd < effectStart)) throw Error("Missing Lightning source");
   const block = attack.slice(a, b),
@@ -84,6 +88,7 @@ struct Obj{${fields.map((f) => `int ${f}=0;`).join("")}Obj*lpAttackObj=nullptr;B
 int recordedFlags=0,recordedSuccess=1,queued=0;
 #define RESISTANCE_THUNDER 2
 #define RESISTANCE_COLD 0
+#define RESISTANCE_POISON 1
 void gObjAddMsgSendDelay(LPOBJECTSTRUCT,int code,int,int delay){if(code!=2||delay!=150)throw 1;queued++;}
 ${body(attack, "BOOL retResistance(")}
 bool wore=false;void GCDamageSend(int,int,int,int,int f){recordedFlags=f;}void GCMagicAttackNumberSend(LPOBJECTSTRUCT,int,int,int success){recordedSuccess=success;}void gObjWeaponDurDown(LPOBJECTSTRUCT,LPOBJECTSTRUCT,int){wore=true;}int gObjGetAttackDamage(LPOBJECTSTRUCT,int,BYTE&){return 0;}
@@ -97,8 +102,8 @@ ${body(use, "int CObjUseSkill::GetUseMana(")}
 ${body(use, "int CObjUseSkill::GetUseBP(")}
 ${body(use, "void CObjUseSkill::UseSkill(int aIndex, int aTargetIndex,")}
 `;
-  if (mode === "damage" || mode === "lightning" || mode === "ice")
-    code += `int main(){int n;std::cin>>n;while(n--){Obj a,b;a.Type=OBJTYPE_CHARACTER;int skill,d;${mode === "ice" ? "int resistance,active;std::cin>>resistance>>active;b.m_Resistance[0]=resistance;b.m_ColdBeattackCount=active?10:0;b.m_ViewSkillState=active?2:0;" : mode === "lightning" ? "int resistance;std::cin>>resistance;b.m_Resistance[2]=resistance;" : ""}std::cin>>a.Level>>a.Strength>>a.Dexterity>>a.Class>>a.m_MagicDamageMin>>a.m_MagicDamageMax>>a.m_CriticalDamage>>b.m_Defense>>b.m_SuccessfulBlocking>>a.pInventory[0].m_Type>>a.pInventory[0].m_Magic>>a.pInventory[0].m_Level>>a.pInventory[0].m_CurrentDurabilityState>>skill>>d;MagicDamageC.m_Damage[skill]=d;CMagicInf info;info.Set(skill,0);randoms.resize(16);for(int&v:randoms)std::cin>>v;draws=0;recordedFlags=0;recordedSuccess=1;queued=0;wore=false;int damage=resolve(&a,&b,skill,&info);std::cout<<damage<<" "<<recordedFlags<<" "<<wore<<" "<<draws${mode === "ice" ? '<<" "<<recordedSuccess<<" "<<b.m_ColdBeattackCount<<" "<<b.m_ViewSkillState' : mode === "lightning" ? '<<" "<<recordedSuccess<<" "<<queued' : ""}<<"\\n";}}`;
+  if (mode === "damage" || mode === "lightning" || mode === "ice" || mode === "poison")
+    code += `int main(){int n;std::cin>>n;while(n--){Obj a,b;a.Type=OBJTYPE_CHARACTER;int skill,d;${mode === "poison" ? "int resistance,active;std::cin>>resistance>>active;b.m_Resistance[1]=resistance;b.m_PoisonBeattackCount=active?20:0;b.m_ViewSkillState=active?1:0;" : mode === "ice" ? "int resistance,active;std::cin>>resistance>>active;b.m_Resistance[0]=resistance;b.m_ColdBeattackCount=active?10:0;b.m_ViewSkillState=active?2:0;" : mode === "lightning" ? "int resistance;std::cin>>resistance;b.m_Resistance[2]=resistance;" : ""}std::cin>>a.Level>>a.Strength>>a.Dexterity>>a.Class>>a.m_MagicDamageMin>>a.m_MagicDamageMax>>a.m_CriticalDamage>>b.m_Defense>>b.m_SuccessfulBlocking>>a.pInventory[0].m_Type>>a.pInventory[0].m_Magic>>a.pInventory[0].m_Level>>a.pInventory[0].m_CurrentDurabilityState>>skill>>d;MagicDamageC.m_Damage[skill]=d;CMagicInf info;info.Set(skill,0);randoms.resize(16);for(int&v:randoms)std::cin>>v;draws=0;recordedFlags=0;recordedSuccess=1;queued=0;wore=false;int damage=resolve(&a,&b,skill,&info);std::cout<<damage<<" "<<recordedFlags<<" "<<wore<<" "<<draws${mode === "poison" ? '<<" "<<recordedSuccess<<" "<<b.m_PoisonBeattackCount<<" "<<b.m_ViewSkillState' : mode === "ice" ? '<<" "<<recordedSuccess<<" "<<b.m_ColdBeattackCount<<" "<<b.m_ViewSkillState' : mode === "lightning" ? '<<" "<<recordedSuccess<<" "<<queued' : ""}<<"\\n";}}`;
   else if (mode === "cost")
     code += `int main(){int n;std::cin>>n;while(n--){MagicDamageC=CMagicDamage{};int id,d,level,mana,bp,range,energy,base,evolved;BYTE classes[4];std::cin>>id>>d>>level>>mana>>bp>>range>>energy;for(BYTE &c:classes){int v;std::cin>>v;c=v;}char name[]="Skill";MagicDamageC.Set(name,id,d,level,mana,bp,range,classes,energy);std::cin>>base>>evolved>>gObj[0].Mana>>gObj[0].BP;gObj[0].Type=OBJTYPE_CHARACTER;CMagicInf info;info.Set(id,0);CObjUseSkill use;std::cout<<info.m_DamageMin<<" "<<info.m_DamageMax<<" "<<MagicDamageC.m_RequireEnergy[id]<<" "<<MagicDamageC.SkillGetRequireClass(base,evolved,id)<<" "<<use.GetUseMana(0,&info)<<" "<<use.GetUseBP(0,&info)<<"\\n";}}`;
   else

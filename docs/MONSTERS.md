@@ -325,5 +325,4 @@ Poison pauses cold through its final call, so simultaneous poison/cold ends at
 HP continues after caster departure; contribution identity checks prevent reused
 player IDs from inheriting credit. Respawn clears both inherited view bits and
 old status counters. No SQL or resource mutation occurs per pulse, and AI-off
-still runs the lifecycle. Poison casting/resistance/scroll activation remain
-pending. Full source and native evidence: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-poison).
+still runs the lifecycle. Poison1 casting, resistance and scroll480 now drive it. Full source and native evidence: [COMBAT.md](COMBAT.md#prepared-ordinary-monster-poison).

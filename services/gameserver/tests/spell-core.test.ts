@@ -25,6 +25,7 @@ import {
   resolveSpellHit,
   resistanceEffect,
   coldEffect,
+  poisonEffect,
 } from "../src/spell-combat.ts";
 import { readItemDefinitions } from "../src/items/definitions.ts";
 import { deriveCombatProfile } from "../src/combat-profile.ts";
@@ -114,6 +115,14 @@ test("targeted C3/19 request and encrypted-result template match unchanged nativ
   assert.deepEqual(decodeSkillCast(packet), { definition: 17, caster: 4800, target: 512, success: true });
   assert.deepEqual(spellAttack(Buffer.from("c10619110200", "hex"), 0xc3), { skill: 17, target: 512 });
   assert.deepEqual(spellAttack(Buffer.from("c10619070200", "hex"), 0xc3), { skill: 7, target: 512 });
+  assert.deepEqual(spellAttack(Buffer.from("c10619010200", "hex"), 0xc3), { skill: 1, target: 512 });
+  for (const success of [true, false])
+    assert.deepEqual(decodeSkillCast(spellAnimationPacket(1, 4800, 512, success)), {
+      definition: 1,
+      caster: 4800,
+      target: 512,
+      success,
+    });
   for (const success of [true, false])
     assert.deepEqual(decodeSkillCast(spellAnimationPacket(7, 4800, 512, success)), {
       definition: 7,
@@ -193,7 +202,7 @@ test(
     }
   },
 );
-for (const mode of ["damage", "lightning", "ice"] as const)
+for (const mode of ["damage", "lightning", "ice", "poison"] as const)
   test(
     `${mode} hits preserve resistance/damage/critical RNG order and staff durability across1200 actual-source states`,
     { timeout: 30000 },
@@ -227,20 +236,26 @@ for (const mode of ["damage", "lightning", "ice"] as const)
           const profile = deriveCombatProfile(h, items, readCombatSettings())!;
           assert.ok(profile);
           const staff = profile.items[0],
-            skill = skills.get(mode === "ice" ? 7 : [2, 3, 4, 7, 11, 17][i % 6]!)!,
+            skill = skills.get(mode === "ice" ? 7 : mode === "poison" ? 1 : [1, 2, 3, 4, 7, 11, 17][i % 7]!)!,
             target = { defense: roll() % 3000, blocking: i % 3 === 0 ? profile.attackRate + 100 : roll() % 300 },
             randoms = Array.from({ length: 16 }, roll);
           let at = 0;
           const resistance = i % 4 === 0 ? 0 : i % 256,
             active = i % 3 === 0,
             success =
-              mode === "ice"
-                ? coldEffect(resistance, active, () => randoms[at++]!)
-                : mode !== "lightning" || skill.id !== 3 || resistanceEffect(resistance, () => randoms[at++]!),
+              mode === "poison"
+                ? poisonEffect(resistance, active, () => randoms[at++]!)
+                : mode === "ice"
+                  ? coldEffect(resistance, active, () => randoms[at++]!)
+                  : mode !== "lightning" || skill.id !== 3 || resistanceEffect(resistance, () => randoms[at++]!),
             hit = resolveSpellHit(profile, h.cLevel, skill, target, () => randoms[at++]!);
           inputs.push(
             [
-              ...(mode === "ice" ? [resistance, +active] : mode === "lightning" ? [resistance] : []),
+              ...(mode === "ice" || mode === "poison"
+                ? [resistance, +active]
+                : mode === "lightning"
+                  ? [resistance]
+                  : []),
               h.cLevel,
               h.Strength,
               h.Dexterity,
@@ -265,11 +280,13 @@ for (const mode of ["damage", "lightning", "ice"] as const)
               hit.flags,
               Number(hit.wearWeapon),
               at,
-              ...(mode === "ice"
-                ? [+success, active || success ? 10 : 0, active || success ? 2 : 0]
-                : mode === "lightning"
-                  ? [+success, +(skill.id === 3 && success)]
-                  : []),
+              ...(mode === "poison"
+                ? [+success, active || success ? 20 : 0, active || success ? 1 : 0]
+                : mode === "ice"
+                  ? [+success, active || success ? 10 : 0, active || success ? 2 : 0]
+                  : mode === "lightning"
+                    ? [+success, +(skill.id === 3 && success)]
+                    : []),
             ].join(" "),
           );
         }

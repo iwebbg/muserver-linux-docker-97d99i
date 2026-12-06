@@ -11,7 +11,7 @@ import { parseSkillDefinitions, skillFingerprint } from "../src/skills/definitio
 import { auditItemLocations } from "../src/items/audit.ts";
 import { worldFixture } from "../../gameserver/tests/world-fixture.ts";
 const hash = (bytes: Buffer) => createHash("sha256").update(bytes).digest("hex");
-for (const spell of [17, 3, 7])
+for (const spell of [17, 3, 7, 1])
   test(
     `spell-cost ${spell} atomically commits MP/AG/staff wear, rolls back a late failure, serializes replay and preserves unrelated fields`,
     { timeout: 30000 },

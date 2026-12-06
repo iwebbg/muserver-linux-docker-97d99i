@@ -1,5 +1,14 @@
 # Current status
 
+- M6 Poison1: owned targeted Wizard/Soul Master/MG casts now check poison
+  resistance before accuracy, skip RNG for active poison and apply the 20-call
+  status only after atomic MP/AG/staff cost, never refreshing it across waits.
+  Scroll480 learns atomically and joins Pasi (19 of29 stock rows). Focused
+  shared-audio tests (poison live/lifecycle, spell core with1200 compiled poison
+  states, scroll/Pasi/commerce/spell-cost SQL) and TypeScript pass, zero OOM.
+  No new scalar/table/schema or reference edits. Physical Windows animation and
+  other skills/effects remain pending. Completed task cadence:7/10.
+
 - M6 prepared ordinary monster poison: owner-only20-call lifecycle now applies
   seven source float32 HP losses, pauses cold through its final call, shares
   status attacker attribution with Ice and joins normal kill contributions.

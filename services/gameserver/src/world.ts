@@ -376,7 +376,7 @@ export class World {
   monsterPoisonActive(monster: Monster) {
     return this.monsters.get(monster.id) === monster && this.poison.active(monster);
   }
-  /** Prepared owner-only producer; Poison cast/resistance/scroll admission is separate. */
+  /** Commit Poison1 only after durable costs and final identity checks. */
   monsterPoison(monster: Monster, attacker: Actor) {
     if (
       this.monsters.get(monster.id) !== monster ||

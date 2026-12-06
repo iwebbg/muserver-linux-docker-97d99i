@@ -1114,7 +1114,7 @@ level and bit2, then calls GCMagicCancelSend. Runtime uses one global pulse with
 DWORD elapsed comparison, no accumulated catch-up calls, independent of AI.
 Prepared owner-injected poison now takes the source poison-before-cold else-if
 priority, including its final call. Cold resumes on the following second; the
-Poison player cast remains pending.
+Poison1 player cast is now active (see Poison1 section below).
 
 Active user.cpp MoveMonsterProc adds300 to the forced ordinary400ms speed before
 its1.3 diagonal multiplier, yielding700/910ms (normal400/520). Its strict> test,
@@ -1153,10 +1153,9 @@ and shared audio receipts. Physical Windows casting remains unverified.
 
 ## Prepared ordinary monster poison
 
-World.monsterPoison is owner-only: current actor/monster identities, live caster/
-target and same map are required. No targeted cast allowlist, MP/staff endpoint
-or scroll handler is expanded. Poison1 casting, resistance RNG and plain480
-learning/commerce remain pending. No new scalar/table/schema or reference edits.
+World.monsterPoison requires current actor/monster identities, live caster/target
+and the same map; Poison1 casting now calls it (section below). No new
+scalar/table/schema or reference edits.
 
 UserAttack.cpp's admitted AT_SKILL_POISON branch sets20 calls, shared lpAttackObj
 and view bit1; active poison refuses without refreshing or replacing the attacker.
@@ -1194,5 +1193,21 @@ Six focused poison checks include6144 compiled original application/priority/
 float32/attribution states and the literal monster no-send overload, source
 pulse boundaries, normal kill EXP sharing, actor reuse and native two-viewer/
 late-entry/quiet-pulse/20-then30 cancellation/respawn/disconnect/resource checks.
-These verify source and socket behavior; Poison casting and physical Windows
-animation remain pending. Logs: ignored .local/poison-*.log and audio receipts.
+These verify source and socket behavior; physical Windows animation remains
+pending. Logs: ignored .local/poison-*.log and audio receipts.
+
+## Poison1 cast, resistance and scroll480
+
+Owned targeted C3/19 skill1 (Poison) is admitted for Wizard/Soul Master/MG with
+the existing atomic MP/AG/staff cost endpoint and ordinary magic damage.
+UserAttack.cpp AT_SKILL_POISON: an existing poison counter refuses with no RNG;
+otherwise retResistance(RESISTANCE_POISON=1, monster resistances[1]) runs before
+accuracy, zero consuming no RNG. Resistance or active poison clears only the
+animation success bit; damage still lands and accuracy misses still apply the
+effect. The status is installed after the durable cost, so a counter installed
+during the DB wait is never refreshed. Plain scroll480 (15/0, energy 140 from
+Skill.json) learns atomically and joins Pasi stock (19 of 29 rows, buy28900/
+sell9600). Evidence: 1200 compiled poison source states, SQL rollback/replay/
+races, lifecycle hit/resisted/miss/denied/stale/lethal/active/race/expired and
+native lost-cost/peer/no-refresh/20-call expiry/reentry. Physical Windows
+animation and other skills remain pending.

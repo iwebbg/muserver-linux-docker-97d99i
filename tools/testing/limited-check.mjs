@@ -6,6 +6,37 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "poison-spell-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/gameserver/src/spell-combat.ts",
+      "services/gameserver/src/pve-combat.ts",
+      "services/gameserver/src/world.ts",
+      "services/gameserver/src/skills/learning.ts",
+      "services/dataserver/src/skills/learning.ts",
+      "services/dataserver/src/characters.ts",
+      "services/gameserver/tests/spell-reference.ts",
+      "services/gameserver/tests/spell-core.test.ts",
+      "services/gameserver/tests/spell-lifecycle.test.ts",
+      "services/gameserver/tests/poison-live.test.ts",
+      "services/gameserver/tests/pasi.test.ts",
+      "services/gameserver/tests/scroll-core.test.ts",
+      "services/dataserver/tests/scroll-commerce.test.ts",
+      "services/dataserver/tests/spell-cost.test.ts",
+      "tools/testing/limited-check.mjs",
+    ],
+  ],
+  "poison-spell": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/poison-live.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/spell-lifecycle.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/spell-core.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/scroll-core.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/pasi.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/scroll-commerce.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/spell-cost.test.ts"],
+  ],
   "monster-poison": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/monster-poison.test.ts"],
   ],

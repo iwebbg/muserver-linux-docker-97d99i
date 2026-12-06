@@ -1,7 +1,7 @@
 import type { CombatProfile } from "./combat-profile.ts";
 import { legacyCombatRandom, type NormalHit } from "./normal-combat.ts";
 import type { SkillDefinition } from "./skills/definitions.ts";
-export const targetedSpells: ReadonlySet<number> = new Set([2, 3, 4, 7, 11, 17]);
+export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 17]);
 /** The original client sends six decoded bytes in C3/19. Dis from the old
  * seven-byte struct is not sent by its independently audited targeted sender. */
 export function spellAttack(packet: Buffer, wireType: number) {
@@ -106,5 +106,11 @@ export function resistanceEffect(resistance: number, random = legacyCombatRandom
 /** AT_SKILL_SLOW: already-cold targets skip resistance RNG entirely. */
 export function coldEffect(resistance: number, active: boolean, random = legacyCombatRandom): boolean {
   if (typeof active !== "boolean") throw Error("Invalid cold state");
+  return !active && resistanceEffect(resistance, random);
+}
+
+/** AT_SKILL_POISON: an existing poison counter skips resistance RNG entirely. */
+export function poisonEffect(resistance: number, active: boolean, random = legacyCombatRandom): boolean {
+  if (typeof active !== "boolean") throw Error("Invalid poison state");
   return !active && resistanceEffect(resistance, random);
 }
