@@ -3,6 +3,12 @@ import { legacyCombatRandom, type NormalHit } from "./normal-combat.ts";
 import type { SkillDefinition } from "./skills/definitions.ts";
 /** Knight/Magic Gladiator sword skills: AT_SKILL_SWORD1..5 use the normal physical damage. */
 export const physicalSpells: ReadonlySet<number> = new Set([19, 20, 21, 22, 23]);
+/** gObjAttack SWORD1..5: after the normal damage and its minimum, damage*(200+energy/div)/100
+ * with div 10 (30 for Magic Gladiators), in int32 arithmetic. */
+export function swordSkillDamage(damage: number, energy: number, heroClass: number) {
+  if (damage <= 0) return damage;
+  return Math.trunc(Math.imul(damage, 200 + Math.trunc(energy / (heroClass >> 4 === 3 ? 30 : 10))) / 100);
+}
 export const targetedSpells: ReadonlySet<number> = new Set([1, 2, 3, 4, 7, 11, 17, 19, 20, 21, 22, 23]);
 /** Directional skills implemented through the 1E cast and 1D hit protocol. */
 export const durationSpells: ReadonlySet<number> = new Set([5, 8, 9, 10, 13, 14, 24]);

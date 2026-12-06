@@ -215,3 +215,23 @@ test("elf Multi Arrow: encrypted-path cast pays 5 MP, then each 1D target is a n
   assert.equal(costs.filter((c) => c.ammo).length, 2, "one arrow per target");
   await w.close();
 });
+test("sword skills multiply the normal hit by (200+energy/10)/100, Magic Gladiators use energy/30", async () => {
+  const { swordSkillDamage } = await import("../src/spell-combat.ts"),
+    { resolveNormalHit } = await import("../src/normal-combat.ts");
+  assert.equal(swordSkillDamage(10, 0, 16), 20);
+  assert.equal(swordSkillDamage(33, 99, 17), Math.trunc((33 * 209) / 100));
+  assert.equal(swordSkillDamage(33, 99, 48), Math.trunc((33 * 203) / 100));
+  assert.equal(swordSkillDamage(0, 99, 16), 0, "a miss stays zero");
+  const w = world(),
+    { a } = prepared(w);
+  a.hero.Energy = 100;
+  a.hero.MagicList = Buffer.from([19, 0, 0, ...Array(57).fill(255)]).toString("hex");
+  const m = monster(100000);
+  w.monsters.set(512, m);
+  w.add(a);
+  const normal = resolveNormalHit(w.combatProfile(a)!, a.hero.cLevel, m.attributes, () => 0);
+  await w.combat.spell(a, 19, 512);
+  assert.equal(100000 - m.life, swordSkillDamage(normal.damage, 100, 16));
+  assert.ok(normal.damage > 0 && 100000 - m.life >= normal.damage * 2);
+  await w.close();
+});

@@ -7,6 +7,12 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 sword-skill damage fix: skills 19-23 now multiply the normal hit by
+  (200 + energy/10)/100 (energy/30 for Magic Gladiators) after its minimum, as the source
+  gObjAttack does; the first activation had omitted it. Spin Attack has no area effect in the
+  source (single 0x19 target). Focused shared-audio tests and TypeScript pass. Completed
+  task cadence:5/10.
+
 - M6 Elf Multi Arrow (24): the crossbow's granted skill now casts through C3/1E (5 MP) and
   each C3/1D target is a normal ranged hit that spends one arrow and wears the weapon, as
   the source calls gObjAttack per target. Elves are admitted to the shared spell-cost path

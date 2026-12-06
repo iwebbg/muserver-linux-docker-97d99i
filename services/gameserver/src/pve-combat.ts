@@ -4,6 +4,7 @@ import { log } from "./logger.ts";
 import { skillClassAllowed } from "./skills/definitions.ts";
 import {
   physicalSpells,
+  swordSkillDamage,
   durationCastPacket,
   durationSpells,
   coldEffect,
@@ -238,7 +239,10 @@ export class PveCombat {
             : skillId !== 3 || resistanceEffect(monster.attributes.resistances[2]!, this.random),
       physical = physicalSpells.has(skillId),
       hit = physical
-        ? resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random)
+        ? (({ damage, ...rest }) => ({
+            ...rest,
+            damage: swordSkillDamage(damage, actor.hero.Energy, actor.hero.Class),
+          }))(resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random))
         : resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],
