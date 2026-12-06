@@ -33,7 +33,7 @@ query per movement tick. Durable critical transfers precede success replies.
 Compatibility inputs (read-only):
 
 - `/home/zdev/Documents/GitHub/MU-0.97d-Full/Source/MuServer`
-- `/home/zdev/Downloads/muserver 97d+99i` (including modified Stadium terrain)
+- `/home/zdev/Downloads/muserver 97d+99i` (Darksteam 97d+99i including modified Stadium terrain)
 - `/home/zdev/Downloads/DarksTeam 97d99i Client` (original Windows client/resources)
 - `/home/zdev/Documents/GitHub/iwebbg/muonline-client-97d-99i` (unfinished web client)
 - `/home/zdev/Documents/GitHub/iwebbg/muonline-web-laravel/tests/Fixtures/SqlServer/97d99i-schema.sql`
