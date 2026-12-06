@@ -6,6 +6,39 @@ import { acquireProfileLease, resourceProfile } from "./resource-profiles.mjs";
 import { requireBudget } from "./budget.mjs";
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const tasks = {
+  "scroll-core": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/scroll-core.test.ts"],
+  ],
+  "scroll-live": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/scroll-live.test.ts"],
+  ],
+  "learn-scroll": [
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/learn-scroll.test.ts"],
+  ],
+  "scroll-format": [
+    [
+      process.execPath,
+      "node_modules/prettier/bin/prettier.cjs",
+      "--write",
+      "services/dataserver/src/skills/learning.ts",
+      "services/gameserver/src/skills/learning.ts",
+      "services/gameserver/src/scroll.ts",
+      "services/gameserver/src/server.ts",
+      "services/dataserver/src/characters.ts",
+      "services/dataserver/src/server.ts",
+      "services/gameserver/tests/world-fixture.ts",
+      "services/gameserver/tests/scroll-core.test.ts",
+      "services/gameserver/tests/scroll-reference.ts",
+      "services/gameserver/tests/scroll-live.test.ts",
+      "services/dataserver/tests/learn-scroll.test.ts",
+      "tools/testing/limited-check.mjs",
+      "ROADMAP.md",
+      "docs/COMBAT.md",
+      "docs/CONFIGURATION.md",
+      "docs/STATUS.md",
+    ],
+  ],
+
   "attack-speed": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/attack-speed.test.ts"],
   ],

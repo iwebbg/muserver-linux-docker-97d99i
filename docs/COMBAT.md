@@ -908,14 +908,16 @@ C3/19 now admits owned Meteorite2, Fire Ball4, Power Wave11 and Energy Ball17
 for ordinary Wizard/Soul Master and Magic Gladiator profiles against ordinary
 monsters. Casting checks the source class rule and owned MagicList; learning-level
 and energy requirements are not reapplied to an already-owned skill. Starter17
-therefore works at level1. Other skills, learning items, weapon/area skills, buffs,
+therefore works at level1. Three ordinary scrolls now teach2/4/11 as documented
+below. Other skills/learning items, weapon/area skills, buffs,
 PvP and monster spells remain pending. The existing combat profile still refuses
 unsupported equipment/effects.
 
 Operator table config/skills/Skill.json preserves all45 DarksTeam skill(Kor).txt
 rows as named objects. Both services load independent validated snapshots through
 read-only /config/skills mounts; recreate both after edits. Damage, MP/AG cost and
-class rules affect these four handlers. Other rows and learning/range fields are
+class rules affect these four handlers; requiredLevel/energyRate also feed the
+three active scroll-learning requirements below. Other rows and range fields are
 retained without activating their handlers. CGMagicAttack does not use a server
 skill-table radius; existing viewport/terrain admission applies. Original client
 BMD range/input preflight remains separate. Reference resources and compiled
@@ -960,3 +962,49 @@ three native socket plus two lifecycle tests. Compiled source comparisons cover
 945 table/class/resource states,1200 damage/RNG states and225 UseSkill resource
 states. Native checks exercise all four projectiles, visible peers, staff wear,
 lethal level-up, lost cost/EXP replies, restart/reentry and serial audits.
+
+## Durable ordinary scroll learning
+
+Encrypted native26 with bag slot12..75 and target0 now teaches Meteorite2 from
+15/1 (definition481), Fire Ball4 from15/3 (483), and Power Wave11 from15/10
+(490). Only plain level0 scrolls are active; zero durability is valid and the
+whole item is consumed. Wizard/Soul Master/MG follow both Item.json and Skill.json
+class rules. Other scrolls/orbs/options and their handlers remain pending;
+Energy Ball17 stays the existing Wizard starter skill with no invented scroll.
+
+ProtocolUseItem.cpp CGUseItemRecv -> UserMagic.cpp gObjMagicAdd -> MagicInf.cpp
+GetSkillNumberInex/Set supplies the behavior. CItem::Convert strength/dexterity
+requirements retain int32 multiplication and WORD assignment. Learning checks
+SkillRequiredEnergy (20 + energyRate*requiredLevel*4/10, signed32 arithmetic),
+not Item.json's energy value or a separate hero-level gate. Level1 with enough
+Energy can learn; having enough character levels alone grants nothing. Negative
+computed energy, incompatible item/skill classes, duplicates and a full20-slot
+MagicList refuse. First empty slot wins. Casting keeps its owned-skill contract.
+
+Private learn-scroll locks the session lease and owned character, validates both
+blob hashes and a canonical item/skill policy fingerprint, and shares the027
+revision/UUID receipt with inventory/cost operations. Inventory removal and the
+one new MagicList triplet commit atomically; valid serial locations disappear
+through existing triggers and permanent reservations remain. No serial is minted,
+other character fields change, or migration is required. Geometry/unknown item/
+389 conflicts refuse before mutation. Same-ID lost-response retries cannot consume
+another item or teach twice; changed payload/generation/revision snapshots refuse.
+
+After a validated commit the private owner receives plain F3/11 FE insertion,
+then28 deletion with release flag1: Fire Ball at skill slot1 from bag12 emits
+c108f311fe010400 then c105280c01. Strength/dexterity or unsupported-use refusal
+uses26/FD; class/energy/duplicate/full-list refusal uses28/FF/1. Neither removes
+the item. Existing shop-use admission is retained; vault/closed/dead/unsupported
+combat profiles refuse. GameServer independently validates the exact expected
+Inventory/MagicList delta before changing its actor or emitting success. Peers
+receive no learning packets. Two lost replies close the session; reentry recovers
+the committed state. No fake success or local pending state is introduced.
+
+Edit existing Item.json (scroll class/strength/agility/level) and Skill.json
+(skill class/requiredLevel/energyRate), then recreate both services; no scalar
+switch or new table is added. Six focused audio checks include504 compiled
+literal item-use/magic-add/mapping/WORD source states, SQL auth/rollback/replay/
+races, serial audits, exact packet decoding and native TCP three-scroll learning,
+a newly learned Fire Ball cast, duplicate refusal and lost-reply reentry. These
+prove the server/transport path; physical Windows/browser learning UI is unverified.
+Logs: ignored .local/scroll-*.log and .local/learn-scroll.log, plus audio receipts.

@@ -478,10 +478,17 @@ are integers. Class0 disallows,1 allows base/evolved,2 allows first evolution.
 Unknown/missing fields, duplicate IDs and documents above1MiB refuse. Optional
 _comment fields do not affect gameplay or the canonical cross-service fingerprint.
 
-Only targeted2/4/11/17 have active handlers, for already-owned Wizard/MG skills.
-Damage, mana, abilityCost and classRequirements are active there. Required level,
-energy rate, range and other rows preserve source data for later handlers; editing
-them does not teach a skill or add a server cast radius. Original client metadata
+Only targeted2/4/11/17 have active cast handlers, for already-owned Wizard/MG skills.
+Damage, mana, abilityCost and classRequirements are active there. Ordinary plain
+scrolls15/1,15/3,15/10 now teach2/4/11 atomically through encrypted item-use26.
+Their Skill.json requiredLevel/energyRate compute the source Energy requirement;
+requiredLevel is not a separate hero-level check. Both skill and Item.json class
+rules apply; scroll Item.json strength/agility/level feed item requirements.
+Other scrolls/orbs/grades remain inactive. Editing tables does not grant skills
+by itself; successful use consumes an owned scroll. No new .env switch or table
+is needed. Recreate both services after either table changes; no hot reload.
+Range and other rows preserve source data for later handlers; they do not add a
+server cast radius. Original client metadata
 still controls its input preflight. Existing admission may reject unrepresentable
 damage or unsupported profiles even with schema-valid values. See COMBAT.md for
 source arithmetic, atomic costs, packet order and remaining scope.

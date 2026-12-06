@@ -47,6 +47,7 @@ export async function worldFixture(
     onLethalCommit?: () => Promise<void>;
     dropItemAwardReplies?: number;
     dropSpellCostReplies?: number;
+    dropScrollReplies?: number;
     dropFirstZenAwardReply?: boolean;
     dropZenAwardReplies?: number;
     groundSettings?: GroundSettings;
@@ -92,6 +93,8 @@ export async function worldFixture(
     db = createDatabase(pg.connection, 4),
     secret = "isolated-world-test-secret-not-for-deployment";
   let proxy: ReturnType<typeof createProxy> | undefined;
+  let scrollDropped = 0;
+  const scrollAttempts: Record<string, unknown>[] = [];
   let spellDropped = 0;
   const spellCostAttempts: any[] = [];
   let itemDropped = 0;
@@ -208,6 +211,7 @@ export async function worldFixture(
       ));
     let dataUrl = `http://127.0.0.1:${dataPort}`;
     if (
+      options.dropScrollReplies ||
       options.dropSpellCostReplies ||
       options.dropItemAwardReplies ||
       options.dropZenAwardReplies ||
@@ -238,6 +242,7 @@ export async function worldFixture(
       proxy = createProxy(async (req, res) => {
         let body = "";
         for await (const chunk of req) body += chunk.toString();
+        if (req.url === "/characters/learn-scroll") scrollAttempts.push(JSON.parse(body));
         if (req.url === "/characters/spell-cost") {
           const { request, revision, skill, skillHash, inventoryHash, ability, wear } = JSON.parse(body);
           spellCostAttempts.push({ request, revision, skill, skillHash, inventoryHash, ability, wear });
@@ -325,6 +330,16 @@ export async function worldFixture(
             body,
           });
           const result = await upstream.text();
+          if (
+            req.url === "/characters/learn-scroll" &&
+            upstream.ok &&
+            JSON.parse(result).ok &&
+            scrollDropped < (options.dropScrollReplies ?? 0)
+          ) {
+            scrollDropped++;
+            res.destroy();
+            return;
+          }
           if (
             req.url === "/characters/spell-cost" &&
             upstream.ok &&
@@ -467,6 +482,7 @@ export async function worldFixture(
       },
       secret,
       dataUrl,
+      scrollAttempts,
       spellCostAttempts,
       itemAwardAttempts,
       zenAwardAttempts,

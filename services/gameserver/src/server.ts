@@ -1,3 +1,5 @@
+import { learnableScrolls, scrollFingerprint } from "./skills/learning.ts";
+import { scrollReply } from "./scroll.ts";
 import { spellAttack } from "./spell-combat.ts";
 import { spellVitals } from "./spell-cost.ts";
 import { skillFingerprint } from "./skills/definitions.ts";
@@ -1341,6 +1343,41 @@ export function createGameServer(
                   mana: current.hero.Mana,
                   inventoryHash: createHash("sha256").update(bytes).digest("hex"),
                 };
+              if (learnableScrolls.has(definition)) {
+                const item = characters.world.itemDefinition(definition),
+                  skill = characters.world.skillDefinition(definition - 479);
+                if (!item || !skill) {
+                  send(potionRefused(current.hero.Life));
+                  return;
+                }
+                const learningRequest = {
+                  ...lease,
+                  name: current.hero.Name,
+                  epoch: current.epoch,
+                  request: request.request,
+                  revision: inventoryRevision,
+                  slot,
+                  definition,
+                  learningHash: scrollFingerprint(item, skill),
+                  inventoryHash: request.inventoryHash,
+                  magicHash: createHash("sha256").update(Buffer.from(current.hero.MagicList, "hex")).digest("hex"),
+                };
+                let result;
+                for (let attempt = 0; attempt < 2; attempt++) {
+                  try {
+                    result = await data("learn-scroll", learningRequest);
+                    break;
+                  } catch (error) {
+                    if (attempt === 1 || closed || closing) throw error;
+                  }
+                }
+                if (closed || closing || actor !== current) return;
+                const reply = scrollReply(current.hero, result, inventoryRevision, slot, item, skill);
+                current.hero = reply.next;
+                inventoryRevision = result.revision;
+                for (const packet of reply.packets) send(packet);
+                return;
+              }
               let result;
               for (let attempt = 0; attempt < 2; attempt++) {
                 try {
