@@ -54,28 +54,40 @@ function fixture() {
   return {
     world,
     make,
-    run(seconds: number) {
+    async run(seconds: number) {
       for (let i = 0; i < seconds; i++) {
         now += 1000;
         world.tick();
+        await new Promise<void>((resolve) => setImmediate(resolve));
       }
     },
   };
 }
-const wing = (id: number, durability: number) => [id & 255, 0, durability, 0, 0, 0, 0, (id >> 1) & 128, 17, 29];
+const wing = (id: number, durability: number, additional = 0) => [
+  id & 255,
+  additional & 3,
+  durability,
+  0,
+  0,
+  0,
+  0,
+  ((id >> 1) & 128) | (additional >= 4 ? 64 : 0),
+  17,
+  29,
+];
 test("the wing wears one point after 565 ten-second calls and the counter restarts", async () => {
   const f = fixture(),
     winged = f.make("Winged", wing(386, 20)),
     bare = f.make("Bare", null),
     spent = f.make("Spent", wing(385, 0)),
     second = f.make("Second", wing(387, 20));
-  f.run(5649);
+  await f.run(5649);
   assert.equal(winged.calls.count, 0, "564 counted calls are not enough");
-  f.run(1);
+  await f.run(1);
   assert.equal(winged.calls.count, 1, "the 565th call (second 5650) wears one point");
-  f.run(5649);
+  await f.run(5649);
   assert.equal(winged.calls.count, 1, "the counter restarted");
-  f.run(1);
+  await f.run(1);
   assert.equal(winged.calls.count, 2);
   assert.deepEqual([bare.calls.count, spent.calls.count, second.calls.count], [0, 0, 0]);
   await f.world.close();
@@ -87,4 +99,34 @@ test("wornWing recognizes only the first-generation wings that still have durabi
   assert.equal(wornWing(hex(wing(386, 0))), false);
   assert.equal(wornWing(hex(wing(387, 20))), false);
   assert.equal(wornWing(Buffer.alloc(760, 255).toString("hex")), false);
+});
+test("Fairy Wings regenerate their option percent of MaxLife every seventh second outside resting and never on the dead", async () => {
+  const { wingRegenerationPercent } = await import("../src/wing-regeneration.ts");
+  const f = fixture(),
+    fairy = f.make("Fairy", wing(384, 20, 2)), // +2 option = 2%
+    plain = f.make("Plain", wing(384, 20)),
+    heaven = f.make("Heaven", wing(385, 20, 2)),
+    dead = f.make("Dead", wing(384, 20, 2)),
+    resting = f.make("Resting", wing(384, 20, 2)),
+    full = f.make("Full", wing(384, 20, 2));
+  const gains = new Map<string, number[]>();
+  for (const a of [fairy, plain, heaven, dead, resting, full])
+    a.healed = async (heal) => {
+      gains.set(a.hero.Name, [...(gains.get(a.hero.Name) ?? []), heal]);
+      a.hero.Life = Math.min(a.hero.MaxLife, a.hero.Life + heal);
+      return true;
+    };
+  [fairy, plain, heaven, dead, resting, full].forEach((a) => (a.hero.MaxLife = 150));
+  dead.hero.Life = 0;
+  resting.rest = 108;
+  full.hero.Life = 150;
+  await f.run(6);
+  assert.equal(gains.size, 0, "six counted seconds are not enough");
+  await f.run(1);
+  assert.deepEqual([...gains.keys()], ["Fairy"], "only the winged, living, non-resting, wounded player regenerates");
+  assert.deepEqual(gains.get("Fairy"), [3], "2% of 150");
+  await f.run(7);
+  assert.deepEqual(gains.get("Fairy"), [3, 3]);
+  assert.equal(wingRegenerationPercent(Buffer.alloc(760, 255).toString("hex")), 0);
+  await f.world.close();
 });

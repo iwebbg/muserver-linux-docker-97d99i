@@ -5,6 +5,7 @@ import { MonsterHarden } from "./monster-harden.ts";
 import { GroundWorld } from "./ground.ts";
 import { RestRecovery } from "./rest-recovery.ts";
 import { WingWear } from "./wing-wear.ts";
+import { WingRegeneration } from "./wing-regeneration.ts";
 import { PotionRecovery } from "./potion-recovery.ts";
 import type { PotionFill } from "./potion.ts";
 import { maximumAbility, ManaRegeneration } from "./mana-regeneration.ts";
@@ -122,6 +123,7 @@ export class World {
   private readonly merchantViews = new Map<Actor, Set<number>>();
   private readonly restRecovery: RestRecovery;
   private readonly wingWear: WingWear;
+  private readonly wingRegeneration: WingRegeneration;
   private readonly potionRecovery: PotionRecovery;
   private readonly manaRegeneration: ManaRegeneration | undefined;
   private readonly lethalPending = new WeakSet<Actor>();
@@ -164,6 +166,7 @@ export class World {
     this.potionRecovery = new PotionRecovery(lifecycleAt);
     this.restRecovery = new RestRecovery(lifecycleAt);
     this.wingWear = new WingWear(lifecycleAt);
+    this.wingRegeneration = new WingRegeneration(lifecycleAt);
     this.monsterCombat = monsterCombat;
     this.respawnRandom = respawnRandom ?? (() => Math.floor(Math.random() * 32768));
     this.combat = new PveCombat(this, clock, combatRandom, attackSpeed);
@@ -741,6 +744,7 @@ export class World {
     this.manaRegeneration?.tick(this.actors, lifecycleAt);
     this.restRecovery.tick(this.actors, lifecycleAt);
     this.wingWear.tick(this.actors, lifecycleAt);
+    this.wingRegeneration.tick(this.actors, lifecycleAt);
     this.potionRecovery.tick(this.actors, lifecycleAt);
     for (const actor of this.actors.values()) {
       const at = this.playerDeaths.get(actor);

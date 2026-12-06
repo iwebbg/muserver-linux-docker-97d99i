@@ -1,5 +1,12 @@
 # Current status
 
+- M6 Fairy Wings (12/0) life regeneration option is active outside resting: every seventh counted second the
+  worn wing with durability returns Option3 percent (1..4) of MaxLife through the owning connection's `life-heal`.
+  The dead get nothing (SOURCE_BUG_FIXES #16). The Life regeneration of rings/amulets, the resting branch's
+  option bonus and second-generation wing options remain. Unit-tested with a fake heal; the socket closure is
+  covered by types and the DataServer test only. Focused shared-audio tests and TypeScript pass.
+  Completed task cadence:9/10.
+
 - M6 DataServer `life-heal` now accepts a fractional float32 heal (0 < heal <= 65535) so a wing's regeneration
   percentage can use it; the Elf member heal is unchanged. Focused shared-audio test and TypeScript pass.
   Completed task cadence:8/10.
