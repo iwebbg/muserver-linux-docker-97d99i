@@ -10,6 +10,10 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/duration-spell.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/duration-live.test.ts"],
   ],
+  sword: [
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/sword-skill.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/spell-core.test.ts"],
+  ],
   teleport: [[process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/teleport-skill.test.ts"]],
   "gate-format": [
     [
@@ -27,6 +31,7 @@ const tasks = {
       "services/gameserver/tests/teleport-skill.test.ts",
       "services/gameserver/tests/duration-spell.test.ts",
       "services/gameserver/tests/duration-live.test.ts",
+      "services/gameserver/tests/sword-skill.test.ts",
       "services/gameserver/src/pve-combat.ts",
       "services/gameserver/src/spell-combat.ts",
       "docs/COMBAT.md",

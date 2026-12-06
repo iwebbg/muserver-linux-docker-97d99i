@@ -130,7 +130,7 @@ test("targeted C3/19 request and encrypted-result template match unchanged nativ
       target: 512,
       success,
     });
-  for (const p of ["c10619110200", "c1071911020000", "c10619160200", "c1061911ffff"])
+  for (const p of ["c10619110200", "c1071911020000", "c10619180200", "c1061911ffff"])
     if (p !== "c10619110200") assert.throws(() => spellAttack(Buffer.from(p, "hex"), 0xc3));
   assert.throws(() => spellAttack(Buffer.from("c10619110200", "hex"), 0xc1));
 });

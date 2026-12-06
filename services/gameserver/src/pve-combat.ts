@@ -3,6 +3,7 @@ import { readAttackSpeedSettings, type AttackSpeedSettings } from "./config/atta
 import { log } from "./logger.ts";
 import { skillClassAllowed } from "./skills/definitions.ts";
 import {
+  physicalSpells,
   durationCastPacket,
   durationSpells,
   coldEffect,
@@ -37,7 +38,7 @@ export interface ExperienceAward {
 }
 export interface SpellCost {
   readonly skill: number;
-  readonly wear: 0 | null;
+  readonly wear: 0 | 1 | null;
 }
 export interface CombatCost {
   ammo: boolean;
@@ -233,10 +234,19 @@ export class PveCombat {
           : skillId === 1
             ? poisonEffect(monster.attributes.resistances[1]!, world.monsterPoisonActive(monster), this.random)
             : skillId !== 3 || resistanceEffect(monster.attributes.resistances[2]!, this.random),
-      hit = resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
+      physical = physicalSpells.has(skillId),
+      hit = physical
+        ? resolveNormalHit(profile, actor.hero.cLevel, monster.attributes, this.random)
+        : resolveSpellHit(profile, actor.hero.cLevel, skill, monster.attributes, this.random),
       bytes = Buffer.from(actor.hero.Inventory, "hex"),
       right = profile.items[0],
-      slot = hit.wearWeapon && right && right.definition >= 160 && right.definition < 192 ? 0 : null;
+      slot = physical
+        ? hit.wearWeapon
+          ? normalWearSlot(profile, actor.hero.Class, this.random)
+          : null
+        : hit.wearWeapon && right && right.definition >= 160 && right.definition < 192
+          ? 0
+          : null;
     let counters = this.counters.get(actor);
     if (!counters) {
       counters = new Map();
@@ -247,11 +257,19 @@ export class PveCombat {
         bytes.subarray(at * 10 + 3, at * 10 + 10).toString("hex"),
       present = new Set(Array.from({ length: 76 }, (_, at) => keyAt(at)));
     for (const key of counters.keys()) if (!present.has(key)) counters.delete(key);
-    const key = slot === null ? null : keyAt(slot),
+    const worn = slot === null ? undefined : profile.items[slot],
+      key = slot === null ? null : keyAt(slot),
       step =
-        key && right ? weaponWearStep(right, bytes[2]!, counters.get(key) ?? 0, monster.attributes.magicDefense) : null,
+        key && worn
+          ? weaponWearStep(
+              worn,
+              bytes[slot! * 10 + 2]!,
+              counters.get(key) ?? 0,
+              physical ? monster.attributes.defense : monster.attributes.magicDefense,
+            )
+          : null,
       stagger = monsterStaggerRoll(hit.damage, this.random);
-    if (!(await actor.spellCost({ skill: skillId, wear: step?.wear ? 0 : null }))) return;
+    if (!(await actor.spellCost({ skill: skillId, wear: step?.wear ? (slot as 0 | 1) : null }))) return;
     if (key && step) counters.set(key, step.counter);
     try {
       await this.landHit(actor, monster, hit, stagger, skillId, success);
@@ -390,7 +408,9 @@ export class PveCombat {
       !actor.awardExperience
     )
       return;
-    if (spell === 3 && success) world.monsterKnockback(monster, actor);
+    // Source SWORD1..5 queue the 150ms message2 before accuracy and without resistance.
+    if ((spell === 3 && success) || (spell !== undefined && physicalSpells.has(spell)))
+      world.monsterKnockback(monster, actor);
     // Another committed cast may have installed cold during the DB wait.
     // Keep its counter; this cast still deals damage but cannot refresh it.
     if (spell === 7 && success) success = world.monsterCold(monster, actor);

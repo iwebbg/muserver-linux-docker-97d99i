@@ -1907,14 +1907,15 @@ export class Characters {
       skillHash: string;
       inventoryHash: string;
       ability: number;
-      wear: 0 | null;
+      wear: 0 | 1 | null;
     },
   ) {
     if (
       !input ||
       !this.catalog ||
-      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17].includes(input.skill) ||
-      (input.wear !== null && input.wear !== 0) ||
+      ![1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 17, 19, 20, 21, 22, 23].includes(input.skill) ||
+      (input.wear !== null && input.wear !== 0 && input.wear !== 1) ||
+      (input.wear === 1 && (input.skill < 19 || input.skill > 23)) ||
       !Number.isSafeInteger(input.revision) ||
       input.revision < 0 ||
       !Number.isInteger(input.ability) ||
@@ -1973,7 +1974,8 @@ export class Characters {
           wear: input.wear,
           inventoryHash: input.inventoryHash,
         });
-      if (input.wear === 0 && (right < 160 || right >= 192)) throw new DataFailure(400);
+      // Magic casts wear only a staff; the source sword skills wear their ordinary weapon like a normal hit.
+      if (input.wear === 0 && input.skill < 19 && (right < 160 || right >= 192)) throw new DataFailure(400);
       const ok = vitals.ok && delta.ok,
         reply = {
           ok,

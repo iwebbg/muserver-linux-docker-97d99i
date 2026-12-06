@@ -7,6 +7,12 @@
   prices, native Pasi purchase/learn of all new scrolls) and TypeScript pass.
   Completed task cadence:1/10.
 
+- M6 Knight/Magic Gladiator sword skills 19-23 (Earth Cut, Stab, Upper Cut, Spin Attack,
+  Cross Sword): C3/19 targeted casts use the normal physical hit (source
+  AT_SKILL_SWORD1..5), pay MP once, wear weapon slot 0/1 and send the 0x19 animation with
+  a knockback. Orb learning is not implemented, so knights cannot learn them yet.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:2/10.
+
 - M6 Evil Spirits: encrypted C3/1E casts now pay MP atomically and notify viewers,
   and C3/1D hits (five per cast within 8s) damage viewport monsters with normal magic
   rules; scroll488 learns and joins Pasi (21 of29). Focused shared-audio checks and

@@ -1233,3 +1233,9 @@ Flame 44100/14700, Twister 63700/21200, Hell Fire 194100/64700, Blast 428000/142
 Inferno 647600/215800). Area/knockback/status effects beyond damage are not source-backed. Evidence: 1344 scroll-learning,
 1384 price and 1200 damage source states, two world tests and a native encrypted
 lost-reply cast/hit/reentry test. Physical Windows acceptance remains pending.
+
+Skills 19 Earth Cut, 20 Stab, 21 Upper Cut, 22 Spin Attack and 23 Cross Sword (Knight/Magic
+Gladiator) use C3/19 with the normal physical damage, the weapon wear slot of a normal
+attack, the knockback and the 0x19 animation. Activation: partial; orb learning, area
+effects of Spin Attack and Windows animation acceptance are pending. Evidence: sword-skill
+test and the unchanged spell-core class/cost source parity.
