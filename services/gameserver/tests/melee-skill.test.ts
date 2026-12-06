@@ -116,6 +116,7 @@ function prepared(w: World, learned = true) {
 const melee: [number, number, number, number, number][] = [
   [42, 396, 17, 100, 250],
   [43, 403, 17, 100, 240],
+  [55, 400, 48, 90, 233],
 ];
 for (const [id, orb, heroClass, energy, percent] of melee)
   test(`melee skill ${id}: orb ${orb} teaches it, 1E pays MP once and each 1D target takes ${percent}% of the normal hit`, async () => {
@@ -134,6 +135,7 @@ for (const [id, orb, heroClass, energy, percent] of melee)
     w.monsters.set(512, first);
     w.monsters.set(513, second);
     w.add(a);
+    a.ability = 200;
     const normal = resolveNormalHit(w.combatProfile(a)!, a.hero.cLevel, first.attributes, () => 0);
     await w.combat.cast(a, id, 183, 128, 0);
     assert.equal(a.hero.Mana, 300 - skills.get(id)!.mana);

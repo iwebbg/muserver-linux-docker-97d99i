@@ -1,5 +1,9 @@
 # Current status
 
+- M6 Fire Slash (55, orb 400, Magic Gladiator): melee 1E/1D skill, normal hit times (230+energy/30)/100.
+  The target defense reduction (10 s) is separate work. Focused shared-audio test and TypeScript pass.
+  Completed task cadence:5/10.
+
 - M6 Death Stab (43, orb 403, Blade Knight): melee 1E/1D skill, normal hit times (230+energy/10)/100.
   Focused shared-audio test and TypeScript pass. Completed task cadence:4/10.
 
