@@ -341,3 +341,35 @@ test("Mana Shield can be cast on a visible party member, who pays the absorption
   assert.equal(peer.packets.filter((p) => p[2] === 0x1b).length, 1);
   await world.close();
 });
+test("elf Defense and Attack can be cast on a visible party member with the 10% class adjustment", async () => {
+  const f = fixture(),
+    { world, owner, peer } = f;
+  owner.hero.Class = 32;
+  owner.hero.Energy = 400;
+  owner.hero.MagicList = Buffer.from([27, 0, 0, 28, 0, 0, ...Array(54).fill(255)]).toString("hex");
+  world.parties.request(owner, peer.id);
+  world.parties.answer(peer, true, owner.id);
+  peer.hero.MapPosX = 101;
+  peer.hero.MapPosY = 101;
+  world.tick();
+  await world.combat.monsterAttack(world.monsters.get(512)!, peer);
+  const plain = peer.hits.at(-1).damage;
+  await world.combat.elfBuff(owner, 27, peer.id);
+  await world.combat.elfBuff(owner, 28, peer.id);
+  assert.equal(owner.hero.Mana, 1000 - skills.get(27)!.mana - skills.get(28)!.mana, "the caster pays");
+  for (const a of [owner, peer])
+    assert.deepEqual(
+      a.packets.filter((p) => p[2] === 0x19 && p[3]! >= 27).map((p) => p[3]),
+      [27, 28],
+      "each side hears each cast once",
+    );
+  await world.combat.monsterAttack(world.monsters.get(512)!, peer);
+  assert.equal(plain - peer.hits.at(-1).damage, 46, "wizard receiver: 52 minus 10%, truncated");
+  f.time(60001);
+  world.tick();
+  assert.deepEqual(
+    peer.packets.filter((p) => p[2] === 0x1b).map((p) => p[3]),
+    [27, 28],
+  );
+  await world.close();
+});

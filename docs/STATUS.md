@@ -1,5 +1,10 @@
 # Current status
 
+- M7 party elf buffs: Defense (27) and Attack (28) may target oneself or a visible party member; the receiver's
+  Wizard class loses 10% of the value and Knight gains 10% (float32, truncated, source SkillDefense/SkillAttack).
+  Elf Heal on a member stays pending: it needs a durable Life write on another character's connection.
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:1/10.
+
 - Full regression at 7adb3da: both halves passed (second half 265/265 tests), exit 0 under the shared audio profile.
 
 - M7 party Mana Shield: skill 16 may target oneself or a visible member of the caster's party (the receiver gets the

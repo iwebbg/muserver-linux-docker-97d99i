@@ -65,7 +65,7 @@ export class PveCombat {
   private readonly blocking = new Map<Actor, number>();
   private readonly softened = new Map<Monster, number>();
   private readonly shields = new Map<Actor, { percent: number; until: number }>();
-  /** Elf Defense (27) and Attack (28) buffs on the caster: bonus value and expiry. */
+  /** Elf Defense (27) and Attack (28) buffs on their receiver: bonus value and expiry. */
   private readonly buffs = new Map<Actor, Map<number, { value: number; until: number }>>();
   private buff(actor: Actor, skill: number) {
     return this.buffs.get(actor)?.get(skill)?.value ?? 0;
@@ -330,19 +330,21 @@ export class PveCombat {
     }
   }
   /** Skills 27 Defense (+(level+1)*2 + energy/8) and 28 Attack (+(level+1)*3 + energy/7) for 60 s on the
-   * caster. The source applies them to any player index at any range with no party check; only the
-   * caster is accepted here. */
+   * caster or a visible member of the caster's party; the receiver's Wizard class loses 10% of the value
+   * and its Knight class gains 10% (float32, truncated). The source applies them to any player index at
+   * any range with no party check; that is not ported. */
   async elfBuff(actor: Actor, skillId: 27 | 28, target: number) {
     const world = this.world;
+    if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0 || actor.travel || !actor.spellCost) return;
+    world.sync(actor);
+    const receiver = world.actors.get(target);
     if (
-      world.actors.get(actor.id) !== actor ||
-      actor.hero.Life <= 0 ||
-      actor.travel ||
-      !actor.spellCost ||
-      target !== actor.id
+      !receiver ||
+      receiver.hero.Life <= 0 ||
+      receiver.travel ||
+      (receiver !== actor && (!world.parties.sameParty(actor, receiver) || !actor.visible.has(receiver.id)))
     )
       return;
-    world.sync(actor);
     const skill = world.skillDefinition(skillId),
       profile = world.combatProfile(actor);
     if (!skill || !profile) return;
@@ -352,19 +354,29 @@ export class PveCombat {
     const magic = Buffer.from(actor.hero.MagicList, "hex"),
       slot = Array.from({ length: 20 }, (_, i) => magic[i * 3]).indexOf(skillId),
       level = slot < 0 ? 0 : magic[slot * 3 + 1]! & 7,
-      value =
+      raw = Math.fround(
         skillId === 27
-          ? Math.trunc((level + 1) * 2 + Math.trunc(actor.hero.Energy / 8))
-          : Math.trunc((level + 1) * 3 + actor.hero.Energy / 7);
+          ? Math.fround((level + 1) * 2) + Math.trunc(actor.hero.Energy / 8)
+          : Math.fround((level + 1) * 3) + Math.fround(actor.hero.Energy / 7),
+      ),
+      receiverClass = receiver.hero.Class >> 4,
+      adjusted =
+        receiverClass === 0
+          ? Math.fround(raw - Math.fround(raw / 10))
+          : receiverClass === 1
+            ? Math.fround(raw + Math.fround(raw / 10))
+            : raw,
+      value = Math.trunc(adjusted);
     try {
       if (!(await actor.spellCost({ skill: skillId, wear: null }))) return;
       if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return;
-      let set = this.buffs.get(actor);
-      if (!set) this.buffs.set(actor, (set = new Map()));
+      if (world.actors.get(receiver.id) !== receiver || receiver.hero.Life <= 0) return;
+      let set = this.buffs.get(receiver);
+      if (!set) this.buffs.set(receiver, (set = new Map()));
       set.set(skillId, { value, until: this.clock() + 60000 });
-      const packet = spellAnimationPacket(skillId, actor.id, actor.id, true);
-      actor.send(packet);
-      world.equipmentChanged(actor, packet);
+      const packet = spellAnimationPacket(skillId, actor.id, receiver.id, true);
+      receiver.send(packet);
+      world.equipmentChanged(receiver, packet);
     } finally {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
