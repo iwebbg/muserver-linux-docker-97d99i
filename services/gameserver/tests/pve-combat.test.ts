@@ -233,6 +233,30 @@ test("durable ammunition admission fences concurrent death and reused target IDs
     await f.world.close();
   }
 });
+test("DecreaseElfArrows=0 lets an Elf shoot without spending an arrow", async () => {
+  const f = fixture(),
+    m = monster(0, 100000);
+  f.world.monsters.set(0, m);
+  const inv = Buffer.alloc(760, 255);
+  Buffer.from("8f00010000000000ffff", "hex").copy(inv, 0);
+  Buffer.from("8000140000000100ffff", "hex").copy(inv, 10);
+  const a = f.actor(4800, { ...hero(), Class: 32, Strength: 22, Dexterity: 25, Inventory: inv.toString("hex") });
+  let charged = 0;
+  a.a.combatCost = async () => {
+    charged++;
+    return true;
+  };
+  try {
+    await f.world.combat.attack(a.a, 0, 3);
+    assert.equal(charged, 1, "the default spends the arrow");
+    f.world.decreaseElfArrows = false;
+    f.time(5000);
+    await f.world.combat.attack(a.a, 0, 3);
+    assert.equal(charged, 1, "no durable arrow cost with the flag off");
+  } finally {
+    await f.world.close();
+  }
+});
 test("weapon wear counters survive repair and equipment-to-bag moves until the exact source threshold", async () => {
   const f = fixture(),
     bytes = Buffer.alloc(760, 255);

@@ -124,6 +124,8 @@ export class World {
   readonly gameplay: GameplaySettings;
   /** Common.ini AllowKillersToUseShops: a murderer (PK level 5+) may talk to merchants (shops and vaults). */
   allowKillersToUseShops = false;
+  /** Common.ini [Other] DecreaseElfArrows: 0 stops Elf bow attacks from spending arrows. */
+  decreaseElfArrows = true;
   /** Common.ini [ManaShield] formula settings. */
   manaShield: ManaShieldSettings = readManaShieldSettings();
   /** ZenDropSystem rows (operator JSON); none by default. */

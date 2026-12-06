@@ -244,6 +244,7 @@ export class PveCombat {
     const right = profile.items[0]?.definition ?? -1,
       left = profile.items[1]?.definition ?? -1;
     const ammo =
+      this.world.decreaseElfArrows &&
       actor.hero.Class >> 4 === 2 &&
       ((right >= 136 && right < 143) || right === 144 || (left >= 128 && left < 135) || left === 145);
     // Ice Age rolls its 40% hold (skipped while already held) before any damage draw.

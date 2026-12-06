@@ -1,5 +1,7 @@
 # Current status
 
+- DarksTeam DecreaseElfArrows (task 45): MU_DECREASE_ELF_ARROWS=0 stops Elf bow attacks from spending an arrow (default 1 = source). Unit tested with the durable cost counted.
+  Focused shared-audio tests, compose and TypeScript pass. Completed task cadence:45/10 (owner-run regression pending).
 - DarksTeam NPC buffers types 3/4 (task 44): the Elf Orb of Defense/Damage NPCs apply the skill 27/28 value (elfBuffValue shared with the Elf skill) for 60 s after the fenced charge. Live native-client test.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:44/10 (owner-run regression pending).
 - DarksTeam NPC buffer conversation + Mana Shield (task 43): talking to a buffer NPC checks VIP/level/reset/grand reset gates (MSG244-250), refuses a running effect (MSG254) and otherwise charges the price through the

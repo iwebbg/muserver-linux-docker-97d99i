@@ -59,6 +59,7 @@ const world = await World.load(
 );
 world.manaShield = readManaShieldSettings(process.env);
 world.allowKillersToUseShops = readKillerRules(process.env).shops;
+world.decreaseElfArrows = readEnableFlag(process.env, "MU_DECREASE_ELF_ARROWS");
 world.excellentOptions = readExcellentOptionRange(process.env);
 world.events = new EventManager(
   readEventSettings(process.env, await readEventSchedule(process.env.MU_EVENTS_DIR ?? "/config/events")),
