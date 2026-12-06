@@ -353,7 +353,7 @@ export class GroundStore {
     }
   }
   async transfer(
-    input: GroundRequest & { kind: "drop" | "pickup"; slot: number; key?: string },
+    input: GroundRequest & { kind: "drop" | "pickup"; slot: number; key?: string; partyNames?: string[] },
     lease: (trx: Knex.Transaction) => Promise<any>,
   ) {
     if (
@@ -371,7 +371,11 @@ export class GroundStore {
       !Number.isInteger(input.slot) ||
       input.slot < 0 ||
       input.slot >= (input.kind === "drop" ? 76 : 300) ||
-      (input.kind === "pickup" && !uuid(input.key))
+      (input.kind === "pickup" && !uuid(input.key)) ||
+      (input.partyNames !== undefined &&
+        (!Array.isArray(input.partyNames) ||
+          input.partyNames.length > 4 ||
+          input.partyNames.some((n) => typeof n !== "string" || !/^[\x21-\x7e]{4,10}$/.test(n))))
     )
       throw new GroundFailure(400);
     const digest = createHash("sha256")
@@ -455,7 +459,9 @@ export class GroundStore {
               allowed =
                 !row.owner_account ||
                 now >= row.loot_until ||
-                (row.owner_account === input.account && row.owner_name === input.name);
+                (row.owner_account === input.account && row.owner_name === input.name) ||
+                // MapClass::ItemGive: the owner's party members may take a reserved item early.
+                (input.partyNames?.includes(row.owner_name) ?? false);
             if (allowed) {
               try {
                 if (row.money != null) {

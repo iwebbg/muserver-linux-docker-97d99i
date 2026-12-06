@@ -155,6 +155,16 @@ export class PartyService {
       }
     }
   }
+  /** Names of the other members of the actor's party (ground loot sharing). */
+  mates(actor: Actor) {
+    const party = this.book.partyOf(actor);
+    return party
+      ? this.book
+          .members(party)
+          .filter((m) => m !== actor)
+          .map((m) => m.hero.Name)
+      : [];
+  }
   isMember(actor: Actor) {
     return this.book.partyOf(actor) !== undefined;
   }

@@ -194,6 +194,7 @@ export class Characters {
       kind: "drop" | "pickup";
       slot: number;
       key?: string;
+      partyNames?: string[];
     },
   ) {
     return this.ground.transfer(input, (trx) => this.lease(trx, input));

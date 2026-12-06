@@ -1250,6 +1250,7 @@ export function createGameServer(
                       y,
                       inventoryHash: createHash("sha256").update(previous).digest("hex"),
                       ...(target ? { key: target.key } : {}),
+                      ...(kind === "pickup" ? { partyNames: characters.world.parties.mates(current) } : {}),
                     };
                   let result;
                   for (let attempt = 0; attempt < 2; attempt++) {

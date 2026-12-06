@@ -1,5 +1,10 @@
 # Current status
 
+- M7 party loot: a ground item reserved for its owner (LootingTime) can be taken early by the owner's party mates
+  (MapClass::ItemGive). The gameserver sends the picker's party mate names with the pickup; DataServer validates
+  them (at most 4 names) and the SQL transaction still decides. Quest-item and Blood Castle exceptions of the
+  source do not exist yet. Focused shared-audio tests and TypeScript pass. Completed task cadence:3/10.
+
 - M7 chat (chat.ts, server.ts): C1/00 normal chat reaches the speaker and the viewport under the authenticated name,
   '~' reaches the whole party, C1/02 whispers reach the named player anywhere (not echoed; an absent name answers
   C1 0C 00). Packets are checked against the web client decoders. '!' notices and '@' guild chat, the chat ban

@@ -33,6 +33,8 @@ const tasks = {
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/party-packets.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/party-service.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/party-experience.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/ground-party.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/dataserver/tests/ground.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/pve-combat.test.ts"],
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/mana-shield.test.ts"],
   ],
