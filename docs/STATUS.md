@@ -1,5 +1,8 @@
 # Current status
 
+- DarksTeam NPC buffer conversation + Mana Shield (task 43): talking to a buffer NPC checks VIP/level/reset/grand reset gates (MSG244-250), refuses a running effect (MSG254) and otherwise charges the price through the
+  fenced command charge (MSG251) before applying Mana Shield (MSG255). Live native-client test; the fixed charge helper gained grand-reset/VIP text parameters (movecharge suite passes).
+  Focused shared-audio tests and TypeScript pass. Completed task cadence:43/10 (owner-run regression pending).
 - DarksTeam NPC buffers table (task 42): config/commands/NPCBuffers.json (48 named rows of NPCBuffers.dat), validated parser and the NPCs spawn in the viewport. Unit tested; talking to them is the next task.
   Focused shared-audio tests and TypeScript pass. Completed task cadence:42/10 (owner-run regression pending).
 - DarksTeam Party Bonus (task 40): event 1 of the schedule adds MU_PARTY_BONUS_EXP_PERCENT to the experience rate of party members; MSG301-303. The manager and the announcements are unit/live tested; the per-member bonus is covered by a real kill test (a party member gains, a solo player does not). Focused shared-audio tests and TypeScript pass.

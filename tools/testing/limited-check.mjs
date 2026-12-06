@@ -69,6 +69,7 @@ const tasks = {
   ],
   "npc-buffers": [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/npc-buffers.test.ts"],
+    [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/npc-buffers-live.test.ts"],
   ],
   messages: [
     [process.execPath, "--test", "--test-concurrency=1", "services/gameserver/tests/messages.test.ts"],

@@ -103,6 +103,8 @@ import {
 } from "./character-packets.ts";
 import { World, type Actor } from "./world.ts";
 import { maximumPackets, wingBonus, withWingBonus } from "./wing-bonus.ts";
+import type { NpcBuffer } from "./config/npc-buffers.ts";
+import { NPC_BUFFER_TEXTS, npcBufferRefusal } from "./npc-buffer.ts";
 import { buyVipMessages, vipActive, vipDate } from "./vip-command.ts";
 export interface AuthReply {
   result: number;
@@ -338,9 +340,16 @@ export function createGameServer(
       current: Actor,
       command: string,
       rule: Pick<FixedCommandSettings, "price" | "minLevel" | "minResets" | "requiredCredits" | "onlyForVips">,
-      texts: { level: number; money: number; resets?: number; credits?: number; banned?: number },
+      texts: {
+        level: number;
+        money: number;
+        resets?: number;
+        grand_resets?: number;
+        credits?: number;
+        banned?: number;
+      },
       operation = "command-charge",
-      extra: { postBan?: 1 } = {},
+      { minGrandResets = 0, vipText = 234, ...extra }: { postBan?: 1; minGrandResets?: number; vipText?: number } = {},
     ) => {
       characters?.world.sync(current);
       const request = {
@@ -354,7 +363,7 @@ export function createGameServer(
         price: rule.price,
         minLevel: rule.minLevel,
         minResets: rule.minResets,
-        minGrandResets: 0,
+        minGrandResets,
         minCredits: rule.requiredCredits,
         vipOnly: rule.onlyForVips ? 1 : 0,
         ...extra,
@@ -382,7 +391,9 @@ export function createGameServer(
       inventoryRevision = result.revision;
       if (!result.ok) {
         const id =
-          result.reason === "vip" ? 234 : texts[result.reason as "level" | "money" | "resets" | "credits" | "banned"];
+          result.reason === "vip"
+            ? vipText
+            : texts[result.reason as "level" | "money" | "resets" | "grand_resets" | "credits" | "banned"];
         if (id === undefined) throw Error("Invalid command charge refusal");
         if (result.reason === "banned" || result.reason === "vip") send(commandNotice(messages.text(id)));
         else if (!Number.isSafeInteger(result.limit) || result.limit < 0) throw Error("Invalid command charge refusal");
@@ -392,6 +403,52 @@ export function createGameServer(
       if (result.Money !== current.hero.Money) send(moneyResult(result.Money));
       current.hero.Money = result.Money;
       return result as { Inventory: string };
+    };
+    let buffing = false;
+    /** Talking to a buffer NPC (config/commands/NPCBuffers.json): conditions, "already buffed" check, fenced charge
+     * of the price, then the effect. A second click while one is in flight is ignored. */
+    const talkToBuffer = async (current: Actor, row: NpcBuffer) => {
+      const world = characters?.world,
+        combat = world?.combat;
+      if (!world || !combat || buffing || !combat.npcBufferSupported(row.type)) return;
+      const texts = NPC_BUFFER_TEXTS[row.type];
+      buffing = true;
+      try {
+        world.sync(current);
+        const refusal = npcBufferRefusal(row, {
+          level: current.hero.cLevel,
+          resets: current.resets ?? 0,
+          grandResets: current.grandResets ?? 0,
+          vip: vipActive(current.vipUntil),
+        });
+        if (refusal) {
+          send(commandNotice(messages.text(refusal[0], ...(refusal[1] === undefined ? [] : [refusal[1]]))));
+          return;
+        }
+        if (combat.npcBufferActive(current, row.type)) {
+          send(commandNotice(messages.text(texts.already)));
+          return;
+        }
+        if (current.hero.Life <= 0 || current.travel) return;
+        const result = await fixedCharge(
+          current,
+          `npcbuffer${row.type}`,
+          {
+            price: row.price,
+            minLevel: row.minLevel,
+            minResets: row.minResets,
+            requiredCredits: 0,
+            onlyForVips: row.vipOnly === 1,
+          },
+          { level: 245, money: 251, resets: 247, grand_resets: 249 },
+          "command-charge",
+          { minGrandResets: row.minGrandResets, vipText: 244 },
+        );
+        if (!result || world.actors.get(current.id) !== current || current.hero.Life <= 0) return;
+        if (combat.applyNpcBuffer(current, row.type)) send(commandNotice(messages.text(texts.done)));
+      } finally {
+        buffing = false;
+      }
     };
     let saveTimer: ReturnType<typeof setInterval> | undefined;
     let afkTimer: ReturnType<typeof setInterval> | undefined;
@@ -2485,6 +2542,10 @@ export function createGameServer(
               const merchant = characters.world.merchant(actor, plain.readUInt16BE(3));
               if (!merchant) return;
               const current = actor;
+              if (merchant.buffer) {
+                await talkToBuffer(current, merchant.buffer);
+                return;
+              }
               if (merchant.shop === 11) {
                 let result;
                 for (let attempt = 0; attempt < 2; attempt++) {

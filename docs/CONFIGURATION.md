@@ -663,3 +663,8 @@ Host path config/commands/NPCBuffers.json (DTData/NPCBuffers.dat as 48 named row
 (1 Swell of Life, 2 Mana Shield, 3 Elf Orb of Defense, 4 Elf Orb of Damage), `map`, `x`, `y`, `direction`, `price` (Zen), `vipOnly`, `minLevel`/`maxLevel`, `minResets`/`maxResets`,
 `minGrandResets`/`maxGrandResets` (0 = no limit for max*) and `message`. Activation: every row is spawned as an NPC in the viewport (merchant ids continue after the shop/vault NPCs; a cell shared with
 another NPC refuses start-up). The `message` greeting is loaded and validated but not displayed (the original display rule is unknown). An empty `rows` array disables the feature.
+
+Talking to a buffer NPC (C3/30, within the usual 5 cells): the conditions are checked in the order VIP (MSG244), level (245/246), resets (247/248), grand resets (249/250) - the order is an assumption -
+then an already-running effect is refused (MSG252/254/256/258) without a charge, then `price` Zen is debited in the DataServer's fenced command charge (MSG251 when short; the minimum gates are re-checked
+there) and the effect is applied with MSG253/255/257/259. Active type: 2 Mana Shield (the Wizard formula and MU_MANA_SHIELD_* settings with the player's own Dexterity/Energy; assumption: the NPC buff is
+the self-cast of the skill). Types 1, 3 and 4 are refused silently without a charge until their tasks land. Live tested with a native client (refusals, payment, repeat, poor player).

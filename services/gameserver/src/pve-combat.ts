@@ -322,6 +322,30 @@ export class PveCombat {
       if (world.actors.get(actor.id) === actor) actor.send(manaRegenerationPacket(actor.hero.Mana, actor.ability ?? 0));
     }
   }
+  /** NPC buffer types (config/commands/NPCBuffers.json) this server can apply; the others are refused without a charge. */
+  npcBufferSupported(type: number) {
+    return type === 2;
+  }
+  /** Whether the effect of an NPC buffer type is still running on the actor. */
+  npcBufferActive(actor: Actor, type: number) {
+    if (type === 2) return (this.shields.get(actor)?.until ?? 0) > this.clock();
+    return false;
+  }
+  /** Applies a paid NPC buffer to the actor. Mana Shield (type 2) uses the Wizard formula with the actor's own
+   * Dexterity/Energy and the same animation (assumption: the original NPC code is not available). */
+  applyNpcBuffer(actor: Actor, type: number) {
+    const world = this.world;
+    if (world.actors.get(actor.id) !== actor || actor.hero.Life <= 0) return false;
+    if (type === 2) {
+      const effect = manaShieldEffect(actor.hero, world.manaShield),
+        packet = spellAnimationPacket(16, actor.id, actor.id, true);
+      this.shields.set(actor, { percent: effect.percent, until: this.clock() + effect.seconds * 1000 });
+      actor.send(packet);
+      world.equipmentChanged(actor, packet);
+      return true;
+    }
+    return false;
+  }
   /** Skill 18 Defense (Knight/Magic Gladiator): needs a left-hand shield (group 6, index 4+) with the
    * skill bit; for 4 s monster hits are halved. The source spends MP even without the shield and lets
    * any later skill cast end the stance; here a refused cast is free and only time ends it. */
